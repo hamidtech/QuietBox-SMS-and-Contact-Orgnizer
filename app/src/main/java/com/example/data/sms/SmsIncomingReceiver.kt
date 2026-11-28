@@ -49,7 +49,8 @@ class SmsIncomingReceiver : BroadcastReceiver() {
                     notificationHelper = alerts
                 )
                 repo.ensureStarterRulesSeeded()
-                SmsSyncRepository(app).syncInboxSms(repo, limit = 1, notifyAfterMillis = now)
+                val senderName = SmsSyncRepository(app).resolveContactName(sender)
+                repo.notifyIncomingSms(senderName, sender, body, now)
             } catch (_: RuntimeException) {
                 alerts.showSmsNotice("Incoming SMS processing did not finish", "Open QuietBox to check your messages.")
             } finally {

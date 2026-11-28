@@ -15,9 +15,11 @@ def wait_for_text(value, present=True, exact=False):
     for _ in range(20):
         adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
         root = ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
-        match = next(
-            (node for node in root.iter("node") if (node.get("text", "") == value if exact else value in node.get("text", ""))), None
+        matches = (
+            node for node in root.iter("node")
+            if node.get("text", "") == value or (not exact and value in node.get("text", ""))
         )
+        match = next(matches, None)
         if (match is not None) == present:
             return match
         time.sleep(1)
@@ -32,6 +34,9 @@ def tap(value, exact=False):
 
 adb("install", "app/build/outputs/apk/debug/app-debug.apk")
 adb("shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.SMS", PACKAGE)
+adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+wait_for_text("No SMS in this category.")
+adb("shell", "input", "keyevent", "KEYCODE_HOME")
 adb("emu", "sms", "send", "15551234567", "QuietBoxSmoke")
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 tap("QuietBoxSmoke")

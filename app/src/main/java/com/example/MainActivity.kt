@@ -3,6 +3,8 @@ package com.example
 import android.os.Bundle
 import android.content.Intent
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.clickable
@@ -118,6 +120,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onSmsPermissionUpdated() }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination

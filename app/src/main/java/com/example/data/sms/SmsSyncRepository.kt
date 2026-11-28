@@ -33,13 +33,6 @@ class SmsSyncRepository(private val context: Context) {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    fun hasReceiveSmsPermission(): Boolean {
-        return ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.RECEIVE_SMS
-        ) == PackageManager.PERMISSION_GRANTED
-    }
-
     fun resolveContactName(phoneOrAddress: String): String {
         val clean = phoneOrAddress.trim()
         if (clean.isEmpty()) return "Unknown Sender"
@@ -113,24 +106,14 @@ class SmsSyncRepository(private val context: Context) {
         }.orEmpty()
     }
 
-    suspend fun syncInboxSms(
-        repository: QuietBoxRepository,
-        limit: Int = Int.MAX_VALUE,
-        notifyAfterMillis: Long? = null
-    ): SmsSyncResult = withContext(Dispatchers.IO) {
-        syncMutex.withLock {
-            syncInboxLocked(repository, limit, notifyAfterMillis)
-        }
+    suspend fun syncInboxSms(repository: QuietBoxRepository): SmsSyncResult = withContext(Dispatchers.IO) {
+        syncMutex.withLock { syncInboxLocked(repository) }
     }
 
-    private suspend fun syncInboxLocked(
-        repository: QuietBoxRepository,
-        limit: Int,
-        notifyAfterMillis: Long?
-    ): SmsSyncResult {
+    private suspend fun syncInboxLocked(repository: QuietBoxRepository): SmsSyncResult {
         if (!hasReadSmsPermission()) return SmsSyncResult(0, 0)
 
-        if (limit == Int.MAX_VALUE) repository.clearLegacyDismissals()
+        repository.clearLegacyDismissals()
         val existingIds = repository.getSyncedExternalSmsIds()
         val presentIds = mutableSetOf<Long>()
         var newlyImported = 0
@@ -158,7 +141,7 @@ class SmsSyncRepository(private val context: Context) {
             val dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE)
             val readIdx = cursor.getColumnIndex(Telephony.Sms.READ)
 
-            while (scanned < limit && cursor.moveToNext()) {
+            while (cursor.moveToNext()) {
                 if (idIdx < 0 || bodyIdx < 0) continue
                 scanned++
                 val smsId = cursor.getLong(idIdx)
@@ -181,12 +164,11 @@ class SmsSyncRepository(private val context: Context) {
                     platform = MessagePlatform.GOOGLE_MESSAGES,
                     receivedAtMillis = timestamp,
                     externalSmsId = smsId,
-                    isRead = isRead,
-                    triggerNotification = notifyAfterMillis != null && timestamp >= notifyAfterMillis
+                    isRead = isRead
                 )
                 newlyImported++
             }
-            if (limit == Int.MAX_VALUE) repository.removeMissingSms(presentIds)
+            repository.removeMissingSms(presentIds)
         }
 
         return SmsSyncResult(newlyImportedCount = newlyImported, totalScannedCount = scanned)

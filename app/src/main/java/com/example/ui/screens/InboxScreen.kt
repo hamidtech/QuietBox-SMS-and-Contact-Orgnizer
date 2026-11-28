@@ -45,8 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.data.local.InboxMessageEntity
 import com.example.domain.InboxBucket
 import com.example.domain.MessagePriority
@@ -75,7 +73,6 @@ fun InboxScreen(
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationsGranted = granted
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onSmsPermissionResult() }
 
     var explainRole by rememberSaveable { mutableStateOf(false) }
     var deleteIds by remember { mutableStateOf<List<Long>>(emptyList()) }
@@ -176,7 +173,7 @@ fun InboxScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box {
-                    OutlinedButton(onClick = { showCategories = true }) { Text("Move matches") }
+                    OutlinedButton(onClick = { showCategories = true }) { Text("Categorize matches") }
                     DropdownMenu(expanded = showCategories, onDismissRequest = { showCategories = false }) {
                         MessagePriority.entries.forEach { priority ->
                             DropdownMenuItem(text = { Text(priority.label) }, onClick = {
@@ -233,7 +230,7 @@ fun InboxScreen(
                         TextButton(onClick = {
                             activeMessageId = null
                             onCategorizeMessages(listOf(activeMessage.id), priority)
-                        }) { Text("Move to ${priority.label}") }
+                        }) { Text("Categorize as ${priority.label}") }
                     }
                     item {
                         if (DeviceSms.canSendTo(activeMessage.senderHandle)) {
@@ -249,7 +246,7 @@ fun InboxScreen(
                         TextButton(onClick = {
                             activeMessageId = null
                             onArchiveMessage(activeMessage)
-                        }) { Text("Archive") }
+                        }) { Text("Archive in QuietBox") }
                     }
                 }
             },

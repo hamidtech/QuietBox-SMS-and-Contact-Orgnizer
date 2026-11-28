@@ -1,5 +1,6 @@
 package com.example.data.sms
 
+import android.Manifest
 import android.app.Activity
 import android.app.PendingIntent
 import android.app.Service
@@ -9,6 +10,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
@@ -49,6 +51,9 @@ object DeviceSms {
 
     suspend fun send(context: Context, recipient: String, body: String) = withContext(Dispatchers.IO) {
         check(isDefault(context)) { "Set QuietBox as your default SMS app first." }
+        check(context.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+            "Grant QuietBox permission to send SMS."
+        }
         require(canSendTo(recipient) && body.isNotBlank()) { "Enter a phone number and a message." }
 
         val resolver = context.contentResolver

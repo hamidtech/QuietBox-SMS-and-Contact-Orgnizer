@@ -53,6 +53,38 @@ class QuietBoxRepository(
     suspend fun indexedSms(ids: List<Long>): List<InboxMessageEntity> =
         ids.chunked(500).flatMap { dao.indexedSmsByLocalIds(it) }
 
+    suspend fun notifyIncomingSms(sender: String, address: String, body: String, receivedAt: Long) {
+        val prefs = prefsRepo.prefsFlow.first()
+        if (!prefs.localAlertsEnabled) return
+        val result = evaluateSms(sender, address, "", body, MessagePlatform.GOOGLE_MESSAGES, receivedAt, prefs)
+        when (result.priority) {
+            MessagePriority.URGENT -> notificationHelper.showUrgentAlert(sender, "SMS", body)
+            MessagePriority.NORMAL -> notificationHelper.showSmsNotice(sender, body)
+            else -> Unit
+        }
+    }
+
+    private suspend fun evaluateSms(
+        sender: String,
+        address: String,
+        subject: String,
+        body: String,
+        platform: MessagePlatform,
+        receivedAt: Long,
+        prefs: FocusAndPrivacyPrefs
+    ): FilterEvaluationResult = FilterEngine.evaluate(
+        sender = sender.ifBlank { "Unknown Sender" },
+        senderHandle = address,
+        subject = subject,
+        body = body,
+        platform = platform,
+        rules = dao.getAllFilterRulesOnce(),
+        isFocusActive = isFocusShieldActive(prefs, receivedAt),
+        focusStrictMode = prefs.focusStrictMode,
+        focusAllowUrgentVip = prefs.focusAllowUrgentVip,
+        focusDistractionKeywords = prefs.focusDistractionKeywords
+    )
+
     suspend fun ingestMessage(
         sender: String,
         senderHandle: String,
@@ -61,25 +93,10 @@ class QuietBoxRepository(
         platform: MessagePlatform,
         receivedAtMillis: Long = System.currentTimeMillis(),
         externalSmsId: Long? = null,
-        isRead: Boolean = false,
-        triggerNotification: Boolean = true
+        isRead: Boolean = false
     ): FilterEvaluationResult {
-        val rules = dao.getAllFilterRulesOnce()
         val prefs = prefsRepo.prefsFlow.first()
-        val isFocusNow = isFocusShieldActive(prefs, receivedAtMillis)
-
-        val eval = FilterEngine.evaluate(
-            sender = sender.ifBlank { "Unknown Sender" },
-            senderHandle = senderHandle,
-            subject = subject,
-            body = body,
-            platform = platform,
-            rules = rules,
-            isFocusActive = isFocusNow,
-            focusStrictMode = prefs.focusStrictMode,
-            focusAllowUrgentVip = prefs.focusAllowUrgentVip,
-            focusDistractionKeywords = prefs.focusDistractionKeywords
-        )
+        val eval = evaluateSms(sender, senderHandle, subject, body, platform, receivedAtMillis, prefs)
 
         val entity = InboxMessageEntity(
             sender = sender.ifBlank { "Unknown Sender" },
@@ -103,14 +120,6 @@ class QuietBoxRepository(
 
         if (eval.blockedDuringFocus && prefs.isFocusActiveNow()) {
             prefsRepo.incrementFocusBlockedCounter()
-        }
-
-        if (triggerNotification && prefs.localAlertsEnabled) {
-            when (eval.priority) {
-                MessagePriority.URGENT -> notificationHelper.showUrgentAlert(entity.sender, "SMS", entity.body)
-                MessagePriority.NORMAL -> notificationHelper.showSmsNotice(entity.sender, entity.body)
-                else -> Unit
-            }
         }
 
         return eval
