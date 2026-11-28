@@ -1,0 +1,21 @@
+# QuietBox
+
+QuietBox is an Android app for organizing SMS, triaging shared messages, and managing device contacts. It runs locally with Kotlin, Jetpack Compose, Room, and DataStore.
+
+## Features
+
+- **Inbox** — Import device SMS with permission, paste text, or share text to QuietBox from another app. Search by sender, keyword, or filter rule.
+- **Filters and blocklist** — Apply keyword, sender, and regular-expression rules to organize messages inside QuietBox. Preview rules against sample messages before saving.
+- **Focus** — Start a timed focus session, hold eligible messages for a digest, and allow urgent rules through.
+- **Contacts** — Search, edit, export selected contacts as JSON, and review cleanup candidates. Bulk removal deletes the selected contacts from the device address book.
+- **Insights** — Review message and filtering activity.
+
+QuietBox stores its inbox and settings on the device. It uses Android's share target for messages from other apps and opens the corresponding app for supported handoffs. SMS and contacts features depend on the permissions you grant and the device's Android settings.
+
+## Install
+
+Download **QuietBox.apk** from [GitHub Releases](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases). QuietBox requires Android 7.0 (API 24) or later. Open the APK and allow installation from your chosen installer if Android prompts you.
+
+## Develop
+
+Open the project in Android Studio and use its embedded JDK or JDK 17+. The Gradle distribution is pinned in `gradle/wrapper/gradle-wrapper.properties`. See [Android CI](.github/workflows/android-ci.yml) for the SDK and build commands. Unit tests, Robolectric tests, Android Lint, and the APK build run in GitHub Actions.
