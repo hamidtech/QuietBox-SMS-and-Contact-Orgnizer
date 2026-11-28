@@ -2,6 +2,7 @@ package com.example.data.sms
 
 import android.Manifest
 import android.content.Context
+import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
@@ -70,6 +71,48 @@ class SmsSyncRepository(private val context: Context) {
         }.getOrDefault(clean)
     }
 
+    suspend fun deleteDeviceSms(repository: QuietBoxRepository, ids: List<Long>): Int =
+        withContext(Dispatchers.IO) {
+            syncMutex.withLock {
+                check(DeviceSms.isDefault(context)) { "Set QuietBox as your default SMS app first." }
+                val smsIds = repository.indexedSms(ids).mapNotNull { it.externalSmsId }
+                smsIds.chunked(400).sumOf { batch ->
+                    val filter = batch.joinToString(",") { "?" }
+                    context.contentResolver.delete(
+                        Telephony.Sms.CONTENT_URI,
+                        "${Telephony.Sms._ID} IN ($filter)",
+                        batch.map(Long::toString).toTypedArray()
+                    )
+                }
+            }
+        }
+
+    suspend fun markDeviceSmsRead(id: Long) = withContext(Dispatchers.IO) {
+        if (DeviceSms.isDefault(context)) {
+            context.contentResolver.update(DeviceSms.uri(id), ContentValues().apply {
+                put(Telephony.Sms.READ, 1)
+                put(Telephony.Sms.SEEN, 1)
+            }, null, null)
+        }
+    }
+
+    suspend fun loadConversation(address: String?): List<DeviceSmsMessage> = withContext(Dispatchers.IO) {
+        val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS)
+        context.contentResolver.query(
+            Telephony.Sms.CONTENT_URI, projection,
+            if (address == null) "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_INBOX}"
+            else "${Telephony.Sms.ADDRESS} = ?",
+            address?.let { arrayOf(it) },
+            "${Telephony.Sms.DATE} DESC"
+        )?.use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    add(DeviceSmsMessage(cursor.getLong(0), cursor.getString(1).orEmpty(), cursor.getLong(2), cursor.getInt(3), cursor.getString(4).orEmpty()))
+                }
+            }
+        }.orEmpty()
+    }
+
     suspend fun syncInboxSms(
         repository: QuietBoxRepository,
         limit: Int = Int.MAX_VALUE,
@@ -87,7 +130,9 @@ class SmsSyncRepository(private val context: Context) {
     ): SmsSyncResult {
         if (!hasReadSmsPermission()) return SmsSyncResult(0, 0)
 
+        if (limit == Int.MAX_VALUE) repository.clearLegacyDismissals()
         val existingIds = repository.getSyncedExternalSmsIds()
+        val presentIds = mutableSetOf<Long>()
         var newlyImported = 0
         var scanned = 0
         val senderNames = mutableMapOf<String, String>()
@@ -117,6 +162,7 @@ class SmsSyncRepository(private val context: Context) {
                 if (idIdx < 0 || bodyIdx < 0) continue
                 scanned++
                 val smsId = cursor.getLong(idIdx)
+                presentIds += smsId
                 if (smsId in existingIds) continue
 
                 val address = if (addrIdx >= 0) cursor.getString(addrIdx).orEmpty() else ""
@@ -140,6 +186,7 @@ class SmsSyncRepository(private val context: Context) {
                 )
                 newlyImported++
             }
+            if (limit == Int.MAX_VALUE) repository.removeMissingSms(presentIds)
         }
 
         return SmsSyncResult(newlyImportedCount = newlyImported, totalScannedCount = scanned)
@@ -188,3 +235,5 @@ class SmsSyncRepository(private val context: Context) {
         return if (digits.length > 10) digits.takeLast(10) else digits
     }
 }
+
+data class DeviceSmsMessage(val id: Long, val body: String, val dateMillis: Long, val type: Int, val address: String)

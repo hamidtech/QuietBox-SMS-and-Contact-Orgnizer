@@ -23,6 +23,15 @@ interface QuietBoxDao {
     @Query("SELECT externalSmsId FROM inbox_messages WHERE externalSmsId IS NOT NULL UNION SELECT externalSmsId FROM dismissed_sms")
     suspend fun getSyncedExternalSmsIds(): List<Long>
 
+    @Query("SELECT externalSmsId FROM inbox_messages WHERE externalSmsId IS NOT NULL")
+    suspend fun getIndexedSmsIds(): List<Long>
+
+    @Query("DELETE FROM inbox_messages WHERE externalSmsId IN (:ids)")
+    suspend fun deleteIndexedSms(ids: List<Long>)
+
+    @Query("SELECT * FROM inbox_messages WHERE id IN (:ids) AND externalSmsId IS NOT NULL")
+    suspend fun indexedSmsByLocalIds(ids: List<Long>): List<InboxMessageEntity>
+
     @Query("SELECT EXISTS(SELECT 1 FROM inbox_messages WHERE externalSmsId = :smsId)")
     suspend fun existsByExternalSmsId(smsId: Long): Boolean
 

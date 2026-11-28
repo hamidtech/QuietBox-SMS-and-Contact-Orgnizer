@@ -40,14 +40,18 @@ class QuietBoxRepository(
         if (dao.countFilterRules() == 0) {
             dao.insertRules(QuietBoxDatabase.defaultStarterRules)
         }
-        val prefs = prefsRepo.prefsFlow.first()
-        if (prefs.autoPurgeDays > 0) {
-            val cutoff = System.currentTimeMillis() - prefs.autoPurgeDays * 86_400_000L
-            dao.purgeOldFilteredMessages(cutoff)
-        }
     }
 
     suspend fun getSyncedExternalSmsIds(): Set<Long> = dao.getSyncedExternalSmsIds().toSet()
+
+    suspend fun clearLegacyDismissals() = dao.deleteDismissedSmsIds()
+
+    suspend fun removeMissingSms(present: Set<Long>) {
+        dao.getIndexedSmsIds().filterNot(present::contains).chunked(500).forEach { dao.deleteIndexedSms(it) }
+    }
+
+    suspend fun indexedSms(ids: List<Long>): List<InboxMessageEntity> =
+        ids.chunked(500).flatMap { dao.indexedSmsByLocalIds(it) }
 
     suspend fun ingestMessage(
         sender: String,
@@ -101,12 +105,12 @@ class QuietBoxRepository(
             prefsRepo.incrementFocusBlockedCounter()
         }
 
-        if (triggerNotification && eval.priority == MessagePriority.URGENT && prefs.localAlertsEnabled) {
-            notificationHelper.showUrgentAlert(
-                sender = entity.sender,
-                platformLabel = "SMS",
-                preview = entity.body
-            )
+        if (triggerNotification && prefs.localAlertsEnabled) {
+            when (eval.priority) {
+                MessagePriority.URGENT -> notificationHelper.showUrgentAlert(entity.sender, "SMS", entity.body)
+                MessagePriority.NORMAL -> notificationHelper.showSmsNotice(entity.sender, entity.body)
+                else -> Unit
+            }
         }
 
         return eval
@@ -197,14 +201,6 @@ class QuietBoxRepository(
         prefsRepo.setPrivacyRedactOverview(enabled)
     suspend fun setLocalAlertsEnabled(enabled: Boolean) =
         prefsRepo.setLocalAlertsEnabled(enabled)
-    suspend fun setAutoPurgeDays(days: Int) {
-        prefsRepo.setAutoPurgeDays(days)
-        if (days > 0) {
-            val cutoff = System.currentTimeMillis() - days * 86_400_000L
-            dao.purgeOldFilteredMessages(cutoff)
-        }
-    }
-
     suspend fun wipeAllLocalData() {
         dao.deleteAllMessages()
         dao.deleteDismissedSmsIds()

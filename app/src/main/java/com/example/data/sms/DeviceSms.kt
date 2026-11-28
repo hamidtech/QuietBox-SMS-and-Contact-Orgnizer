@@ -1,0 +1,170 @@
+package com.example.data.sms
+
+import android.app.Activity
+import android.app.PendingIntent
+import android.app.Service
+import android.app.role.RoleManager
+import android.content.BroadcastReceiver
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.IBinder
+import android.provider.Telephony
+import android.telephony.PhoneNumberUtils
+import android.telephony.SmsManager
+import com.example.util.LocalNotificationHelper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+object DeviceSms {
+    fun isDefault(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            context.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_SMS) == true
+        } else {
+            Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+        }
+
+    fun roleIntent(context: Context): Intent? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val manager = context.getSystemService(RoleManager::class.java) ?: return null
+            return if (manager.isRoleAvailable(RoleManager.ROLE_SMS)) {
+                manager.createRequestRoleIntent(RoleManager.ROLE_SMS)
+            } else null
+        }
+        @Suppress("DEPRECATION")
+        return Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT)
+            .putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, context.packageName)
+    }
+
+    fun recipient(data: Uri?): String =
+        data?.schemeSpecificPart.orEmpty().substringBefore('?').trim()
+
+    fun canSendTo(recipient: String): Boolean =
+        recipient.isNotBlank() && PhoneNumberUtils.isGlobalPhoneNumber(recipient)
+
+    suspend fun send(context: Context, recipient: String, body: String) = withContext(Dispatchers.IO) {
+        check(isDefault(context)) { "Set QuietBox as your default SMS app first." }
+        require(canSendTo(recipient) && body.isNotBlank()) { "Enter a phone number and a message." }
+
+        val resolver = context.contentResolver
+        val inserted = checkNotNull(resolver.insert(Telephony.Sms.Outbox.CONTENT_URI, ContentValues().apply {
+            put(Telephony.Sms.ADDRESS, recipient)
+            put(Telephony.Sms.BODY, body)
+            put(Telephony.Sms.DATE, System.currentTimeMillis())
+            put(Telephony.Sms.READ, 1)
+            put(Telephony.Sms.SEEN, 1)
+            put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_OUTBOX)
+        })) { "Could not save this SMS to the phone." }
+
+        val uri = uri(ContentUris.parseId(inserted))
+        try {
+            @Suppress("DEPRECATION")
+            val manager = SmsManager.getDefault()
+            val parts = manager.divideMessage(body)
+            val callbacks = ArrayList(parts.indices.map { part ->
+                val callback = Intent(context, SmsSendResultReceiver::class.java)
+                    .setData(uri.buildUpon().appendQueryParameter("part", part.toString()).build())
+                PendingIntent.getBroadcast(context, 0, callback, PendingIntent.FLAG_IMMUTABLE)
+            })
+            if (parts.size == 1) {
+                manager.sendTextMessage(recipient, null, parts.single(), callbacks.single(), null)
+            } else {
+                SendProgress.register(context, uri, parts.size)
+                manager.sendMultipartTextMessage(recipient, null, parts, callbacks, null)
+            }
+        } catch (e: RuntimeException) {
+            SendProgress.remove(context, uri)
+            resolver.update(uri, messageType(Telephony.Sms.MESSAGE_TYPE_FAILED), null, null)
+            throw e
+        }
+    }
+
+    fun messageType(type: Int) = ContentValues().apply { put(Telephony.Sms.TYPE, type) }
+    fun uri(id: Long): Uri = ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, id)
+}
+
+private object SendProgress {
+    private fun store(context: Context) =
+        context.getSharedPreferences("sms_send_progress", Context.MODE_PRIVATE)
+
+    @Synchronized fun register(context: Context, uri: Uri, parts: Int) {
+        check(store(context).edit().putInt(uri.toString(), parts).commit()) {
+            "Could not store SMS send state."
+        }
+    }
+
+    @Synchronized fun remove(context: Context, uri: Uri) {
+        store(context).edit().remove(uri.toString()).commit()
+    }
+
+    @Synchronized fun finishPart(context: Context, uri: Uri): Boolean {
+        val preferences = store(context)
+        val key = uri.toString()
+        val remaining = preferences.getInt(key, 1) - 1
+        val edit = preferences.edit()
+        if (remaining <= 0) edit.remove(key) else edit.putInt(key, remaining)
+        edit.commit()
+        return remaining <= 0
+    }
+}
+
+class SmsSendResultReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val uri = intent.data?.buildUpon()?.clearQuery()?.build() ?: return
+        val success = resultCode == Activity.RESULT_OK
+        val result = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                if (success && !SendProgress.finishPart(context, uri)) return@launch
+                if (!success) SendProgress.remove(context, uri)
+                val type = if (success) Telephony.Sms.MESSAGE_TYPE_SENT else Telephony.Sms.MESSAGE_TYPE_FAILED
+                // Later successful parts must not override a failed multipart send.
+                val selection = if (success) "${Telephony.Sms.TYPE} = ${Telephony.Sms.MESSAGE_TYPE_OUTBOX}" else null
+                context.contentResolver.update(uri, DeviceSms.messageType(type), selection, null)
+            } catch (_: SecurityException) {
+                // The default role changed before the result arrived.
+            } finally {
+                result.finish()
+            }
+        }
+    }
+}
+
+class QuickReplyService : Service() {
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val recipient = DeviceSms.recipient(intent?.data)
+        val body = intent?.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
+        if (intent?.action != "android.intent.action.RESPOND_VIA_MESSAGE" || !DeviceSms.canSendTo(recipient) || body.isBlank()) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                DeviceSms.send(this@QuickReplyService, recipient, body)
+            } catch (_: RuntimeException) {
+                LocalNotificationHelper(this@QuickReplyService).showSmsNotice("SMS could not be sent", recipient)
+            } finally {
+                stopSelf(startId)
+            }
+        }
+        return START_NOT_STICKY
+    }
+}
+
+class UnsupportedMmsReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Telephony.Sms.Intents.WAP_PUSH_DELIVER_ACTION) {
+            LocalNotificationHelper(context).showSmsNotice(
+                "Incoming MMS is unsupported",
+                "QuietBox supports text SMS. Use an MMS-capable default messaging app if you receive picture or group messages."
+            )
+        }
+    }
+}

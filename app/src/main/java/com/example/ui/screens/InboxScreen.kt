@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -19,7 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.ui.platform.LocalContext
+import com.example.data.sms.DeviceSms
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -42,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -51,7 +51,6 @@ import com.example.data.local.InboxMessageEntity
 import com.example.domain.InboxBucket
 import com.example.domain.MessagePriority
 import com.example.ui.InboxUiState
-import com.example.util.PlatformIntents
 
 @Composable
 fun InboxScreen(
@@ -60,18 +59,25 @@ fun InboxScreen(
     onSearchQueryChange: (String) -> Unit,
     onOpenPrivacy: () -> Unit,
     onSmsPermissionResult: () -> Unit,
-    onSyncSms: () -> Unit,
+    onCompose: (String) -> Unit,
+    onReadSms: (Long?) -> Unit,
+    onOutgoing: () -> Unit,
     onBlockSender: (InboxMessageEntity) -> Unit,
     onArchiveMessage: (InboxMessageEntity) -> Unit,
     onDeleteMessages: (List<Long>) -> Unit,
     onCategorizeMessages: (List<Long>, MessagePriority) -> Unit,
     onEnableAllSms: () -> Unit
 ) {
-    val permissions = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { onSmsPermissionResult() }
+    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        onSmsPermissionResult()
+    }
+    var notificationsGranted by remember { mutableStateOf<Boolean?>(null) }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationsGranted = granted
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onSmsPermissionResult() }
 
+    var explainRole by rememberSaveable { mutableStateOf(false) }
     var deleteIds by remember { mutableStateOf<List<Long>>(emptyList()) }
     var activeMessageId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showCategories by remember { mutableStateOf(false) }
@@ -83,26 +89,46 @@ fun InboxScreen(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("SMS", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-            IconButton(onClick = onSyncSms, enabled = uiState.hasReadSmsPermission && !uiState.isSyncingSms) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Sync SMS")
+            if (uiState.isDefaultSmsApp && uiState.hasReadSmsPermission) {
+                TextButton(onClick = onOutgoing) { Text("Sent") }
+                IconButton(onClick = { onCompose("") }) {
+                    Icon(Icons.Filled.Edit, contentDescription = "New SMS")
+                }
             }
             IconButton(onClick = onOpenPrivacy) {
                 Icon(Icons.Filled.Settings, contentDescription = "Privacy settings")
             }
         }
 
-        if (!uiState.hasReadSmsPermission) {
-            if (uiState.isSyncingSms) LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text("Allow SMS access to see messages from your phone.")
-            Button(onClick = {
-                permissions.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
-            }) { Text("Allow SMS access") }
+        if (!uiState.isDefaultSmsApp || !uiState.hasReadSmsPermission) {
+            Text("Choose QuietBox as the default SMS app to send, receive, and delete messages on this phone.")
+            Button(onClick = { explainRole = true }, enabled = DeviceSms.roleIntent(context) != null) {
+                Text("Set as default SMS app")
+            }
+            if (explainRole) {
+                AlertDialog(
+                    onDismissRequest = { explainRole = false },
+                    title = { Text("Make QuietBox your SMS app?") },
+                    text = { Text("QuietBox handles text SMS. Picture messages, MMS group messages and RCS are unsupported. SMS you delete here are removed from the phone.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            explainRole = false
+                            DeviceSms.roleIntent(context)?.let(roleLauncher::launch)
+                        }) { Text("Continue") }
+                    },
+                    dismissButton = { TextButton(onClick = { explainRole = false }) { Text("Cancel") } }
+                )
+            }
             return
         }
 
-        if (!uiState.hasReceiveSmsPermission) {
-            TextButton(onClick = { permissions.launch(arrayOf(Manifest.permission.RECEIVE_SMS)) }) {
-                Text("Enable automatic SMS updates")
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            !(notificationsGranted ?: (androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.POST_NOTIFICATIONS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED))
+        ) {
+            TextButton(onClick = { notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) }) {
+                Text("Enable SMS notifications")
             }
         }
 
@@ -179,14 +205,14 @@ fun InboxScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "${message.sender} · $preview",
-                        Modifier.weight(1f).heightIn(min = 48.dp).clickable { activeMessageId = message.id }
+                        Modifier.weight(1f).heightIn(min = 48.dp).clickable { activeMessageId = message.id; onReadSms(message.externalSmsId) }
                             .wrapContentHeight(Alignment.CenterVertically),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = if (priority == MessagePriority.URGENT) MaterialTheme.typography.titleSmall
                             else MaterialTheme.typography.bodyMedium
                     )
-                    IconButton(onClick = { activeMessageId = message.id }) {
+                    IconButton(onClick = { activeMessageId = message.id; onReadSms(message.externalSmsId) }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = "Actions for ${message.sender}")
                     }
                 }
@@ -210,10 +236,11 @@ fun InboxScreen(
                         }) { Text("Move to ${priority.label}") }
                     }
                     item {
-                        if (activeMessage.senderHandle.any(Char::isDigit)) {
-                            TextButton(onClick = { PlatformIntents.openSmsReply(context, activeMessage.senderHandle) }) {
-                                Text("Reply by SMS")
-                            }
+                        if (DeviceSms.canSendTo(activeMessage.senderHandle)) {
+                            TextButton(onClick = {
+                                activeMessageId = null
+                                onCompose(activeMessage.senderHandle)
+                            }) { Text("Conversation & reply") }
                         }
                         TextButton(onClick = {
                             activeMessageId = null
@@ -239,8 +266,8 @@ fun InboxScreen(
     if (deleteIds.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { deleteIds = emptyList() },
-            title = { Text("Delete ${deleteIds.size} SMS from QuietBox?") },
-            text = { Text("The original SMS remain in your phone’s messaging app.") },
+            title = { Text("Delete ${deleteIds.size} SMS from your phone?") },
+            text = { Text("This permanently removes the selected messages from the phone’s SMS inbox.") },
             confirmButton = {
                 TextButton(onClick = {
                     onDeleteMessages(deleteIds)

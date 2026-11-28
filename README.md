@@ -4,13 +4,13 @@ QuietBox is an Android app for organizing SMS and managing device contacts. It r
 
 ## Features
 
-- **Inbox** — Sync device SMS, skim single-line previews, and tap a row to read the full message. Filter by a keyword and move or remove all matches in the current category.
+- **Inbox** — Set QuietBox as the default SMS app to receive and store text SMS on the phone. Read, reply, compose, and review sent or failed messages. Filter by keyword and delete or categorize matches in bulk.
 - **Filters and blocklist** — Apply keyword, sender, and regular-expression rules to organize messages inside QuietBox.
 - **Focus** — Start a timed focus session, hold eligible messages for a digest, and allow urgent rules through.
 - **Contacts** — Search, edit, export selected contacts as JSON, and review cleanup candidates. Bulk removal deletes the selected contacts from the device address book.
 - **Insights** — Review message and filtering activity.
 
-QuietBox stores its inbox and settings on the device. Deleting a message in QuietBox removes its local copy and keeps it from returning on the next sync. The original SMS stays in your phone’s messaging app. SMS and contacts features depend on the permissions you grant and the device's Android settings.
+The Android SMS database is the source of truth. Confirmed deletion permanently removes selected SMS from the phone. Categories, filters and Focus are QuietBox features. QuietBox uses the default SMS SIM and supports text SMS only. MMS attachments, MMS group messages, and RCS are unsupported.
 
 ## Install
 

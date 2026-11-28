@@ -1,0 +1,47 @@
+"""Exercise Android's SMS role with synthetic messages on the CI emulator."""
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+PACKAGE = "com.aistudio.quietbox.mvtqrw"
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args], text=True).strip()
+
+
+def wait_for_text(value, present=True, exact=False):
+    for _ in range(20):
+        adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
+        root = ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
+        match = next(
+            (node for node in root.iter("node") if (node.get("text", "") == value if exact else value in node.get("text", ""))), None
+        )
+        if (match is not None) == present:
+            return match
+        time.sleep(1)
+    raise AssertionError(f"Expected {value!r} to be {'visible' if present else 'absent'}")
+
+
+def tap(value, exact=False):
+    node = wait_for_text(value, exact=exact)
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+
+
+adb("install", "app/build/outputs/apk/debug/app-debug.apk")
+adb("shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.SMS", PACKAGE)
+adb("emu", "sms", "send", "15551234567", "QuietBoxSmoke")
+adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+tap("QuietBoxSmoke")
+tap("Delete", exact=True)
+wait_for_text("from your phone?")
+tap("Delete", exact=True)
+wait_for_text("QuietBoxSmoke", present=False)
+adb("shell", "am", "force-stop", PACKAGE)
+adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+wait_for_text("No SMS in this category.")
+adb("shell", "am", "start", "-W", "-a", "android.intent.action.SENDTO", "-d", "smsto:15551234567")
+wait_for_text("SMS conversation")
+print("Android accepted the SMS role, delivered incoming SMS, persisted deletion, and opened SENDTO.")
