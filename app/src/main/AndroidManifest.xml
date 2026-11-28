@@ -16,7 +16,6 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
 
-    <!-- Targeted zero-permission handoff queries (Google Messages, Samsung Messages, Truecaller, Dialer) -->
     <queries>
         <intent>
             <action android:name="android.intent.action.SENDTO" />
@@ -26,13 +25,6 @@
             <action android:name="android.intent.action.DIAL" />
             <data android:scheme="tel" />
         </intent>
-        <package android:name="com.google.android.apps.messaging" />
-        <package android:name="com.samsung.android.messaging" />
-        <package android:name="com.truecaller" />
-        <package android:name="com.whatsapp" />
-        <package android:name="org.telegram.messenger" />
-        <package android:name="com.instagram.android" />
-        <package android:name="com.Slack" />
     </queries>
 
     <application
@@ -52,12 +44,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <!-- Share Target to triage messages from other apps alongside direct SMS sync -->
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

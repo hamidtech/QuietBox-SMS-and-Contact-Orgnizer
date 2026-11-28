@@ -47,3 +47,6 @@ data class FocusSessionEntity(
     val startedAtMillis: Long,
     val completedAtMillis: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "dismissed_sms")
+data class DismissedSmsEntity(@PrimaryKey val externalSmsId: Long)

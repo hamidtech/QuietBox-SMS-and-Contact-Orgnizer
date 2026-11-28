@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -55,12 +53,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.local.FilterRuleEntity
-import com.example.domain.FilterEvaluationResult
 import com.example.domain.MessagePlatform
 import com.example.domain.MessagePriority
 import com.example.domain.RuleAction
 import com.example.domain.RuleTarget
-import com.example.ui.components.PlatformPill
 import com.example.ui.components.PriorityBadge
 import com.example.ui.theme.LocalQuietBoxColors
 
@@ -68,7 +64,6 @@ import com.example.ui.theme.LocalQuietBoxColors
 @Composable
 fun FiltersScreen(
     rules: List<FilterRuleEntity>,
-    evaluatePreview: (String, String, String, String, MessagePlatform) -> FilterEvaluationResult,
     onSaveRule: (
         name: String,
         target: RuleTarget,
@@ -83,7 +78,6 @@ fun FiltersScreen(
     modifier: Modifier = Modifier
 ) {
     var showCreateSheet by remember { mutableStateOf(false) }
-    var showSandbox by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -150,24 +144,6 @@ fun FiltersScreen(
                                 )
                             }
                         }
-                        TextButton(
-                            onClick = { showSandbox = !showSandbox },
-                            modifier = Modifier.testTag("toggle_filter_sandbox_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Science,
-                                contentDescription = "Toggle live rule tester",
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.size(6.dp))
-                            Text(if (showSandbox) "Hide Tester" else "Test Rules")
-                        }
-                    }
-                }
-
-                item {
-                    AnimatedVisibility(visible = showSandbox) {
-                        FilterSandboxCard(evaluatePreview = evaluatePreview)
                     }
                 }
 
@@ -188,7 +164,6 @@ fun FiltersScreen(
         var target by remember { mutableStateOf(RuleTarget.KEYWORD) }
         var pattern by remember { mutableStateOf("") }
         var isRegex by remember { mutableStateOf(false) }
-        var scopedPlatform by remember { mutableStateOf<MessagePlatform?>(null) }
         var action by remember { mutableStateOf(RuleAction.BLOCK_DROP) }
 
         ModalBottomSheet(
@@ -236,7 +211,7 @@ fun FiltersScreen(
 
                 Text("Match By", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RuleTarget.entries.forEach { item ->
+                    listOf(RuleTarget.KEYWORD, RuleTarget.SENDER).forEach { item ->
                         FilterChip(
                             selected = target == item,
                             onClick = { target = item },
@@ -294,139 +269,25 @@ fun FiltersScreen(
                     }
                 }
 
-                Text("Platform Scope", style = MaterialTheme.typography.labelLarge)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    FilterChip(
-                        selected = scopedPlatform == null,
-                        onClick = { scopedPlatform = null },
-                        label = { Text("All Platforms") }
-                    )
-                    MessagePlatform.entries.filter { it != MessagePlatform.OTHER }.forEach { plat ->
-                        FilterChip(
-                            selected = scopedPlatform == plat,
-                            onClick = { scopedPlatform = plat },
-                            label = { Text(plat.shortLabel) }
-                        )
-                    }
-                }
-
-                val canSave = ruleName.isNotBlank() &&
-                    (target == RuleTarget.PLATFORM && scopedPlatform != null || pattern.isNotBlank())
-
                 Button(
                     onClick = {
                         onSaveRule(
                             ruleName,
                             target,
-                            if (target == RuleTarget.PLATFORM && pattern.isBlank()) {
-                                scopedPlatform?.name.orEmpty()
-                            } else {
-                                pattern
-                            },
+                            pattern,
                             isRegex,
-                            scopedPlatform,
+                            null,
                             action
                         )
                         showCreateSheet = false
                     },
-                    enabled = canSave,
+                    enabled = ruleName.isNotBlank() && pattern.isNotBlank(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
                         .testTag("save_rule_button")
                 ) {
                     Text("Save Filter Rule")
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FilterSandboxCard(
-    evaluatePreview: (String, String, String, String, MessagePlatform) -> FilterEvaluationResult
-) {
-    var testSender by remember { mutableStateOf("") }
-    var testBody by remember { mutableStateOf("") }
-    var testPlatform by remember { mutableStateOf(MessagePlatform.GOOGLE_MESSAGES) }
-
-    val preview = remember(testSender, testBody, testPlatform) {
-        evaluatePreview(testSender, testSender, "", testBody, testPlatform)
-    }
-
-    OutlinedCard(
-        shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "Live Filter Sandbox",
-                style = MaterialTheme.typography.titleMedium
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf(
-                    MessagePlatform.GOOGLE_MESSAGES,
-                    MessagePlatform.SAMSUNG_MESSAGES,
-                    MessagePlatform.TRUECALLER,
-                    MessagePlatform.WHATSAPP
-                ).forEach { plat ->
-                    FilterChip(
-                        selected = testPlatform == plat,
-                        onClick = { testPlatform = plat },
-                        label = { Text(plat.shortLabel) }
-                    )
-                }
-            }
-            OutlinedTextField(
-                value = testSender,
-                onValueChange = { testSender = it },
-                label = { Text("Sample Sender") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("sandbox_sender_input")
-            )
-            OutlinedTextField(
-                value = testBody,
-                onValueChange = { testBody = it },
-                label = { Text("Sample Message Text") },
-                minLines = 2,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("sandbox_body_input")
-            )
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Result",
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                        Text(
-                            text = preview.reason,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    PriorityBadge(priority = preview.priority)
                 }
             }
         }
@@ -509,9 +370,7 @@ private fun FilterRuleCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     PriorityBadge(priority = actionPriority)
-                    if (!rule.platformScope.isNullOrBlank()) {
-                        PlatformPill(platform = MessagePlatform.fromNameOrDefault(rule.platformScope))
-                    }
+
                     Text(
                         text = "${rule.hitCount} hits",
                         style = MaterialTheme.typography.labelSmall,

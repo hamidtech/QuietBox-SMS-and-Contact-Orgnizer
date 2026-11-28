@@ -68,7 +68,6 @@ import com.example.domain.MessagePlatform
 import com.example.domain.MessagePriority
 import com.example.domain.RuleAction
 import com.example.domain.RuleTarget
-import com.example.ui.components.PlatformPill
 import com.example.ui.components.PriorityBadge
 import com.example.ui.theme.LocalQuietBoxColors
 
@@ -105,7 +104,6 @@ fun BlocklistScreen(
     var entryPattern by remember { mutableStateOf("") }
     var entryLabel by remember { mutableStateOf("") }
     var entryRegex by remember { mutableStateOf(false) }
-    var entryPlatformScope by remember { mutableStateOf<MessagePlatform?>(null) }
     var entryAction by remember { mutableStateOf(RuleAction.BLOCK_DROP) }
 
     var selectedTab by remember { mutableStateOf(BlocklistTypeTab.ALL) }
@@ -328,36 +326,6 @@ fun BlocklistScreen(
                                 }
                             }
 
-                            // Platform scope horizontal strip
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                FilterChip(
-                                    selected = entryPlatformScope == null,
-                                    onClick = { entryPlatformScope = null },
-                                    label = { Text("All Apps") }
-                                )
-                                listOf(
-                                    MessagePlatform.GOOGLE_MESSAGES,
-                                    MessagePlatform.SAMSUNG_MESSAGES,
-                                    MessagePlatform.TRUECALLER,
-                                    MessagePlatform.WHATSAPP,
-                                    MessagePlatform.INSTAGRAM,
-                                    MessagePlatform.TELEGRAM
-                                ).forEach { plat ->
-                                    FilterChip(
-                                        selected = entryPlatformScope == plat,
-                                        onClick = {
-                                            entryPlatformScope = if (entryPlatformScope == plat) null else plat
-                                        },
-                                        label = { Text(plat.shortLabel) }
-                                    )
-                                }
-                            }
-
                             Button(
                                 onClick = {
                                     onAddBlocklistEntry(
@@ -365,7 +333,7 @@ fun BlocklistScreen(
                                         entryPattern,
                                         entryLabel,
                                         entryRegex,
-                                        entryPlatformScope,
+                                        null,
                                         entryAction
                                     )
                                     entryPattern = ""
@@ -405,7 +373,7 @@ fun BlocklistScreen(
                                                     kw,
                                                     "Block \"$kw\"",
                                                     false,
-                                                    entryPlatformScope,
+                                                    null,
                                                     RuleAction.BLOCK_DROP
                                                 )
                                             },
@@ -642,9 +610,6 @@ fun BlocklistScreen(
                                 ) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         PriorityBadge(priority = badgePriority)
-                                        if (!rule.platformScope.isNullOrBlank()) {
-                                            PlatformPill(platform = MessagePlatform.fromNameOrDefault(rule.platformScope))
-                                        }
                                     }
                                     IconButton(
                                         onClick = { onDeleteRule(rule) },

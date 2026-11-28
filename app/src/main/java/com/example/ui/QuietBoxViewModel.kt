@@ -18,13 +18,10 @@ import com.example.domain.ContactDashboardSummary
 import com.example.domain.ContactIssueFilter
 import com.example.domain.ContactSourceCategory
 import com.example.domain.DeviceContact
-import com.example.domain.FilterEngine
-import com.example.domain.FilterEvaluationResult
 import com.example.domain.InboxBucket
 import com.example.domain.MessagePlatform
 import com.example.domain.MessagePriority
 import com.example.domain.MessagingAnalyticsSnapshot
-import com.example.domain.ParsedSharePayload
 import com.example.domain.QuietBoxJsonExporter
 import com.example.domain.RuleAction
 import com.example.domain.RuleTarget
@@ -45,10 +42,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class InboxFilterState(
-    val selectedBucket: InboxBucket = InboxBucket.CLEAN,
-    val selectedPlatform: MessagePlatform? = null,
-    val searchQuery: String = "",
-    val showSearchBar: Boolean = false
+    val selectedBucket: InboxBucket? = null,
+    val searchQuery: String = ""
 )
 
 data class InboxUiState(
@@ -98,12 +93,6 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
-
-    private val _pendingShareDraft = MutableStateFlow<ParsedSharePayload?>(null)
-    val pendingShareDraft: StateFlow<ParsedSharePayload?> = _pendingShareDraft.asStateFlow()
-
-    private val _captureSheetOpen = MutableStateFlow(false)
-    val captureSheetOpen: StateFlow<Boolean> = _captureSheetOpen.asStateFlow()
 
     private val _privacySheetOpen = MutableStateFlow(false)
     val privacySheetOpen: StateFlow<Boolean> = _privacySheetOpen.asStateFlow()
@@ -291,6 +280,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         val bucketFiltered = messages.filter { msg ->
             val p = MessagePriority.fromNameOrDefault(msg.priority)
             when (filter.selectedBucket) {
+                null -> true
                 InboxBucket.CLEAN -> p == MessagePriority.URGENT || p == MessagePriority.NORMAL
                 InboxBucket.URGENT -> p == MessagePriority.URGENT
                 InboxBucket.DIGEST -> p == MessagePriority.DIGEST
@@ -299,25 +289,11 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             }
         }
 
-        val platformFiltered = if (filter.selectedPlatform != null) {
-            bucketFiltered.filter {
-                MessagePlatform.fromNameOrDefault(it.platform) == filter.selectedPlatform
-            }
-        } else {
-            bucketFiltered
-        }
-
         val query = filter.searchQuery.trim()
         val queryFiltered = if (query.isNotEmpty()) {
-            platformFiltered.filter {
-                it.sender.contains(query, ignoreCase = true) ||
-                    it.senderHandle.contains(query, ignoreCase = true) ||
-                    it.subject.contains(query, ignoreCase = true) ||
-                    it.body.contains(query, ignoreCase = true) ||
-                    it.filterReason.contains(query, ignoreCase = true)
-            }
+            bucketFiltered.filter { it.body.contains(query, ignoreCase = true) }
         } else {
-            platformFiltered
+            bucketFiltered
         }
 
         val sorted = queryFiltered.sortedWith(
@@ -382,7 +358,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     fun onSmsPermissionUpdated() {
         _smsPermissionVersion.value += 1
         if (smsSyncRepository.hasReadSmsPermission()) {
-            syncDeviceSms(showFeedback = true)
+            syncDeviceSms(showFeedback = false)
         }
     }
 
@@ -407,6 +383,8 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
                     }
                     _snackbarMessages.emit(msg)
                 }
+            } catch (error: SecurityException) {
+                _snackbarMessages.emit("QuietBox could not read SMS. Check SMS access in Android settings.")
             } finally {
                 _isSyncingSms.value = false
             }
@@ -417,30 +395,8 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         _filterState.value = _filterState.value.copy(selectedBucket = bucket)
     }
 
-    fun selectPlatform(platform: MessagePlatform?) {
-        _filterState.value = _filterState.value.copy(selectedPlatform = platform)
-    }
-
-    fun toggleSearchBar() {
-        val current = _filterState.value
-        _filterState.value = current.copy(
-            showSearchBar = !current.showSearchBar,
-            searchQuery = if (current.showSearchBar) "" else current.searchQuery
-        )
-    }
-
     fun updateSearchQuery(query: String) {
         _filterState.value = _filterState.value.copy(searchQuery = query)
-    }
-
-    fun openCaptureSheet(prefill: ParsedSharePayload? = null) {
-        _pendingShareDraft.value = prefill
-        _captureSheetOpen.value = true
-    }
-
-    fun closeCaptureSheet() {
-        _captureSheetOpen.value = false
-        _pendingShareDraft.value = null
     }
 
     fun openPrivacySheet() {
@@ -449,68 +405,6 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun closePrivacySheet() {
         _privacySheetOpen.value = false
-    }
-
-    fun handleIncomingSharedText(subject: String?, text: String) {
-        val parsed = FilterEngine.parseSharedPayload(subject, text)
-        openCaptureSheet(parsed)
-    }
-
-    fun ingestMessage(
-        sender: String,
-        senderHandle: String,
-        subject: String,
-        body: String,
-        platform: MessagePlatform
-    ) {
-        viewModelScope.launch {
-            val result = repository.ingestMessage(
-                sender = sender,
-                senderHandle = senderHandle,
-                subject = subject,
-                body = body,
-                platform = platform
-            )
-            _captureSheetOpen.value = false
-            _pendingShareDraft.value = null
-            _snackbarMessages.emit("Triaged as ${result.priority.label}: ${result.reason}")
-        }
-    }
-
-    fun evaluatePreview(
-        sender: String,
-        senderHandle: String,
-        subject: String,
-        body: String,
-        platform: MessagePlatform
-    ): FilterEvaluationResult {
-        val currentPrefs = prefs.value
-        return FilterEngine.evaluate(
-            sender = sender,
-            senderHandle = senderHandle,
-            subject = subject,
-            body = body,
-            platform = platform,
-            rules = filterRules.value,
-            isFocusActive = currentPrefs.isFocusActiveNow(_nowMillis.value),
-            focusStrictMode = currentPrefs.focusStrictMode,
-            focusAllowUrgentVip = currentPrefs.focusAllowUrgentVip,
-            focusDistractionKeywords = currentPrefs.focusDistractionKeywords
-        )
-    }
-
-    fun markMessagePriority(message: InboxMessageEntity, priority: MessagePriority) {
-        viewModelScope.launch {
-            val reason = when (priority) {
-                MessagePriority.URGENT -> "Marked urgent manually"
-                MessagePriority.SPAM -> "Marked as spam manually"
-                MessagePriority.NORMAL -> "Restored to clean inbox"
-                MessagePriority.DIGEST -> "Moved to quiet digest"
-                MessagePriority.BLOCKED -> "Blocked manually"
-            }
-            repository.updateMessagePriority(message.id, priority, reason)
-            _snackbarMessages.emit("Moved to ${priority.label}")
-        }
     }
 
     fun blockSenderFromMessage(message: InboxMessageEntity) {
@@ -527,10 +421,21 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun deleteMessage(message: InboxMessageEntity) {
+    fun showAllSms() {
+        _filterState.value = _filterState.value.copy(selectedBucket = null)
+    }
+
+    fun deleteMessages(ids: List<Long>) {
         viewModelScope.launch {
-            repository.deleteMessage(message.id)
-            _snackbarMessages.emit("Deleted message")
+            val deleted = repository.deleteSmsMessages(ids)
+            _snackbarMessages.emit("Removed $deleted SMS from QuietBox")
+        }
+    }
+
+    fun categorizeMessages(ids: List<Long>, priority: MessagePriority) {
+        viewModelScope.launch {
+            val moved = repository.categorizeSmsMessages(ids, priority)
+            _snackbarMessages.emit("Moved $moved SMS to ${priority.label}")
         }
     }
 

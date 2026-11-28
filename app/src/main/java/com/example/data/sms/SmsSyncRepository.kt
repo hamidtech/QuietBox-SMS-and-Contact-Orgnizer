@@ -10,6 +10,8 @@ import androidx.core.content.ContextCompat
 import com.example.data.local.QuietBoxRepository
 import com.example.domain.MessagePlatform
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 data class SmsSyncResult(
@@ -18,6 +20,10 @@ data class SmsSyncResult(
 )
 
 class SmsSyncRepository(private val context: Context) {
+
+    private companion object {
+        val syncMutex = Mutex()
+    }
 
     fun hasReadSmsPermission(): Boolean {
         return ContextCompat.checkSelfPermission(
@@ -66,9 +72,20 @@ class SmsSyncRepository(private val context: Context) {
 
     suspend fun syncInboxSms(
         repository: QuietBoxRepository,
-        limit: Int = 250
+        limit: Int = Int.MAX_VALUE,
+        notifyAfterMillis: Long? = null
     ): SmsSyncResult = withContext(Dispatchers.IO) {
-        if (!hasReadSmsPermission()) return@withContext SmsSyncResult(0, 0)
+        syncMutex.withLock {
+            syncInboxLocked(repository, limit, notifyAfterMillis)
+        }
+    }
+
+    private suspend fun syncInboxLocked(
+        repository: QuietBoxRepository,
+        limit: Int,
+        notifyAfterMillis: Long?
+    ): SmsSyncResult {
+        if (!hasReadSmsPermission()) return SmsSyncResult(0, 0)
 
         val existingIds = repository.getSyncedExternalSmsIds()
         var newlyImported = 0
@@ -82,51 +99,49 @@ class SmsSyncRepository(private val context: Context) {
             Telephony.Sms.READ
         )
 
-        runCatching {
-            context.contentResolver.query(
-                Telephony.Sms.Inbox.CONTENT_URI,
-                projection,
-                null,
-                null,
-                "${Telephony.Sms.DATE} DESC"
-            )?.use { cursor ->
-                val idIdx = cursor.getColumnIndex(Telephony.Sms._ID)
-                val addrIdx = cursor.getColumnIndex(Telephony.Sms.ADDRESS)
-                val bodyIdx = cursor.getColumnIndex(Telephony.Sms.BODY)
-                val dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE)
-                val readIdx = cursor.getColumnIndex(Telephony.Sms.READ)
+        context.contentResolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            projection,
+            null,
+            null,
+            "${Telephony.Sms.DATE} DESC"
+        )?.use { cursor ->
+            val idIdx = cursor.getColumnIndex(Telephony.Sms._ID)
+            val addrIdx = cursor.getColumnIndex(Telephony.Sms.ADDRESS)
+            val bodyIdx = cursor.getColumnIndex(Telephony.Sms.BODY)
+            val dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE)
+            val readIdx = cursor.getColumnIndex(Telephony.Sms.READ)
 
-                while (cursor.moveToNext() && scanned < limit) {
-                    if (idIdx < 0 || bodyIdx < 0) continue
-                    scanned++
-                    val smsId = cursor.getLong(idIdx)
-                    if (smsId in existingIds) continue
+            while (scanned < limit && cursor.moveToNext()) {
+                if (idIdx < 0 || bodyIdx < 0) continue
+                scanned++
+                val smsId = cursor.getLong(idIdx)
+                if (smsId in existingIds) continue
 
-                    val address = if (addrIdx >= 0) cursor.getString(addrIdx).orEmpty() else ""
-                    val body = cursor.getString(bodyIdx).orEmpty()
-                    if (body.isBlank()) continue
+                val address = if (addrIdx >= 0) cursor.getString(addrIdx).orEmpty() else ""
+                val body = cursor.getString(bodyIdx).orEmpty()
+                if (body.isBlank()) continue
 
-                    val timestamp = if (dateIdx >= 0) cursor.getLong(dateIdx) else System.currentTimeMillis()
-                    val isRead = readIdx >= 0 && cursor.getInt(readIdx) == 1
-                    val senderName = resolveContactName(address)
+                val timestamp = if (dateIdx >= 0) cursor.getLong(dateIdx) else System.currentTimeMillis()
+                val isRead = readIdx >= 0 && cursor.getInt(readIdx) == 1
+                val senderName = resolveContactName(address)
 
-                    repository.ingestMessage(
-                        sender = senderName,
-                        senderHandle = address,
-                        subject = "",
-                        body = body,
-                        platform = MessagePlatform.GOOGLE_MESSAGES,
-                        receivedAtMillis = timestamp,
-                        externalSmsId = smsId,
-                        isRead = isRead,
-                        triggerNotification = false
-                    )
-                    newlyImported++
-                }
+                repository.ingestMessage(
+                    sender = senderName,
+                    senderHandle = address,
+                    subject = "",
+                    body = body,
+                    platform = MessagePlatform.GOOGLE_MESSAGES,
+                    receivedAtMillis = timestamp,
+                    externalSmsId = smsId,
+                    isRead = isRead,
+                    triggerNotification = notifyAfterMillis != null && timestamp >= notifyAfterMillis
+                )
+                newlyImported++
             }
         }
 
-        SmsSyncResult(newlyImportedCount = newlyImported, totalScannedCount = scanned)
+        return SmsSyncResult(newlyImportedCount = newlyImported, totalScannedCount = scanned)
     }
 
     /**

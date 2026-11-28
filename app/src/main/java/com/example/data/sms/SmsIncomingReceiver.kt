@@ -7,62 +7,41 @@ import android.provider.Telephony
 import com.example.data.local.QuietBoxDatabase
 import com.example.data.local.QuietBoxRepository
 import com.example.data.local.UserPreferencesRepository
-import com.example.domain.MessagePlatform
 import com.example.util.LocalNotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class SmsIncomingReceiver : BroadcastReceiver() {
-
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
 
-        val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
-        if (messages.isNullOrEmpty()) return
-
-        // Group multipart SMS chunks by originating sender address
-        val grouped = linkedMapOf<String, StringBuilder>()
-        var timestamp = System.currentTimeMillis()
-        for (sms in messages) {
-            val address = sms.displayOriginatingAddress ?: sms.originatingAddress ?: "Unknown"
-            val body = sms.displayMessageBody ?: sms.messageBody ?: ""
-            grouped.getOrPut(address) { StringBuilder() }.append(body)
-            if (sms.timestampMillis > 0L) {
-                timestamp = sms.timestampMillis
-            }
-        }
-
-        val pendingResult = goAsync()
         val appContext = context.applicationContext
-
+        val sms = SmsSyncRepository(appContext)
+        if (!sms.hasReadSmsPermission()) return
+        val notifyAfter = System.currentTimeMillis() - 30_000
+        val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val db = QuietBoxDatabase.getInstance(appContext)
-                val repo = QuietBoxRepository(
-                    dao = db.quietBoxDao(),
-                    prefsRepo = UserPreferencesRepository(appContext),
-                    notificationHelper = LocalNotificationHelper(appContext)
-                )
-                repo.ensureStarterRulesSeeded()
-                val smsHelper = SmsSyncRepository(appContext)
-
-                for ((address, bodyBuilder) in grouped) {
-                    val body = bodyBuilder.toString().trim()
-                    if (body.isEmpty()) continue
-                    val senderName = smsHelper.resolveContactName(address)
-                    repo.ingestMessage(
-                        sender = senderName,
-                        senderHandle = address,
-                        subject = "",
-                        body = body,
-                        platform = MessagePlatform.GOOGLE_MESSAGES,
-                        receivedAtMillis = timestamp,
-                        externalSmsId = null,
-                        isRead = false,
-                        triggerNotification = true
+                withTimeoutOrNull(7_000) {
+                    val repository = QuietBoxRepository(
+                        dao = QuietBoxDatabase.getInstance(appContext).quietBoxDao(),
+                        prefsRepo = UserPreferencesRepository(appContext),
+                        notificationHelper = LocalNotificationHelper(appContext)
                     )
+                    repository.ensureStarterRulesSeeded()
+                    // Give the default SMS app time to persist the incoming message.
+                    repeat(3) {
+                        delay(700)
+                        if (sms.syncInboxSms(repository, limit = 40, notifyAfterMillis = notifyAfter)
+                                .newlyImportedCount > 0
+                        ) return@withTimeoutOrNull
+                    }
                 }
+            } catch (_: SecurityException) {
+                // SMS access can be revoked while the broadcast is being handled.
             } finally {
                 pendingResult.finish()
             }

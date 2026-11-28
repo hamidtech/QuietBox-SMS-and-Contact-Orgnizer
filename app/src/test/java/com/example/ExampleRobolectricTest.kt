@@ -1,6 +1,10 @@
 package com.example
 
 import android.content.Context
+import androidx.room.Room
+import com.example.data.local.InboxMessageEntity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.contacts.ContactRepository
 import com.example.data.local.FilterRuleEntity
@@ -24,6 +28,38 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ExampleRobolectricTest {
+
+    @Test
+    fun `bulk SMS moves and deletes preserve unrelated messages and remember dismissed IDs`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build().use { database ->
+            val dao = database.quietBoxDao()
+            val message = InboxMessageEntity(
+                sender = "Shop",
+                senderHandle = "12345",
+                platform = MessagePlatform.GOOGLE_MESSAGES.name,
+                subject = "",
+                body = "Flash sale",
+                priority = MessagePriority.NORMAL.name,
+                matchedRuleId = null,
+                matchedRuleName = null,
+                filterReason = "",
+                externalSmsId = 8L
+            )
+            val first = dao.insertMessage(message)
+            val second = dao.insertMessage(message.copy(externalSmsId = 9L))
+            val other = dao.insertMessage(message.copy(externalSmsId = 10L, body = "Your receipt"))
+            dao.insertMessage(message.copy(externalSmsId = null))
+
+            assertEquals(2, dao.categorizeSmsMessages(listOf(first, second), "SPAM", "Manual"))
+            assertEquals("SPAM", dao.getMessageById(first)?.priority)
+            assertEquals("NORMAL", dao.getMessageById(other)?.priority)
+            assertEquals(2, dao.deleteSmsMessages(listOf(first, second)))
+            assertEquals(0, dao.deleteSmsMessages(listOf(first, second)))
+            assertEquals(listOf(other), dao.observeActiveMessages().first().map { it.id })
+            assertEquals(setOf(8L, 9L, 10L), dao.getSyncedExternalSmsIds().toSet())
+        }
+    }
 
     @Test
     fun `app name matches QuietBox`() {

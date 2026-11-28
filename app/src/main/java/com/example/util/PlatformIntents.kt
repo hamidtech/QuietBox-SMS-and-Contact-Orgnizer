@@ -3,7 +3,6 @@ package com.example.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.example.domain.MessagePlatform
 
 object PlatformIntents {
 
@@ -30,17 +29,6 @@ object PlatformIntents {
         }
         return runCatching {
             context.startActivity(intent)
-            true
-        }.getOrDefault(false)
-    }
-
-    fun launchPlatformApp(context: Context, platform: MessagePlatform): Boolean {
-        val pkg = platform.packageName ?: return false
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        } ?: return false
-        return runCatching {
-            context.startActivity(launchIntent)
             true
         }.getOrDefault(false)
     }
