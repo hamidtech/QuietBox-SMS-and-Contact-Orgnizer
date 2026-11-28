@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">QuietBox</string>
+    <string name="nav_inbox">Inbox</string>
+    <string name="nav_blocklist">Blocklist</string>
+    <string name="nav_contacts">Contacts</string>
+    <string name="nav_filters">Filters</string>
+    <string name="nav_focus">Focus</string>
+    <string name="nav_insights">Insights</string>
+
+    <string name="inbox_title">QuietBox</string>
+    <string name="inbox_subtitle">Direct SMS &amp; local triage</string>
+    <string name="action_capture_message">Import</string>
+    <string name="action_search">Search messages</string>
+    <string name="action_privacy_shield">Local privacy status</string>
+    <string name="empty_inbox_title">Your inbox is calm and clear</string>
+    <string name="empty_inbox_subtitle">Enable SMS access to automatically read and filter your device SMS inbox locally without manual pasting.</string>
+    <string name="empty_filtered_title">No messages in this view</string>
+    <string name="empty_filtered_subtitle">Messages matching this triage category or platform will appear here automatically.</string>
+
+    <string name="filters_title">Smart Filters</string>
+    <string name="filters_subtitle">Prioritize urgent alerts &amp; block noise</string>
+    <string name="action_add_rule">New Rule</string>
+
+    <string name="focus_title">Focus Shield</string>
+    <string name="focus_subtitle">Protect deep work from distractions</string>
+
+    <string name="insights_title">Habit Insights</string>
+    <string name="insights_subtitle">Spot messaging bottlenecks locally</string>
+</resources>

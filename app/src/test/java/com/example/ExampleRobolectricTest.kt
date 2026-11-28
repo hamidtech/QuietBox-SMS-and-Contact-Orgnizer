@@ -1,0 +1,343 @@
+package com.example
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.contacts.ContactRepository
+import com.example.data.local.FilterRuleEntity
+import com.example.data.local.QuietBoxDatabase
+import com.example.domain.BlocklistExportItem
+import com.example.domain.ContactSourceCategory
+import com.example.domain.DeviceContact
+import com.example.domain.FilterEngine
+import com.example.domain.MessagePlatform
+import com.example.domain.MessagePriority
+import com.example.domain.QuietBoxJsonExporter
+import com.example.domain.RuleAction
+import com.example.domain.RuleTarget
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ExampleRobolectricTest {
+
+    @Test
+    fun `app name matches QuietBox`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val appName = context.getString(R.string.app_name)
+        assertEquals("QuietBox", appName)
+    }
+
+    @Test
+    fun `urgent keyword punches through active focus mode when VIP allowed`() {
+        val rules = QuietBoxDatabase.defaultStarterRules
+        val result = FilterEngine.evaluate(
+            sender = "Director Lee",
+            senderHandle = "+15550102",
+            subject = "",
+            body = "URGENT: client deadline moved to 3 PM today",
+            platform = MessagePlatform.GOOGLE_MESSAGES,
+            rules = rules,
+            isFocusActive = true,
+            focusStrictMode = true,
+            focusAllowUrgentVip = true,
+            focusDistractionKeywords = setOf("sale", "promo")
+        )
+        assertEquals(MessagePriority.URGENT, result.priority)
+    }
+
+    @Test
+    fun `focus keyword shield blocks distraction message during focus`() {
+        val result = FilterEngine.evaluate(
+            sender = "ShopDeals",
+            senderHandle = "77889",
+            subject = "",
+            body = "Weekend flash promo starts now!",
+            platform = MessagePlatform.SAMSUNG_MESSAGES,
+            rules = emptyList(),
+            isFocusActive = true,
+            focusStrictMode = true,
+            focusAllowUrgentVip = true,
+            focusDistractionKeywords = setOf("promo", "sale")
+        )
+        assertEquals(MessagePriority.BLOCKED, result.priority)
+        assertTrue(result.blockedDuringFocus)
+    }
+
+    @Test
+    fun `truecaller scoped rule blocks spam telemarketer`() {
+        val rules = QuietBoxDatabase.defaultStarterRules
+        val result = FilterEngine.evaluate(
+            sender = "Truecaller Alert",
+            senderHandle = "+18005559999",
+            subject = "",
+            body = "Spam likely: Loan approved today",
+            platform = MessagePlatform.TRUECALLER,
+            rules = rules,
+            isFocusActive = false,
+            focusStrictMode = false,
+            focusAllowUrgentVip = true,
+            focusDistractionKeywords = emptySet()
+        )
+        assertEquals(MessagePriority.BLOCKED, result.priority)
+    }
+
+    @Test
+    fun `sender regex rule blocks matching sender`() {
+        val rules = listOf(
+            FilterRuleEntity(
+                id = 99L,
+                name = "Block 800 numbers",
+                target = RuleTarget.SENDER.name,
+                pattern = """^\+?1?800\d+""",
+                isRegex = true,
+                platformScope = null,
+                action = RuleAction.BLOCK_DROP.name,
+                isEnabled = true
+            )
+        )
+        val result = FilterEngine.evaluate(
+            sender = "Unknown",
+            senderHandle = "+18005551234",
+            subject = "",
+            body = "Hello",
+            platform = MessagePlatform.GOOGLE_MESSAGES,
+            rules = rules,
+            isFocusActive = false,
+            focusStrictMode = false,
+            focusAllowUrgentVip = true,
+            focusDistractionKeywords = emptySet()
+        )
+        assertEquals(MessagePriority.BLOCKED, result.priority)
+    }
+
+    @Test
+    fun `share payload parser detects truecaller and phone number`() {
+        val parsed = FilterEngine.parseSharedPayload(
+            subject = null,
+            text = "Truecaller Caller ID\nFrom: +1 555 234 9988\nIdentified as Spam Likely"
+        )
+        assertEquals(MessagePlatform.TRUECALLER, parsed.platformHint)
+        assertEquals("+1 555 234 9988", parsed.sender)
+        assertTrue(parsed.body.contains("Spam Likely"))
+    }
+
+    @Test
+    fun `contact dashboard groups by source and counts missing fields and duplicates`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repo = ContactRepository(context)
+        val sample = repo.markDuplicates(
+            listOf(
+                DeviceContact(
+                    id = 1L,
+                    primaryRawContactId = 10L,
+                    displayName = "Alice",
+                    phones = listOf("+15551112222"),
+                    emails = emptyList(),
+                    organization = "Acme",
+                    sourceCategory = ContactSourceCategory.GOOGLE,
+                    sourceAccountName = "alice@gmail.com",
+                    sourceAccountType = "com.google"
+                ),
+                DeviceContact(
+                    id = 2L,
+                    primaryRawContactId = 20L,
+                    displayName = "Alice",
+                    phones = emptyList(),
+                    emails = emptyList(),
+                    organization = "",
+                    sourceCategory = ContactSourceCategory.SAMSUNG,
+                    sourceAccountName = "Samsung",
+                    sourceAccountType = "com.osp.app.signin"
+                ),
+                DeviceContact(
+                    id = 3L,
+                    primaryRawContactId = 30L,
+                    displayName = "Bob",
+                    phones = emptyList(),
+                    emails = listOf("bob@work.io"),
+                    organization = "",
+                    sourceCategory = ContactSourceCategory.GOOGLE,
+                    sourceAccountName = "alice@gmail.com",
+                    sourceAccountType = "com.google"
+                )
+            )
+        )
+
+        val summary = repo.computeDashboardSummary(sample)
+        assertEquals(3, summary.totalContacts)
+        assertEquals(2, summary.noPhoneCount)
+        assertEquals(2, summary.noEmailCount)
+        assertEquals(1, summary.incompleteCount)
+        assertEquals(2, summary.duplicateCount)
+        assertEquals(2, summary.sourceBreakdowns.size)
+    }
+
+    @Test
+    fun `json exporters produce valid structured json for contacts and blocklist`() {
+        val contactsJson = QuietBoxJsonExporter.exportContacts(
+            listOf(
+                DeviceContact(
+                    id = 42L,
+                    primaryRawContactId = 420L,
+                    displayName = "Maya Chen",
+                    phones = listOf("+15550194821"),
+                    emails = emptyList(),
+                    organization = "Studio",
+                    sourceCategory = ContactSourceCategory.GOOGLE,
+                    sourceAccountName = "maya@gmail.com",
+                    sourceAccountType = "com.google"
+                )
+            )
+        )
+        assertTrue(contactsJson.contains("\"Maya Chen\""))
+        assertTrue(contactsJson.contains("\"No Email\""))
+
+        val blocklistJson = QuietBoxJsonExporter.exportBlocklist(
+            listOf(
+                BlocklistExportItem(
+                    id = 1L,
+                    name = "Block promo",
+                    target = "KEYWORD",
+                    pattern = "promo",
+                    isRegex = false,
+                    platformScope = null,
+                    action = "BLOCK_DROP",
+                    isEnabled = true,
+                    hitCount = 4
+                )
+            )
+        )
+        assertTrue(blocklistJson.contains("\"promo\""))
+        assertTrue(blocklistJson.contains("\"BLOCK_DROP\""))
+    }
+
+    @Test
+    fun `stale contact analyzer flags 6+ month inactive contacts and protects starred VIPs and recent senders`() {
+        val now = 1_800_000_000_000L
+        val sevenMonthsAgo = now - (210L * 86_400_000L)
+        val tenDaysAgo = now - (10L * 86_400_000L)
+
+        val contacts = listOf(
+            // 1. Stale & incomplete (inactive 210d + no phone/email) -> High Confidence
+            DeviceContact(
+                id = 1L,
+                primaryRawContactId = 10L,
+                displayName = "Old Vendor",
+                phones = emptyList(),
+                emails = emptyList(),
+                organization = "",
+                sourceCategory = ContactSourceCategory.DEVICE_LOCAL,
+                sourceAccountName = "",
+                sourceAccountType = "",
+                lastTimeContactedMillis = sevenMonthsAgo
+            ),
+            // 2. Active via QuietBox local message 10d ago -> NOT flagged
+            DeviceContact(
+                id = 2L,
+                primaryRawContactId = 20L,
+                displayName = "Active Teammate",
+                phones = listOf("+15550109999"),
+                emails = listOf("team@work.io"),
+                organization = "Work",
+                sourceCategory = ContactSourceCategory.GOOGLE,
+                sourceAccountName = "me@gmail.com",
+                sourceAccountType = "com.google",
+                lastTimeContactedMillis = sevenMonthsAgo
+            ),
+            // 3. Starred VIP -> Protected even with 0 activity
+            DeviceContact(
+                id = 3L,
+                primaryRawContactId = 30L,
+                displayName = "Mom",
+                phones = listOf("+15550101111"),
+                emails = emptyList(),
+                organization = "",
+                sourceCategory = ContactSourceCategory.GOOGLE,
+                sourceAccountName = "me@gmail.com",
+                sourceAccountType = "com.google",
+                isStarred = true,
+                lastTimeContactedMillis = sevenMonthsAgo
+            )
+        )
+
+        val messages = listOf(
+            com.example.data.local.InboxMessageEntity(
+                id = 1L,
+                sender = "Active Teammate",
+                senderHandle = "+15550109999",
+                platform = MessagePlatform.GOOGLE_MESSAGES.name,
+                subject = "",
+                body = "See you at standup",
+                priority = MessagePriority.NORMAL.name,
+                matchedRuleId = null,
+                matchedRuleName = null,
+                filterReason = "Clean",
+                receivedAtMillis = tenDaysAgo
+            )
+        )
+
+        val report = com.example.domain.StaleContactAnalyzer.analyze(
+            contacts = contacts,
+            messages = messages,
+            rules = emptyList(),
+            threshold = com.example.domain.StaleInactivityThreshold.SIX_MONTHS,
+            nowMillis = now
+        )
+
+        assertEquals(1, report.protectedVipCount)
+        assertEquals(1, report.suggestions.size)
+        assertEquals(1L, report.suggestions.first().contact.id)
+        assertTrue(report.suggestions.first().isHighConfidence)
+    }
+
+    @Test
+    fun `stale contact analyzer treats recent device SMS activity as active contact`() {
+        val now = 1_800_000_000_000L
+        val eightMonthsAgo = now - (240L * 86_400_000L)
+        val fiveDaysAgo = now - (5L * 86_400_000L)
+
+        val contacts = listOf(
+            DeviceContact(
+                id = 101L,
+                primaryRawContactId = 1001L,
+                displayName = "Courier Partner",
+                phones = listOf("+1 (555) 777-8899"),
+                emails = emptyList(),
+                organization = "",
+                sourceCategory = ContactSourceCategory.DEVICE_LOCAL,
+                sourceAccountName = "",
+                sourceAccountType = "",
+                lastTimeContactedMillis = eightMonthsAgo
+            ),
+            DeviceContact(
+                id = 102L,
+                primaryRawContactId = 1002L,
+                displayName = "Dormant Lead",
+                phones = listOf("+1 (555) 333-4455"),
+                emails = emptyList(),
+                organization = "",
+                sourceCategory = ContactSourceCategory.DEVICE_LOCAL,
+                sourceAccountName = "",
+                sourceAccountType = "",
+                lastTimeContactedMillis = eightMonthsAgo
+            )
+        )
+
+        val report = com.example.domain.StaleContactAnalyzer.analyze(
+            contacts = contacts,
+            messages = emptyList(),
+            rules = emptyList(),
+            threshold = com.example.domain.StaleInactivityThreshold.SIX_MONTHS,
+            nowMillis = now,
+            smsActivityByPhone = mapOf("5557778899" to fiveDaysAgo)
+        )
+
+        assertEquals(1, report.suggestions.size)
+        assertEquals(102L, report.suggestions.first().contact.id)
+    }
+}

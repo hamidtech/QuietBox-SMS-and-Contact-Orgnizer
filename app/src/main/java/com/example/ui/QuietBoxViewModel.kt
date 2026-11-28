@@ -1,0 +1,924 @@
+package com.example.ui
+
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.contacts.ContactRepository
+import com.example.data.local.FilterRuleEntity
+import com.example.data.local.FocusAndPrivacyPrefs
+import com.example.data.local.FocusSessionEntity
+import com.example.data.local.InboxMessageEntity
+import com.example.data.local.QuietBoxDatabase
+import com.example.data.local.QuietBoxRepository
+import com.example.data.local.UserPreferencesRepository
+import com.example.data.sms.SmsSyncRepository
+import com.example.domain.BlocklistExportItem
+import com.example.domain.ContactDashboardSummary
+import com.example.domain.ContactIssueFilter
+import com.example.domain.ContactSourceCategory
+import com.example.domain.DeviceContact
+import com.example.domain.FilterEngine
+import com.example.domain.FilterEvaluationResult
+import com.example.domain.InboxBucket
+import com.example.domain.MessagePlatform
+import com.example.domain.MessagePriority
+import com.example.domain.MessagingAnalyticsSnapshot
+import com.example.domain.ParsedSharePayload
+import com.example.domain.QuietBoxJsonExporter
+import com.example.domain.RuleAction
+import com.example.domain.RuleTarget
+import com.example.domain.StaleCleanupReport
+import com.example.domain.StaleContactAnalyzer
+import com.example.domain.StaleInactivityThreshold
+import com.example.util.LocalNotificationHelper
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class InboxFilterState(
+    val selectedBucket: InboxBucket = InboxBucket.CLEAN,
+    val selectedPlatform: MessagePlatform? = null,
+    val searchQuery: String = "",
+    val showSearchBar: Boolean = false
+)
+
+data class InboxUiState(
+    val visibleMessages: List<InboxMessageEntity> = emptyList(),
+    val bucketCounts: Map<InboxBucket, Int> = emptyMap(),
+    val filterState: InboxFilterState = InboxFilterState(),
+    val isFocusActive: Boolean = false,
+    val focusRemainingSeconds: Long = 0L,
+    val hasReadSmsPermission: Boolean = false,
+    val hasReceiveSmsPermission: Boolean = false,
+    val isSyncingSms: Boolean = false
+)
+
+data class ContactsUiState(
+    val hasReadPermission: Boolean = false,
+    val hasWritePermission: Boolean = false,
+    val isLoading: Boolean = false,
+    val allContacts: List<DeviceContact> = emptyList(),
+    val visibleContacts: List<DeviceContact> = emptyList(),
+    val dashboard: ContactDashboardSummary = ContactDashboardSummary(),
+    val issueFilter: ContactIssueFilter = ContactIssueFilter.ALL,
+    val selectedSourceKey: String? = null,
+    val selectedSourceCategory: ContactSourceCategory? = null,
+    val searchQuery: String = "",
+    val selectedContactIds: Set<Long> = emptySet(),
+    val staleReport: StaleCleanupReport = StaleCleanupReport(),
+    val staleCheckedIds: Set<Long> = emptySet()
+)
+
+class QuietBoxViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val database = QuietBoxDatabase.getInstance(application)
+    private val prefsRepo = UserPreferencesRepository(application)
+    val notificationHelper = LocalNotificationHelper(application)
+    private val contactRepository = ContactRepository(application)
+    private val smsSyncRepository = SmsSyncRepository(application)
+    private val repository = QuietBoxRepository(
+        dao = database.quietBoxDao(),
+        prefsRepo = prefsRepo,
+        notificationHelper = notificationHelper
+    )
+
+    private val _filterState = MutableStateFlow(InboxFilterState())
+    val filterState: StateFlow<InboxFilterState> = _filterState.asStateFlow()
+
+    private val _nowMillis = MutableStateFlow(System.currentTimeMillis())
+
+    private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
+
+    private val _pendingShareDraft = MutableStateFlow<ParsedSharePayload?>(null)
+    val pendingShareDraft: StateFlow<ParsedSharePayload?> = _pendingShareDraft.asStateFlow()
+
+    private val _captureSheetOpen = MutableStateFlow(false)
+    val captureSheetOpen: StateFlow<Boolean> = _captureSheetOpen.asStateFlow()
+
+    private val _privacySheetOpen = MutableStateFlow(false)
+    val privacySheetOpen: StateFlow<Boolean> = _privacySheetOpen.asStateFlow()
+
+    // Contacts Cleaner State
+    private val _allContacts = MutableStateFlow<List<DeviceContact>>(emptyList())
+    private val _contactsLoading = MutableStateFlow(false)
+    private val _contactIssueFilter = MutableStateFlow(ContactIssueFilter.ALL)
+    private val _contactSourceKey = MutableStateFlow<String?>(null)
+    private val _contactSourceCategory = MutableStateFlow<ContactSourceCategory?>(null)
+    private val _contactSearchQuery = MutableStateFlow("")
+    private val _selectedContactIds = MutableStateFlow<Set<Long>>(emptySet())
+    private val _contactsPermissionVersion = MutableStateFlow(0)
+    private val _staleThreshold = MutableStateFlow(StaleInactivityThreshold.SIX_MONTHS)
+    private val _staleCheckedIdsOverride = MutableStateFlow<Set<Long>?>(null)
+
+    // Direct SMS Sync State
+    private val _smsPermissionVersion = MutableStateFlow(0)
+    private val _isSyncingSms = MutableStateFlow(false)
+    private val _smsActivityByPhone = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+    private val contactsBaseFlow = combine(
+        _allContacts,
+        _contactsLoading,
+        _contactIssueFilter,
+        _contactSourceKey,
+        _contactSourceCategory,
+        _contactSearchQuery,
+        _selectedContactIds,
+        _contactsPermissionVersion
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        val contacts = values[0] as List<DeviceContact>
+        val loading = values[1] as Boolean
+        val issueFilter = values[2] as ContactIssueFilter
+        val sourceKey = values[3] as String?
+        val sourceCategory = values[4] as ContactSourceCategory?
+        val search = values[5] as String
+        @Suppress("UNCHECKED_CAST")
+        val selectedIds = values[6] as Set<Long>
+
+        val dashboard = contactRepository.computeDashboardSummary(contacts)
+
+        val filtered = contacts.filter { c ->
+            val issueMatches = when (issueFilter) {
+                ContactIssueFilter.ALL -> true
+                ContactIssueFilter.NO_PHONE -> !c.hasPhone
+                ContactIssueFilter.NO_EMAIL -> !c.hasEmail
+                ContactIssueFilter.INCOMPLETE -> c.isIncomplete
+                ContactIssueFilter.DUPLICATES -> c.isDuplicate
+            }
+            val sourceKeyMatches = if (sourceKey != null) {
+                "${c.sourceCategory.name}|${c.sourceAccountName}" == sourceKey
+            } else {
+                true
+            }
+            val categoryMatches = if (sourceCategory != null) {
+                c.sourceCategory == sourceCategory
+            } else {
+                true
+            }
+            val query = search.trim()
+            val queryMatches = if (query.isEmpty()) {
+                true
+            } else {
+                c.displayName.contains(query, ignoreCase = true) ||
+                    c.phones.any { it.contains(query, ignoreCase = true) } ||
+                    c.emails.any { it.contains(query, ignoreCase = true) } ||
+                    c.organization.contains(query, ignoreCase = true)
+            }
+            issueMatches && sourceKeyMatches && categoryMatches && queryMatches
+        }
+
+        val validSelected = selectedIds.intersect(contacts.map { it.id }.toSet())
+
+        ContactsUiState(
+            hasReadPermission = contactRepository.hasReadContactsPermission(),
+            hasWritePermission = contactRepository.hasWriteContactsPermission(),
+            isLoading = loading,
+            allContacts = contacts,
+            visibleContacts = filtered,
+            dashboard = dashboard,
+            issueFilter = issueFilter,
+            selectedSourceKey = sourceKey,
+            selectedSourceCategory = sourceCategory,
+            searchQuery = search,
+            selectedContactIds = validSelected
+        )
+    }
+
+    val contactsUiState: StateFlow<ContactsUiState> = combine(
+        contactsBaseFlow,
+        repository.allMessages,
+        repository.filterRules,
+        _staleThreshold,
+        _staleCheckedIdsOverride,
+        _smsActivityByPhone
+    ) { values ->
+        val base = values[0] as ContactsUiState
+        @Suppress("UNCHECKED_CAST")
+        val messages = values[1] as List<InboxMessageEntity>
+        @Suppress("UNCHECKED_CAST")
+        val rules = values[2] as List<FilterRuleEntity>
+        val threshold = values[3] as StaleInactivityThreshold
+        @Suppress("UNCHECKED_CAST")
+        val checkedOverride = values[4] as Set<Long>?
+        @Suppress("UNCHECKED_CAST")
+        val smsActivity = values[5] as Map<String, Long>
+
+        val report = StaleContactAnalyzer.analyze(
+            contacts = base.allContacts,
+            messages = messages,
+            rules = rules,
+            threshold = threshold,
+            smsActivityByPhone = smsActivity
+        )
+        val suggestionIds = report.suggestions.map { it.contact.id }.toSet()
+        val resolvedChecked = if (checkedOverride != null) {
+            checkedOverride.intersect(suggestionIds)
+        } else {
+            report.suggestions.filter { it.isHighConfidence }.map { it.contact.id }.toSet()
+        }
+        base.copy(
+            staleReport = report,
+            staleCheckedIds = resolvedChecked
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = ContactsUiState(
+            hasReadPermission = contactRepository.hasReadContactsPermission(),
+            hasWritePermission = contactRepository.hasWriteContactsPermission()
+        )
+    )
+
+    val prefs: StateFlow<FocusAndPrivacyPrefs> = repository.prefsFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = FocusAndPrivacyPrefs()
+    )
+
+    val filterRules: StateFlow<List<FilterRuleEntity>> = repository.filterRules.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    val focusSessions: StateFlow<List<FocusSessionEntity>> = repository.focusSessions.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    val analytics: StateFlow<MessagingAnalyticsSnapshot> = repository.analyticsFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = MessagingAnalyticsSnapshot()
+    )
+
+    private val inboxCoreFlow = combine(
+        repository.activeMessages,
+        _filterState,
+        prefs,
+        _nowMillis
+    ) { messages, filter, currentPrefs, now ->
+        val counts = mapOf(
+            InboxBucket.CLEAN to messages.count {
+                val p = MessagePriority.fromNameOrDefault(it.priority)
+                p == MessagePriority.URGENT || p == MessagePriority.NORMAL
+            },
+            InboxBucket.URGENT to messages.count {
+                MessagePriority.fromNameOrDefault(it.priority) == MessagePriority.URGENT
+            },
+            InboxBucket.DIGEST to messages.count {
+                MessagePriority.fromNameOrDefault(it.priority) == MessagePriority.DIGEST
+            },
+            InboxBucket.SPAM to messages.count {
+                MessagePriority.fromNameOrDefault(it.priority) == MessagePriority.SPAM
+            },
+            InboxBucket.BLOCKED to messages.count {
+                MessagePriority.fromNameOrDefault(it.priority) == MessagePriority.BLOCKED
+            }
+        )
+
+        val bucketFiltered = messages.filter { msg ->
+            val p = MessagePriority.fromNameOrDefault(msg.priority)
+            when (filter.selectedBucket) {
+                InboxBucket.CLEAN -> p == MessagePriority.URGENT || p == MessagePriority.NORMAL
+                InboxBucket.URGENT -> p == MessagePriority.URGENT
+                InboxBucket.DIGEST -> p == MessagePriority.DIGEST
+                InboxBucket.SPAM -> p == MessagePriority.SPAM
+                InboxBucket.BLOCKED -> p == MessagePriority.BLOCKED
+            }
+        }
+
+        val platformFiltered = if (filter.selectedPlatform != null) {
+            bucketFiltered.filter {
+                MessagePlatform.fromNameOrDefault(it.platform) == filter.selectedPlatform
+            }
+        } else {
+            bucketFiltered
+        }
+
+        val query = filter.searchQuery.trim()
+        val queryFiltered = if (query.isNotEmpty()) {
+            platformFiltered.filter {
+                it.sender.contains(query, ignoreCase = true) ||
+                    it.senderHandle.contains(query, ignoreCase = true) ||
+                    it.subject.contains(query, ignoreCase = true) ||
+                    it.body.contains(query, ignoreCase = true) ||
+                    it.filterReason.contains(query, ignoreCase = true)
+            }
+        } else {
+            platformFiltered
+        }
+
+        val sorted = queryFiltered.sortedWith(
+            compareByDescending<InboxMessageEntity> {
+                MessagePriority.fromNameOrDefault(it.priority) == MessagePriority.URGENT
+            }.thenByDescending { it.receivedAtMillis }
+        )
+
+        val remainingSec = ((currentPrefs.focusEndTimeMillis - now) / 1000L).coerceAtLeast(0L)
+        InboxUiState(
+            visibleMessages = sorted,
+            bucketCounts = counts,
+            filterState = filter,
+            isFocusActive = remainingSec > 0L,
+            focusRemainingSeconds = remainingSec
+        )
+    }
+
+    val inboxUiState: StateFlow<InboxUiState> = combine(
+        inboxCoreFlow,
+        _smsPermissionVersion,
+        _isSyncingSms
+    ) { core, _, syncing ->
+        core.copy(
+            hasReadSmsPermission = smsSyncRepository.hasReadSmsPermission(),
+            hasReceiveSmsPermission = smsSyncRepository.hasReceiveSmsPermission(),
+            isSyncingSms = syncing
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = InboxUiState(
+            hasReadSmsPermission = smsSyncRepository.hasReadSmsPermission(),
+            hasReceiveSmsPermission = smsSyncRepository.hasReceiveSmsPermission()
+        )
+    )
+
+    init {
+        viewModelScope.launch {
+            repository.ensureStarterRulesSeeded()
+            if (contactRepository.hasReadContactsPermission()) {
+                refreshContacts()
+            }
+            if (smsSyncRepository.hasReadSmsPermission()) {
+                syncDeviceSms(showFeedback = false)
+            }
+        }
+        viewModelScope.launch {
+            while (true) {
+                val now = System.currentTimeMillis()
+                _nowMillis.value = now
+                val currentPrefs = prefs.value
+                if (currentPrefs.focusEndTimeMillis in 1..now) {
+                    repository.finishFocusSession(completedNaturally = true)
+                    _snackbarMessages.emit("Focus Shield completed! Review deflected distractions in Insights.")
+                }
+                delay(1000L)
+            }
+        }
+    }
+
+    fun onSmsPermissionUpdated() {
+        _smsPermissionVersion.value += 1
+        if (smsSyncRepository.hasReadSmsPermission()) {
+            syncDeviceSms(showFeedback = true)
+        }
+    }
+
+    fun syncDeviceSms(showFeedback: Boolean = true) {
+        if (!smsSyncRepository.hasReadSmsPermission()) {
+            _smsPermissionVersion.value += 1
+            return
+        }
+        if (_isSyncingSms.value) return
+        viewModelScope.launch {
+            _isSyncingSms.value = true
+            _smsPermissionVersion.value += 1
+            try {
+                repository.ensureStarterRulesSeeded()
+                val result = smsSyncRepository.syncInboxSms(repository)
+                _smsActivityByPhone.value = smsSyncRepository.loadLastSmsTimestampByPhone()
+                if (showFeedback) {
+                    val msg = if (result.newlyImportedCount > 0) {
+                        "Synced ${result.newlyImportedCount} SMS message(s) from device"
+                    } else {
+                        "SMS inbox is up to date (${result.totalScannedCount} scanned)"
+                    }
+                    _snackbarMessages.emit(msg)
+                }
+            } finally {
+                _isSyncingSms.value = false
+            }
+        }
+    }
+
+    fun selectBucket(bucket: InboxBucket) {
+        _filterState.value = _filterState.value.copy(selectedBucket = bucket)
+    }
+
+    fun selectPlatform(platform: MessagePlatform?) {
+        _filterState.value = _filterState.value.copy(selectedPlatform = platform)
+    }
+
+    fun toggleSearchBar() {
+        val current = _filterState.value
+        _filterState.value = current.copy(
+            showSearchBar = !current.showSearchBar,
+            searchQuery = if (current.showSearchBar) "" else current.searchQuery
+        )
+    }
+
+    fun updateSearchQuery(query: String) {
+        _filterState.value = _filterState.value.copy(searchQuery = query)
+    }
+
+    fun openCaptureSheet(prefill: ParsedSharePayload? = null) {
+        _pendingShareDraft.value = prefill
+        _captureSheetOpen.value = true
+    }
+
+    fun closeCaptureSheet() {
+        _captureSheetOpen.value = false
+        _pendingShareDraft.value = null
+    }
+
+    fun openPrivacySheet() {
+        _privacySheetOpen.value = true
+    }
+
+    fun closePrivacySheet() {
+        _privacySheetOpen.value = false
+    }
+
+    fun handleIncomingSharedText(subject: String?, text: String) {
+        val parsed = FilterEngine.parseSharedPayload(subject, text)
+        openCaptureSheet(parsed)
+    }
+
+    fun ingestMessage(
+        sender: String,
+        senderHandle: String,
+        subject: String,
+        body: String,
+        platform: MessagePlatform
+    ) {
+        viewModelScope.launch {
+            val result = repository.ingestMessage(
+                sender = sender,
+                senderHandle = senderHandle,
+                subject = subject,
+                body = body,
+                platform = platform
+            )
+            _captureSheetOpen.value = false
+            _pendingShareDraft.value = null
+            _snackbarMessages.emit("Triaged as ${result.priority.label}: ${result.reason}")
+        }
+    }
+
+    fun evaluatePreview(
+        sender: String,
+        senderHandle: String,
+        subject: String,
+        body: String,
+        platform: MessagePlatform
+    ): FilterEvaluationResult {
+        val currentPrefs = prefs.value
+        return FilterEngine.evaluate(
+            sender = sender,
+            senderHandle = senderHandle,
+            subject = subject,
+            body = body,
+            platform = platform,
+            rules = filterRules.value,
+            isFocusActive = currentPrefs.isFocusActiveNow(_nowMillis.value),
+            focusStrictMode = currentPrefs.focusStrictMode,
+            focusAllowUrgentVip = currentPrefs.focusAllowUrgentVip,
+            focusDistractionKeywords = currentPrefs.focusDistractionKeywords
+        )
+    }
+
+    fun markMessagePriority(message: InboxMessageEntity, priority: MessagePriority) {
+        viewModelScope.launch {
+            val reason = when (priority) {
+                MessagePriority.URGENT -> "Marked urgent manually"
+                MessagePriority.SPAM -> "Marked as spam manually"
+                MessagePriority.NORMAL -> "Restored to clean inbox"
+                MessagePriority.DIGEST -> "Moved to quiet digest"
+                MessagePriority.BLOCKED -> "Blocked manually"
+            }
+            repository.updateMessagePriority(message.id, priority, reason)
+            _snackbarMessages.emit("Moved to ${priority.label}")
+        }
+    }
+
+    fun blockSenderFromMessage(message: InboxMessageEntity) {
+        viewModelScope.launch {
+            repository.blockSenderAndMarkBlocked(message)
+            _snackbarMessages.emit("Blocked sender \"${message.sender}\" & added to Blocklist")
+        }
+    }
+
+    fun archiveMessage(message: InboxMessageEntity) {
+        viewModelScope.launch {
+            repository.setArchived(message.id, true)
+            _snackbarMessages.emit("Archived message from ${message.sender}")
+        }
+    }
+
+    fun deleteMessage(message: InboxMessageEntity) {
+        viewModelScope.launch {
+            repository.deleteMessage(message.id)
+            _snackbarMessages.emit("Deleted message")
+        }
+    }
+
+    fun saveRule(
+        name: String,
+        target: RuleTarget,
+        pattern: String,
+        isRegex: Boolean,
+        platformScope: MessagePlatform?,
+        action: RuleAction
+    ) {
+        viewModelScope.launch {
+            repository.saveRule(
+                FilterRuleEntity(
+                    name = name.trim(),
+                    target = target.name,
+                    pattern = pattern.trim(),
+                    isRegex = isRegex,
+                    platformScope = platformScope?.name,
+                    action = action.name,
+                    isEnabled = true
+                )
+            )
+            _snackbarMessages.emit("Saved rule \"$name\"")
+        }
+    }
+
+    fun addBlocklistEntry(
+        target: RuleTarget,
+        pattern: String,
+        label: String,
+        isRegex: Boolean,
+        platformScope: MessagePlatform?,
+        action: RuleAction
+    ) {
+        val cleanedPattern = pattern.trim()
+        if (cleanedPattern.isEmpty()) return
+        val resolvedName = label.trim().ifEmpty {
+            when (target) {
+                RuleTarget.KEYWORD -> "Block keyword: ${cleanedPattern.take(24)}"
+                RuleTarget.SENDER -> "Block sender: ${cleanedPattern.take(24)}"
+                RuleTarget.PLATFORM -> "Block ${platformScope?.shortLabel ?: cleanedPattern}"
+            }
+        }
+        saveRule(
+            name = resolvedName,
+            target = target,
+            pattern = cleanedPattern,
+            isRegex = isRegex,
+            platformScope = platformScope,
+            action = action
+        )
+    }
+
+    fun bulkSetRulesEnabled(ruleIds: Set<Long>, enabled: Boolean) {
+        viewModelScope.launch {
+            ruleIds.forEach { repository.setRuleEnabled(it, enabled) }
+            _snackbarMessages.emit(
+                if (enabled) "Enabled ${ruleIds.size} blocklist rule(s)"
+                else "Paused ${ruleIds.size} blocklist rule(s)"
+            )
+        }
+    }
+
+    fun bulkDeleteRules(ruleIds: Set<Long>) {
+        viewModelScope.launch {
+            ruleIds.forEach { repository.deleteRule(it) }
+            _snackbarMessages.emit("Removed ${ruleIds.size} blocklist rule(s)")
+        }
+    }
+
+    fun toggleRuleEnabled(rule: FilterRuleEntity, enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setRuleEnabled(rule.id, enabled)
+        }
+    }
+
+    fun deleteRule(rule: FilterRuleEntity) {
+        viewModelScope.launch {
+            repository.deleteRule(rule.id)
+            _snackbarMessages.emit("Removed rule \"${rule.name}\"")
+        }
+    }
+
+    fun buildBlocklistJsonExport(): String {
+        val blockRules = filterRules.value
+            .filter {
+                val action = RuleAction.fromNameOrDefault(it.action)
+                action == RuleAction.BLOCK_DROP || action == RuleAction.MARK_SPAM
+            }
+            .map { r ->
+                BlocklistExportItem(
+                    id = r.id,
+                    name = r.name,
+                    target = r.target,
+                    pattern = r.pattern,
+                    isRegex = r.isRegex,
+                    platformScope = r.platformScope,
+                    action = r.action,
+                    isEnabled = r.isEnabled,
+                    hitCount = r.hitCount
+                )
+            }
+        return QuietBoxJsonExporter.exportBlocklist(blockRules)
+    }
+
+    // Contacts Cleaner & Manager actions
+    fun onContactsPermissionUpdated() {
+        _contactsPermissionVersion.value += 1
+        if (contactRepository.hasReadContactsPermission()) {
+            refreshContacts()
+        }
+    }
+
+    fun refreshContacts() {
+        viewModelScope.launch {
+            _contactsLoading.value = true
+            _contactsPermissionVersion.value += 1
+            _allContacts.value = contactRepository.loadAllContacts()
+            _contactsLoading.value = false
+        }
+    }
+
+    fun selectContactIssueFilter(filter: ContactIssueFilter) {
+        _contactIssueFilter.value = filter
+    }
+
+    fun selectContactSource(sourceKey: String?) {
+        _contactSourceKey.value = sourceKey
+        _contactSourceCategory.value = null
+    }
+
+    fun updateContactSearch(query: String) {
+        _contactSearchQuery.value = query
+    }
+
+    fun toggleContactSelection(contactId: Long) {
+        val current = _selectedContactIds.value
+        _selectedContactIds.value = if (contactId in current) current - contactId else current + contactId
+    }
+
+    fun selectAllVisibleContacts() {
+        val visibleIds = contactsUiState.value.visibleContacts.map { it.id }.toSet()
+        _selectedContactIds.value = visibleIds
+    }
+
+    fun selectContactsBySourceAndIssue(sourceKey: String, issueFilter: ContactIssueFilter) {
+        _contactSourceKey.value = sourceKey
+        _contactIssueFilter.value = issueFilter
+        val matching = _allContacts.value.filter { c ->
+            val sourceMatch = "${c.sourceCategory.name}|${c.sourceAccountName}" == sourceKey
+            val issueMatch = when (issueFilter) {
+                ContactIssueFilter.ALL -> true
+                ContactIssueFilter.NO_PHONE -> !c.hasPhone
+                ContactIssueFilter.NO_EMAIL -> !c.hasEmail
+                ContactIssueFilter.INCOMPLETE -> c.isIncomplete
+                ContactIssueFilter.DUPLICATES -> c.isDuplicate
+            }
+            sourceMatch && issueMatch
+        }.map { it.id }.toSet()
+        _selectedContactIds.value = matching
+        viewModelScope.launch {
+            _snackbarMessages.emit("Selected ${matching.size} contact(s) for bulk decision")
+        }
+    }
+
+    fun clearContactSelection() {
+        _selectedContactIds.value = emptySet()
+    }
+
+    fun updateSingleContact(
+        contact: DeviceContact,
+        newName: String,
+        newPhone: String,
+        newEmail: String,
+        newOrganization: String
+    ) {
+        viewModelScope.launch {
+            val result = contactRepository.updateSingleContact(
+                contact = contact,
+                newName = newName,
+                newPhone = newPhone,
+                newEmail = newEmail,
+                newOrganization = newOrganization
+            )
+            result.onSuccess {
+                _snackbarMessages.emit("Updated \"${newName.ifBlank { contact.displayName }}\"")
+                refreshContacts()
+            }.onFailure { err ->
+                _snackbarMessages.emit("Could not update contact: ${err.message}")
+            }
+        }
+    }
+
+    fun bulkEditSelectedContacts(
+        phonePrefixToAdd: String,
+        organizationToSet: String,
+        fallbackEmailDomain: String
+    ) {
+        val selected = contactsUiState.value.allContacts.filter {
+            it.id in contactsUiState.value.selectedContactIds
+        }
+        if (selected.isEmpty()) return
+        viewModelScope.launch {
+            val result = contactRepository.bulkEditContacts(
+                contacts = selected,
+                phonePrefixToAdd = phonePrefixToAdd,
+                organizationToSet = organizationToSet,
+                fallbackEmailDomain = fallbackEmailDomain
+            )
+            result.onSuccess { count ->
+                _selectedContactIds.value = emptySet()
+                _snackbarMessages.emit("Bulk updated $count contact(s)")
+                refreshContacts()
+            }.onFailure { err ->
+                _snackbarMessages.emit("Bulk edit failed: ${err.message}")
+            }
+        }
+    }
+
+    fun bulkDeleteSelectedContacts() {
+        val ids = contactsUiState.value.selectedContactIds
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val result = contactRepository.bulkDeleteContacts(ids)
+            result.onSuccess { count ->
+                _selectedContactIds.value = emptySet()
+                _snackbarMessages.emit("Removed $count contact(s) from device")
+                refreshContacts()
+            }.onFailure { err ->
+                _snackbarMessages.emit("Bulk delete failed: ${err.message}")
+            }
+        }
+    }
+
+    fun blockContactInQuietBox(contact: DeviceContact) {
+        val pattern = contact.phones.firstOrNull() ?: contact.displayName
+        addBlocklistEntry(
+            target = RuleTarget.SENDER,
+            pattern = pattern,
+            label = "Block ${contact.displayName.take(22)}",
+            isRegex = false,
+            platformScope = null,
+            action = RuleAction.BLOCK_DROP
+        )
+    }
+
+    fun buildContactsJsonExport(): String {
+        val state = contactsUiState.value
+        val toExport = if (state.selectedContactIds.isNotEmpty()) {
+            state.allContacts.filter { it.id in state.selectedContactIds }
+        } else {
+            state.visibleContacts
+        }
+        return QuietBoxJsonExporter.exportContacts(toExport)
+    }
+
+    fun writeJsonToUri(uri: Uri, jsonContent: String, successLabel: String) {
+        viewModelScope.launch {
+            contactRepository.writeJsonToUri(uri, jsonContent)
+                .onSuccess {
+                    _snackbarMessages.emit(successLabel)
+                }
+                .onFailure { err ->
+                    _snackbarMessages.emit("JSON export failed: ${err.message}")
+                }
+        }
+    }
+
+    // Stale Contact One-Click Cleanup actions
+    fun setStaleThreshold(threshold: StaleInactivityThreshold) {
+        _staleThreshold.value = threshold
+        _staleCheckedIdsOverride.value = null
+    }
+
+    fun toggleStaleChecklistItem(contactId: Long) {
+        val current = contactsUiState.value.staleCheckedIds
+        _staleCheckedIdsOverride.value = if (contactId in current) {
+            current - contactId
+        } else {
+            current + contactId
+        }
+    }
+
+    fun selectHighConfidenceStale() {
+        val highIds = contactsUiState.value.staleReport.suggestions
+            .filter { it.isHighConfidence }
+            .map { it.contact.id }
+            .toSet()
+        _staleCheckedIdsOverride.value = highIds
+    }
+
+    fun selectAllStale() {
+        val allIds = contactsUiState.value.staleReport.suggestions
+            .map { it.contact.id }
+            .toSet()
+        _staleCheckedIdsOverride.value = allIds
+    }
+
+    fun clearStaleSelection() {
+        _staleCheckedIdsOverride.value = emptySet()
+    }
+
+    fun buildStaleCleanupJsonExport(): String {
+        val state = contactsUiState.value
+        val toBackup = state.staleReport.suggestions
+            .filter { it.contact.id in state.staleCheckedIds }
+            .map { it.contact }
+        return QuietBoxJsonExporter.exportContacts(toBackup)
+    }
+
+    fun executeOneClickStaleCleanup() {
+        val ids = contactsUiState.value.staleCheckedIds
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val result = contactRepository.bulkDeleteContacts(ids)
+            result.onSuccess { count ->
+                _staleCheckedIdsOverride.value = emptySet()
+                _snackbarMessages.emit("One-Click Cleanup removed $count stale contact(s)")
+                refreshContacts()
+            }.onFailure { err ->
+                _snackbarMessages.emit("Cleanup failed: ${err.message}")
+            }
+        }
+    }
+
+    // Focus & Privacy actions
+    fun startFocusSession(label: String, minutes: Int) {
+        viewModelScope.launch {
+            repository.startFocusSession(label.ifBlank { "Deep Work" }, minutes.coerceIn(1, 240))
+            _snackbarMessages.emit("Focus Shield active for ${minutes}m")
+        }
+    }
+
+    fun stopFocusSessionEarly() {
+        viewModelScope.launch {
+            repository.finishFocusSession(completedNaturally = false)
+            _snackbarMessages.emit("Focus session ended and logged")
+        }
+    }
+
+    fun setFocusStrictMode(enabled: Boolean) {
+        viewModelScope.launch { repository.setFocusStrictMode(enabled) }
+    }
+
+    fun setFocusAllowUrgentVip(enabled: Boolean) {
+        viewModelScope.launch { repository.setFocusAllowUrgentVip(enabled) }
+    }
+
+    fun addFocusKeyword(keyword: String) {
+        val cleaned = keyword.trim().lowercase()
+        if (cleaned.isEmpty()) return
+        viewModelScope.launch {
+            val updated = prefs.value.focusDistractionKeywords + cleaned
+            repository.setFocusDistractionKeywords(updated)
+        }
+    }
+
+    fun removeFocusKeyword(keyword: String) {
+        viewModelScope.launch {
+            val updated = prefs.value.focusDistractionKeywords - keyword
+            repository.setFocusDistractionKeywords(updated)
+        }
+    }
+
+    fun updateWorkSchedule(enabled: Boolean, startHour: Int, endHour: Int) {
+        viewModelScope.launch {
+            repository.setWorkSchedule(enabled, startHour, endHour)
+        }
+    }
+
+    fun setPrivacyRedactOverview(enabled: Boolean) {
+        viewModelScope.launch { repository.setPrivacyRedactOverview(enabled) }
+    }
+
+    fun setLocalAlertsEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setLocalAlertsEnabled(enabled) }
+    }
+
+    fun setAutoPurgeDays(days: Int) {
+        viewModelScope.launch { repository.setAutoPurgeDays(days) }
+    }
+
+    fun wipeAllLocalData() {
+        viewModelScope.launch {
+            repository.wipeAllLocalData()
+            _privacySheetOpen.value = false
+            _snackbarMessages.emit("All local messages and session logs erased")
+        }
+    }
+}

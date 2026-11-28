@@ -1,0 +1,49 @@
+package com.example.data.local
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "inbox_messages")
+data class InboxMessageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sender: String,
+    val senderHandle: String,
+    val platform: String,
+    val subject: String,
+    val body: String,
+    val priority: String,
+    val matchedRuleId: Long?,
+    val matchedRuleName: String?,
+    val filterReason: String,
+    val isRead: Boolean = false,
+    val isArchived: Boolean = false,
+    val blockedDuringFocus: Boolean = false,
+    val receivedAtMillis: Long = System.currentTimeMillis(),
+    val externalSmsId: Long? = null
+)
+
+@Entity(tableName = "filter_rules")
+data class FilterRuleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val target: String,
+    val pattern: String,
+    val isRegex: Boolean = false,
+    val platformScope: String? = null,
+    val action: String,
+    val isEnabled: Boolean = true,
+    val hitCount: Int = 0,
+    val createdAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "focus_sessions")
+data class FocusSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val label: String,
+    val plannedMinutes: Int,
+    val actualFocusedSeconds: Int,
+    val blockedCount: Int,
+    val strictMode: Boolean,
+    val startedAtMillis: Long,
+    val completedAtMillis: Long = System.currentTimeMillis()
+)

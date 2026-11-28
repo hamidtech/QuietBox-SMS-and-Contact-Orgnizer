@@ -1,0 +1,6 @@
+{
+  "name": "QuietBox",
+  "description": "Local-first SMS & message triage, keyword and sender blocklist, contact cleaner & stale cleanup with JSON export, focus shield, and messaging habit analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
