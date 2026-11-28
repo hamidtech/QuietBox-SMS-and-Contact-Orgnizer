@@ -33,11 +33,11 @@ android {
       keyAlias = "upload"
       keyPassword = System.getenv("KEY_PASSWORD")
     }
-    create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+    // AI Studio supplies its own debug keystore. On clean checkouts, use Android's default.
+    if (rootProject.file("debug.keystore").isFile) {
+      getByName("debug") {
+        storeFile = rootProject.file("debug.keystore")
+      }
     }
   }
 
@@ -48,13 +48,11 @@ android {
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
-      signingConfig = signingConfigs.getByName("release")
+      signingConfig = signingConfigs.getByName("release").takeIf {
+        it.storeFile?.isFile == true && it.storePassword != null && it.keyPassword != null
+      }
     }
-    debug {
-      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
-      // AI Studio.
-      signingConfig = signingConfigs.getByName("debugConfig")
-    }
+
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11

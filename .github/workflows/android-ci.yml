@@ -2,10 +2,13 @@ name: Android CI & APK Build
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main]
   pull_request:
-    branches: [ main, master ]
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
@@ -13,54 +16,46 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '25'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4.0.4
+        with:
+          log-accepted-android-sdk-licenses: false
+          packages: platform-tools platforms;android-36.1 platforms;android-36 build-tools;36.0.0
 
-      - name: Prepare debug keystore & environment
+      - name: Read pinned Gradle version
+        id: gradle
+        shell: bash
         run: |
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
-          fi
-          if [ ! -f .env ] && [ -f .env.example ]; then
-            cp .env.example .env
-          fi
+          version=$(sed -nE 's@^distributionUrl=.*gradle-([0-9.]+)-bin\.zip$@\1@p' gradle/wrapper/gradle-wrapper.properties)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6.4.1
         with:
-          gradle-version: '9.3.1'
+          gradle-version: ${{ steps.gradle.outputs.version }}
 
-      - name: Run unit & Robolectric tests
-        run: gradle :app:testDebugUnitTest --stacktrace
+      - name: Run tests, lint and build release APK
+        run: gradle :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --stacktrace
 
-      - name: Run Android Lint
-        run: gradle :app:lintDebug --stacktrace
-
-      - name: Build Debug APK
-        run: gradle :app:assembleDebug --stacktrace
-
-      - name: Upload Debug APK artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload release candidate
+        uses: actions/upload-artifact@v7.0.2
         with:
-          name: QuietBox-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: QuietBox-release-candidate
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
-      - name: Upload Lint & Test reports
+      - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: test-and-lint-reports
           path: |
             app/build/reports/tests/
-            app/build/reports/lint-results-debug.*
+            app/build/reports/lint-results-release.*
           if-no-files-found: ignore
