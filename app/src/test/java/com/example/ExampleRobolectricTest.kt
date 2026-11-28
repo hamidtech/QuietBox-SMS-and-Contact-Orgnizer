@@ -32,7 +32,8 @@ class ExampleRobolectricTest {
     @Test
     fun `bulk SMS moves and deletes preserve unrelated messages and remember dismissed IDs`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build().use { database ->
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
             val dao = database.quietBoxDao()
             val message = InboxMessageEntity(
                 sender = "Shop",
@@ -58,6 +59,8 @@ class ExampleRobolectricTest {
             assertEquals(0, dao.deleteSmsMessages(listOf(first, second)))
             assertEquals(listOf(other), dao.observeActiveMessages().first().map { it.id })
             assertEquals(setOf(8L, 9L, 10L), dao.getSyncedExternalSmsIds().toSet())
+        } finally {
+            database.close()
         }
     }
 
