@@ -6,13 +6,13 @@ import com.example.domain.HourlyBucket
 import com.example.domain.MessagePlatform
 import com.example.domain.MessagePriority
 import com.example.domain.MessagingAnalyticsSnapshot
-import com.example.domain.PlatformStat
 import com.example.domain.RuleAction
 import com.example.domain.RuleTarget
 import com.example.util.LocalNotificationHelper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import java.util.Calendar
 
 class QuietBoxRepository(
@@ -22,7 +22,10 @@ class QuietBoxRepository(
 ) {
     val activeMessages: Flow<List<InboxMessageEntity>> = dao.observeActiveMessages()
     val allMessages: Flow<List<InboxMessageEntity>> = dao.observeAllMessages()
-    val filterRules: Flow<List<FilterRuleEntity>> = dao.observeFilterRules()
+    val filterRules: Flow<List<FilterRuleEntity>> = dao.observeFilterRules().map { rules ->
+        rules.filter { it.platformScope == null || it.platformScope == MessagePlatform.GOOGLE_MESSAGES.name }
+            .filter { it.target != RuleTarget.PLATFORM.name }
+    }
     val focusSessions: Flow<List<FocusSessionEntity>> = dao.observeFocusSessions()
     val prefsFlow: Flow<FocusAndPrivacyPrefs> = prefsRepo.prefsFlow
 
@@ -101,7 +104,7 @@ class QuietBoxRepository(
         if (triggerNotification && eval.priority == MessagePriority.URGENT && prefs.localAlertsEnabled) {
             notificationHelper.showUrgentAlert(
                 sender = entity.sender,
-                platformLabel = platform.shortLabel,
+                platformLabel = "SMS",
                 preview = entity.body
             )
         }
@@ -109,38 +112,14 @@ class QuietBoxRepository(
         return eval
     }
 
-    suspend fun previewEvaluation(
-        sender: String,
-        senderHandle: String,
-        subject: String,
-        body: String,
-        platform: MessagePlatform
-    ): FilterEvaluationResult {
-        val rules = dao.getAllFilterRulesOnce()
-        val prefs = prefsRepo.prefsFlow.first()
-        return FilterEngine.evaluate(
-            sender = sender,
-            senderHandle = senderHandle,
-            subject = subject,
-            body = body,
-            platform = platform,
-            rules = rules,
-            isFocusActive = isFocusShieldActive(prefs),
-            focusStrictMode = prefs.focusStrictMode,
-            focusAllowUrgentVip = prefs.focusAllowUrgentVip,
-            focusDistractionKeywords = prefs.focusDistractionKeywords
-        )
-    }
-
-    suspend fun updateMessagePriority(id: Long, priority: MessagePriority, reason: String) {
-        dao.updateMessagePriority(id, priority.name, reason)
-    }
-
     suspend fun markAsRead(id: Long) = dao.markAsRead(id)
 
     suspend fun setArchived(id: Long, archived: Boolean) = dao.setArchived(id, archived)
 
-    suspend fun deleteMessage(id: Long) = dao.deleteMessageById(id)
+    suspend fun deleteSmsMessages(ids: List<Long>): Int = dao.deleteSmsMessages(ids)
+
+    suspend fun categorizeSmsMessages(ids: List<Long>, priority: MessagePriority): Int =
+        dao.categorizeSmsMessages(ids, priority.name, "Moved to ${priority.label} manually")
 
     suspend fun blockSenderAndMarkBlocked(message: InboxMessageEntity) {
         val senderPattern = message.senderHandle.ifBlank { message.sender }.trim()
@@ -228,6 +207,7 @@ class QuietBoxRepository(
 
     suspend fun wipeAllLocalData() {
         dao.deleteAllMessages()
+        dao.deleteDismissedSmsIds()
         dao.deleteAllFocusSessions()
         prefsRepo.clearFocusSession()
     }
@@ -263,23 +243,16 @@ class QuietBoxRepository(
         val hourFiltered = IntArray(24)
         val cal = Calendar.getInstance()
 
-        val platformTotals = mutableMapOf<MessagePlatform, Int>()
-        val platformUrgent = mutableMapOf<MessagePlatform, Int>()
-        val platformFiltered = mutableMapOf<MessagePlatform, Int>()
-
         for (msg in messages) {
             val priority = MessagePriority.fromNameOrDefault(msg.priority)
-            val platform = MessagePlatform.fromNameOrDefault(msg.platform)
             cal.timeInMillis = msg.receivedAtMillis
             val hour = cal.get(Calendar.HOUR_OF_DAY).coerceIn(0, 23)
 
-            platformTotals[platform] = (platformTotals[platform] ?: 0) + 1
 
             when (priority) {
                 MessagePriority.URGENT -> {
                     urgentCount++
                     hourUrgent[hour]++
-                    platformUrgent[platform] = (platformUrgent[platform] ?: 0) + 1
                 }
                 MessagePriority.NORMAL -> {
                     cleanCount++
@@ -292,12 +265,10 @@ class QuietBoxRepository(
                 MessagePriority.SPAM -> {
                     spamCount++
                     hourFiltered[hour]++
-                    platformFiltered[platform] = (platformFiltered[platform] ?: 0) + 1
                 }
                 MessagePriority.BLOCKED -> {
                     blockedCount++
                     hourFiltered[hour]++
-                    platformFiltered[platform] = (platformFiltered[platform] ?: 0) + 1
                 }
             }
         }
@@ -319,42 +290,19 @@ class QuietBoxRepository(
             .maxByOrNull { it.filteredCount * 2 + it.cleanCount }
             ?.hour
 
-        val platformStats = platformTotals.entries
-            .map { (platform, count) ->
-                PlatformStat(
-                    platform = platform,
-                    totalCount = count,
-                    urgentCount = platformUrgent[platform] ?: 0,
-                    filteredCount = platformFiltered[platform] ?: 0
-                )
-            }
-            .sortedByDescending { it.totalCount }
-
-        val topNoisyPlatform = platformStats
-            .filter { it.filteredCount > 0 }
-            .maxByOrNull { it.filteredCount }
-            ?.platform ?: platformStats.firstOrNull()?.platform
-
         val focusMinutes = sessions.sumOf { it.actualFocusedSeconds } / 60
         val deflected = sessions.sumOf { it.blockedCount } +
             messages.count { it.blockedDuringFocus }
 
         val summary = buildString {
             if (total == 0) {
-                append("Share or import messages from Google Messages, Samsung Messages, Truecaller, or social apps to uncover your peak distraction hours.")
+                append("Sync SMS from your phone to see when you receive the most messages.")
             } else {
                 if (peakHour != null) {
                     val formattedHour = String.format("%02d:00", peakHour)
                     append("Peak messaging volume hits around $formattedHour. ")
                 }
-                if (topNoisyPlatform != null) {
-                    val noisyStat = platformStats.firstOrNull { it.platform == topNoisyPlatform }
-                    if (noisyStat != null && noisyStat.filteredCount > 0) {
-                        append("${topNoisyPlatform.displayName} drives ${noisyStat.filteredCount} of your filtered distractions. ")
-                    } else {
-                        append("${topNoisyPlatform.displayName} is your highest-volume channel. ")
-                    }
-                }
+
                 if (shieldPercent > 0) {
                     append("Your local rules shielded $shieldPercent% of incoming noise from interrupting you.")
                 } else {
@@ -372,11 +320,9 @@ class QuietBoxRepository(
             blockedCount = blockedCount,
             distractionShieldPercent = shieldPercent,
             peakBottleneckHour = peakHour,
-            topNoisyPlatform = topNoisyPlatform,
             totalFocusMinutes = focusMinutes,
             focusInterruptionsDeflected = deflected,
             hourlyBuckets = hourlyBuckets,
-            platformStats = platformStats,
             bottleneckSummary = summary
         )
     }

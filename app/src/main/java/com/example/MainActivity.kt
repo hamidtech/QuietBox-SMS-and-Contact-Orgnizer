@@ -1,6 +1,5 @@
 package com.example
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -32,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,7 +43,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.QuietBoxViewModel
-import com.example.ui.components.CaptureMessageSheet
 import com.example.ui.components.PrivacySettingsSheet
 import com.example.ui.navigation.BlocklistRoute
 import com.example.ui.navigation.ContactsRoute
@@ -61,7 +58,6 @@ import com.example.ui.screens.FocusScreen
 import com.example.ui.screens.InboxScreen
 import com.example.ui.screens.InsightsScreen
 import com.example.ui.theme.QuietBoxTheme
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -70,7 +66,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleShareIntent(intent)
 
         setContent {
             val prefs by viewModel.prefs.collectAsStateWithLifecycle()
@@ -89,22 +84,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleShareIntent(intent)
-    }
-
-    private fun handleShareIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
-            val sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
-            if (!sharedText.isNullOrBlank()) {
-                viewModel.handleIncomingSharedText(sharedSubject, sharedText)
-            }
-            intent.action = null
-        }
-    }
 }
 
 @Composable
@@ -113,7 +92,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
 
     val inboxUiState by viewModel.inboxUiState.collectAsStateWithLifecycle()
     val contactsUiState by viewModel.contactsUiState.collectAsStateWithLifecycle()
@@ -121,8 +99,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val focusSessions by viewModel.focusSessions.collectAsStateWithLifecycle()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
     val analytics by viewModel.analytics.collectAsStateWithLifecycle()
-    val captureSheetOpen by viewModel.captureSheetOpen.collectAsStateWithLifecycle()
-    val pendingShareDraft by viewModel.pendingShareDraft.collectAsStateWithLifecycle()
     val privacySheetOpen by viewModel.privacySheetOpen.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
@@ -224,21 +200,15 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             InboxScreen(
                                 uiState = inboxUiState,
                                 onSelectBucket = viewModel::selectBucket,
-                                onSelectPlatform = viewModel::selectPlatform,
-                                onToggleSearch = viewModel::toggleSearchBar,
                                 onSearchQueryChange = viewModel::updateSearchQuery,
-                                onOpenCapture = { viewModel.openCaptureSheet() },
                                 onOpenPrivacy = viewModel::openPrivacySheet,
-                                onOpenFocusTab = { navigateTopLevel(FocusRoute) },
                                 onSmsPermissionResult = viewModel::onSmsPermissionUpdated,
                                 onSyncSms = { viewModel.syncDeviceSms(showFeedback = true) },
-                                onMarkPriority = viewModel::markMessagePriority,
                                 onBlockSender = viewModel::blockSenderFromMessage,
                                 onArchiveMessage = viewModel::archiveMessage,
-                                onDeleteMessage = viewModel::deleteMessage,
-                                onShowToastMessage = { msg ->
-                                    scope.launch { snackbarHostState.showSnackbar(msg) }
-                                }
+                                onDeleteMessages = viewModel::deleteMessages,
+                                onCategorizeMessages = viewModel::categorizeMessages,
+                                onEnableAllSms = viewModel::showAllSms
                             )
                         }
                         composable<BlocklistRoute> {
@@ -284,7 +254,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         composable<FiltersRoute> {
                             FiltersScreen(
                                 rules = filterRules,
-                                evaluatePreview = viewModel::evaluatePreview,
                                 onSaveRule = viewModel::saveRule,
                                 onToggleRule = viewModel::toggleRuleEnabled,
                                 onDeleteRule = viewModel::deleteRule,
@@ -316,15 +285,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                 }
             }
         }
-    }
-
-    if (captureSheetOpen) {
-        CaptureMessageSheet(
-            initialDraft = pendingShareDraft,
-            evaluatePreview = viewModel::evaluatePreview,
-            onDismiss = viewModel::closeCaptureSheet,
-            onSubmit = viewModel::ingestMessage
-        )
     }
 
     if (privacySheetOpen) {

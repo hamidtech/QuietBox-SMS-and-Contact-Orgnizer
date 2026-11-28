@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.domain.MessagePlatform
 import com.example.domain.RuleAction
 import com.example.domain.RuleTarget
@@ -12,9 +14,10 @@ import com.example.domain.RuleTarget
     entities = [
         InboxMessageEntity::class,
         FilterRuleEntity::class,
-        FocusSessionEntity::class
+        FocusSessionEntity::class,
+        DismissedSmsEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class QuietBoxDatabase : RoomDatabase() {
@@ -31,9 +34,16 @@ abstract class QuietBoxDatabase : RoomDatabase() {
                     QuietBoxDatabase::class.java,
                     "quietbox_local.db"
                 )
+                    .addMigrations(MIGRATION_2_3)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS dismissed_sms (externalSmsId INTEGER NOT NULL PRIMARY KEY)")
             }
         }
 

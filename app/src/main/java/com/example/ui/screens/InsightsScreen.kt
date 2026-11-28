@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import com.example.data.local.FilterRuleEntity
 import com.example.domain.HourlyBucket
 import com.example.domain.MessagingAnalyticsSnapshot
-import com.example.ui.components.PlatformPill
 import com.example.ui.theme.LocalQuietBoxColors
 import com.example.util.PlatformIntents
 
@@ -184,9 +183,9 @@ fun InsightsScreen(
                             modifier = Modifier.weight(1f)
                         )
                         KpiBentoCard(
-                            title = "Noisiest App",
-                            value = analytics.topNoisyPlatform?.shortLabel ?: "None",
-                            subtitle = "${analytics.totalMessages} total triaged",
+                            title = "SMS Reviewed",
+                            value = analytics.totalMessages.toString(),
+                            subtitle = "Total triaged",
                             accentColor = ext.spam,
                             modifier = Modifier.weight(1f)
                         )
@@ -268,66 +267,6 @@ fun InsightsScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                                 )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Platform Breakdown
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, ext.cardBorder, RoundedCornerShape(20.dp)),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "Platform Noise vs. Signal",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        if (analytics.platformStats.isEmpty()) {
-                            Text(
-                                text = "No platform data yet. Import or share messages to compare noise across Google Messages, Samsung Messages, Truecaller, and social apps.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            val maxCount = analytics.platformStats.maxOf { it.totalCount }.coerceAtLeast(1)
-                            analytics.platformStats.forEach { stat ->
-                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        PlatformPill(platform = stat.platform)
-                                        Text(
-                                            text = "${stat.totalCount} total • ${stat.urgentCount} urgent • ${stat.filteredCount} filtered",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    LinearProgressIndicator(
-                                        progress = { stat.totalCount.toFloat() / maxCount.toFloat() },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(7.dp)
-                                            .clip(RoundedCornerShape(4.dp)),
-                                        color = if (stat.filteredCount > stat.urgentCount) {
-                                            ext.spam
-                                        } else {
-                                            MaterialTheme.colorScheme.primary
-                                        },
-                                        trackColor = MaterialTheme.colorScheme.surfaceVariant
-                                    )
-                                }
                             }
                         }
                     }
