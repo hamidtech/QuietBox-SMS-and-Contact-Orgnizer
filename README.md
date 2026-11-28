@@ -18,4 +18,10 @@ Download **QuietBox.apk** from [GitHub Releases](https://github.com/hamidtech/Qu
 
 ## Develop
 
-Open the project in Android Studio and use its embedded JDK or JDK 17+. The Gradle distribution is pinned in `gradle/wrapper/gradle-wrapper.properties`. See [Android CI](.github/workflows/android-ci.yml) for the SDK and build commands. Unit tests, Robolectric tests, Android Lint, and the APK build run in GitHub Actions.
+Open the project in Android Studio or use JDK 25 and the Gradle version pinned in `gradle/wrapper/gradle-wrapper.properties`. Install Android SDK Platform 37.2 and Build Tools 36.0.0. To run the same checks as [Android CI](.github/workflows/android-ci.yml):
+
+```sh
+gradle :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
+```
+
+For a local signed release, provide `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` through your environment. The signing alias is `upload`. Keep the release keystore and passwords private.
