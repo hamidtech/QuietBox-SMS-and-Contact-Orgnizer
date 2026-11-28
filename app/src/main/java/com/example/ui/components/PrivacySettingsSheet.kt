@@ -51,7 +51,6 @@ fun PrivacySettingsSheet(
     hasNotificationPermission: Boolean,
     onToggleRedactOverview: (Boolean) -> Unit,
     onToggleLocalAlerts: (Boolean) -> Unit,
-    onSelectAutoPurgeDays: (Int) -> Unit,
     onWipeAllData: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -172,11 +171,11 @@ fun PrivacySettingsSheet(
                     )
                     Column {
                         Text(
-                            text = "Local Urgent & Focus Alerts",
+                            text = "SMS & Focus Alerts",
                             style = MaterialTheme.typography.titleSmall
                         )
                         Text(
-                            text = "Notify when Urgent messages arrive or Focus finishes",
+                            text = "Notify when normal or urgent SMS arrive, or Focus finishes",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -195,23 +194,6 @@ fun PrivacySettingsSheet(
                     },
                     modifier = Modifier.testTag("local_alerts_switch")
                 )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Auto-Purge Blocked & Spam Messages",
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0 to "Never", 7 to "7 Days", 30 to "30 Days").forEach { (days, label) ->
-                        FilterChip(
-                            selected = prefs.autoPurgeDays == days,
-                            onClick = { onSelectAutoPurgeDays(days) },
-                            label = { Text(label) },
-                            modifier = Modifier.testTag("purge_days_$days")
-                        )
-                    }
-                }
             }
 
             Spacer(Modifier.height(4.dp))

@@ -18,6 +18,7 @@ class LocalNotificationHelper(private val context: Context) {
 
     companion object {
         const val CHANNEL_URGENT = "quietbox_urgent_alerts"
+        const val CHANNEL_SMS = "quietbox_sms"
         const val CHANNEL_FOCUS = "quietbox_focus_shield"
     }
 
@@ -44,6 +45,9 @@ class LocalNotificationHelper(private val context: Context) {
             }
             manager.createNotificationChannel(urgentChannel)
             manager.createNotificationChannel(focusChannel)
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_SMS, "SMS", NotificationManager.IMPORTANCE_DEFAULT)
+            )
         }
     }
 
@@ -92,6 +96,26 @@ class LocalNotificationHelper(private val context: Context) {
                 (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
                 notification
             )
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun showSmsNotice(title: String, preview: String) {
+        if (!hasNotificationPermission()) return
+        val open = PendingIntent.getActivity(
+            context, 0, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_SMS)
+            .setSmallIcon(R.drawable.ic_stat_quietbox)
+            .setContentTitle(title)
+            .setContentText(preview.take(120))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(title, preview.hashCode(), notification)
         } catch (_: SecurityException) {
         }
     }

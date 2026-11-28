@@ -1,6 +1,13 @@
 package com.example.ui
 
 import android.app.Application
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Telephony
+import com.example.data.sms.DeviceSms
+import com.example.data.sms.DeviceSmsMessage
+import kotlinx.coroutines.channels.Channel
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -53,7 +60,7 @@ data class InboxUiState(
     val isFocusActive: Boolean = false,
     val focusRemainingSeconds: Long = 0L,
     val hasReadSmsPermission: Boolean = false,
-    val hasReceiveSmsPermission: Boolean = false,
+    val isDefaultSmsApp: Boolean = false,
     val isSyncingSms: Boolean = false
 )
 
@@ -314,7 +321,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             isFocusActive = remainingSec > 0L,
             focusRemainingSeconds = remainingSec,
             hasReadSmsPermission = smsSyncRepository.hasReadSmsPermission(),
-            hasReceiveSmsPermission = smsSyncRepository.hasReceiveSmsPermission(),
+            isDefaultSmsApp = DeviceSms.isDefault(getApplication<Application>()),
             isSyncingSms = syncing
         )
     }.stateIn(
@@ -322,9 +329,29 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = InboxUiState(
             hasReadSmsPermission = smsSyncRepository.hasReadSmsPermission(),
-            hasReceiveSmsPermission = smsSyncRepository.hasReceiveSmsPermission()
+            isDefaultSmsApp = DeviceSms.isDefault(getApplication<Application>())
         )
     )
+
+    private val smsChanges = Channel<Unit>(Channel.CONFLATED)
+    private val smsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            smsChanges.trySend(Unit)
+        }
+    }
+    private var observingSms = false
+    private val _draftRecipient = MutableStateFlow<String?>(null)
+    val draftRecipient = _draftRecipient.asStateFlow()
+    private val _initialSmsBody = MutableStateFlow("")
+    val initialSmsBody = _initialSmsBody.asStateFlow()
+    private val _outgoing = MutableStateFlow<List<DeviceSmsMessage>?>(null)
+    val outgoing = _outgoing.asStateFlow()
+    private val _conversation = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
+    val conversation = _conversation.asStateFlow()
+    private val _sending = MutableStateFlow(false)
+    val sending = _sending.asStateFlow()
+    private val _sendError = MutableStateFlow<String?>(null)
+    val sendError = _sendError.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -332,8 +359,12 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             if (contactRepository.hasReadContactsPermission()) {
                 refreshContacts()
             }
-            if (smsSyncRepository.hasReadSmsPermission()) {
-                syncDeviceSms(showFeedback = false)
+        }
+        viewModelScope.launch {
+            for (change in smsChanges) {
+                refreshDeviceSms()
+                _draftRecipient.value?.takeIf(String::isNotBlank)?.let { loadConversation(it) }
+                if (_outgoing.value != null) loadOutgoing()
             }
         }
         viewModelScope.launch {
@@ -351,37 +382,107 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onSmsPermissionUpdated() {
+        val app = getApplication<Application>()
         _smsPermissionVersion.value += 1
-        if (smsSyncRepository.hasReadSmsPermission()) {
-            syncDeviceSms(showFeedback = false)
+        val canObserve = DeviceSms.isDefault(app) && smsSyncRepository.hasReadSmsPermission()
+        if (canObserve && !observingSms) {
+            app.contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, smsObserver)
+            observingSms = true
+        } else if (!canObserve && observingSms) {
+            app.contentResolver.unregisterContentObserver(smsObserver)
+            observingSms = false
+        }
+        if (canObserve) smsChanges.trySend(Unit)
+    }
+
+    override fun onCleared() {
+        if (observingSms) getApplication<Application>().contentResolver.unregisterContentObserver(smsObserver)
+        smsChanges.close()
+        super.onCleared()
+    }
+
+    private suspend fun refreshDeviceSms() {
+        if (!DeviceSms.isDefault(getApplication<Application>()) || !smsSyncRepository.hasReadSmsPermission()) return
+        _isSyncingSms.value = true
+        try {
+            repository.ensureStarterRulesSeeded()
+            smsSyncRepository.syncInboxSms(repository)
+            _smsActivityByPhone.value = smsSyncRepository.loadLastSmsTimestampByPhone()
+        } catch (_: SecurityException) {
+            _smsPermissionVersion.value += 1
+        } finally {
+            _isSyncingSms.value = false
         }
     }
 
-    fun syncDeviceSms(showFeedback: Boolean = true) {
-        if (!smsSyncRepository.hasReadSmsPermission()) {
+    fun openSmsDraft(recipient: String = "", body: String = "") {
+        _initialSmsBody.value = body
+        _conversation.value = emptyList()
+        _sendError.value = null
+        _draftRecipient.value = recipient
+        if (recipient.isNotBlank()) viewModelScope.launch { loadConversation(recipient) }
+    }
+
+    fun openOutgoing() {
+        _outgoing.value = emptyList()
+        viewModelScope.launch { loadOutgoing() }
+    }
+
+    fun closeOutgoing() {
+        _outgoing.value = null
+    }
+
+    private suspend fun loadOutgoing() {
+        try {
+            val messages = smsSyncRepository.loadConversation(null)
+            if (_outgoing.value != null) _outgoing.value = messages
+        } catch (_: SecurityException) {
             _smsPermissionVersion.value += 1
-            return
         }
-        if (_isSyncingSms.value) return
-        viewModelScope.launch {
-            _isSyncingSms.value = true
+    }
+
+    fun closeSmsDraft() {
+        _draftRecipient.value = null
+        _conversation.value = emptyList()
+    }
+
+    private suspend fun loadConversation(address: String) {
+        try {
+            val messages = smsSyncRepository.loadConversation(address)
+            if (_draftRecipient.value == address) _conversation.value = messages
+        } catch (_: SecurityException) {
             _smsPermissionVersion.value += 1
+        }
+    }
+
+    fun sendSms(recipient: String, body: String, onQueued: () -> Unit) {
+        if (_sending.value) return
+        _sending.value = true
+        _sendError.value = null
+        viewModelScope.launch {
             try {
-                repository.ensureStarterRulesSeeded()
-                val result = smsSyncRepository.syncInboxSms(repository)
-                _smsActivityByPhone.value = smsSyncRepository.loadLastSmsTimestampByPhone()
-                if (showFeedback) {
-                    val msg = if (result.newlyImportedCount > 0) {
-                        "Synced ${result.newlyImportedCount} SMS message(s) from device"
-                    } else {
-                        "SMS inbox is up to date (${result.totalScannedCount} scanned)"
-                    }
-                    _snackbarMessages.emit(msg)
-                }
-            } catch (error: SecurityException) {
-                _snackbarMessages.emit("QuietBox could not read SMS. Check SMS access in Android settings.")
+                DeviceSms.send(getApplication<Application>(), recipient.trim(), body)
+                _initialSmsBody.value = ""
+                _draftRecipient.value = recipient.trim()
+                onQueued()
+                loadConversation(recipient.trim())
+            } catch (error: IllegalArgumentException) {
+                _sendError.value = error.message
+            } catch (_: RuntimeException) {
+                _sendError.value = "SMS could not be queued. Check the default SMS app and SIM."
             } finally {
-                _isSyncingSms.value = false
+                _sending.value = false
+            }
+        }
+    }
+
+    fun markSmsRead(id: Long?) {
+        if (id == null) return
+        viewModelScope.launch {
+            try {
+                smsSyncRepository.markDeviceSmsRead(id)
+            } catch (_: SecurityException) {
+                _smsPermissionVersion.value += 1
             }
         }
     }
@@ -422,8 +523,14 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun deleteMessages(ids: List<Long>) {
         viewModelScope.launch {
-            val deleted = repository.deleteSmsMessages(ids)
-            _snackbarMessages.emit("Removed $deleted SMS from QuietBox")
+            try {
+                val deleted = smsSyncRepository.deleteDeviceSms(repository, ids)
+                _snackbarMessages.emit("Deleted $deleted SMS from your phone")
+            } catch (_: RuntimeException) {
+                _snackbarMessages.emit("Deletion stopped. Check the remaining messages and the default SMS app.")
+            } finally {
+                smsChanges.trySend(Unit)
+            }
         }
     }
 
@@ -810,15 +917,12 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { repository.setLocalAlertsEnabled(enabled) }
     }
 
-    fun setAutoPurgeDays(days: Int) {
-        viewModelScope.launch { repository.setAutoPurgeDays(days) }
-    }
-
     fun wipeAllLocalData() {
         viewModelScope.launch {
             repository.wipeAllLocalData()
             _privacySheetOpen.value = false
-            _snackbarMessages.emit("All local messages and session logs erased")
+            smsChanges.trySend(Unit)
+            _snackbarMessages.emit("QuietBox message labels and session history cleared")
         }
     }
 }

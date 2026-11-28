@@ -1,6 +1,20 @@
 package com.example
 
 import android.os.Bundle
+import android.content.Intent
+import android.widget.Toast
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Column
+import com.example.data.sms.DeviceSms
+import com.example.ui.components.SmsComposer
+import com.example.ui.components.SmsHistoryItem
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +25,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -66,6 +81,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) handleSendTo(intent)
 
         setContent {
             val prefs by viewModel.prefs.collectAsStateWithLifecycle()
@@ -84,10 +100,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleSendTo(intent)
+    }
+
+    private fun handleSendTo(intent: Intent) {
+        if (intent.action != Intent.ACTION_SENDTO) return
+        when (intent.data?.scheme) {
+            "sms", "smsto" -> viewModel.openSmsDraft(
+                DeviceSms.recipient(intent.data), intent.getStringExtra("sms_body").orEmpty()
+            )
+            "mms", "mmsto" -> Toast.makeText(this, "QuietBox supports text SMS only.", Toast.LENGTH_LONG).show()
+        }
+    }
+
 }
 
 @Composable
 fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onSmsPermissionUpdated() }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -99,6 +132,12 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val focusSessions by viewModel.focusSessions.collectAsStateWithLifecycle()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
     val analytics by viewModel.analytics.collectAsStateWithLifecycle()
+    val draftRecipient by viewModel.draftRecipient.collectAsStateWithLifecycle()
+    val initialSmsBody by viewModel.initialSmsBody.collectAsStateWithLifecycle()
+    val conversation by viewModel.conversation.collectAsStateWithLifecycle()
+    val outgoing by viewModel.outgoing.collectAsStateWithLifecycle()
+    val sending by viewModel.sending.collectAsStateWithLifecycle()
+    val sendError by viewModel.sendError.collectAsStateWithLifecycle()
     val privacySheetOpen by viewModel.privacySheetOpen.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
@@ -203,7 +242,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onSearchQueryChange = viewModel::updateSearchQuery,
                                 onOpenPrivacy = viewModel::openPrivacySheet,
                                 onSmsPermissionResult = viewModel::onSmsPermissionUpdated,
-                                onSyncSms = { viewModel.syncDeviceSms(showFeedback = true) },
+                                onCompose = { viewModel.openSmsDraft(it) },
+                                onReadSms = viewModel::markSmsRead,
+                                onOutgoing = viewModel::openOutgoing,
                                 onBlockSender = viewModel::blockSenderFromMessage,
                                 onArchiveMessage = viewModel::archiveMessage,
                                 onDeleteMessages = viewModel::deleteMessages,
@@ -287,13 +328,48 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
         }
     }
 
+    if (inboxUiState.isDefaultSmsApp) {
+        val recipient = draftRecipient
+        if (recipient != null) {
+            SmsComposer(
+                initialRecipient = recipient,
+                initialBody = initialSmsBody,
+                history = conversation,
+                sending = sending,
+                error = sendError,
+                onSend = viewModel::sendSms,
+                onDismiss = viewModel::closeSmsDraft
+            )
+        }
+        outgoing?.let { messages ->
+            AlertDialog(
+                onDismissRequest = viewModel::closeOutgoing,
+                title = { Text("Outgoing SMS") },
+                text = {
+                    if (messages.isEmpty()) Text("No outgoing SMS.")
+                    LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                        items(messages, key = { it.id }) { message ->
+                            Column(Modifier.fillMaxWidth().clickable {
+                                viewModel.closeOutgoing()
+                                viewModel.openSmsDraft(message.address)
+                            }.padding(vertical = 8.dp)) {
+                                Text(message.address, style = MaterialTheme.typography.titleSmall)
+                                SmsHistoryItem(message)
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = viewModel::closeOutgoing) { Text("Close") } }
+            )
+        }
+    }
+
     if (privacySheetOpen) {
         PrivacySettingsSheet(
             prefs = prefs,
             hasNotificationPermission = viewModel.notificationHelper.hasNotificationPermission(),
             onToggleRedactOverview = viewModel::setPrivacyRedactOverview,
             onToggleLocalAlerts = viewModel::setLocalAlertsEnabled,
-            onSelectAutoPurgeDays = viewModel::setAutoPurgeDays,
             onWipeAllData = viewModel::wipeAllLocalData,
             onDismiss = viewModel::closePrivacySheet
         )

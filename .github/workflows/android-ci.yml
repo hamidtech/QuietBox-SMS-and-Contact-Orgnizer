@@ -41,7 +41,22 @@ jobs:
           gradle-version: ${{ steps.gradle.outputs.version }}
 
       - name: Run tests, lint and build release APK
-        run: gradle :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --stacktrace
+        run: gradle :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:assembleDebug --stacktrace
+
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Verify the Android SMS role, receive, delete, and compose
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          script: python3 .github/scripts/sms-role-smoke.py
 
       - name: Upload release candidate
         uses: actions/upload-artifact@v7.0.2
