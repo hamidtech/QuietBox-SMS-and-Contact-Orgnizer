@@ -87,7 +87,6 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     )
 
     private val _filterState = MutableStateFlow(InboxFilterState())
-    val filterState: StateFlow<InboxFilterState> = _filterState.asStateFlow()
 
     private val _nowMillis = MutableStateFlow(System.currentTimeMillis())
 
@@ -254,10 +253,8 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     private val inboxCoreFlow = combine(
         repository.activeMessages,
-        _filterState,
-        prefs,
-        _nowMillis
-    ) { messages, filter, currentPrefs, now ->
+        _filterState
+    ) { messages, filter ->
         val counts = mapOf(
             InboxBucket.CLEAN to messages.count {
                 val p = MessagePriority.fromNameOrDefault(it.priority)
@@ -302,22 +299,20 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             }.thenByDescending { it.receivedAtMillis }
         )
 
-        val remainingSec = ((currentPrefs.focusEndTimeMillis - now) / 1000L).coerceAtLeast(0L)
-        InboxUiState(
-            visibleMessages = sorted,
-            bucketCounts = counts,
-            filterState = filter,
-            isFocusActive = remainingSec > 0L,
-            focusRemainingSeconds = remainingSec
-        )
+        InboxUiState(visibleMessages = sorted, bucketCounts = counts, filterState = filter)
     }
 
     val inboxUiState: StateFlow<InboxUiState> = combine(
         inboxCoreFlow,
         _smsPermissionVersion,
-        _isSyncingSms
-    ) { core, _, syncing ->
+        _isSyncingSms,
+        prefs,
+        _nowMillis
+    ) { core, _, syncing, currentPrefs, now ->
+        val remainingSec = ((currentPrefs.focusEndTimeMillis - now) / 1000L).coerceAtLeast(0L)
         core.copy(
+            isFocusActive = remainingSec > 0L,
+            focusRemainingSeconds = remainingSec,
             hasReadSmsPermission = smsSyncRepository.hasReadSmsPermission(),
             hasReceiveSmsPermission = smsSyncRepository.hasReceiveSmsPermission(),
             isSyncingSms = syncing

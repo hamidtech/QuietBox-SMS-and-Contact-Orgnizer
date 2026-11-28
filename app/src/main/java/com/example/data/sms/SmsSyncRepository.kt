@@ -90,6 +90,7 @@ class SmsSyncRepository(private val context: Context) {
         val existingIds = repository.getSyncedExternalSmsIds()
         var newlyImported = 0
         var scanned = 0
+        val senderNames = mutableMapOf<String, String>()
 
         val projection = arrayOf(
             Telephony.Sms._ID,
@@ -124,7 +125,7 @@ class SmsSyncRepository(private val context: Context) {
 
                 val timestamp = if (dateIdx >= 0) cursor.getLong(dateIdx) else System.currentTimeMillis()
                 val isRead = readIdx >= 0 && cursor.getInt(readIdx) == 1
-                val senderName = resolveContactName(address)
+                val senderName = senderNames.getOrPut(address) { resolveContactName(address) }
 
                 repository.ingestMessage(
                     sender = senderName,

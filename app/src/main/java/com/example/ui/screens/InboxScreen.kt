@@ -100,6 +100,12 @@ fun InboxScreen(
             return
         }
 
+        if (!uiState.hasReceiveSmsPermission) {
+            TextButton(onClick = { permissions.launch(arrayOf(Manifest.permission.RECEIVE_SMS)) }) {
+                Text("Enable automatic SMS updates")
+            }
+        }
+
         OutlinedTextField(
             value = uiState.filterState.searchQuery,
             onValueChange = onSearchQueryChange,
