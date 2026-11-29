@@ -2,6 +2,8 @@ package com.example.ui.components
 
 import android.provider.Telephony
 import android.text.format.DateFormat
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,7 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,8 +36,12 @@ import androidx.compose.ui.unit.dp
 import com.example.data.sms.DeviceSms
 import com.example.data.sms.DeviceSmsMessage
 import com.example.domain.DeviceContact
+import com.example.domain.SmsReaction
+import com.example.data.sms.ScheduledSms
+import com.example.data.sms.ScheduledSmsStatus
 import java.util.Date
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SmsComposer(
     initialRecipient: String,
@@ -45,14 +51,19 @@ fun SmsComposer(
     sending: Boolean,
     error: String?,
     onSend: (String, String, () -> Unit) -> Unit,
-    onLike: (DeviceSmsMessage) -> Unit,
+    onReact: (DeviceSmsMessage, SmsReaction) -> Unit,
+    scheduled: List<ScheduledSms>,
+    onSchedule: (String, String, Long, () -> Unit) -> Unit,
+    onCancelScheduled: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var recipient by rememberSaveable(initialRecipient) { mutableStateOf(initialRecipient) }
     var body by rememberSaveable(initialRecipient, initialBody) { mutableStateOf(initialBody) }
     val contact = remember(contacts, initialRecipient) {
-        contacts.singleOrNull { entry ->
-            entry.phones.any { DeviceSms.numberKey(it) == DeviceSms.numberKey(initialRecipient) }
+        val key = DeviceSms.numberKey(initialRecipient)
+        key.takeIf(String::isNotBlank)?.let { number ->
+            contacts.filter { contact -> contact.phones.any { DeviceSms.numberKey(it) == number } }
+                .maxWithOrNull(compareBy<DeviceContact> { it.isStarred }.thenBy { it.photoUri != null })
         }
     }
     val (messages, likes) = remember(history) {
@@ -71,6 +82,17 @@ fun SmsComposer(
     val times = DateFormat.getTimeFormat(context)
     val colors = MaterialTheme.colorScheme
     val canReply = initialRecipient.isBlank() || DeviceSms.canSendTo(initialRecipient)
+    val canSend = !sending && DeviceSms.canSendTo(recipient.trim()) && body.isNotBlank()
+    var showSchedule by rememberSaveable { mutableStateOf(false) }
+    var pickSchedule by rememberSaveable { mutableStateOf(false) }
+    if (pickSchedule) ScheduleSmsDialog(
+        onDismiss = { pickSchedule = false },
+        onPick = { time ->
+            pickSchedule = false
+            val scheduledBody = body
+            onSchedule(recipient, scheduledBody, time) { if (body == scheduledBody) body = "" }
+        }
+    )
 
     // The activity's Scaffold applies the keyboard inset to this route.
     Surface(Modifier.fillMaxSize(), color = colors.surface) {
@@ -83,15 +105,7 @@ fun SmsComposer(
                 IconButton(onClick = onDismiss, enabled = !sending) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
-                Surface(Modifier.size(36.dp), shape = CircleShape, color = colors.secondaryContainer) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (contact != null && contact.displayName.isNotBlank()) {
-                            Text(contact.displayName.trim().take(1), style = MaterialTheme.typography.titleSmall)
-                        } else {
-                            Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
+                ContactAvatar(contact?.displayName, contact?.photoUri, Modifier.size(36.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         contact?.displayName ?: initialRecipient.ifBlank { "New message" },
@@ -119,6 +133,29 @@ fun SmsComposer(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
             ) {
+                items(scheduled.size, key = { "scheduled-${scheduled[it].id}" }) { index ->
+                    val item = scheduled[index]
+                    val date = Date(item.sendAt)
+                    Surface(
+                        Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+                        color = colors.secondaryContainer
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    scheduledSmsLabel(item, dates.format(date), times.format(date)),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                            if (item.status != ScheduledSmsStatus.SUBMITTING) {
+                                TextButton(onClick = { onCancelScheduled(item.id) }) {
+                                    Text(if (item.status == ScheduledSmsStatus.PENDING) "Cancel" else "Dismiss")
+                                }
+                            }
+                        }
+                    }
+                }
                 itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
                     val date = Date(message.dateMillis)
                     val day = dates.format(date)
@@ -133,9 +170,9 @@ fun SmsComposer(
                     val like = likes[message.id]
                     MessageBubble(
                         message, times.format(date), like,
-                        onLike = if (!sending && like == null && message.isIncoming &&
+                        onReact = if (!sending && like == null && message.isIncoming &&
                             message.body.isNotBlank() && DeviceSms.canSendTo(message.address)
-                        ) ({ onLike(message) }) else null
+                        ) ({ reaction -> onReact(message, reaction) }) else null
                     )
                 }
             }
@@ -150,7 +187,7 @@ fun SmsComposer(
                     TextField(
                         body, { body = it }, Modifier.weight(1f),
                         placeholder = { Text("Message") },
-                        enabled = !sending, maxLines = 4, shape = RoundedCornerShape(24.dp),
+                        maxLines = 4, shape = RoundedCornerShape(24.dp),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = colors.surfaceContainerHigh,
@@ -161,12 +198,30 @@ fun SmsComposer(
                             disabledIndicatorColor = Color.Transparent
                         )
                     )
-                    FilledIconButton(
-                        enabled = !sending && DeviceSms.canSendTo(recipient.trim()) && body.isNotBlank(),
-                        onClick = { onSend(recipient, body) { body = "" } },
-                        modifier = Modifier.padding(bottom = 4.dp).size(48.dp)
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send SMS")
+                    Box(Modifier.padding(bottom = 4.dp)) {
+                        Surface(
+                            modifier = Modifier.size(48.dp).combinedClickable(
+                                enabled = canSend,
+                                onClickLabel = "Send SMS",
+                                onLongClickLabel = "Schedule SMS",
+                                onClick = {
+                                    val sentBody = body
+                                    onSend(recipient, sentBody) { if (body == sentBody) body = "" }
+                                },
+                                onLongClick = { showSchedule = true }
+                            ),
+                            shape = CircleShape,
+                            color = if (canSend) colors.primary else colors.surfaceContainerHigh,
+                            contentColor = if (canSend) colors.onPrimary else colors.onSurfaceVariant
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send SMS")
+                            }
+                        }
+                        PopupScheduleButton(showSchedule, colors, onDismiss = { showSchedule = false }) {
+                            showSchedule = false
+                            pickSchedule = true
+                        }
                     }
                 }
             } else {
@@ -181,7 +236,7 @@ private fun MessageBubble(
     message: DeviceSmsMessage,
     time: String,
     like: DeviceSmsMessage?,
-    onLike: (() -> Unit)?
+    onReact: ((SmsReaction) -> Unit)?
 ) {
     val colors = MaterialTheme.colorScheme
     val incoming = message.isIncoming
@@ -192,12 +247,12 @@ private fun MessageBubble(
         Telephony.Sms.MESSAGE_TYPE_DRAFT -> "Draft · "
         else -> "Sending · "
     }
-    val currentOnLike by rememberUpdatedState(onLike)
-    val actions = if (onLike != null) Modifier
-        .pointerInput(message.id) { detectTapGestures(onDoubleTap = { currentOnLike?.invoke() }) }
+    var chooseReaction by remember { mutableStateOf(false) }
+    val actions = if (onReact != null) Modifier
+        .pointerInput(message.id) { detectTapGestures(onDoubleTap = { chooseReaction = true }) }
         .semantics {
-            customActions = listOf(CustomAccessibilityAction("Like message by SMS") {
-                currentOnLike?.invoke()
+            customActions = listOf(CustomAccessibilityAction("Choose an SMS reaction") {
+                chooseReaction = true
                 true
             })
         } else Modifier
@@ -206,7 +261,8 @@ private fun MessageBubble(
             Modifier.widthIn(max = minOf(maxWidth * .86f, 560.dp)),
             horizontalAlignment = if (incoming) Alignment.Start else Alignment.End
         ) {
-            Surface(
+            Box {
+                Surface(
                 modifier = actions,
                 shape = RoundedCornerShape(
                     topStart = 18.dp, topEnd = 18.dp,
@@ -221,15 +277,29 @@ private fun MessageBubble(
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
+                DropdownMenu(expanded = chooseReaction && onReact != null, onDismissRequest = { chooseReaction = false }) {
+                    SmsReaction.entries.forEach { reaction ->
+                        DropdownMenuItem(
+                            text = { Text(reaction.label) },
+                            leadingIcon = { Text(reaction.emoji) },
+                            onClick = {
+                                chooseReaction = false
+                                onReact?.invoke(reaction)
+                            }
+                        )
+                    }
+                }
+            }
             Row(
                 Modifier.padding(start = 3.dp, end = 3.dp, top = 3.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
             ) {
                 if (like != null) {
-                    val label = if (like.type == Telephony.Sms.MESSAGE_TYPE_SENT) "Like sent" else "Sending like"
+                    val reaction = SmsReaction.fromSms(like.body)
+                    val label = if (like.type == Telephony.Sms.MESSAGE_TYPE_SENT) "${reaction.label} sent" else "Sending reaction"
                     Surface(shape = CircleShape, color = colors.secondaryContainer) {
                         Text(
-                            "👍", Modifier.padding(horizontal = 6.dp, vertical = 1.dp).semantics {
+                            reaction.emoji, Modifier.padding(horizontal = 6.dp, vertical = 1.dp).semantics {
                                 contentDescription = label
                             }, style = MaterialTheme.typography.labelSmall
                         )
@@ -241,5 +311,36 @@ private fun MessageBubble(
                 )
             }
         }
+    }
+}
+
+fun scheduledSmsLabel(sms: ScheduledSms, date: String, time: String): String = when (sms.status) {
+    ScheduledSmsStatus.PENDING -> "Scheduled · $date $time"
+    ScheduledSmsStatus.SUBMITTING -> "Sending…"
+    ScheduledSmsStatus.FAILED -> "Could not confirm sending"
+}
+
+@Composable
+private fun PopupScheduleButton(
+    visible: Boolean,
+    colors: ColorScheme,
+    onDismiss: () -> Unit,
+    onSchedule: () -> Unit
+) {
+    if (!visible) return
+    val offset = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.roundToPx() }
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.Center,
+        offset = androidx.compose.ui.unit.IntOffset(0, -offset),
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true)
+    ) {
+        FilledIconButton(
+            onClick = onSchedule,
+            modifier = Modifier.size(48.dp),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = colors.primary, contentColor = colors.onPrimary
+            )
+        ) { Icon(Icons.Default.Schedule, contentDescription = "Schedule SMS") }
     }
 }

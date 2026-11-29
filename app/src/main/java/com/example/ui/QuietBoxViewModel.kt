@@ -10,6 +10,12 @@ import com.example.data.sms.DeviceSmsMessage
 import com.example.data.sms.PendingSmsDeletes
 import com.example.data.local.PendingSmsDeletion
 import com.example.data.local.SwipeDelete
+import com.example.data.local.Accent
+import com.example.data.local.AppFont
+import com.example.data.local.ThemeMode
+import com.example.data.sms.SmsSchedule
+import com.example.domain.SmsCategory
+import com.example.domain.SmsReaction
 import com.example.domain.PersianSpamModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -374,7 +380,11 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     val sendError = _sendError.asStateFlow()
 
     init {
-        viewModelScope.launch { PendingSmsDeletes.recover(getApplication<Application>()) }
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            PendingSmsDeletes.recover(app)
+            withContext(Dispatchers.IO) { SmsSchedule.restore(app) }
+        }
         viewModelScope.launch {
             repository.ensureStarterRulesSeeded()
             if (contactRepository.hasReadContactsPermission()) {
@@ -472,7 +482,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun likeSms(message: DeviceSmsMessage) {
+    fun reactToSms(message: DeviceSmsMessage, reaction: SmsReaction) {
         val address = _draftRecipient.value ?: return
         val history = _conversation.value
         if (_sending.value || !message.isIncoming || message.body.isBlank() ||
@@ -480,23 +490,61 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             history.any { it.reactionTo == message.id && !it.isFailed }
         ) return
 
-        // Bound the quote so even Unicode reactions fit in a single SMS segment.
-        val text = message.body.trim()
-        val end = if (text.length > 56 && Character.isHighSurrogate(text[55])) 55 else 56
-        val quote = if (text.length > 56) text.take(end) + "…" else text
         _sending.value = true
         _sendError.value = null
         viewModelScope.launch {
             try {
-                DeviceSms.send(getApplication<Application>(), message.address, "Liked “$quote”", reactionTo = message.id)
+                DeviceSms.send(getApplication<Application>(), message.address, reaction.toSms(message.body), reactionTo = message.id)
             } catch (_: RuntimeException) {
-                _sendError.value = "Like could not be sent. Check your SIM or try again."
+                _sendError.value = "Reaction could not be sent. Check your SIM or try again."
             } finally {
                 try {
                     loadConversation(address)
                 } finally {
                     _sending.value = false
                 }
+            }
+        }
+    }
+
+    val categories = prefsRepo.categoriesFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val scheduled = SmsSchedule.observe(application).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { prefsRepo.setThemeMode(mode) } }
+    fun setAccent(accent: Accent) { viewModelScope.launch { prefsRepo.setAccent(accent) } }
+    fun setAppFont(font: AppFont) { viewModelScope.launch { prefsRepo.setFont(font) } }
+    fun saveCategory(category: SmsCategory) { viewModelScope.launch { prefsRepo.saveCategory(category) } }
+    fun removeCategory(id: String) { viewModelScope.launch { prefsRepo.removeCategory(id) } }
+    fun restoreCategories() { viewModelScope.launch { prefsRepo.restoreCategories() } }
+
+    fun scheduleSms(recipient: String, body: String, time: Long, onScheduled: () -> Unit) {
+        if (_sending.value) return
+        _sending.value = true
+        _sendError.value = null
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    SmsSchedule.schedule(getApplication<Application>(), recipient.trim(), body, time)
+                }
+                _draftRecipient.value = recipient.trim()
+                _initialSmsBody.value = ""
+                onScheduled()
+                loadConversation(recipient.trim())
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _sendError.value = error.message ?: "Could not schedule this SMS."
+            } finally {
+                _sending.value = false
+            }
+        }
+    }
+
+    fun cancelScheduledSms(id: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                SmsSchedule.cancel(getApplication<Application>(), id)
+            } catch (_: IllegalStateException) {
+                _snackbarMessages.emit("Could not remove the scheduled SMS.")
             }
         }
     }

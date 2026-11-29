@@ -128,7 +128,7 @@ fun FiltersScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = "Back to Blocklist"
+                                        contentDescription = "Back"
                                     )
                                 }
                             }

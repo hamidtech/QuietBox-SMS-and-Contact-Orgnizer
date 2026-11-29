@@ -149,6 +149,7 @@ class ContactRepository(private val context: Context) {
             arrayOf(
                 ContactsContract.Contacts._ID,
                 ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
+                ContactsContract.Contacts.PHOTO_THUMBNAIL_URI,
                 ContactsContract.Contacts.STARRED,
                 ContactsContract.Contacts.LAST_TIME_CONTACTED,
                 ContactsContract.Contacts.TIMES_CONTACTED,
@@ -189,7 +190,8 @@ class ContactRepository(private val context: Context) {
                         isStarred = isStarred,
                         lastTimeContactedMillis = lastContacted,
                         timesContacted = timesContacted,
-                        lastUpdatedMillis = lastUpdated
+                        lastUpdatedMillis = lastUpdated,
+                        photoUri = cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.Contacts.PHOTO_THUMBNAIL_URI))
                     )
                 )
             }

@@ -1,6 +1,9 @@
 package com.example.data.local
 
 import android.content.Context
+import com.example.domain.SmsCategory
+import com.example.domain.SmsDirectory
+import kotlinx.serialization.json.Json
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -19,7 +22,30 @@ enum class SwipeDelete(val label: String) {
     OFF("Off"), LEFT("Swipe left"), RIGHT("Swipe right"), BOTH("Both directions")
 }
 
+enum class ThemeMode(val label: String) {
+    SYSTEM("System"), LIGHT("Light"), DARK("Dark")
+}
+
+enum class Accent(val label: String, val light: Long, val dark: Long) {
+    FOREST("Forest", 0xFF17634B, 0xFF9DD8C0),
+    OCEAN("Ocean", 0xFF245EA5, 0xFFA9C9FF),
+    VIOLET("Violet", 0xFF684D99, 0xFFD3BDF8),
+    ROSE("Rose", 0xFF923F5D, 0xFFFFB1C8),
+    AMBER("Amber", 0xFF805318, 0xFFFFCB85)
+}
+
+enum class AppFont(val label: String) {
+    QUIETBOX("QuietBox"), SYSTEM("System"), SERIF("Serif"), MONOSPACE("Monospace")
+}
+
+data class Appearance(
+    val mode: ThemeMode = ThemeMode.SYSTEM,
+    val accent: Accent = Accent.FOREST,
+    val font: AppFont = AppFont.QUIETBOX
+)
+
 data class FocusAndPrivacyPrefs(
+    val appearance: Appearance = Appearance(),
     val focusEndTimeMillis: Long = 0L,
     val focusStartedAtMillis: Long = 0L,
     val focusLabel: String = "Deep Work",
@@ -66,11 +92,20 @@ class UserPreferencesRepository(private val context: Context) {
         val LOCAL_ALERTS_ENABLED = booleanPreferencesKey("local_alerts_enabled")
         val SWIPE_DELETE = stringPreferencesKey("swipe_delete")
         val PERSIAN_SPAM = booleanPreferencesKey("persian_spam")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val ACCENT = stringPreferencesKey("accent")
+        val FONT = stringPreferencesKey("font")
+        val CATEGORIES = stringPreferencesKey("sms_categories")
         val AUTO_PURGE_DAYS = intPreferencesKey("auto_purge_days")
     }
 
     val prefsFlow: Flow<FocusAndPrivacyPrefs> = context.dataStore.data.map { prefs ->
         FocusAndPrivacyPrefs(
+            appearance = Appearance(
+                ThemeMode.entries.firstOrNull { it.name == prefs[Keys.THEME_MODE] } ?: ThemeMode.SYSTEM,
+                Accent.entries.firstOrNull { it.name == prefs[Keys.ACCENT] } ?: Accent.FOREST,
+                AppFont.entries.firstOrNull { it.name == prefs[Keys.FONT] } ?: AppFont.QUIETBOX
+            ),
             focusEndTimeMillis = prefs[Keys.FOCUS_END_TIME] ?: 0L,
             focusStartedAtMillis = prefs[Keys.FOCUS_STARTED_AT] ?: 0L,
             focusLabel = prefs[Keys.FOCUS_LABEL] ?: "Deep Work",
@@ -89,6 +124,35 @@ class UserPreferencesRepository(private val context: Context) {
             swipeDelete = SwipeDelete.entries.firstOrNull { it.name == prefs[Keys.SWIPE_DELETE] } ?: SwipeDelete.OFF,
             persianSpamEnabled = prefs[Keys.PERSIAN_SPAM] ?: true
         )
+    }
+
+    private val starterCategories by lazy { SmsDirectory.get(context).defaultCategories() }
+
+    val categoriesFlow: Flow<List<SmsCategory>> = context.dataStore.data.map { readCategories(it) }
+
+    private fun readCategories(prefs: Preferences): List<SmsCategory> =
+        prefs[Keys.CATEGORIES]?.let { encoded ->
+            runCatching { Json.decodeFromString<List<SmsCategory>>(encoded) }.getOrNull()
+        } ?: starterCategories
+
+    suspend fun saveCategory(category: SmsCategory) {
+        context.dataStore.edit { prefs ->
+            val current = readCategories(prefs)
+            val updated = if (current.any { it.id == category.id }) {
+                current.map { if (it.id == category.id) category else it }
+            } else current + category
+            prefs[Keys.CATEGORIES] = Json.encodeToString(updated)
+        }
+    }
+
+    suspend fun removeCategory(id: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.CATEGORIES] = Json.encodeToString(readCategories(prefs).filterNot { it.id == id })
+        }
+    }
+
+    suspend fun restoreCategories() {
+        context.dataStore.edit { it.remove(Keys.CATEGORIES) }
     }
 
     suspend fun startFocusSession(label: String, durationMinutes: Int) {
@@ -151,6 +215,18 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setPersianSpamEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.PERSIAN_SPAM] = enabled }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setAccent(accent: Accent) {
+        context.dataStore.edit { it[Keys.ACCENT] = accent.name }
+    }
+
+    suspend fun setFont(font: AppFont) {
+        context.dataStore.edit { it[Keys.FONT] = font.name }
     }
 
     suspend fun setAutoPurgeDays(days: Int) {

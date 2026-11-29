@@ -4,7 +4,7 @@ import android.content.Context
 import java.util.Locale
 
 enum class SmsSourceCategory(val label: String) {
-    BANK("Iranian banks"), SERVICE("Service providers"), STORE("Stores & marketplaces"), OTHER("Other")
+    BANK("Iranian banks"), OPERATOR("Mobile operators"), SERVICE("Service providers"), STORE("Stores & marketplaces"), OTHER("Other")
 }
 
 data class SmsOrganizationCount(val category: SmsSourceCategory, val name: String, val count: Int)
@@ -20,6 +20,20 @@ class SmsDirectory private constructor(private val entries: List<Entry>) {
         val normalized = " " + PersianSpamModel.normalize(body).replace(separator, " ").trim() + " "
         val entry = direct ?: phrases.firstOrNull { (phrase, _) -> normalized.contains(" $phrase ") }?.second
         return entry?.let { it.category to it.name }
+    }
+
+    fun defaultCategories(): List<SmsCategory> = listOf(
+        SmsSourceCategory.BANK to CategoryColor.BLUE,
+        SmsSourceCategory.OPERATOR to CategoryColor.GREEN,
+        SmsSourceCategory.STORE to CategoryColor.PURPLE,
+        SmsSourceCategory.SERVICE to CategoryColor.ROSE
+    ).map { (category, color) ->
+        val items = entries.filter { it.category == category }
+        SmsCategory(
+            category.name.lowercase(Locale.ROOT), category.label, color,
+            keywords = items.flatMap { it.phrases }.distinct(),
+            senders = items.flatMap { it.aliases }.distinct()
+        )
     }
 
     companion object {

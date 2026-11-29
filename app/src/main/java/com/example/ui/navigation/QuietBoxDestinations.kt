@@ -18,6 +18,9 @@ import kotlinx.serialization.Serializable
 data object SettingsRoute
 
 @Serializable
+data class SettingsDetailRoute(val section: String)
+
+@Serializable
 data object ConversationRoute
 
 @Serializable

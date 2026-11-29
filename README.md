@@ -21,7 +21,11 @@ Choose the swipe direction in **Settings → Messages**. Go to **Cleanup → Man
 
 The optional Persian spam model runs offline. Categorize a message as **Spam** or **Clean** to provide feedback. **Cleanup → Scan for Persian spam** checks previously indexed messages. The model only labels messages. [Training data, results, and reproducible job](training/persian_sms/README.md)
 
-Insights groups SMS by Iranian bank, service provider, and retailer. The [Central Bank directory](https://www.cbi.ir/BanksInstitutions/BankInstitute.aspx) and [2026 bank roster](https://irangaah.ir/blog/iranian-banks-list) inform the bundled list, including aliases for historical lenders. Sender and body matches are hints and do not verify sender identity. Some organizations have no known SMS alias.
+Inbox chips filter conversations by Spam, Iranian banks, mobile operators, stores and marketplaces, and service providers. In **Settings → Message categories**, create or edit categories by name, color, keywords, and exact sender numbers or IDs. Insights also reports recognized organizations. Sources include the [Central Bank directory](https://cbi.ir/page/links_fa.aspx) and [Digikala’s official sender list](https://www.digikala.com/page/privacy/). Sender and body matches are hints and do not verify sender identity.
+
+Double-tap a received SMS to choose a reaction. QuietBox sends a short SMS quoting the message. Recipient apps may show that as text. Long-press the send button to schedule an SMS and choose the date and time. Scheduled messages can be canceled in the conversation or **Settings → Scheduled messages**. Android may send later if exact alarms are disabled.
+
+**Settings → Appearance** controls light and dark mode, accent color, and font. QuietBox can display saved contact names and thumbnails after Android grants Contacts access.
 
 ## Install
 

@@ -61,7 +61,8 @@ data class DeviceContact(
     val isStarred: Boolean = false,
     val lastTimeContactedMillis: Long = 0L,
     val timesContacted: Int = 0,
-    val lastUpdatedMillis: Long = 0L
+    val lastUpdatedMillis: Long = 0L,
+    val photoUri: String? = null
 ) {
     val hasPhone: Boolean get() = phones.any { it.isNotBlank() }
     val hasEmail: Boolean get() = emails.any { it.isNotBlank() }

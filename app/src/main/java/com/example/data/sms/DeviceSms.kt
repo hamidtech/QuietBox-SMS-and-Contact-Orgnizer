@@ -55,6 +55,7 @@ object DeviceSms {
         return when {
             number.startsWith("+98") && number.length == 13 -> "0" + number.drop(3)
             number.startsWith("0098") && number.length == 14 -> "0" + number.drop(4)
+            number.startsWith("98") && number.length == 12 -> "0" + number.drop(2)
             else -> number.ifEmpty { address.trim() }
         }
     }
@@ -66,6 +67,7 @@ object DeviceSms {
         if (number.length == 11 && number.startsWith('0')) {
             variants += "+98" + number.drop(1)
             variants += "0098" + number.drop(1)
+            variants += "98" + number.drop(1)
         }
         return variants
     }

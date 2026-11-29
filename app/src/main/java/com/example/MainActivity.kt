@@ -12,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -54,7 +56,21 @@ import androidx.activity.compose.BackHandler
 import com.example.ui.navigation.SettingsRoute
 import com.example.ui.navigation.ConversationRoute
 import com.example.ui.navigation.SmsCleanupRoute
-import com.example.ui.screens.SettingsScreen
+import com.example.ui.navigation.SettingsDetailRoute
+import com.example.ui.screens.SettingsSection
+import com.example.ui.screens.SettingsHome
+import com.example.ui.screens.SettingsPage
+import com.example.ui.screens.SettingsLink
+import com.example.ui.screens.AppearanceSettings
+import com.example.ui.screens.CleanupSettings
+import com.example.ui.screens.CategorySettings
+import com.example.ui.screens.ScheduledSettings
+import com.example.ui.screens.NotificationSettings
+import com.example.ui.screens.PrivacySettings
+import com.example.ui.screens.UpdateSection
+import com.example.data.local.ThemeMode
+import androidx.core.view.WindowCompat
+import androidx.navigation.toRoute
 import com.example.ui.screens.ConversationsScreen
 import com.example.ui.components.DeleteUndoNotice
 import com.example.domain.InboxBucket
@@ -93,7 +109,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            QuietBoxTheme {
+            val dark = when (prefs.appearance.mode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            QuietBoxTheme(dark, prefs.appearance.accent, prefs.appearance.font) {
                 QuietBoxAppShell(viewModel = viewModel)
             }
         }
@@ -142,8 +169,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val sending by viewModel.sending.collectAsStateWithLifecycle()
     val sendError by viewModel.sendError.collectAsStateWithLifecycle()
     val conversationInbox by viewModel.conversationInbox.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val scheduled by viewModel.scheduled.collectAsStateWithLifecycle()
     val topLevelVisible = currentDestination?.let {
-        !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>()
+        !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>() && !it.hasRoute<SettingsDetailRoute>()
     } ?: true
     LaunchedEffect(draftRecipient != null, inboxUiState.isDefaultSmsApp, inboxUiState.hasReadSmsPermission) {
         if (draftRecipient != null && inboxUiState.isDefaultSmsApp && inboxUiState.hasReadSmsPermission &&
@@ -258,6 +287,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 messages = conversationInbox,
                                 outgoing = outgoing,
                                 contacts = contactsUiState.allContacts,
+                                categories = categories,
                                 canRead = inboxUiState.hasReadSmsPermission,
                                 isDefault = inboxUiState.isDefaultSmsApp,
                                 onPermissionResult = viewModel::onSmsPermissionUpdated,
@@ -282,29 +312,60 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     contacts = contactsUiState.allContacts,
                                     sending = sending, error = sendError,
                                     onSend = viewModel::sendSms,
-                                    onLike = viewModel::likeSms,
+                                    onReact = viewModel::reactToSms,
+                                    scheduled = scheduled.filter { DeviceSms.numberKey(it.recipient) == DeviceSms.numberKey(recipient) },
+                                    onSchedule = viewModel::scheduleSms,
+                                    onCancelScheduled = viewModel::cancelScheduledSms,
                                     onDismiss = ::closeChat
                                 )
                             }
                         }
                         composable<SettingsRoute> {
-                            SettingsScreen(
-                                prefs = prefs,
-                                hasNotificationPermission = viewModel.notificationHelper.hasNotificationPermission(),
-                                onToggleRedact = viewModel::setPrivacyRedactOverview,
-                                onToggleAlerts = viewModel::setLocalAlertsEnabled,
-                                onSwipeDelete = viewModel::setSwipeDelete,
-                                onPersianSpam = viewModel::setPersianSpamEnabled,
-                                onWipe = viewModel::wipeAllLocalData,
+                            SettingsHome(
+                                onOpen = { navController.navigate(SettingsDetailRoute(it.name)) },
                                 onBack = { navController.popBackStack() }
                             )
+                        }
+                        composable<SettingsDetailRoute> { entry ->
+                            val section = SettingsSection.valueOf(entry.toRoute<SettingsDetailRoute>().section)
+                            SettingsPage(section.title, onBack = { navController.popBackStack() }) {
+                                when (section) {
+                                    SettingsSection.APPEARANCE -> AppearanceSettings(
+                                        prefs, viewModel::setThemeMode, viewModel::setAccent, viewModel::setAppFont
+                                    )
+                                    SettingsSection.CLEANUP -> {
+                                        CleanupSettings(prefs, viewModel::setSwipeDelete, viewModel::setPersianSpamEnabled)
+                                        SettingsLink("Manage individual SMS") {
+                                            viewModel.showAllSms()
+                                            navController.navigate(SmsCleanupRoute)
+                                        }
+                                        SettingsLink("Blocklist") { navController.navigate(BlocklistRoute) }
+                                        SettingsLink("Smart rules") { navController.navigate(FiltersRoute) }
+                                    }
+                                    SettingsSection.CATEGORIES -> CategorySettings(
+                                        categories, viewModel::saveCategory, viewModel::removeCategory, viewModel::restoreCategories
+                                    )
+                                    SettingsSection.SCHEDULED -> ScheduledSettings(scheduled, viewModel::cancelScheduledSms)
+                                    SettingsSection.FOCUS -> {
+                                        SettingsLink("Focus Shield", "Focus rules and daily work hours") { navController.navigate(FocusRoute) }
+                                        SettingsLink("Contacts", "Contact access and stale contact cleanup") { navController.navigate(ContactsRoute) }
+                                    }
+                                    SettingsSection.NOTIFICATIONS -> NotificationSettings(
+                                        prefs.localAlertsEnabled, viewModel.notificationHelper.hasNotificationPermission(), viewModel::setLocalAlertsEnabled
+                                    )
+                                    SettingsSection.PRIVACY -> PrivacySettings(
+                                        prefs.privacyRedactOverview, viewModel::setPrivacyRedactOverview, viewModel::wipeAllLocalData
+                                    )
+                                    SettingsSection.ABOUT -> UpdateSection()
+                                }
+                            }
                         }
                         composable<SmsCleanupRoute> {
                             InboxScreen(
                                 uiState = inboxUiState,
                                 onSelectBucket = viewModel::selectBucket,
                                 onSearchQueryChange = viewModel::updateSearchQuery,
-                                onOpenPrivacy = { navController.navigate(SettingsRoute) },
+                                onOpenPrivacy = { navController.navigate(SettingsDetailRoute(SettingsSection.PRIVACY.name)) },
                                 onSmsPermissionResult = viewModel::onSmsPermissionUpdated,
                                 onCompose = { viewModel.openSmsDraft(it) },
                                 onReadSms = viewModel::markSmsRead,
