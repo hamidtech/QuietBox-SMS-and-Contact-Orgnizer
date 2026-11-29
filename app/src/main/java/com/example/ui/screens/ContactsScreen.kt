@@ -86,6 +86,10 @@ import com.example.domain.DeviceContact
 import com.example.domain.StaleInactivityThreshold
 import com.example.ui.ContactsUiState
 import com.example.ui.components.StaleCleanupSheet
+import com.example.ui.components.openContactEditor
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.ui.theme.LocalQuietBoxColors
 import com.example.util.PlatformIntents
 
@@ -102,7 +106,6 @@ fun ContactsScreen(
     onSelectAllVisible: () -> Unit,
     onSelectSourceIssueBulk: (String, ContactIssueFilter) -> Unit,
     onClearSelection: () -> Unit,
-    onUpdateSingleContact: (DeviceContact, String, String, String, String) -> Unit,
     onBulkEditSelected: (phonePrefix: String, organization: String, fallbackEmailDomain: String) -> Unit,
     onBulkDeleteSelected: () -> Unit,
     onBlockContactSender: (DeviceContact) -> Unit,
@@ -121,7 +124,7 @@ fun ContactsScreen(
     val context = LocalContext.current
     val ext = LocalQuietBoxColors.current
 
-    var editingContact by remember { mutableStateOf<DeviceContact?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onRefresh() }
     var showBulkEditSheet by remember { mutableStateOf(false) }
     var showBulkDeleteConfirm by remember { mutableStateOf(false) }
     var showStaleCleanupSheet by remember { mutableStateOf(false) }
@@ -200,6 +203,9 @@ fun ContactsScreen(
                                 )
                             }
                             Row {
+                                IconButton(onClick = { openContactEditor(context, null, "") }) {
+                                    Icon(Icons.Filled.PersonAdd, "Add contact")
+                                }
                                 IconButton(
                                     onClick = {
                                         exportJsonLauncher.launch("quietbox_contacts.json")
@@ -642,7 +648,7 @@ fun ContactsScreen(
                                 contact = contact,
                                 isSelected = isSelected,
                                 onToggleSelect = { onToggleSelect(contact.id) },
-                                onEdit = { editingContact = contact },
+                                onEdit = { openContactEditor(context, contact, "") },
                                 onBlockSender = { onBlockContactSender(contact) },
                                 onOpenSms = onOpenSms
                             )
@@ -651,17 +657,6 @@ fun ContactsScreen(
                 }
             }
         }
-    }
-
-    editingContact?.let { target ->
-        SingleContactEditSheet(
-            contact = target,
-            onDismiss = { editingContact = null },
-            onSave = { name, phone, email, org ->
-                onUpdateSingleContact(target, name, phone, email, org)
-                editingContact = null
-            }
-        )
     }
 
     if (showBulkEditSheet) {
@@ -1037,81 +1032,6 @@ private fun ContactCleanerCard(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SingleContactEditSheet(
-    contact: DeviceContact,
-    onDismiss: () -> Unit,
-    onSave: (name: String, phone: String, email: String, org: String) -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var name by remember(contact) {
-        mutableStateOf(if (contact.displayName == "(Unnamed Contact)") "" else contact.displayName)
-    }
-    var phone by remember(contact) { mutableStateOf(contact.phones.firstOrNull().orEmpty()) }
-    var email by remember(contact) { mutableStateOf(contact.emails.firstOrNull().orEmpty()) }
-    var org by remember(contact) { mutableStateOf(contact.organization) }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("Edit Contact", style = MaterialTheme.typography.headlineSmall)
-            Text(
-                text = "Source: ${contact.sourceDisplayLabel}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Display Name") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = { Text("Primary Phone") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Primary Email") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = org,
-                onValueChange = { org = it },
-                label = { Text("Company / Organization") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Button(
-                onClick = { onSave(name, phone, email, org) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Text("Save Contact Changes")
             }
         }
     }

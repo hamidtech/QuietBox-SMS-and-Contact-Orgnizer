@@ -60,7 +60,7 @@ data class Appearance(
 
 @Serializable
 enum class HomePage(val label: String) {
-    MESSAGES("Messages"), UNREAD("Unread messages"), CONTACTS("Contacts"), CALLS("Calls")
+    MESSAGES("Messages"), UNREAD("Unread messages"), CATEGORY("Selected category"), CONTACTS("Contacts"), CALLS("Calls"), LAST("Last tab")
 }
 
 @Serializable
@@ -72,6 +72,8 @@ enum class InboxSwipe(val label: String) {
 data class FocusAndPrivacyPrefs(
     val appearance: Appearance = Appearance(),
     val home: HomePage = HomePage.MESSAGES,
+    val homeCategory: String? = null,
+    val lastTab: String? = null,
     val inboxLeft: InboxSwipe = InboxSwipe.TRASH,
     val inboxRight: InboxSwipe = InboxSwipe.READ,
     val chat: ChatOptions = ChatOptions(),
@@ -127,6 +129,8 @@ class UserPreferencesRepository(private val context: Context) {
         val CHAT = stringPreferencesKey("chat_options")
         val DRAFTS = stringPreferencesKey("conversation_drafts")
         val HOME = stringPreferencesKey("home_page")
+        val HOME_CATEGORY = stringPreferencesKey("home_category")
+        val LAST_TAB = stringPreferencesKey("last_tab")
         val INBOX_LEFT = stringPreferencesKey("inbox_swipe_left")
         val INBOX_RIGHT = stringPreferencesKey("inbox_swipe_right")
         val ORGANIZATION = stringPreferencesKey("conversation_organization")
@@ -138,6 +142,8 @@ class UserPreferencesRepository(private val context: Context) {
 
     val prefsFlow: Flow<FocusAndPrivacyPrefs> = context.dataStore.data.map { prefs ->
         FocusAndPrivacyPrefs(
+            homeCategory = prefs[Keys.HOME_CATEGORY],
+            lastTab = prefs[Keys.LAST_TAB],
             home = HomePage.entries.firstOrNull { it.name == prefs[Keys.HOME] } ?: HomePage.MESSAGES,
             inboxLeft = InboxSwipe.entries.firstOrNull { it.name == prefs[Keys.INBOX_LEFT] } ?: InboxSwipe.TRASH,
             inboxRight = InboxSwipe.entries.firstOrNull { it.name == prefs[Keys.INBOX_RIGHT] } ?: InboxSwipe.READ,
@@ -369,6 +375,14 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[Keys.HOME] = page.name }
     }
 
+    suspend fun setHomeCategory(id: String) {
+        context.dataStore.edit { it[Keys.HOME_CATEGORY] = id }
+    }
+
+    suspend fun rememberLastTab(tab: String) {
+        context.dataStore.edit { it[Keys.LAST_TAB] = tab }
+    }
+
     suspend fun setInboxSwipe(left: Boolean, action: InboxSwipe) {
         context.dataStore.edit { it[if (left) Keys.INBOX_LEFT else Keys.INBOX_RIGHT] = action.name }
     }
@@ -380,6 +394,8 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.FONT] = config.appearance.font.name
             prefs[Keys.CHAT] = Json.encodeToString(config.chat)
             prefs[Keys.HOME] = config.home.name
+            config.homeCategory?.let { prefs[Keys.HOME_CATEGORY] = it } ?: prefs.remove(Keys.HOME_CATEGORY)
+            config.lastTab?.let { prefs[Keys.LAST_TAB] = it } ?: prefs.remove(Keys.LAST_TAB)
             prefs[Keys.INBOX_LEFT] = config.inboxLeft.name
             prefs[Keys.INBOX_RIGHT] = config.inboxRight.name
             prefs[Keys.FOCUS_STRICT_MODE] = config.focusStrictMode

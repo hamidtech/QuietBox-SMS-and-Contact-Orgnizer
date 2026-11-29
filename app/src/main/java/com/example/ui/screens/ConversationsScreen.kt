@@ -44,6 +44,7 @@ fun ConversationsScreen(
     index: ConversationIndex?,
     minute: Long,
     unreadAtLaunch: Boolean,
+    categoryAtLaunch: String?,
     leftSwipe: InboxSwipe,
     rightSwipe: InboxSwipe,
     onRead: (String) -> Unit,
@@ -62,7 +63,7 @@ fun ConversationsScreen(
     val role = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onPermissionResult() }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onPermissionResult() }
     var search by rememberSaveable { mutableStateOf("") }
-    var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var categoryId by rememberSaveable(categoryAtLaunch) { mutableStateOf(categoryAtLaunch) }
     val activeCategory = categories.firstOrNull { it.id == categoryId }
     val selectedId = if (categoryId == "spam") categoryId else activeCategory?.id
     val query = search.trim()
@@ -83,7 +84,7 @@ fun ConversationsScreen(
     val categoryPreviews = if (query.isEmpty()) remember(index, selectedId, overrides) { index?.categoryRows(selectedId, overrides) }
         else searched?.takeIf { it.first == ConversationSearch(index, selectedId, query, overrides) }?.second
     var archive by rememberSaveable { mutableStateOf(false) }
-    var unreadOnly by rememberSaveable { mutableStateOf(unreadAtLaunch) }
+    var unreadOnly by rememberSaveable(unreadAtLaunch) { mutableStateOf(unreadAtLaunch) }
     var trashAddress by rememberSaveable { mutableStateOf<String?>(null) }
     var moveAddress by rememberSaveable { mutableStateOf<String?>(null) }
     val direction = LocalLayoutDirection.current

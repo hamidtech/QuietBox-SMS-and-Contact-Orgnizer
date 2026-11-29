@@ -488,9 +488,9 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         _draftRecipient.value = recipient
         viewModelScope.launch {
             if (body.isEmpty()) {
-                val stored = prefsRepo.getDraft(key)
+                val stored = try { prefsRepo.getDraft(key) } catch (_: java.io.IOException) { "" }
                 if (generation == draftGeneration && !bodyChanged) _initialSmsBody.value = stored
-            } else prefsRepo.saveDraft(key, body)
+            } else storeDraft(key, body)
             if (recipient.isNotBlank() && generation == draftGeneration) loadConversation(recipient)
         }
     }
@@ -500,11 +500,19 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         bodyChanged = true
         _initialSmsBody.value = body
         val key = openDraftKey
-        viewModelScope.launch { prefsRepo.saveDraft(key, body) }
+        viewModelScope.launch { storeDraft(key, body) }
     }
 
     fun setHome(page: com.example.data.local.HomePage) {
         viewModelScope.launch { prefsRepo.setHome(page) }
+    }
+
+    fun setHomeCategory(id: String) {
+        viewModelScope.launch { prefsRepo.setHomeCategory(id) }
+    }
+
+    fun rememberLastTab(tab: String) {
+        viewModelScope.launch { prefsRepo.rememberLastTab(tab) }
     }
 
     fun setInboxSwipe(left: Boolean, action: com.example.data.local.InboxSwipe) {
@@ -627,14 +635,21 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         val key = openDraftKey
         if (_initialSmsBody.value == submitted) {
             _initialSmsBody.value = ""
-            prefsRepo.saveDraft(key, "")
+            clearSubmittedDraft(key)
         }
         if (_draftRecipient.value.isNullOrBlank()) {
             openDraftKey = draftKey(recipient)
             _draftRecipient.value = recipient.trim()
             val remaining = _initialSmsBody.value
-            if (remaining.isNotBlank()) prefsRepo.saveDraft(openDraftKey, remaining)
+            if (remaining.isNotBlank()) storeDraft(openDraftKey, remaining)
         }
+    }
+
+    private suspend fun clearSubmittedDraft(key: String) = storeDraft(key, "")
+
+    private suspend fun storeDraft(key: String, body: String) {
+        try { prefsRepo.saveDraft(key, body) }
+        catch (_: java.io.IOException) { _snackbarMessages.emit("Could not save the draft on this phone.") }
     }
 
     fun cancelScheduledSms(id: String) {

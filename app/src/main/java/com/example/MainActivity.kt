@@ -197,9 +197,20 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                 when (config.home) {
                     HomePage.CONTACTS -> navController.navigate(ContactsRoute) { launchSingleTop = true }
                     HomePage.CALLS -> navController.navigate(CallsRoute) { launchSingleTop = true }
+                    HomePage.LAST -> QuietBoxTopDestination.entries.firstOrNull { it.name == config.lastTab }
+                        ?.takeUnless { it == QuietBoxTopDestination.INBOX }?.let { target ->
+                            navController.navigate(target.route) { launchSingleTop = true }
+                        }
                     else -> Unit
                 }
             }
+        }
+    }
+    LaunchedEffect(currentDestination, homeApplied) {
+        val destination = currentDestination ?: return@LaunchedEffect
+        if (!homeApplied || navController.currentDestination != destination) return@LaunchedEffect
+        QuietBoxTopDestination.entries.firstOrNull { destination.hasRoute(it.route::class) }?.let {
+            viewModel.rememberLastTab(it.name)
         }
     }
     val topLevelVisible = currentDestination?.let {
@@ -334,6 +345,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 index = conversationIndex,
                                 minute = minute,
                                 unreadAtLaunch = (startupPrefs?.home ?: prefs.home) == HomePage.UNREAD,
+                                categoryAtLaunch = (startupPrefs ?: prefs).takeIf { it.home == HomePage.CATEGORY }?.let { it.homeCategory ?: categories.firstOrNull()?.id },
                                 leftSwipe = prefs.inboxLeft,
                                 rightSwipe = prefs.inboxRight,
                                 onRead = viewModel::markConversationRead,
@@ -407,6 +419,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     SettingsSection.BACKUP -> BackupSettings()
                                     SettingsSection.INBOX -> {
                                         SettingChoice("Start screen", prefs.home, HomePage.entries, HomePage::label, viewModel::setHome)
+                                        if (prefs.home == HomePage.CATEGORY && categories.isNotEmpty()) {
+                                            val selected = categories.firstOrNull { it.id == prefs.homeCategory } ?: categories.first()
+                                            SettingChoice("Startup category", selected, categories, { it.name }) { viewModel.setHomeCategory(it.id) }
+                                        }
                                         SettingChoice("Swipe left", prefs.inboxLeft, InboxSwipe.entries, InboxSwipe::label) { viewModel.setInboxSwipe(true, it) }
                                         SettingChoice("Swipe right", prefs.inboxRight, InboxSwipe.entries, InboxSwipe::label) { viewModel.setInboxSwipe(false, it) }
                                     }
@@ -510,7 +526,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onSelectAllVisible = viewModel::selectAllVisibleContacts,
                                 onSelectSourceIssueBulk = viewModel::selectContactsBySourceAndIssue,
                                 onClearSelection = viewModel::clearContactSelection,
-                                onUpdateSingleContact = viewModel::updateSingleContact,
                                 onBulkEditSelected = viewModel::bulkEditSelectedContacts,
                                 onBulkDeleteSelected = viewModel::bulkDeleteSelectedContacts,
                                 onBlockContactSender = viewModel::blockContactInQuietBox,

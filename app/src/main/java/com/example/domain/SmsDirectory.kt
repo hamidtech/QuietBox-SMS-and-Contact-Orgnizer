@@ -10,20 +10,10 @@ enum class SmsSourceCategory(val label: String) {
 data class SmsOrganizationCount(val category: SmsSourceCategory, val name: String, val count: Int)
 
 class SmsDirectory private constructor(private val entries: List<Entry>) {
-    private data class Entry(val category: SmsSourceCategory, val name: String, val aliases: Set<String>, val phrases: List<String>)
+    private data class Entry(val category: SmsSourceCategory, val name: String, val aliases: Set<String>)
     private val bySender = entries.flatMap { entry -> entry.aliases.map { it to entry } }.toMap()
-    private val phrases = entries
-        .filter { it.category != SmsSourceCategory.BANK && it.category != SmsSourceCategory.OPERATOR }
-        .flatMap { entry -> entry.phrases.map { it to entry } }
-        .sortedByDescending { it.first.length }
-
-    fun identify(sender: String, body: String): Pair<SmsSourceCategory, String>? {
-        val entry = bySender[normalizedSmsSender(sender)] ?: run {
-            val normalized = " ${normalizedSmsWords(body)} "
-            phrases.firstOrNull { (phrase, _) -> normalized.contains(" $phrase ") }?.second
-        }
-        return entry?.let { it.category to it.name }
-    }
+    fun identify(sender: String): Pair<SmsSourceCategory, String>? =
+        bySender[normalizedSmsSender(sender)]?.let { it.category to it.name }
 
     fun defaultCategories(): List<SmsCategory> = listOf(
         SmsSourceCategory.BANK to CategoryColor.BLUE,
@@ -52,11 +42,10 @@ class SmsDirectory private constructor(private val entries: List<Entry>) {
             instance ?: SmsDirectory(
                 context.assets.open("iranian_senders.tsv").bufferedReader().useLines { lines ->
                     lines.filter { it.isNotBlank() && !it.startsWith('#') }.map { line ->
-                        val (category, name, aliases, phrases) = line.split('\t', limit = 4)
+                        val (category, name, aliases) = line.split('\t', limit = 4)
                         Entry(
                             SmsSourceCategory.valueOf(category), name,
-                            aliases.split('|').filter(String::isNotBlank).map(::normalizedSmsSender).toSet(),
-                            phrases.split('|').filter(String::isNotBlank).map(::normalizedSmsWords)
+                            aliases.split('|').filter(String::isNotBlank).map(::normalizedSmsSender).toSet()
                         )
                     }.toList()
                 }

@@ -129,9 +129,9 @@ class ExampleRobolectricTest {
         assertEquals(false, spamModel.isSpam("بانک ملی ایران رمز پویا ۱۲۳۴۵۶", emptyList()))
         assertTrue(spamModel.isSpam("جشنواره فروش عینک آفتابی با تخفیف ۴۰ درصد برای خرید اول", emptyList()))
         val directory = SmsDirectory.get(context)
-        assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", directory.identify("۱۰۰۰۶۴۱۴۰", "مانده حساب"))
-        assertEquals(SmsSourceCategory.STORE to "دیجی‌کالا", directory.identify("", "سفارش دیجی‌کالا ثبت شد"))
-        assertEquals(SmsSourceCategory.OPERATOR to "ایرانسل", directory.identify("IRANCELL", "بسته اینترنت"))
+        assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", directory.identify("۱۰۰۰۶۴۱۴۰"))
+        assertEquals(SmsSourceCategory.STORE to "دیجی‌کالا", directory.identify("300061930007"))
+        assertEquals(SmsSourceCategory.OPERATOR to "ایرانسل", directory.identify("IRANCELL"))
     }
 
     @Test
@@ -143,8 +143,8 @@ class ExampleRobolectricTest {
         assertTrue(SmsCategoryMatcher(categories[1]).matches("IRANCELL", "بسته اینترنت"))
         assertEquals(false, SmsCategoryMatcher(categories[1]).matches("unused", "بستهٔ ايرانسل"))
         assertEquals(false, SmsCategoryMatcher(categories[0]).matches("15551234567", "بانک ملی ایران"))
-        assertEquals(null, SmsDirectory.get(context).identify("15551234567", "بانک ملی ایران و ایرانسل"))
-        assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", SmsDirectory.get(context).identify("۳۰۰۰۹۴۱۷", "مانده"))
+        assertEquals(null, SmsDirectory.get(context).identify("15551234567"))
+        assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", SmsDirectory.get(context).identify("۳۰۰۰۹۴۱۷"))
         assertTrue(SmsCategoryMatcher(categories[2]).matches("300061930007", "سفارش"))
         val custom = SmsCategory("local", "Local", CategoryColor.BLUE, listOf("شهروند"), listOf("+989121234567"))
         val matcher = SmsCategoryMatcher(custom)

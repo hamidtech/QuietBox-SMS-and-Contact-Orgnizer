@@ -409,7 +409,7 @@ class QuietBoxRepository(
 
         val directory = SmsDirectory.get(context)
         val sources = messages.groupingBy {
-            directory.identify(it.senderHandle, it.body) ?: (SmsSourceCategory.OTHER to "Unclassified")
+            directory.identify(it.senderHandle) ?: (SmsSourceCategory.OTHER to "Unclassified")
         }.eachCount().map { (organization, count) -> SmsOrganizationCount(organization.first, organization.second, count) }
 
         return MessagingAnalyticsSnapshot(

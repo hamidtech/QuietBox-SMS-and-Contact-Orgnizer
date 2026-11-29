@@ -51,9 +51,15 @@ gradle :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
 
 For a local signed release, provide `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` through your environment. The signing alias is `upload`. Keep the release keystore and passwords private.
 
+### Drafts and local backup
+
+QuietBox saves unsent text separately for each conversation on your device. A blank new-message composer has its own draft. Successfully queued sends and scheduled sends clear the submitted draft.
+
+Use **Settings → Local backup** to create a JSON backup, save it with Android Files, share it with an app you choose, or import it later. The file contains QuietBox preferences, rules, categories, pins, mute and archive choices, and matching keys for starred messages. It excludes SMS bodies, drafts, contacts, and call history. Stars can be restored for messages already on the phone. Import replaces the backed-up preferences and categories and merges matching filter rules.
+
 ### Updating the shared filter catalog
 
-Edit [filters/catalog.json](filters/catalog.json) and increase its integer `version` before committing to `main`. It contains starter rules, editable categories, exact sender IDs for banks and mobile operators, and the shared allow-list. The QuietBox preview uses the preview branch catalog while the file is unavailable on `main`.
+Edit [filters/catalog.json](filters/catalog.json) and increase its integer `version` before committing to `main`. It contains independently selectable sender categories, optional text rules, and the shared allow-list. Family prefixes for shared gateways only match the neutral bulk category. The Persian spam classifier stays on the device. The QuietBox preview uses the preview branch catalog while the file is unavailable on `main`.
 
 Open **Settings → Filter updates** in the app to download the catalog directly from GitHub. Preview and preserving your local edits are on by default. Applying rules to past SMS is optional and keeps manual spam labels. No message content is included in the request.
 
