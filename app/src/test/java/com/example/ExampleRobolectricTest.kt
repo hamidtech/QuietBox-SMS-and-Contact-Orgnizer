@@ -60,6 +60,7 @@ class ExampleRobolectricTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val spamModel = requireNotNull(PersianSpamModel.load(context))
         assertEquals(false, spamModel.isSpam("بانک ملی ایران رمز پویا ۱۲۳۴۵۶", emptyList()))
+        assertTrue(spamModel.isSpam("جشنواره فروش عینک آفتابی با تخفیف ۴۰ درصد برای خرید اول", emptyList()))
         val directory = SmsDirectory.get(context)
         assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", directory.identify("۱۰۰۰۶۴۱۴۰", "مانده حساب"))
         assertEquals(SmsSourceCategory.STORE to "دیجی‌کالا", directory.identify("", "سفارش دیجی‌کالا ثبت شد"))

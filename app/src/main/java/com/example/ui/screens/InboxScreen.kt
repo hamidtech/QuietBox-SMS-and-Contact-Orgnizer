@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.material3.Checkbox
@@ -17,7 +18,6 @@ import com.example.domain.DeviceContact
 import com.example.ui.components.SmsAccessGuide
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.ExpandMore
@@ -217,18 +216,18 @@ fun InboxScreen(
         }
 
         if (messages.isNotEmpty() && (keywordActive || selecting)) {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = {
                     selecting = true
                     selected = if (selectedIds.size == messages.size) emptySet() else messages.map { it.id }.toSet()
                 }) { Text(if (selectedIds.size == messages.size) "Deselect all" else "Select all") }
                 if (selecting) {
-                    Text("${selectedIds.size} selected")
+                    Text("${selectedIds.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
                     TextButton(onClick = ::closeSelection) { Text("Done") }
+                }
+            }
+            if (selecting) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box {
                         OutlinedButton(enabled = selectedIds.isNotEmpty(), onClick = { showCategories = true }) {
                             Text("Categorize")
@@ -408,7 +407,8 @@ private fun SwipeSmsRow(
                 .padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.error)
         }
         Row(
-            Modifier.fillMaxWidth().then(drag).absoluteOffset { IntOffset(offset.roundToInt(), 0) },
+            Modifier.fillMaxWidth().then(drag).absoluteOffset { IntOffset(offset.roundToInt(), 0) }
+                .background(MaterialTheme.colorScheme.background),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (selecting) Checkbox(checked = checked, onCheckedChange = { onOpen() })

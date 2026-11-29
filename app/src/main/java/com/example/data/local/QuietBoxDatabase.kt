@@ -60,7 +60,7 @@ abstract class QuietBoxDatabase : RoomDatabase() {
                 ).forEach { (name, pattern) ->
                     db.execSQL(
                         "INSERT INTO filter_rules (name, target, pattern, isRegex, action, isEnabled, hitCount, createdAtMillis) VALUES (?, 'KEYWORD', ?, 0, 'MARK_SPAM', 1, 0, ?)",
-                        arrayOf(name, pattern, System.currentTimeMillis())
+                        arrayOf<Any>(name, pattern, System.currentTimeMillis())
                     )
                 }
             }
