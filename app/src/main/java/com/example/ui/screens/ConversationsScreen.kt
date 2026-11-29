@@ -71,7 +71,8 @@ fun ConversationsScreen(
     var unreadOnly by rememberSaveable { mutableStateOf(false) }
     var menuKey by remember { mutableStateOf<String?>(null) }
     val previews = remember(categoryPreviews, organization, archive, unreadOnly) {
-        val rows = categoryPreviews?.filter { (it.key in organization.archived) == archive && (!unreadOnly || it.unread) }
+        val rows = if (!archive && !unreadOnly && organization.archived.isEmpty()) categoryPreviews
+            else categoryPreviews?.filter { (it.key in organization.archived) == archive && (!unreadOnly || it.unread) }
         if (organization.pinned.isEmpty()) rows else rows?.sortedByDescending { it.key in organization.pinned }
     }
 

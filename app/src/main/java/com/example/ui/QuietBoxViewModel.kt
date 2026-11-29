@@ -533,9 +533,10 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     val categories = prefsRepo.categoriesFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val conversationIndex = combine(repository.activeMessages, outgoing, deviceContacts, categories) {
-            incoming, sent, contacts, filters ->
-        ConversationInputs(incoming, sent, contacts, filters)
+    val conversationIndex = combine(repository.activeMessages, outgoing, deviceContacts, categories, pendingDeletes) {
+            incoming, sent, contacts, filters, pending ->
+        val hidden = pending.map { it.externalSmsId }.toSet()
+        ConversationInputs(incoming, if (hidden.isEmpty()) sent else sent.filterNot { it.id in hidden }, contacts, filters)
     }.mapLatest { (incoming, sent, contacts, filters) ->
         ConversationIndex.build(incoming, sent, contacts, filters)
     }.flowOn(Dispatchers.Default)
