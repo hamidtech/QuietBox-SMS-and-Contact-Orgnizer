@@ -52,21 +52,29 @@ enum class SettingsSection(val title: String, val detail: String) {
 
 @Composable
 fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit) {
-    SettingsPage("Settings", onBack) {
+    SettingsPage(
+        "Settings", onBack,
+        footer = {
+            Text(
+                "With love ❤️ Hamid",
+                Modifier.padding(vertical = 12.dp),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    ) {
         SettingsSection.entries.forEach { section ->
             SettingsLink(section.title, section.detail) { onOpen(section) }
         }
-        Spacer(Modifier.weight(1f))
-        Text(
-            "With love ❤️ Hamid",
-            Modifier.align(Alignment.CenterHorizontally).padding(top = 24.dp, bottom = 12.dp),
-            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
 @Composable
-fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun SettingsPage(
+    title: String,
+    onBack: () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(end = 12.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
@@ -75,13 +83,13 @@ fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnS
             Text(title, style = MaterialTheme.typography.headlineSmall)
         }
         HorizontalDivider()
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val viewport = maxHeight
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                content = content
-            )
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            content = content
+        )
+        if (footer != null) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { footer() }
         }
     }
 }

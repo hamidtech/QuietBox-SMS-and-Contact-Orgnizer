@@ -143,16 +143,22 @@ object SmsSchedule {
         return sms
     }
 
-    internal suspend fun dispatch(context: Context, id: String) {
-        val sms = claim(context, id) ?: return
+    private fun isPendingInFuture(context: Context, id: String): Boolean {
+        val sms = decode(prefs(context).getString(id, null)) ?: return false
+        return sms.status == ScheduledSmsStatus.PENDING && sms.sendAt > System.currentTimeMillis()
+    }
+
+    internal suspend fun dispatch(context: Context, id: String): Boolean {
+        val sms = claim(context, id) ?: return !isPendingInFuture(context, id)
         try {
             try {
                 DeviceSms.send(context, sms.recipient, sms.body)
             } catch (_: RuntimeException) {
                 save(context, sms.copy(status = ScheduledSmsStatus.FAILED))
-                return
+                return true
             }
             remove(context, id)
+            return true
         } finally {
             synchronized(this) { submitting.remove(id) }
         }
@@ -162,8 +168,7 @@ object SmsSchedule {
 class ScheduledSmsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val id = inputData.getString(SmsSchedule.ID) ?: return Result.failure()
-        SmsSchedule.dispatch(applicationContext, id)
-        return Result.success()
+        return if (SmsSchedule.dispatch(applicationContext, id)) Result.success() else Result.retry()
     }
 }
 
