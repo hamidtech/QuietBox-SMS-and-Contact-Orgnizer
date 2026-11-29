@@ -11,11 +11,15 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], text=True).strip()
 
 
+def ui_root():
+    adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
+    return ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
+
+
 def wait_for_node(value, attribute, present=True, exact=False):
     values = value if isinstance(value, tuple) else (value,)
     for _ in range(20):
-        adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
-        root = ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
+        root = ui_root()
         matches = (
             node for node in root.iter("node")
             if any(node.get(attribute, "") == target or (not exact and target in node.get(attribute, ""))
@@ -184,21 +188,34 @@ for page, label in (
     wait_for_text(label, exact=True)
     tap_description("Back")
 
-screen_width, screen_height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
-def scroll_settings_down():
-    adb("shell", "input", "swipe", str(screen_width // 2), str(screen_height * 3 // 4),
-        str(screen_width // 2), str(screen_height // 3), "400")
+def tap_settings_item(label):
+    wait_for_text("Settings", exact=True)
+    for _ in range(5):
+        root = ui_root()
+        for node in root.iter("node"):
+            if node.get("text") == label and node.get("enabled") == "true":
+                left, top, right, bottom = bounds(node)
+                if bottom - top >= 16 and right > left:
+                    tap_node(node)
+                    return
+        scrollable = next((node for node in root.iter("node") if node.get("scrollable") == "true"), None)
+        if scrollable is None:
+            raise AssertionError(f"No scrollable Settings content while looking for {label!r}")
+        left, top, right, bottom = bounds(scrollable)
+        x = str((left + right) // 2)
+        adb("shell", "input", "swipe", x, str(top + (bottom - top) * 4 // 5),
+            x, str(top + (bottom - top) // 3), "420")
+    raise AssertionError(f"Settings item {label!r} was not reachable")
 
-scroll_settings_down()
+
 for page, label in (
     ("Notifications", "QuietBox alerts"),
     ("Privacy", "Hide screen contents"),
 ):
-    tap(page, exact=True)
+    tap_settings_item(page)
     wait_for_text(label, exact=True)
     tap_description("Back")
-    scroll_settings_down()
-tap("Focus & contacts", exact=True)
+tap_settings_item("Focus & contacts")
 tap("Focus Shield", exact=True)
 wait_for_text("Focus Shield", exact=True)
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
@@ -208,9 +225,8 @@ wait_for_text(("Enable Local Contacts Access", "Contact Cleaner"), exact=True)
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 wait_for_text("Focus & contacts", exact=True)
 tap_description("Back")
-scroll_settings_down()
 wait_for_text("With love ❤️ Hamid", exact=True)
-tap("About QuietBox", exact=True)
+tap_settings_item("About QuietBox")
 wait_for_text("Check for updates", exact=True)
 tap_description("Back")
 tap_description("Back")
