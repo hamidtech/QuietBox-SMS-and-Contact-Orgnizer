@@ -21,8 +21,9 @@ enum class CategoryColor(val label: String, val light: Long, val dark: Long) {
     AMBER("Amber", 0xFFFFE6BC, 0xFF50391C)
 }
 
-internal fun normalizedSmsWords(input: String) =
-    PersianSpamModel.normalize(input).replace(Regex("[^\\p{L}\\p{Nd}]+"), " ").trim()
+private val wordSeparator = Regex("[^\\p{L}\\p{Nd}]+")
+private fun normalizedSmsWords(input: String) =
+    PersianSpamModel.normalize(input).replace(wordSeparator, " ").trim()
 
 fun normalizedSmsSender(input: String): String {
     val normalized = normalizedSmsWords(input)

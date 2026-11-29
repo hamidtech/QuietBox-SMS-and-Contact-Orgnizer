@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
 fun ContactAvatar(name: String?, photoUri: String?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val image by produceState<ImageBitmap?>(null, photoUri, context) {
+        value = null
         value = photoUri?.let { photo ->
             withContext(Dispatchers.IO) {
                 try {

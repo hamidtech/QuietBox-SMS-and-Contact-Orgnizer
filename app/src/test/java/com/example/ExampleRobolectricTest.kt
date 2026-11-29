@@ -5,7 +5,11 @@ import androidx.room.Room
 import com.example.data.local.InboxMessageEntity
 import com.example.data.local.PendingSmsDeletion
 import com.example.domain.PersianSpamModel
+import com.example.domain.CategoryColor
+import com.example.domain.SmsCategory
+import com.example.domain.SmsCategoryMatcher
 import com.example.domain.SmsDirectory
+import com.example.domain.SmsReaction
 import com.example.domain.SmsSourceCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -64,7 +68,32 @@ class ExampleRobolectricTest {
         val directory = SmsDirectory.get(context)
         assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", directory.identify("۱۰۰۰۶۴۱۴۰", "مانده حساب"))
         assertEquals(SmsSourceCategory.STORE to "دیجی‌کالا", directory.identify("", "سفارش دیجی‌کالا ثبت شد"))
-        assertEquals(SmsSourceCategory.SERVICE to "ایرانسل", directory.identify("IRANCELL", "بسته اینترنت"))
+        assertEquals(SmsSourceCategory.OPERATOR to "ایرانسل", directory.identify("IRANCELL", "بسته اینترنت"))
+    }
+
+    @Test
+    fun `default and custom categories match exact senders and Persian phrases`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val categories = SmsDirectory.get(context).defaultCategories()
+        assertEquals(listOf("bank", "operator", "store", "service"), categories.map { it.id })
+        assertTrue(SmsCategoryMatcher(categories.first()).matches("۱۰۰۰۶۴۱۴۰", "مانده حساب"))
+        assertTrue(SmsCategoryMatcher(categories[1]).matches("unused", "بستهٔ ايرانسل"))
+        assertTrue(SmsCategoryMatcher(categories[2]).matches("300061930007", "سفارش"))
+        val custom = SmsCategory("local", "Local", CategoryColor.BLUE, listOf("شهروند"), listOf("+989121234567"))
+        val matcher = SmsCategoryMatcher(custom)
+        assertTrue(matcher.matches("00989121234567", "متن"))
+        assertTrue(matcher.matches("989121234567", "متن"))
+        assertEquals(false, matcher.matches("9121234567", "شهروندی"))
+    }
+
+    @Test
+    fun `SMS reactions retain their selection and bound long emoji quotes`() {
+        SmsReaction.entries.forEach { reaction ->
+            val body = reaction.toSms("سلام 👋".repeat(30))
+            assertTrue(body.length <= 70)
+            assertEquals(reaction, SmsReaction.fromSms(body))
+            assertTrue(body.endsWith("…”"))
+        }
     }
 
     @Test
