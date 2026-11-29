@@ -28,9 +28,18 @@ def wait_for_text(value, present=True, exact=False):
 
 
 def tap(value, exact=False):
-    node = wait_for_text(value, exact=exact)
+    tap_node(wait_for_text(value, exact=exact))
+
+
+def tap_node(node):
     left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
     adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+
+
+def tap_description(value):
+    adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
+    root = ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
+    tap_node(next(node for node in root.iter("node") if node.get("content-desc") == value))
 
 
 adb("install", "app/build/outputs/apk/debug/app-debug.apk")
@@ -85,17 +94,16 @@ wait_for_text("15551234567", exact=True)
 tap("Message", exact=True)
 adb("shell", "input", "text", "QuietBoxOutboundSmoke")
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
 tap("Send SMS", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 wait_for_text("Sent ·")
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
+tap_description("Back")
 tap("Inbox", exact=True)
 wait_for_text("Messages", exact=True)
-adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
-root = ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
-settings = next(node for node in root.iter("node") if node.get("content-desc") == "Settings")
-left, top, right, bottom = map(int, re.findall(r"\d+", settings.get("bounds", "")))
-adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+tap_description("Settings")
 wait_for_text("Settings", exact=True)
+screen_width, screen_height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+adb("shell", "input", "swipe", str(screen_width // 2), str(screen_height * 4 // 5),
+    str(screen_width // 2), str(screen_height // 3), "400")
+wait_for_text("About QuietBox", exact=True)
 print("Android accepted the SMS role, delivered incoming SMS, persisted pending deletion and restored it with Undo, opened SENDTO, and sent an SMS on the emulator.")

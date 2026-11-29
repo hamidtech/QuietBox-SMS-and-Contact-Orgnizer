@@ -9,7 +9,6 @@ import com.example.data.sms.DeviceSms
 import com.example.data.sms.DeviceSmsMessage
 import com.example.data.sms.PendingSmsDeletes
 import com.example.data.local.PendingSmsDeletion
-import com.example.data.local.InboxLayout
 import com.example.data.local.SwipeDelete
 import com.example.domain.PersianSpamModel
 import kotlinx.coroutines.Dispatchers
@@ -583,13 +582,6 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             withContext(Dispatchers.IO) { repository.reviewExistingSms() }
             selectBucket(InboxBucket.SPAM)
-        }
-    }
-
-    fun setInboxLayout(layout: InboxLayout) {
-        viewModelScope.launch {
-            prefsRepo.setInboxLayout(layout)
-            if (layout == InboxLayout.CONTACT && contactRepository.hasReadContactsPermission()) refreshContacts()
         }
     }
 
