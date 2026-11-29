@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +39,11 @@ fun SmsComposer(
 ) {
     var recipient by rememberSaveable(initialRecipient) { mutableStateOf(initialRecipient) }
     var body by rememberSaveable(initialBody) { mutableStateOf(initialBody) }
+    val historyState = rememberLazyListState()
+    val newestSmsId = history.firstOrNull()?.id
+    LaunchedEffect(newestSmsId) {
+        if (newestSmsId != null) historyState.scrollToItem(0)
+    }
     AlertDialog(
         onDismissRequest = { if (!sending) onDismiss() },
         title = { Text(if (initialRecipient.isEmpty()) "New SMS" else "SMS conversation") },
@@ -52,6 +59,7 @@ fun SmsComposer(
                 )
                 if (history.isNotEmpty()) {
                     LazyColumn(
+                        state = historyState,
                         modifier = Modifier.heightIn(max = 220.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {

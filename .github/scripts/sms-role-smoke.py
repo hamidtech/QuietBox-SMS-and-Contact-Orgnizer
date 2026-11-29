@@ -23,7 +23,8 @@ def wait_for_text(value, present=True, exact=False):
         if (match is not None) == present:
             return match
         time.sleep(1)
-    raise AssertionError(f"Expected {value!r} to be {'visible' if present else 'absent'}")
+    labels = [node.get("text") for node in root.iter("node") if node.get("text")]
+    raise AssertionError(f"Expected {value!r} to be {'visible' if present else 'absent'}. Screen labels: {labels}")
 
 
 def tap(value, exact=False):
@@ -71,6 +72,7 @@ adb("shell", "am", "start", "-W", "-a", "android.intent.action.SENDTO", "-d", "s
 wait_for_text("SMS conversation")
 tap("Message", exact=True)
 adb("shell", "input", "text", "QuietBoxOutboundSmoke")
+wait_for_text("QuietBoxOutboundSmoke", exact=True)
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 tap("Send SMS", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
