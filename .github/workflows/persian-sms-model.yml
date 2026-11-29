@@ -1,0 +1,39 @@
+name: Train Persian SMS model
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'training/persian_sms/**'
+      - 'app/src/main/assets/fa_sms_model.json'
+      - '.github/workflows/persian-sms-model.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'training/persian_sms/**'
+      - 'app/src/main/assets/fa_sms_model.json'
+      - '.github/workflows/persian-sms-model.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Train and evaluate the offline model
+        run: python3 training/persian_sms/train.py --output "$RUNNER_TEMP/fa_sms_model.json" | tee "$RUNNER_TEMP/fa_sms_metrics.json"
+      - name: Verify the bundled model is reproducible
+        run: cmp app/src/main/assets/fa_sms_model.json "$RUNNER_TEMP/fa_sms_model.json"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: quietbox-persian-sms-model
+          path: |
+            ${{ runner.temp }}/fa_sms_model.json
+            ${{ runner.temp }}/fa_sms_metrics.json
+          if-no-files-found: error

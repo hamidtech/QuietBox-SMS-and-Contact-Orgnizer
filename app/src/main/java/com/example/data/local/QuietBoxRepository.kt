@@ -1,5 +1,12 @@
 package com.example.data.local
 
+import android.content.Context
+import com.example.domain.PersianSpamModel
+import com.example.domain.SmsDirectory
+import com.example.domain.SmsSourceCategory
+import com.example.domain.SmsOrganizationCount
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import com.example.domain.FilterEngine
 import com.example.domain.FilterEvaluationResult
 import com.example.domain.HourlyBucket
@@ -18,8 +25,11 @@ import java.util.Calendar
 class QuietBoxRepository(
     private val dao: QuietBoxDao,
     private val prefsRepo: UserPreferencesRepository,
-    private val notificationHelper: LocalNotificationHelper
+    private val notificationHelper: LocalNotificationHelper,
+    private val context: Context
 ) {
+    private val spamModel by lazy { PersianSpamModel.load(context) }
+
     val activeMessages: Flow<List<InboxMessageEntity>> = dao.observeActiveMessages()
     val allMessages: Flow<List<InboxMessageEntity>> = dao.observeAllMessages()
     val filterRules: Flow<List<FilterRuleEntity>> = dao.observeFilterRules().map { rules ->
@@ -34,7 +44,7 @@ class QuietBoxRepository(
         dao.observeFocusSessions()
     ) { messages, sessions ->
         computeAnalytics(messages, sessions)
-    }
+    }.flowOn(Dispatchers.Default)
 
     suspend fun ensureStarterRulesSeeded() {
         if (dao.countFilterRules() == 0) {
@@ -72,18 +82,55 @@ class QuietBoxRepository(
         platform: MessagePlatform,
         receivedAt: Long,
         prefs: FocusAndPrivacyPrefs
-    ): FilterEvaluationResult = FilterEngine.evaluate(
-        sender = sender.ifBlank { "Unknown Sender" },
-        senderHandle = address,
-        subject = subject,
-        body = body,
-        platform = platform,
-        rules = dao.getAllFilterRulesOnce(),
-        isFocusActive = isFocusShieldActive(prefs, receivedAt),
-        focusStrictMode = prefs.focusStrictMode,
-        focusAllowUrgentVip = prefs.focusAllowUrgentVip,
-        focusDistractionKeywords = prefs.focusDistractionKeywords
-    )
+    ): FilterEvaluationResult {
+        val eligibleForModel = PersianSpamModel.eligible(body)
+        val rules = dao.getAllFilterRulesOnce().filter { rule ->
+            eligibleForModel || QuietBoxDatabase.persianStarterRules.none {
+                it.name == rule.name && it.pattern == rule.pattern
+            }
+        }
+        val decision = FilterEngine.evaluate(
+            sender = sender.ifBlank { "Unknown Sender" },
+            senderHandle = address,
+            subject = subject,
+            body = body,
+            platform = platform,
+            rules = rules,
+            isFocusActive = isFocusShieldActive(prefs, receivedAt),
+            focusStrictMode = prefs.focusStrictMode,
+            focusAllowUrgentVip = prefs.focusAllowUrgentVip,
+            focusDistractionKeywords = prefs.focusDistractionKeywords
+        )
+
+        if (prefs.persianSpamEnabled && decision.priority == MessagePriority.NORMAL && eligibleForModel &&
+            spamModel?.isSpam(body, dao.getSpamFeedback()) == true
+        ) {
+            return decision.copy(priority = MessagePriority.SPAM, reason = PersianSpamModel.FLAG_REASON)
+        }
+        return decision
+    }
+
+    suspend fun recordSpamFeedback(ids: List<Long>, isSpam: Boolean) {
+        val model = spamModel ?: return
+        indexedSms(ids).forEach { sms ->
+            val features = model.feedbackFeatures(sms.body)
+            if (features.isNotEmpty()) {
+                dao.updateSpamFeedback(SpamFeedback(sms.id, features, isSpam, System.currentTimeMillis()))
+            }
+        }
+    }
+
+    suspend fun reviewExistingSms() {
+        val model = spamModel ?: return
+        val prefs = prefsRepo.prefsFlow.first()
+        if (!prefs.persianSpamEnabled) return
+        val feedback = dao.getSpamFeedback()
+        dao.getUnreviewedNormalSms().forEach { sms ->
+            if (model.isSpam(sms.body, feedback)) {
+                dao.markModelSpam(sms.id, PersianSpamModel.FLAG_REASON)
+            }
+        }
+    }
 
     suspend fun ingestMessage(
         sender: String,
@@ -214,6 +261,7 @@ class QuietBoxRepository(
         dao.deleteAllMessages()
         dao.deleteDismissedSmsIds()
         dao.deleteAllFocusSessions()
+        dao.clearSpamFeedback()
         prefsRepo.clearFocusSession()
     }
 
@@ -316,6 +364,11 @@ class QuietBoxRepository(
             }
         }
 
+        val directory = SmsDirectory.get(context)
+        val sources = messages.groupingBy {
+            directory.identify(it.senderHandle, it.body) ?: (SmsSourceCategory.OTHER to "Unclassified")
+        }.eachCount().map { (organization, count) -> SmsOrganizationCount(organization.first, organization.second, count) }
+
         return MessagingAnalyticsSnapshot(
             totalMessages = total,
             cleanCount = cleanCount,
@@ -328,6 +381,7 @@ class QuietBoxRepository(
             totalFocusMinutes = focusMinutes,
             focusInterruptionsDeflected = deflected,
             hourlyBuckets = hourlyBuckets,
+            organizationCounts = sources,
             bottleneckSummary = summary
         )
     }

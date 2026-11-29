@@ -48,7 +48,7 @@ enum class QuietBoxTopDestination(
     ),
     BLOCKLIST(
         route = BlocklistRoute,
-        label = "Blocklist",
+        label = "Cleanup",
         selectedIcon = Icons.Filled.Block,
         unselectedIcon = Icons.Outlined.Block,
         testTag = "nav_blocklist"

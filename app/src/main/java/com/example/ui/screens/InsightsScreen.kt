@@ -53,6 +53,9 @@ import com.example.domain.HourlyBucket
 import com.example.domain.MessagingAnalyticsSnapshot
 import com.example.ui.theme.LocalQuietBoxColors
 import com.example.util.PlatformIntents
+import com.example.domain.SmsSourceCategory
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
 
 @Composable
 fun InsightsScreen(
@@ -270,6 +273,29 @@ fun InsightsScreen(
                             }
                         }
                     }
+                }
+            }
+
+            item {
+                var category by rememberSaveable { mutableStateOf<SmsSourceCategory?>(null) }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("SMS categories", style = MaterialTheme.typography.titleMedium)
+                    SmsSourceCategory.entries.forEach { group ->
+                        val organizations = analytics.organizationCounts.filter { it.category == group }
+                            .sortedByDescending { it.count }
+                        TextButton(onClick = { category = if (category == group) null else group }) {
+                            Text("${group.label} · ${organizations.sumOf { it.count }}")
+                        }
+                        if (category == group) {
+                            organizations.forEach { organization ->
+                                Text(
+                                    "${organization.name} · ${organization.count}",
+                                    Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    }
+                    Text("Inferred from sender and text. Sender identity is not verified.", style = MaterialTheme.typography.bodySmall)
                 }
             }
 

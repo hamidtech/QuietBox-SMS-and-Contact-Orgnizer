@@ -171,5 +171,6 @@ data class MessagingAnalyticsSnapshot(
     val focusInterruptionsDeflected: Int = 0,
     val hourlyBuckets: List<HourlyBucket> = (0..23).map { HourlyBucket(it, 0, 0, 0) },
     val platformStats: List<PlatformStat> = emptyList(),
+    val organizationCounts: List<SmsOrganizationCount> = emptyList(),
     val bottleneckSummary: String = "Import or share messages to uncover when and where distractions interrupt your day."
 )

@@ -12,6 +12,14 @@ QuietBox is an Android app for organizing SMS and managing device contacts. It r
 
 The Android SMS database is the source of truth. Confirmed deletion permanently removes selected SMS from the phone. Categories, filters and Focus are QuietBox features. QuietBox uses the default SMS SIM and supports text SMS only. MMS attachments, MMS group messages, and RCS are unsupported.
 
+## Inbox and cleanup
+
+Change Inbox layout or swipe direction in SMS settings. Contact grouping uses the phone’s address book when permission is granted. Long-press a message to enter selection mode, or use **Select all** after searching. Deletion moves selected messages to **Cleanup → Pending deletions** for five minutes. The inline Undo bar is visible for five seconds. Android can defer final deletion until background work runs.
+
+The optional Persian spam model runs offline. Categorize a message as **Spam** or **Clean** to provide feedback. **Cleanup → Scan for Persian spam** checks previously indexed messages. The model only labels messages. [Training data, results, and reproducible job](training/persian_sms/README.md)
+
+Insights groups SMS by Iranian bank, service provider, and retailer. The [Central Bank directory](https://www.cbi.ir/BanksInstitutions/BankInstitute.aspx) and [2026 bank roster](https://irangaah.ir/blog/iranian-banks-list) inform the bundled list, including aliases for historical lenders. Sender and body matches are hints and do not verify sender identity. Some organizations have no known SMS alias.
+
 ## Install
 
 Download **QuietBox.apk** from [GitHub Releases](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases). QuietBox requires Android 7.0 (API 24) or later. Open the APK and allow installation from your chosen installer if Android prompts you.

@@ -7,6 +7,14 @@ import android.os.Looper
 import android.provider.Telephony
 import com.example.data.sms.DeviceSms
 import com.example.data.sms.DeviceSmsMessage
+import com.example.data.sms.PendingSmsDeletes
+import com.example.data.local.PendingSmsDeletion
+import com.example.data.local.InboxLayout
+import com.example.data.local.SwipeDelete
+import com.example.domain.PersianSpamModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.UUID
 import kotlinx.coroutines.channels.Channel
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -90,12 +98,21 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     private val repository = QuietBoxRepository(
         dao = database.quietBoxDao(),
         prefsRepo = prefsRepo,
-        notificationHelper = notificationHelper
+        notificationHelper = notificationHelper,
+        context = application
     )
+
+    private val smsDao = database.quietBoxDao()
+    val pendingDeletes = smsDao.observePendingSms().stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
+    )
+    private val _deleteNotice = MutableStateFlow<String?>(null)
+    val deleteNotice = _deleteNotice.asStateFlow()
 
     private val _filterState = MutableStateFlow(InboxFilterState())
 
     private val _nowMillis = MutableStateFlow(System.currentTimeMillis())
+    val clock = _nowMillis.asStateFlow()
 
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
@@ -293,9 +310,12 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             }
         }
 
-        val query = filter.searchQuery.trim()
+        val query = PersianSpamModel.normalize(filter.searchQuery.trim())
         val queryFiltered = if (query.isNotEmpty()) {
-            bucketFiltered.filter { it.body.contains(query, ignoreCase = true) }
+            bucketFiltered.filter {
+                PersianSpamModel.normalize(it.body).contains(query) ||
+                    PersianSpamModel.normalize(it.sender).contains(query) || it.senderHandle.contains(query)
+            }
         } else {
             bucketFiltered
         }
@@ -354,6 +374,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     val sendError = _sendError.asStateFlow()
 
     init {
+        viewModelScope.launch { PendingSmsDeletes.recover(getApplication<Application>()) }
         viewModelScope.launch {
             repository.ensureStarterRulesSeeded()
             if (contactRepository.hasReadContactsPermission()) {
@@ -480,7 +501,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         if (id == null) return
         viewModelScope.launch {
             try {
-                smsSyncRepository.markDeviceSmsRead(id)
+                if (smsSyncRepository.markDeviceSmsRead(id)) smsDao.markDeviceSmsRead(id)
             } catch (_: SecurityException) {
                 _smsPermissionVersion.value += 1
             }
@@ -523,22 +544,72 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun deleteMessages(ids: List<Long>) {
         viewModelScope.launch {
-            try {
-                val deleted = smsSyncRepository.deleteDeviceSms(repository, ids)
-                _snackbarMessages.emit("Deleted $deleted SMS from your phone")
-            } catch (_: RuntimeException) {
-                _snackbarMessages.emit("Deletion stopped. Check the remaining messages and the default SMS app.")
-            } finally {
-                smsChanges.trySend(Unit)
+            val app = getApplication<Application>()
+            if (!DeviceSms.isDefault(app)) {
+                _snackbarMessages.emit("Set QuietBox as your default SMS app first.")
+                return@launch
             }
+            val batch = UUID.randomUUID().toString()
+            val deadline = System.currentTimeMillis() + PendingSmsDeletes.WINDOW_MILLIS
+            val pending = repository.indexedSms(ids.distinct()).mapNotNull { sms ->
+                sms.externalSmsId?.let { PendingSmsDeletion(it, batch, sms.senderHandle, sms.receivedAtMillis, deadline) }
+            }
+            if (pending.isEmpty()) return@launch
+            try {
+                if (smsDao.insertPendingSms(pending).any { it != -1L }) {
+                    PendingSmsDeletes.schedule(app, batch, deadline)
+                    _deleteNotice.value = batch
+                }
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                smsDao.clearPendingSms(batch)
+                _snackbarMessages.emit("Could not schedule deletion. Your messages were kept.")
+            }
+        }
+    }
+
+    fun dismissDeleteNotice(batch: String) {
+        _deleteNotice.compareAndSet(batch, null)
+    }
+
+    fun undoDelete(batch: String) {
+        viewModelScope.launch {
+            val restored = smsDao.undoPendingSms(batch, System.currentTimeMillis())
+            dismissDeleteNotice(batch)
+            _snackbarMessages.emit(if (restored > 0) "Restored $restored SMS" else "Undo time has expired.")
         }
     }
 
     fun categorizeMessages(ids: List<Long>, priority: MessagePriority) {
         viewModelScope.launch {
             val moved = repository.categorizeSmsMessages(ids, priority)
+            if (priority == MessagePriority.SPAM || priority == MessagePriority.NORMAL) {
+                withContext(Dispatchers.IO) { repository.recordSpamFeedback(ids, priority == MessagePriority.SPAM) }
+            }
             _snackbarMessages.emit("Moved $moved SMS to ${priority.label}")
         }
+    }
+
+    fun reviewSpam() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repository.reviewExistingSms() }
+            selectBucket(InboxBucket.SPAM)
+        }
+    }
+
+    fun setInboxLayout(layout: InboxLayout) {
+        viewModelScope.launch {
+            prefsRepo.setInboxLayout(layout)
+            if (layout == InboxLayout.CONTACT && contactRepository.hasReadContactsPermission()) refreshContacts()
+        }
+    }
+
+    fun setSwipeDelete(direction: SwipeDelete) {
+        viewModelScope.launch { prefsRepo.setSwipeDelete(direction) }
+    }
+
+    fun setPersianSpamEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setPersianSpamEnabled(enabled) }
     }
 
     fun saveRule(

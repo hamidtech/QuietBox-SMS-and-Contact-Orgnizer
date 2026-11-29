@@ -15,6 +15,14 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "quietbox_prefs")
 
+enum class InboxLayout(val label: String) {
+    MESSAGE("Individual messages"), NUMBER("Group by number"), CONTACT("Group by contact")
+}
+
+enum class SwipeDelete(val label: String) {
+    OFF("Off"), LEFT("Swipe left"), RIGHT("Swipe right"), BOTH("Both directions")
+}
+
 data class FocusAndPrivacyPrefs(
     val focusEndTimeMillis: Long = 0L,
     val focusStartedAtMillis: Long = 0L,
@@ -29,7 +37,10 @@ data class FocusAndPrivacyPrefs(
     val workEndHour: Int = 17,
     val privacyRedactOverview: Boolean = false,
     val localAlertsEnabled: Boolean = false,
-    val autoPurgeDays: Int = 30
+    val autoPurgeDays: Int = 30,
+    val inboxLayout: InboxLayout = InboxLayout.MESSAGE,
+    val swipeDelete: SwipeDelete = SwipeDelete.OFF,
+    val persianSpamEnabled: Boolean = true
 ) {
     fun isFocusActiveNow(nowMillis: Long = System.currentTimeMillis()): Boolean {
         return focusEndTimeMillis > nowMillis
@@ -58,6 +69,9 @@ class UserPreferencesRepository(private val context: Context) {
         val WORK_END_HOUR = intPreferencesKey("work_end_hour")
         val PRIVACY_REDACT_OVERVIEW = booleanPreferencesKey("privacy_redact_overview")
         val LOCAL_ALERTS_ENABLED = booleanPreferencesKey("local_alerts_enabled")
+        val INBOX_LAYOUT = stringPreferencesKey("inbox_layout")
+        val SWIPE_DELETE = stringPreferencesKey("swipe_delete")
+        val PERSIAN_SPAM = booleanPreferencesKey("persian_spam")
         val AUTO_PURGE_DAYS = intPreferencesKey("auto_purge_days")
     }
 
@@ -77,7 +91,10 @@ class UserPreferencesRepository(private val context: Context) {
             workEndHour = prefs[Keys.WORK_END_HOUR] ?: 17,
             privacyRedactOverview = prefs[Keys.PRIVACY_REDACT_OVERVIEW] ?: false,
             localAlertsEnabled = prefs[Keys.LOCAL_ALERTS_ENABLED] ?: false,
-            autoPurgeDays = prefs[Keys.AUTO_PURGE_DAYS] ?: 30
+            autoPurgeDays = prefs[Keys.AUTO_PURGE_DAYS] ?: 30,
+            inboxLayout = InboxLayout.entries.firstOrNull { it.name == prefs[Keys.INBOX_LAYOUT] } ?: InboxLayout.MESSAGE,
+            swipeDelete = SwipeDelete.entries.firstOrNull { it.name == prefs[Keys.SWIPE_DELETE] } ?: SwipeDelete.OFF,
+            persianSpamEnabled = prefs[Keys.PERSIAN_SPAM] ?: true
         )
     }
 
@@ -133,6 +150,18 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setLocalAlertsEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.LOCAL_ALERTS_ENABLED] = enabled }
+    }
+
+    suspend fun setInboxLayout(layout: InboxLayout) {
+        context.dataStore.edit { it[Keys.INBOX_LAYOUT] = layout.name }
+    }
+
+    suspend fun setSwipeDelete(direction: SwipeDelete) {
+        context.dataStore.edit { it[Keys.SWIPE_DELETE] = direction.name }
+    }
+
+    suspend fun setPersianSpamEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.PERSIAN_SPAM] = enabled }
     }
 
     suspend fun setAutoPurgeDays(days: Int) {

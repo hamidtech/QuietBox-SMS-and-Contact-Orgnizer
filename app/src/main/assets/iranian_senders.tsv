@@ -1,0 +1,69 @@
+# category	organization	exact sender or aliases, separated by |	body phrases, separated by |
+BANK	بانک سپه	banksepah|sepahbank	بانک سپه
+BANK	بانک ملی ایران	bankmelli|bmi|100064140	بانک ملی ایران|بانک ملی
+BANK	بانک کشاورزی	keshavarzibank|bankkeshavarzi	بانک کشاورزی
+BANK	بانک مسکن	bankmaskan|maskanbank	بانک مسکن
+BANK	بانک صنعت و معدن	bim|sanatomadan	بانک صنعت و معدن|بانک صنعت ومعدن
+BANK	بانک توسعه صادرات ایران	edbi	بانک توسعه صادرات ایران|بانک توسعه صادرات
+BANK	پست بانک ایران	postbank	پست بانک ایران|پست بانک
+BANK	بانک توسعه تعاون	ttbank|btt724	بانک توسعه تعاون
+BANK	بانک صادرات ایران	bsi|bankssaderat|banksaderat	بانک صادرات ایران|بانک صادرات
+BANK	بانک رفاه کارگران	bankrefah|refahbank	بانک رفاه کارگران|بانک رفاه
+BANK	بانک تجارت	tejaratbank|banktejarat	بانک تجارت
+BANK	بانک ملت	bankmellat|mellatbank	بانک ملت
+BANK	بانک سینا	sinabank|banksina	بانک سینا
+BANK	بانک کارآفرین	karafarinbank|bankkarafarin	بانک کارآفرین
+BANK	بانک سامان	samanbank|sb24	بانک سامان
+BANK	بانک اقتصاد نوین	enbank|eghtesadnovin	بانک اقتصاد نوین|بانک اقتصادنوین
+BANK	بانک پارسیان	parsianbank|bankparsian	بانک پارسیان
+BANK	بانک پاسارگاد	pasargadbank|bpi	بانک پاسارگاد
+BANK	بانک سرمایه	sarmayebank|banksarmaye	بانک سرمایه
+BANK	بانک شهر	shahrbank|bankshahr	بانک شهر
+BANK	بانک دی	daybank|day24	بانک دی
+BANK	بانک گردشگری	tourismbank	بانک گردشگری
+BANK	بانک ایران زمین	izbank|iranzaminbank	بانک ایران زمین
+BANK	بانک خاورمیانه	middleeastbank	بانک خاورمیانه
+BANK	بانک قرض‌الحسنه مهر ایران	qmb|qmehr724	بانک قرض الحسنه مهر ایران|بانک مهر ایران
+BANK	بانک قرض‌الحسنه رسالت	rqbank|resalatbank	بانک قرض الحسنه رسالت|بانک رسالت
+BANK	بانک مشترک ایران و ونزوئلا	ivbb	بانک مشترک ایران و ونزوئلا|بانک ایران و ونزوئلا
+BANK	بانک تجارتی ایران و اروپا	eihbank	بانک تجارتی ایران و اروپا
+BANK	بانک استاندارد چارتر	standardchartered	بانک استاندارد چارتر|استاندارد چارترد
+BANK	بانک تعاون اسلامی برای سرمایه‌گذاری		بانک تعاون اسلامی برای سرمایه گذاری|مصرف التعاون الاسلامی للاستثمار
+BANK	فیوچرز بانک	futurebank	فیوچرز بانک|بانک فیوچرز
+BANK	مؤسسه اعتباری ملل	melalbank	مؤسسه اعتباری ملل|موسسه اعتباری ملل
+BANK	بانک آینده (پیام‌های قدیمی)	ayandehbank	بانک آینده
+BANK	بانک انصار (پیام‌های قدیمی)	ansarbank	بانک انصار
+BANK	بانک قوامین (پیام‌های قدیمی)	ghavaminbank	بانک قوامین
+BANK	بانک حکمت ایرانیان (پیام‌های قدیمی)	hekmatbank	بانک حکمت ایرانیان
+BANK	بانک مهر اقتصاد (پیام‌های قدیمی)	mehreghtesad	بانک مهر اقتصاد
+BANK	مؤسسه کوثر (پیام‌های قدیمی)	kosarbank	مؤسسه اعتباری کوثر|موسسه اعتباری کوثر
+BANK	مؤسسه نور (پیام‌های قدیمی)	noorbank	مؤسسه اعتباری نور|موسسه اعتباری نور
+BANK	مؤسسه کاسپین (پیام‌های قدیمی)	caspian	مؤسسه اعتباری کاسپین|موسسه اعتباری کاسپین
+BANK	مؤسسه توسعه (پیام‌های قدیمی)		مؤسسه اعتباری توسعه|موسسه اعتباری توسعه
+BANK	مؤسسه ثامن (پیام‌های قدیمی)		مؤسسه اعتباری ثامن|موسسه اعتباری ثامن
+SERVICE	همراه اول	mci|hamrahaval	همراه اول
+SERVICE	ایرانسل	irancell|mtnirancell	ایرانسل
+SERVICE	رایتل	rightel	رایتل
+SERVICE	مخابرات ایران	tci	مخابرات ایران
+SERVICE	توانیر و برق	tavanir	شرکت توزیع نیروی برق|قبض برق|توانیر
+SERVICE	گاز ایران	nigc	شرکت ملی گاز|قبض گاز
+SERVICE	آب و فاضلاب	abfa	آب و فاضلاب|قبض آب
+SERVICE	پست ایران	postir|iranpost	شرکت ملی پست|مرسوله پستی
+SERVICE	تیپاکس	tipax	تیپاکس
+SERVICE	اسنپ	snapp	اسنپ
+SERVICE	تپسی	tapsi	تپسی
+SERVICE	شاتل	shatel	شاتل
+SERVICE	آسیاتک	asiatech	آسیاتک
+SERVICE	قوه قضاییه	adliran	قوه قضاییه
+STORE	دیجی‌کالا	digikala	دیجی کالا|دیجیکالا
+STORE	اسنپ‌فود	snappfood	اسنپ فود|اسنپفود
+STORE	ترب	torob	خرید از ترب|سفارش ترب
+STORE	باسلام	basalam	سفارش باسلام|از باسلام
+STORE	دیوار	divar	آگهی دیوار|کد ورود دیوار
+STORE	خانومی	khanoumi	خانومی
+STORE	اکالا	okala	اکالا
+STORE	افق کوروش	okcs	افق کوروش
+STORE	هایپراستار	hyperstar	هایپراستار|هایپر استار
+STORE	اسنپ‌مارکت	snappmarket	اسنپ مارکت|اسنپمارکت
+STORE	فروشگاه رفاه	refahstore	فروشگاه رفاه
+STORE	فروشگاه شهروند	shahrvandstore	فروشگاه شهروند

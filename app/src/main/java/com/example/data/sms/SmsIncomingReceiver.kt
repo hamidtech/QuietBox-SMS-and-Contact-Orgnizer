@@ -46,7 +46,8 @@ class SmsIncomingReceiver : BroadcastReceiver() {
                 val repo = QuietBoxRepository(
                     dao = QuietBoxDatabase.getInstance(app).quietBoxDao(),
                     prefsRepo = UserPreferencesRepository(app),
-                    notificationHelper = alerts
+                    notificationHelper = alerts,
+                    context = app
                 )
                 repo.ensureStarterRulesSeeded()
                 val senderName = SmsSyncRepository(app).resolveContactName(sender)

@@ -3,6 +3,10 @@ package com.example
 import android.content.Context
 import androidx.room.Room
 import com.example.data.local.InboxMessageEntity
+import com.example.data.local.PendingSmsDeletion
+import com.example.domain.PersianSpamModel
+import com.example.domain.SmsDirectory
+import com.example.domain.SmsSourceCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import androidx.test.core.app.ApplicationProvider
@@ -28,6 +32,40 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ExampleRobolectricTest {
+
+    @Test
+    fun `pending deletes hide indexed SMS and enforce the undo deadline`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val sms = InboxMessageEntity(
+                sender = "Test", senderHandle = "12345", platform = MessagePlatform.GOOGLE_MESSAGES.name,
+                subject = "", body = "test", priority = MessagePriority.NORMAL.name,
+                matchedRuleId = null, matchedRuleName = null, filterReason = "", externalSmsId = 3L
+            )
+            val id = dao.insertMessage(sms)
+            dao.insertPendingSms(listOf(PendingSmsDeletion(3L, "batch", "12345", sms.receivedAtMillis, 100L)))
+            assertEquals(emptyList<InboxMessageEntity>(), dao.observeActiveMessages().first())
+            assertEquals(0, dao.undoPendingSms("batch", 100L))
+            assertEquals(1, dao.undoPendingSms("batch", 99L))
+            assertEquals(id, dao.observeActiveMessages().first().single().id)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun `Persian SMS training asset loads and retains banking and OTP protections`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val spamModel = requireNotNull(PersianSpamModel.load(context))
+        assertEquals(false, spamModel.isSpam("بانک ملی ایران رمز پویا ۱۲۳۴۵۶", emptyList()))
+        assertTrue(spamModel.isSpam("جشنواره فروش عینک آفتابی با تخفیف ۴۰ درصد برای خرید اول", emptyList()))
+        val directory = SmsDirectory.get(context)
+        assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", directory.identify("۱۰۰۰۶۴۱۴۰", "مانده حساب"))
+        assertEquals(SmsSourceCategory.STORE to "دیجی‌کالا", directory.identify("", "سفارش دیجی‌کالا ثبت شد"))
+        assertEquals(SmsSourceCategory.SERVICE to "ایرانسل", directory.identify("IRANCELL", "بسته اینترنت"))
+    }
 
     @Test
     fun `bulk SMS moves and deletes preserve unrelated messages and remember dismissed IDs`() = runBlocking {
