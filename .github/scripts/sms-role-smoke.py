@@ -175,13 +175,29 @@ tap_description("Back")
 wait_for_text("Cleanup & blocking", exact=True)
 tap_description("Back")
 for page, label in (
+    ("Chat & reactions", "Quick reaction"),
+    ("Filter updates", "Refresh from GitHub"),
+    ("Trash & verification codes", "Scan old codes"),
     ("Scheduled messages", "No scheduled messages"),
+):
+    tap(page, exact=True)
+    wait_for_text(label, exact=True)
+    tap_description("Back")
+
+screen_width, screen_height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+def scroll_settings_down():
+    adb("shell", "input", "swipe", str(screen_width // 2), str(screen_height * 3 // 4),
+        str(screen_width // 2), str(screen_height // 3), "400")
+
+scroll_settings_down()
+for page, label in (
     ("Notifications", "QuietBox alerts"),
     ("Privacy", "Hide screen contents"),
 ):
     tap(page, exact=True)
     wait_for_text(label, exact=True)
     tap_description("Back")
+    scroll_settings_down()
 tap("Focus & contacts", exact=True)
 tap("Focus Shield", exact=True)
 wait_for_text("Focus Shield", exact=True)
@@ -192,9 +208,7 @@ wait_for_text(("Enable Local Contacts Access", "Contact Cleaner"), exact=True)
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 wait_for_text("Focus & contacts", exact=True)
 tap_description("Back")
-screen_width, screen_height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
-adb("shell", "input", "swipe", str(screen_width // 2), str(screen_height * 4 // 5),
-    str(screen_width // 2), str(screen_height // 3), "400")
+scroll_settings_down()
 wait_for_text("With love ❤️ Hamid", exact=True)
 tap("About QuietBox", exact=True)
 wait_for_text("Check for updates", exact=True)
@@ -204,4 +218,4 @@ tap("Insights", exact=True)
 wait_for_text("Habit Insights", exact=True)
 tap("Inbox", exact=True)
 wait_for_text("Messages", exact=True)
-print("Verified the incoming SMS notification with Focus alerts disabled. Verified SMS role, receive, send, delete/undo, the IME layout, selectable reactions, scheduled draft/cancel, category chips, and Settings navigation.")
+print("Verified the incoming SMS notification with Focus alerts disabled. Verified SMS role, receive, send, delete/undo, the IME layout, selectable reactions, scheduled draft/cancel, category chips, delivery ticks, and Settings navigation.")
