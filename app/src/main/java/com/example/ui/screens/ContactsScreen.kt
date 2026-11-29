@@ -38,6 +38,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Message
+import com.example.data.sms.DeviceSms
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Phone
@@ -104,6 +106,7 @@ fun ContactsScreen(
     onBulkEditSelected: (phonePrefix: String, organization: String, fallbackEmailDomain: String) -> Unit,
     onBulkDeleteSelected: () -> Unit,
     onBlockContactSender: (DeviceContact) -> Unit,
+    onOpenSms: (String) -> Unit,
     onBuildExportJson: () -> String,
     onExportJsonToUri: (Uri, String, String) -> Unit,
     onSelectStaleThreshold: (StaleInactivityThreshold) -> Unit,
@@ -640,7 +643,8 @@ fun ContactsScreen(
                                 isSelected = isSelected,
                                 onToggleSelect = { onToggleSelect(contact.id) },
                                 onEdit = { editingContact = contact },
-                                onBlockSender = { onBlockContactSender(contact) }
+                                onBlockSender = { onBlockContactSender(contact) },
+                                onOpenSms = onOpenSms
                             )
                         }
                     }
@@ -860,9 +864,22 @@ private fun ContactCleanerCard(
     isSelected: Boolean,
     onToggleSelect: () -> Unit,
     onEdit: () -> Unit,
-    onBlockSender: () -> Unit
+    onBlockSender: () -> Unit,
+    onOpenSms: (String) -> Unit
 ) {
     val ext = LocalQuietBoxColors.current
+    var chooseNumber by remember { mutableStateOf(false) }
+    val numbers = contact.phones.filter(DeviceSms::canSendTo).distinctBy(DeviceSms::numberKey)
+    if (chooseNumber) {
+        AlertDialog(
+            onDismissRequest = { chooseNumber = false },
+            title = { Text(contact.displayName) },
+            text = { Column { numbers.forEach { number ->
+                TextButton(onClick = { chooseNumber = false; onOpenSms(number) }) { Text(number) }
+            } } },
+            confirmButton = { TextButton(onClick = { chooseNumber = false }) { Text("Cancel") } }
+        )
+    }
     val initial = contact.displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
 
     Card(
@@ -938,6 +955,11 @@ private fun ContactCleanerCard(
                             contentDescription = "Add contact to message blocklist",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    if (numbers.isNotEmpty()) {
+                        IconButton(onClick = {
+                            if (numbers.size == 1) onOpenSms(numbers.first()) else chooseNumber = true
+                        }) { Icon(Icons.Filled.Message, contentDescription = "Message ${contact.displayName}") }
                     }
                     IconButton(
                         onClick = onEdit,

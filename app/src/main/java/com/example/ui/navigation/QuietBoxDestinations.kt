@@ -15,6 +15,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.serialization.Serializable
 
 @Serializable
+data object SettingsRoute
+
+@Serializable
+data object ConversationRoute
+
+@Serializable
+data object SmsCleanupRoute
+
+@Serializable
 data object InboxRoute
 
 @Serializable

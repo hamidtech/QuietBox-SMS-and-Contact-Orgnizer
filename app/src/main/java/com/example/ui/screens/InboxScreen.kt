@@ -12,9 +12,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
-import com.example.data.local.InboxLayout
 import com.example.data.local.SwipeDelete
-import com.example.domain.DeviceContact
 import com.example.ui.components.SmsAccessGuide
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -31,8 +29,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.sms.DeviceSms
@@ -74,16 +70,12 @@ fun InboxScreen(
     onSmsPermissionResult: () -> Unit,
     onCompose: (String) -> Unit,
     onReadSms: (Long?) -> Unit,
-    onOutgoing: () -> Unit,
     onBlockSender: (InboxMessageEntity) -> Unit,
     onArchiveMessage: (InboxMessageEntity) -> Unit,
     onDeleteMessages: (List<Long>) -> Unit,
     onCategorizeMessages: (List<Long>, MessagePriority) -> Unit,
     onEnableAllSms: () -> Unit,
-    inboxLayout: InboxLayout,
-    swipeDelete: SwipeDelete,
-    contacts: List<DeviceContact>,
-    onOpenContacts: () -> Unit
+    swipeDelete: SwipeDelete
 ) {
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         onSmsPermissionResult()
@@ -105,25 +97,7 @@ fun InboxScreen(
     val keywordActive = uiState.filterState.searchQuery.isNotBlank()
     var selected by remember(uiState.filterState) { mutableStateOf<Set<Long>>(emptySet()) }
     var selecting by remember(uiState.filterState) { mutableStateOf(false) }
-    var expandedGroup by remember(uiState.filterState, inboxLayout) { mutableStateOf<String?>(null) }
     val selectedIds = messages.mapNotNull { it.id.takeIf(selected::contains) }
-    val contactByNumber = remember(contacts) {
-        contacts.flatMap { contact -> contact.phones.map { DeviceSms.numberKey(it) to contact } }
-            .groupBy({ it.first }, { it.second }).mapNotNull { (number, matches) ->
-                matches.distinctBy { it.id }.singleOrNull()?.let { number to it }
-            }.toMap()
-    }
-    val displayLayout = if (keywordActive || selecting) InboxLayout.MESSAGE else inboxLayout
-    val groups = remember(messages, displayLayout, contactByNumber) {
-        messages.groupBy { sms ->
-            val number = DeviceSms.numberKey(sms.senderHandle)
-            when (displayLayout) {
-                InboxLayout.MESSAGE -> "sms:${sms.id}"
-                InboxLayout.NUMBER -> "number:$number"
-                InboxLayout.CONTACT -> contactByNumber[number]?.let { "contact:${it.id}" } ?: "number:$number"
-            }
-        }
-    }
     fun toggle(id: Long) {
         selecting = true
         selected = if (id in selected) selected - id else selected + id
@@ -151,9 +125,8 @@ fun InboxScreen(
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("SMS", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            Text("Manage SMS", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
             if (uiState.isDefaultSmsApp && uiState.hasReadSmsPermission) {
-                TextButton(onClick = onOutgoing) { Text("Sent") }
                 IconButton(onClick = { onCompose("") }) {
                     Icon(Icons.Filled.Edit, contentDescription = "New SMS")
                 }
@@ -161,10 +134,6 @@ fun InboxScreen(
             IconButton(onClick = onOpenPrivacy) {
                 Icon(Icons.Filled.Settings, contentDescription = "Privacy settings")
             }
-        }
-
-        if (inboxLayout == InboxLayout.CONTACT && contacts.isEmpty()) {
-            TextButton(onClick = onOpenContacts) { Text("Enable contact grouping") }
         }
 
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
@@ -256,57 +225,22 @@ fun InboxScreen(
         }
 
         LazyColumn(Modifier.weight(1f)) {
-            groups.forEach { (key, rows) ->
-                val latest = rows.maxBy { it.receivedAtMillis }
-                if (displayLayout != InboxLayout.MESSAGE) {
-                    item(key) {
-                        val contact = contactByNumber[DeviceSms.numberKey(latest.senderHandle)]
-                            .takeIf { displayLayout == InboxLayout.CONTACT }
-                        val name = contact?.displayName ?: latest.sender
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "$name · ${rows.size} SMS · ${latest.body.oneLine()}",
-                                Modifier.weight(1f).heightIn(min = 52.dp)
-                                    .combinedClickable(onClick = {
-                                        if (displayLayout == InboxLayout.NUMBER && DeviceSms.canSendTo(latest.senderHandle)) {
-                                            rows.filterNot { it.isRead }.forEach { onReadSms(it.externalSmsId) }
-                                            onCompose(latest.senderHandle)
-                                        } else {
-                                            expandedGroup = if (expandedGroup == key) null else key
-                                        }
-                                    },
-                                        onLongClick = { toggle(latest.id) })
-                                    .wrapContentHeight(Alignment.CenterVertically),
-                                maxLines = 1, overflow = TextOverflow.Ellipsis
-                            )
-                            IconButton(onClick = { expandedGroup = if (expandedGroup == key) null else key }) {
-                                Icon(
-                                    if (expandedGroup == key) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                    contentDescription = if (expandedGroup == key) "Collapse messages" else "Show individual messages"
-                                )
-                            }
-                        }
-                        HorizontalDivider()
+            items(messages, key = { it.id }) { message ->
+                val open = {
+                    if (selecting) toggle(message.id) else {
+                        activeMessageId = message.id
+                        onReadSms(message.externalSmsId)
                     }
                 }
-                if (displayLayout == InboxLayout.MESSAGE || expandedGroup == key) {
-                    items(rows, key = { "message:${it.id}" }) { message ->
-                        val open = {
-                            if (selecting) toggle(message.id) else {
-                                activeMessageId = message.id
-                                onReadSms(message.externalSmsId)
-                            }
-                        }
-                        SwipeSmsRow(
-                            message, selecting, message.id in selected,
-                            if (selecting) SwipeDelete.OFF else swipeDelete,
-                            open, { toggle(message.id) }, { onDeleteMessages(listOf(message.id)) }
-                        )
-                    }
-                }
+                SwipeSmsRow(
+                    message, selecting, message.id in selected,
+                    if (selecting) SwipeDelete.OFF else swipeDelete,
+                    open, { toggle(message.id) }, { onDeleteMessages(listOf(message.id)) }
+                )
             }
         }
     }
+
 
     val activeMessage = messages.firstOrNull { it.id == activeMessageId }
     if (activeMessage != null) {
