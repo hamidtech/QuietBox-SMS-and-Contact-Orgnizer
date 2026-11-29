@@ -23,7 +23,8 @@ def wait_for_node(value, attribute, present=True, exact=False):
         if (match is not None) == present:
             return match
         time.sleep(1)
-    labels = [node.get(attribute) for node in root.iter("node") if node.get(attribute)]
+    labels = [(node.get("text"), node.get("content-desc")) for node in root.iter("node")
+              if node.get("text") or node.get("content-desc")]
     raise AssertionError(f"Expected {value!r} to be {'visible' if present else 'absent'}. Screen labels: {labels}")
 
 
@@ -108,7 +109,8 @@ wait_for_text("1 selected", exact=True)
 tap("Done", exact=True)
 adb("shell", "am", "start", "-W", "-a", "android.intent.action.SENDTO", "-d", "smsto:15551234567")
 x, y = center(wait_for_text("SecondQuietBoxSmoke", exact=True))
-adb("shell", f"input tap {x} {y}; input tap {x} {y}")
+# Compose ignores a second tap before its double-tap minimum interval.
+adb("shell", f"cmd input tap {x} {y}; sleep 0.10; cmd input tap {x} {y}")
 description("Like sent")
 
 header_before = bounds(wait_for_text("15551234567", exact=True))
