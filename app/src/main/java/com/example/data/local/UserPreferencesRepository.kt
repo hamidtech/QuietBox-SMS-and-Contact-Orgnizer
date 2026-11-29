@@ -1,6 +1,11 @@
 package com.example.data.local
 
 import android.content.Context
+import com.example.domain.ChatOptions
+import com.example.data.updates.FilterCatalog
+import com.example.domain.ConversationOrganization
+import com.example.domain.ConversationFlag
+import com.example.domain.toggle
 import com.example.domain.SmsCategory
 import com.example.domain.SmsDirectory
 import kotlinx.serialization.json.Json
@@ -48,6 +53,7 @@ data class Appearance(
 
 data class FocusAndPrivacyPrefs(
     val appearance: Appearance = Appearance(),
+    val chat: ChatOptions = ChatOptions(),
     val focusEndTimeMillis: Long = 0L,
     val focusStartedAtMillis: Long = 0L,
     val focusLabel: String = "Deep Work",
@@ -97,6 +103,9 @@ class UserPreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACCENT = stringPreferencesKey("accent")
         val FONT = stringPreferencesKey("font")
+        val CHAT = stringPreferencesKey("chat_options")
+        val ORGANIZATION = stringPreferencesKey("conversation_organization")
+        val FILTER_CATALOG = stringPreferencesKey("filter_catalog")
         val CATEGORIES = stringPreferencesKey("sms_categories")
         val SENDER_RULES_VERSION = intPreferencesKey("sms_sender_rules_version")
         val AUTO_PURGE_DAYS = intPreferencesKey("auto_purge_days")
@@ -104,6 +113,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     val prefsFlow: Flow<FocusAndPrivacyPrefs> = context.dataStore.data.map { prefs ->
         FocusAndPrivacyPrefs(
+            chat = prefs[Keys.CHAT]?.let { runCatching { Json.decodeFromString<ChatOptions>(it) }.getOrNull() } ?: ChatOptions(),
             appearance = Appearance(
                 ThemeMode.entries.firstOrNull { it.name == prefs[Keys.THEME_MODE] } ?: ThemeMode.SYSTEM,
                 Accent.entries.firstOrNull { it.name == prefs[Keys.ACCENT] } ?: Accent.FOREST,
@@ -133,9 +143,8 @@ class UserPreferencesRepository(private val context: Context) {
 
     val categoriesFlow: Flow<List<SmsCategory>> = context.dataStore.data
         .onStart { migrateSenderRules() }
-        .map { it[Keys.CATEGORIES] }
+        .map { readCategories(it) }
         .distinctUntilChanged()
-        .map(::decodeCategories)
 
     private suspend fun migrateSenderRules() {
         context.dataStore.edit { prefs ->
@@ -154,12 +163,37 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    private fun readCategories(prefs: Preferences): List<SmsCategory> = decodeCategories(prefs[Keys.CATEGORIES])
-
-    private fun decodeCategories(value: String?): List<SmsCategory> =
-        value?.let { encoded ->
+    private fun readCategories(prefs: Preferences): List<SmsCategory> =
+        prefs[Keys.CATEGORIES]?.let { encoded ->
             runCatching { Json.decodeFromString<List<SmsCategory>>(encoded) }.getOrNull()
-        } ?: starterCategories
+        } ?: (catalogFrom(prefs)?.categories ?: starterCategories)
+
+    private fun catalogFrom(prefs: Preferences): FilterCatalog? = prefs[Keys.FILTER_CATALOG]?.let {
+        runCatching { Json.decodeFromString<FilterCatalog>(it) }.getOrNull()
+    }
+
+    val filterCatalog = context.dataStore.data.map { catalogFrom(it) }.distinctUntilChanged()
+
+    suspend fun installCatalog(catalog: FilterCatalog, preserve: Boolean) {
+        context.dataStore.edit { prefs ->
+            val previous = catalogFrom(prefs)
+            require(catalog.version >= (previous?.version ?: 0)) { "An older catalog cannot replace your current rules." }
+            require(previous?.version != catalog.version || previous == catalog) { "Update the catalog version on GitHub first." }
+            if (preserve && prefs[Keys.CATEGORIES] != null) {
+                val current = readCategories(prefs).associateBy { it.id }
+                val baseline = (previous?.categories ?: starterCategories).associateBy { it.id }
+                val remote = catalog.categories.associateBy { it.id }
+                val ids = remote.keys + current.keys
+                val merged = ids.mapNotNull { id ->
+                    val local = current[id]
+                    val old = baseline[id]
+                    if (local != old) local else remote[id]
+                }
+                prefs[Keys.CATEGORIES] = Json.encodeToString(merged)
+            } else prefs.remove(Keys.CATEGORIES)
+            prefs[Keys.FILTER_CATALOG] = Json.encodeToString(catalog)
+        }
+    }
 
     suspend fun saveCategory(category: SmsCategory) {
         context.dataStore.edit { prefs ->
@@ -249,6 +283,35 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setAccent(accent: Accent) {
         context.dataStore.edit { it[Keys.ACCENT] = accent.name }
+    }
+
+    val organization = context.dataStore.data.map { organizationFrom(it) }.distinctUntilChanged()
+
+    private fun organizationFrom(prefs: Preferences) = prefs[Keys.ORGANIZATION]?.let {
+        runCatching { Json.decodeFromString<ConversationOrganization>(it) }.getOrNull()
+    } ?: ConversationOrganization()
+
+    suspend fun toggleConversation(key: String, flag: ConversationFlag) {
+        context.dataStore.edit { prefs ->
+            val current = organizationFrom(prefs)
+            val updated = when (flag) {
+                ConversationFlag.PINNED -> current.copy(pinned = current.pinned.toggle(key))
+                ConversationFlag.MUTED -> current.copy(muted = current.muted.toggle(key))
+                ConversationFlag.ARCHIVED -> current.copy(archived = current.archived.toggle(key))
+            }
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(updated)
+        }
+    }
+
+    suspend fun toggleStar(id: Long) {
+        context.dataStore.edit { prefs ->
+            val current = organizationFrom(prefs)
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(current.copy(starred = current.starred.toggle(id)))
+        }
+    }
+
+    suspend fun setChatOptions(options: ChatOptions) {
+        context.dataStore.edit { it[Keys.CHAT] = Json.encodeToString(options) }
     }
 
     suspend fun setFont(font: AppFont) {

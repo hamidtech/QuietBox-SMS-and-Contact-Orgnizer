@@ -3,9 +3,12 @@ package com.example.data.local
 import android.content.Context
 import com.example.domain.PersianSpamModel
 import com.example.domain.SmsDirectory
+import com.example.data.updates.FilterCatalog
+import com.example.domain.normalizedSmsSender
 import com.example.domain.SmsSourceCategory
 import com.example.domain.SmsOrganizationCount
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.flowOn
 import com.example.domain.FilterEngine
 import com.example.domain.FilterEvaluationResult
@@ -65,6 +68,7 @@ class QuietBoxRepository(
 
     suspend fun notifyIncomingSms(id: Long, sender: String, address: String, body: String, receivedAt: Long) {
         if (!notificationHelper.hasNotificationPermission()) return
+        if (com.example.data.sms.DeviceSms.numberKey(address) in prefsRepo.organization.first().muted) return
         val prefs = prefsRepo.prefsFlow.first()
         val result = evaluateSms(sender, address, "", body, MessagePlatform.GOOGLE_MESSAGES, receivedAt, prefs)
         when (result.priority) {
@@ -85,6 +89,11 @@ class QuietBoxRepository(
         prefs: FocusAndPrivacyPrefs
     ): FilterEvaluationResult {
         val eligibleForModel = PersianSpamModel.eligible(body)
+        val catalog = prefsRepo.filterCatalog.first()
+        val senderKey = normalizedSmsSender(address)
+        if (senderKey.isNotEmpty() && catalog?.allowedSenders.orEmpty().any { normalizedSmsSender(it) == senderKey }) {
+            return FilterEvaluationResult(MessagePriority.NORMAL, null, null, "Allowed sender", false)
+        }
         val rules = dao.getAllFilterRulesOnce().filter { rule ->
             eligibleForModel || QuietBoxDatabase.persianStarterRules.none {
                 it.name == rule.name && it.pattern == rule.pattern
@@ -119,6 +128,22 @@ class QuietBoxRepository(
                 dao.updateSpamFeedback(SpamFeedback(sms.id, features, isSpam, System.currentTimeMillis()))
             }
         }
+    }
+
+    suspend fun installCatalog(catalog: FilterCatalog, preserve: Boolean, reapply: Boolean) {
+        val previous = prefsRepo.filterCatalog.first()
+        val baseline = (previous?.rules?.map { it.entity() } ?: QuietBoxDatabase.defaultStarterRules).associateBy { it.name }
+        prefsRepo.installCatalog(catalog, preserve)
+        dao.installCatalogRules(catalog.rules.map { it.entity() }, baseline, preserve)
+        if (!reapply) return
+        val prefs = prefsRepo.prefsFlow.first()
+        dao.observeAllMessages().first().filterNot { it.filterReason.contains("manually") || it.filterReason.startsWith("Spam candidate") }
+            .forEach { sms ->
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                val result = evaluateSms(sms.sender, sms.senderHandle, sms.subject, sms.body,
+                    MessagePlatform.GOOGLE_MESSAGES, sms.receivedAtMillis, prefs)
+                dao.updateCatalogClassification(sms.id, result.priority.name, result.reason, result.matchedRuleId, result.matchedRuleName)
+            }
     }
 
     suspend fun reviewExistingSms() {

@@ -1,0 +1,153 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.data.local.PendingSmsDeletion
+import com.example.data.updates.FilterCatalog
+import com.example.domain.ChatOptions
+import com.example.domain.ReactionFormat
+import com.example.domain.ReactionGesture
+import com.example.domain.SmsReaction
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+@Composable
+fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
+    SettingChoice("Quick reaction", options.reaction, SmsReaction.entries, { "${it.emoji} ${it.label}" }) {
+        update(options.copy(reaction = it))
+    }
+    SettingChoice("Reaction gesture", options.gesture, ReactionGesture.entries, ReactionGesture::label) {
+        update(options.copy(gesture = it))
+    }
+    SettingChoice("Reaction SMS format", options.format, ReactionFormat.entries, ReactionFormat::label) {
+        update(options.copy(format = it))
+    }
+    Text("How reactions appear depends on the recipient’s SMS app.", style = MaterialTheme.typography.bodySmall)
+    HorizontalDivider()
+    SettingToggle("Page transitions", "Animate navigation between screens.", options.pageMotion) { update(options.copy(pageMotion = it)) }
+    SettingToggle("Message motion", "Animate new messages and status changes.", options.messageMotion) { update(options.copy(messageMotion = it)) }
+    SettingToggle("Reaction motion", "Animate reaction badges.", options.reactionMotion) { update(options.copy(reactionMotion = it)) }
+}
+
+@Composable
+fun FilterUpdateSettings(apply: suspend (FilterCatalog, Boolean, Boolean) -> Unit) {
+    var downloaded by remember { mutableStateOf<FilterCatalog?>(null) }
+    var preserve by remember { mutableStateOf(true) }
+    var reapply by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf(true) }
+    var working by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    SettingToggle("Keep my changes", "Preserve your edited rules and categories.", preserve) { preserve = it }
+    SettingToggle("Preview before applying", "Review the downloaded rules and sender lists.", preview) { preview = it }
+    SettingToggle("Reclassify existing messages", "Apply the new filters to old SMS and keep your manual spam labels.", reapply) { reapply = it }
+    fun run(operation: suspend () -> Unit) {
+        scope.launch {
+            working = true
+            notice = null
+            try {
+                operation()
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                notice = error.message ?: "Could not update filters."
+            } finally {
+                working = false
+            }
+        }
+    }
+    Button(enabled = !working, onClick = {
+        val shouldPreview = preview
+        val keep = preserve
+        val scan = reapply
+        run {
+            val catalog = FilterCatalog.download()
+            if (shouldPreview) downloaded = catalog
+            else {
+                apply(catalog, keep, scan)
+                notice = "Catalog ${catalog.version} applied."
+            }
+        }
+    }) { Text("Refresh from GitHub") }
+    if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+    notice?.let { Text(it) }
+
+    downloaded?.let { catalog ->
+        HorizontalDivider()
+        Text("Catalog ${catalog.version}", style = MaterialTheme.typography.titleMedium)
+        Text("${catalog.rules.size} rules · ${catalog.categories.size} categories · ${catalog.allowedSenders.size} allowed senders")
+        catalog.rules.forEach { Text("${it.name} · ${it.action.label}", style = MaterialTheme.typography.bodySmall) }
+        catalog.categories.forEach { Text("${it.name} · ${it.senders.size} senders · ${it.keywords.size} keywords", style = MaterialTheme.typography.bodySmall) }
+        Button(enabled = !working, onClick = {
+            val keep = preserve
+            val scan = reapply
+            run {
+                apply(catalog, keep, scan)
+                notice = "Catalog ${catalog.version} applied."
+                downloaded = null
+            }
+        }) { Text("Apply catalog") }
+        TextButton(onClick = { downloaded = null }) { Text("Dismiss preview") }
+    }
+}
+
+@Composable
+fun TrashSettings(
+    pending: List<PendingSmsDeletion>,
+    now: Long,
+    restore: (String) -> Unit,
+    countCodes: suspend () -> Int,
+    trashCodes: suspend () -> Int
+) {
+    val scope = rememberCoroutineScope()
+    var candidates by remember { mutableStateOf<Int?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+    Text("Deleted messages", style = MaterialTheme.typography.titleMedium)
+    val batches = pending.filter { it.undoUntilMillis > now }.groupBy { it.batchId }
+    if (batches.isEmpty()) Text("Trash is empty", style = MaterialTheme.typography.bodyMedium)
+    batches.forEach { (batch, items) ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text(items.first().address)
+                Text("${items.size} SMS · ${android.text.format.DateUtils.getRelativeTimeSpanString(items.first().undoUntilMillis)}",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = { restore(batch) }) { Text("Restore") }
+        }
+    }
+    HorizontalDivider()
+    Text("Verification codes", style = MaterialTheme.typography.titleMedium)
+    Text("Find read verification-code messages older than seven days. Starred messages are kept.")
+    Button(enabled = !busy, onClick = {
+        scope.launch {
+            busy = true
+            try { candidates = countCodes() } finally { busy = false }
+        }
+    }) { Text("Scan old codes") }
+    val count = candidates
+    if (count != null) AlertDialog(
+        onDismissRequest = { candidates = null },
+        title = { Text("$count old verification messages") },
+        text = { Text("Move the matching messages to Trash for up to 30 days?") },
+        confirmButton = {
+            TextButton(enabled = count > 0, onClick = {
+                candidates = null
+                scope.launch {
+                    busy = true
+                    try {
+                        result = "Moved ${trashCodes()} SMS to Trash."
+                    } catch (error: Exception) {
+                        if (error is CancellationException) throw error
+                        result = error.message ?: "Could not move messages."
+                    } finally { busy = false }
+                }
+            }) { Text("Move to trash") }
+        },
+        dismissButton = { TextButton(onClick = { candidates = null }) { Text("Cancel") } }
+    )
+    result?.let { Text(it) }
+}

@@ -42,6 +42,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 enum class SettingsSection(val title: String, val detail: String) {
     APPEARANCE("Appearance", "Theme, accent color, and font"),
+    CONVERSATIONS("Chat & reactions", "Reaction shortcuts and animations"),
+    FILTER_UPDATES("Filter updates", "Update rules and sender lists from GitHub"),
+    TRASH("Trash & verification codes", "Restore messages or clean old codes"),
     CLEANUP("Cleanup & blocking", "Spam detection, swipe, blocklist, and rules"),
     CATEGORIES("Message categories", "Filters by keyword and sender"),
     SCHEDULED("Scheduled messages", "Upcoming SMS and exact alarms"),
@@ -128,7 +131,7 @@ fun AppearanceSettings(
 }
 
 @Composable
-private fun <T> SettingChoice(title: String, selected: T, choices: List<T>, label: (T) -> String, onSelect: (T) -> Unit) {
+fun <T> SettingChoice(title: String, selected: T, choices: List<T>, label: (T) -> String, onSelect: (T) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         SettingsLink(title, label(selected)) { expanded = true }
@@ -210,7 +213,7 @@ fun ScheduledSettings(items: List<ScheduledSms>, onCancel: (String) -> Unit) {
 }
 
 @Composable
-private fun SettingToggle(title: String, description: String, checked: Boolean, update: (Boolean) -> Unit) {
+fun SettingToggle(title: String, description: String, checked: Boolean, update: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title)

@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_MMS" />
     <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" />
 
@@ -89,6 +90,7 @@
         </receiver>
         <receiver android:name=".data.sms.SmsNotificationActionReceiver" android:exported="false" />
         <receiver android:name=".data.sms.SmsSendResultReceiver" android:exported="false" />
+        <receiver android:name=".data.sms.SmsDeliveryReceiver" android:exported="false" />
         <receiver
             android:name=".data.sms.UnsupportedMmsReceiver"
             android:exported="true"

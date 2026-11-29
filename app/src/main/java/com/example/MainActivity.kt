@@ -1,6 +1,16 @@
 package com.example
 
 import android.os.Bundle
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import com.example.ui.screens.ChatSettings
+import com.example.ui.screens.FilterUpdateSettings
+import com.example.ui.screens.TrashSettings
 import android.content.Intent
 import android.widget.Toast
 import androidx.lifecycle.Lifecycle
@@ -159,6 +169,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val filterRules by viewModel.filterRules.collectAsStateWithLifecycle()
     val focusSessions by viewModel.focusSessions.collectAsStateWithLifecycle()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
+    val organization by viewModel.organization.collectAsStateWithLifecycle()
+    val firstUnread by viewModel.firstUnread.collectAsStateWithLifecycle()
     val draftRecipient by viewModel.draftRecipient.collectAsStateWithLifecycle()
     val initialSmsBody by viewModel.initialSmsBody.collectAsStateWithLifecycle()
     val conversation by viewModel.conversation.collectAsStateWithLifecycle()
@@ -275,12 +287,29 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     NavHost(
                         navController = navController,
-                        startDestination = InboxRoute
+                        startDestination = InboxRoute,
+                        enterTransition = {
+                            if (prefs.chat.pageMotion) fadeIn(tween(160)) + slideInHorizontally(tween(220)) { it / 16 }
+                            else EnterTransition.None
+                        },
+                        exitTransition = {
+                            if (prefs.chat.pageMotion) fadeOut(tween(130)) else ExitTransition.None
+                        },
+                        popEnterTransition = {
+                            if (prefs.chat.pageMotion) fadeIn(tween(160)) else EnterTransition.None
+                        },
+                        popExitTransition = {
+                            if (prefs.chat.pageMotion) fadeOut(tween(130)) + slideOutHorizontally(tween(180)) { it / 16 }
+                            else ExitTransition.None
+                        }
                     ) {
                         composable<InboxRoute> {
                             val conversationIndex by viewModel.conversationIndex.collectAsStateWithLifecycle()
                             ConversationsScreen(
                                 index = conversationIndex,
+                                organization = organization,
+                                onFlag = viewModel::toggleConversation,
+                                onUnread = viewModel::markConversationUnread,
                                 categories = categories,
                                 canRead = smsAccess.canRead,
                                 isDefault = smsAccess.isDefault,
@@ -306,7 +335,14 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     history = conversation.filterNot { it.id in hiddenSmsIds },
                                     contacts = deviceContacts,
                                     sending = sending, error = sendError,
+                                    options = prefs.chat,
+                                    starred = organization.starred,
+                                    firstUnread = firstUnread,
+                                    onStar = viewModel::toggleStar,
+                                    onDelete = viewModel::stageDeviceDelete,
                                     onSend = viewModel::sendSms,
+                                    onRetry = viewModel::retrySms,
+                                    onForward = { viewModel.openSmsDraft("", it) },
                                     onReact = viewModel::reactToSms,
                                     scheduled = scheduled.filter { DeviceSms.numberKey(it.recipient) == DeviceSms.numberKey(recipient) },
                                     onSchedule = viewModel::scheduleSms,
@@ -325,6 +361,13 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             val section = SettingsSection.valueOf(entry.toRoute<SettingsDetailRoute>().section)
                             SettingsPage(section.title, onBack = { navController.popBackStack() }) {
                                 when (section) {
+                                    SettingsSection.CONVERSATIONS -> ChatSettings(prefs.chat, viewModel::setChatOptions)
+                                    SettingsSection.FILTER_UPDATES -> FilterUpdateSettings(viewModel::applyCatalog)
+                                    SettingsSection.TRASH -> {
+                                        val clock by viewModel.clock.collectAsStateWithLifecycle()
+                                        TrashSettings(pendingDeletes, clock, viewModel::undoDelete,
+                                            viewModel::countOldCodes, viewModel::trashOldCodes)
+                                    }
                                     SettingsSection.APPEARANCE -> AppearanceSettings(
                                         prefs, viewModel::setThemeMode, viewModel::setAccent, viewModel::setAppFont
                                     )

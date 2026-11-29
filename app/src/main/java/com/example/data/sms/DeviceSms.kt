@@ -17,6 +17,8 @@ import android.os.IBinder
 import android.provider.Telephony
 import android.telephony.PhoneNumberUtils
 import android.telephony.SmsManager
+import android.telephony.SmsMessage
+import android.telephony.SubscriptionManager
 import com.example.util.LocalNotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +77,20 @@ object DeviceSms {
     internal fun reactionLinks(context: Context) =
         context.getSharedPreferences("sms_reaction_links", Context.MODE_PRIVATE)
 
+    data class Line(val id: Int, val label: String)
+
+    @android.annotation.SuppressLint("MissingPermission")
+    fun activeLines(context: Context): List<Line> {
+        if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return emptyList()
+        return try {
+            context.getSystemService(SubscriptionManager::class.java)?.activeSubscriptionInfoList.orEmpty().map {
+                Line(it.subscriptionId, "SIM ${it.simSlotIndex + 1} · ${it.displayName}")
+            }
+        } catch (_: SecurityException) {
+            emptyList()
+        }
+    }
+
     suspend fun send(
         context: Context, recipient: String, body: String, reactionTo: Long? = null,
         subscriptionId: Int? = null, reportFailure: Boolean = false
@@ -118,17 +134,24 @@ object DeviceSms {
                     .putExtra("notify_failure", reportFailure)
                 PendingIntent.getBroadcast(context, 0, callback, PendingIntent.FLAG_IMMUTABLE)
             })
+            val delivery = ArrayList(parts.indices.map { part ->
+                val callback = Intent(context, SmsDeliveryReceiver::class.java)
+                    .setData(uri.buildUpon().appendQueryParameter("part", part.toString())
+                        .appendQueryParameter("total", parts.size.toString()).build())
+                PendingIntent.getBroadcast(context, 0, callback, PendingIntent.FLAG_MUTABLE)
+            })
             if (parts.size == 1) {
-                manager.sendTextMessage(recipient, null, parts.single(), callbacks.single(), null)
+                manager.sendTextMessage(recipient, null, parts.single(), callbacks.single(), delivery.single())
             } else {
                 SendProgress.register(context, uri, parts.size)
-                manager.sendMultipartTextMessage(recipient, null, parts, callbacks, null)
+                manager.sendMultipartTextMessage(recipient, null, parts, callbacks, delivery)
             }
         } catch (e: RuntimeException) {
             SendProgress.remove(context, uri)
             resolver.update(uri, messageType(Telephony.Sms.MESSAGE_TYPE_FAILED), null, null)
             throw e
         }
+        id
     }
 
     fun messageType(type: Int) = ContentValues().apply { put(Telephony.Sms.TYPE, type) }
@@ -180,6 +203,50 @@ class SmsSendResultReceiver : BroadcastReceiver() {
                 // The default role changed before the result arrived.
             } finally {
                 result.finish()
+            }
+        }
+    }
+}
+
+class SmsDeliveryReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val data = intent.data ?: return
+        val part = data.getQueryParameter("part")?.toIntOrNull() ?: return
+        val total = data.getQueryParameter("total")?.toIntOrNull()?.takeIf { it in 1..255 } ?: return
+        if (part !in 0 until total) return
+        val pdu = intent.getByteArrayExtra("pdu") ?: return
+        val format = intent.getStringExtra("format") ?: return
+        val report = runCatching { SmsMessage.createFromPdu(pdu, format) }.getOrNull() ?: return
+        if (!report.isStatusReportMessage || report.status != 0) return
+        val uri = data.buildUpon().clearQuery().build()
+        val result = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                recordDelivery(context, uri, part, total)
+            } finally {
+                result.finish()
+            }
+        }
+    }
+
+    companion object {
+        @Synchronized
+        private fun recordDelivery(context: Context, uri: Uri, part: Int, total: Int) {
+            if (!DeviceSms.isDefault(context)) return
+            val store = context.getSharedPreferences("sms_delivery_progress", Context.MODE_PRIVATE)
+            val key = uri.toString()
+            val parts = store.getStringSet(key, emptySet()).orEmpty() + part.toString()
+            if (parts.size < total) {
+                store.edit().putStringSet(key, parts).commit()
+                return
+            }
+            try {
+                context.contentResolver.update(uri, ContentValues().apply {
+                    put(Telephony.Sms.STATUS, Telephony.Sms.STATUS_COMPLETE)
+                }, null, null)
+                store.edit().remove(key).commit()
+            } catch (_: SecurityException) {
+                // A different SMS app may have acquired the role.
             }
         }
     }

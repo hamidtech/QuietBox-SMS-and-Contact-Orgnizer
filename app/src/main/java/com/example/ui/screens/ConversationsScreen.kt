@@ -3,7 +3,10 @@ package com.example.ui.screens
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import com.example.domain.ConversationFlag
+import com.example.domain.ConversationOrganization
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -31,9 +34,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ConversationsScreen(
     index: ConversationIndex?,
+    organization: ConversationOrganization,
+    onFlag: (String, ConversationFlag) -> Unit,
+    onUnread: (String) -> Unit,
     categories: List<SmsCategory>,
     canRead: Boolean,
     isDefault: Boolean,
@@ -58,8 +65,15 @@ fun ConversationsScreen(
             }
         }
     }
-    val previews = if (query.isEmpty()) index?.previews(selectedId)
+    val categoryPreviews = if (query.isEmpty()) index?.previews(selectedId)
         else searched?.takeIf { it.first == ConversationSearch(index, selectedId, query) }?.second
+    var archive by rememberSaveable { mutableStateOf(false) }
+    var unreadOnly by rememberSaveable { mutableStateOf(false) }
+    var menuKey by remember { mutableStateOf<String?>(null) }
+    val previews = remember(categoryPreviews, organization, archive, unreadOnly) {
+        val rows = categoryPreviews?.filter { (it.key in organization.archived) == archive && (!unreadOnly || it.unread) }
+        if (organization.pinned.isEmpty()) rows else rows?.sortedByDescending { it.key in organization.pinned }
+    }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -111,6 +125,12 @@ fun ConversationsScreen(
                     label = { Text(category.name) }, colors = categoryChipColors(category.color)
                 )
             }
+            item {
+                FilterChip(selected = unreadOnly, onClick = { unreadOnly = !unreadOnly }, label = { Text("Unread") })
+            }
+            item {
+                FilterChip(selected = archive, onClick = { archive = !archive }, label = { Text("Archived") })
+            }
         }
         if (previews == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -124,7 +144,11 @@ fun ConversationsScreen(
             LazyColumn(Modifier.fillMaxWidth()) {
                 items(previews, key = { it.key }) { preview ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { onOpenChat(preview.address) }
+                        Modifier.fillMaxWidth().combinedClickable(
+                            onClick = { onOpenChat(preview.address) },
+                            onLongClick = { menuKey = preview.key },
+                            onLongClickLabel = "Conversation options"
+                        )
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -143,6 +167,24 @@ fun ConversationsScreen(
                         Text(android.text.format.DateUtils.getRelativeTimeSpanString(
                             preview.time, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS
                         ).toString(), style = MaterialTheme.typography.labelSmall)
+                    }
+                    Box {
+                        DropdownMenu(menuKey == preview.key, onDismissRequest = { menuKey = null }) {
+                            listOf(
+                                Triple(ConversationFlag.PINNED, organization.pinned, "Pin" to "Unpin"),
+                                Triple(ConversationFlag.MUTED, organization.muted, "Mute" to "Unmute"),
+                                Triple(ConversationFlag.ARCHIVED, organization.archived, "Archive" to "Restore")
+                            ).forEach { (flag, values, labels) ->
+                                DropdownMenuItem(text = { Text(if (preview.key in values) labels.second else labels.first) }, onClick = {
+                                    menuKey = null
+                                    onFlag(preview.address, flag)
+                                })
+                            }
+                            DropdownMenuItem(text = { Text("Mark unread") }, onClick = {
+                                menuKey = null
+                                onUnread(preview.address)
+                            })
+                        }
                     }
                     HorizontalDivider(Modifier.padding(start = 72.dp))
                 }

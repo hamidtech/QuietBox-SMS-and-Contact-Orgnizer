@@ -64,17 +64,19 @@ class SmsSyncRepository(private val context: Context) {
         }.getOrDefault(clean)
     }
 
-    suspend fun markDeviceSmsRead(id: Long) = withContext(Dispatchers.IO) {
+    suspend fun markDeviceSmsRead(id: Long, read: Boolean = true) = withContext(Dispatchers.IO) {
         if (!DeviceSms.isDefault(context)) return@withContext false
         context.contentResolver.update(DeviceSms.uri(id), ContentValues().apply {
-            put(Telephony.Sms.READ, 1)
-            put(Telephony.Sms.SEEN, 1)
+            put(Telephony.Sms.READ, if (read) 1 else 0)
+            put(Telephony.Sms.SEEN, if (read) 1 else 0)
         }, null, null) > 0
     }
 
-    suspend fun loadConversation(address: String?): List<DeviceSmsMessage> = withContext(Dispatchers.IO) {
-        val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS, Telephony.Sms.READ)
-        val variants = address?.let(DeviceSms::addressVariants)
+    suspend fun loadConversation(address: String?, alternateNumbers: List<String> = emptyList()): List<DeviceSmsMessage> = withContext(Dispatchers.IO) {
+        val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS, Telephony.Sms.READ, Telephony.Sms.STATUS, Telephony.Sms.SUBSCRIPTION_ID)
+        val variants = address?.let { primary ->
+            (listOf(primary) + alternateNumbers).flatMap(DeviceSms::addressVariants).distinct()
+        }
         val reactionLinks = address?.let { DeviceSms.reactionLinks(context) }
         context.contentResolver.query(
             Telephony.Sms.CONTENT_URI, projection,
@@ -91,7 +93,9 @@ class SmsSyncRepository(private val context: Context) {
                         id, cursor.getString(1).orEmpty(), cursor.getLong(2), type,
                         cursor.getString(4).orEmpty(), cursor.getInt(5) != 0,
                         if (type == Telephony.Sms.MESSAGE_TYPE_INBOX) null
-                        else reactionLinks?.getLong(id.toString(), -1L)?.takeIf { it >= 0 }
+                        else reactionLinks?.getLong(id.toString(), -1L)?.takeIf { it >= 0 },
+                        if (cursor.isNull(6)) Telephony.Sms.STATUS_NONE else cursor.getInt(6),
+                        if (cursor.isNull(7)) null else cursor.getInt(7).takeIf { it >= 0 }
                     ))
                 }
             }
@@ -217,8 +221,11 @@ data class DeviceSmsMessage(
     val type: Int,
     val address: String,
     val isRead: Boolean,
-    val reactionTo: Long? = null
+    val reactionTo: Long? = null,
+    val status: Int = Telephony.Sms.STATUS_NONE,
+    val subscriptionId: Int? = null
 ) {
     val isIncoming: Boolean get() = type == Telephony.Sms.MESSAGE_TYPE_INBOX
+    val isDelivered: Boolean get() = type == Telephony.Sms.MESSAGE_TYPE_SENT && status == Telephony.Sms.STATUS_COMPLETE
     val isFailed: Boolean get() = type == Telephony.Sms.MESSAGE_TYPE_FAILED
 }

@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -383,6 +384,8 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     val outgoing = _outgoing.asStateFlow()
     private val _conversation = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
     val conversation = _conversation.asStateFlow()
+    private val _firstUnread = MutableStateFlow<Long?>(null)
+    val firstUnread = _firstUnread.asStateFlow()
     private val _sending = MutableStateFlow(false)
     val sending = _sending.asStateFlow()
     private val _sendError = MutableStateFlow<String?>(null)
@@ -456,6 +459,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun openSmsDraft(recipient: String = "", body: String = "") {
+        _firstUnread.value = null
         _initialSmsBody.value = body
         _conversation.value = emptyList()
         _sendError.value = null
@@ -479,8 +483,12 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     private suspend fun loadConversation(address: String) {
         try {
-            val messages = smsSyncRepository.loadConversation(address)
+            val number = DeviceSms.numberKey(address)
+            val contact = deviceContacts.value.filter { item -> item.phones.any { DeviceSms.numberKey(it) == number } }
+                .maxWithOrNull(compareBy<DeviceContact> { it.isStarred }.thenBy { it.photoUri != null })
+            val messages = smsSyncRepository.loadConversation(address, contact?.phones.orEmpty())
             if (_draftRecipient.value == address) {
+                if (_firstUnread.value == null) _firstUnread.value = messages.lastOrNull { it.isIncoming && !it.isRead }?.id
                 _conversation.value = messages
                 messages.filter { !it.isRead && it.type == Telephony.Sms.MESSAGE_TYPE_INBOX }.forEach { message ->
                     if (smsSyncRepository.markDeviceSmsRead(message.id)) {
@@ -494,7 +502,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun reactToSms(message: DeviceSmsMessage, reaction: SmsReaction) {
+    fun reactToSms(message: DeviceSmsMessage, reaction: SmsReaction, line: Int?) {
         val address = _draftRecipient.value ?: return
         val history = _conversation.value
         if (_sending.value || !message.isIncoming || message.body.isBlank() ||
@@ -506,7 +514,10 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         _sendError.value = null
         viewModelScope.launch {
             try {
-                DeviceSms.send(getApplication<Application>(), message.address, reaction.toSms(message.body), reactionTo = message.id)
+                val content = if (prefs.value.chat.format == com.example.domain.ReactionFormat.EMOJI) reaction.emoji
+                    else reaction.toSms(message.body)
+                DeviceSms.send(getApplication<Application>(), message.address, content, reactionTo = message.id,
+                    subscriptionId = line ?: message.subscriptionId)
             } catch (_: RuntimeException) {
                 _sendError.value = "Reaction could not be sent. Check your SIM or try again."
             } finally {
@@ -546,14 +557,14 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     fun removeCategory(id: String) { viewModelScope.launch { prefsRepo.removeCategory(id) } }
     fun restoreCategories() { viewModelScope.launch { prefsRepo.restoreCategories() } }
 
-    fun scheduleSms(recipient: String, body: String, time: Long, onScheduled: () -> Unit) {
+    fun scheduleSms(recipient: String, body: String, time: Long, line: Int?, onScheduled: () -> Unit) {
         if (_sending.value) return
         _sending.value = true
         _sendError.value = null
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    SmsSchedule.schedule(getApplication<Application>(), recipient.trim(), body, time)
+                    SmsSchedule.schedule(getApplication<Application>(), recipient.trim(), body, time, line)
                 }
                 _draftRecipient.value = recipient.trim()
                 _initialSmsBody.value = ""
@@ -578,13 +589,13 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun sendSms(recipient: String, body: String, onQueued: () -> Unit) {
+    fun sendSms(recipient: String, body: String, line: Int?, onQueued: () -> Unit) {
         if (_sending.value) return
         _sending.value = true
         _sendError.value = null
         viewModelScope.launch {
             try {
-                DeviceSms.send(getApplication<Application>(), recipient.trim(), body)
+                DeviceSms.send(getApplication<Application>(), recipient.trim(), body, subscriptionId = line)
                 _initialSmsBody.value = ""
                 _draftRecipient.value = recipient.trim()
                 onQueued()
@@ -595,6 +606,105 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
                 _sendError.value = "SMS could not be queued. Check the default SMS app and SIM."
             } finally {
                 _sending.value = false
+            }
+        }
+    }
+
+    val organization = prefsRepo.organization.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5000), com.example.domain.ConversationOrganization()
+    )
+
+    fun toggleConversation(address: String, flag: com.example.domain.ConversationFlag) {
+        viewModelScope.launch { prefsRepo.toggleConversation(DeviceSms.numberKey(address), flag) }
+    }
+
+    fun toggleStar(id: Long) {
+        viewModelScope.launch { prefsRepo.toggleStar(id) }
+    }
+
+    fun markConversationUnread(address: String) {
+        viewModelScope.launch {
+            val newest = smsSyncRepository.loadConversation(address).firstOrNull { it.isIncoming } ?: return@launch
+            if (smsSyncRepository.markDeviceSmsRead(newest.id, read = false)) smsDao.markDeviceSmsUnread(newest.id)
+        }
+    }
+
+    fun stageDeviceDelete(message: DeviceSmsMessage) {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            if (!DeviceSms.isDefault(app)) return@launch
+            val batch = UUID.randomUUID().toString()
+            val deadline = System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1_000
+            if (smsDao.insertPendingSms(listOf(PendingSmsDeletion(message.id, batch, message.address, message.dateMillis, deadline))).single() == -1L) return@launch
+            try {
+                PendingSmsDeletes.schedule(app, batch, deadline)
+                _deleteNotice.value = batch
+            } catch (error: RuntimeException) {
+                smsDao.clearPendingSms(batch)
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _snackbarMessages.emit("Could not schedule deletion.")
+            }
+        }
+    }
+
+    suspend fun countOldCodes(): Int = oldCodes().size
+
+    suspend fun trashOldCodes(): Int {
+        val rows = oldCodes()
+        if (rows.isEmpty()) return 0
+        val app = getApplication<Application>()
+        check(DeviceSms.isDefault(app)) { "Set QuietBox as your default SMS app first." }
+        val batch = UUID.randomUUID().toString()
+        val deadline = System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1_000
+        val deletions = rows.mapNotNull { sms ->
+            sms.externalSmsId?.let { PendingSmsDeletion(it, batch, sms.senderHandle, sms.receivedAtMillis, deadline) }
+        }
+        val count = smsDao.insertPendingSms(deletions).count { it != -1L }
+        try {
+            if (count > 0) PendingSmsDeletes.schedule(app, batch, deadline)
+        } catch (error: RuntimeException) {
+            smsDao.clearPendingSms(batch)
+            throw error
+        }
+        return count
+    }
+
+    private suspend fun oldCodes() = withContext(Dispatchers.Default) {
+        val cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1_000
+        val keep = prefsRepo.organization.first().starred
+        repository.activeMessages.first().filter {
+            it.isRead && it.receivedAtMillis < cutoff && it.externalSmsId?.let { id -> id !in keep } == true &&
+                com.example.domain.VerificationCode.find(it.body) != null
+        }
+    }
+
+    suspend fun applyCatalog(catalog: com.example.data.updates.FilterCatalog, preserve: Boolean, reapply: Boolean) {
+        withContext(Dispatchers.Default) { repository.installCatalog(catalog, preserve, reapply) }
+    }
+
+    fun setChatOptions(options: com.example.domain.ChatOptions) {
+        viewModelScope.launch { prefsRepo.setChatOptions(options) }
+    }
+
+    fun retrySms(message: DeviceSmsMessage, line: Int?) {
+        val address = _draftRecipient.value ?: return
+        if (_sending.value || _conversation.value.none { it.id == message.id && it.isFailed }) return
+        _sending.value = true
+        _sendError.value = null
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            try {
+                DeviceSms.send(app, message.address, message.body, message.reactionTo,
+                    line ?: message.subscriptionId)
+                withContext(Dispatchers.IO) {
+                    app.contentResolver.delete(DeviceSms.uri(message.id), "${Telephony.Sms.TYPE} = ?",
+                        arrayOf(Telephony.Sms.MESSAGE_TYPE_FAILED.toString()))
+                }
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _sendError.value = "Retry failed. Check the conversation before sending again."
+            } finally {
+                try { loadConversation(address) } finally { _sending.value = false }
             }
         }
     }

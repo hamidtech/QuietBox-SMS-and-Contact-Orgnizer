@@ -2,6 +2,18 @@ package com.example.ui.components
 
 import android.provider.Telephony
 import android.text.format.DateFormat
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import com.example.domain.VerificationCode
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -16,6 +28,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.SimCard
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import com.example.domain.ChatOptions
+import com.example.domain.ReactionGesture
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,6 +62,7 @@ import com.example.domain.SmsReaction
 import com.example.data.sms.ScheduledSms
 import com.example.data.sms.ScheduledSmsStatus
 import java.util.Date
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -50,10 +73,17 @@ fun SmsComposer(
     contacts: List<DeviceContact>,
     sending: Boolean,
     error: String?,
-    onSend: (String, String, () -> Unit) -> Unit,
-    onReact: (DeviceSmsMessage, SmsReaction) -> Unit,
+    options: ChatOptions,
+    starred: Set<Long>,
+    firstUnread: Long?,
+    onStar: (Long) -> Unit,
+    onDelete: (DeviceSmsMessage) -> Unit,
+    onSend: (String, String, Int?, () -> Unit) -> Unit,
+    onReact: (DeviceSmsMessage, SmsReaction, Int?) -> Unit,
+    onRetry: (DeviceSmsMessage, Int?) -> Unit,
+    onForward: (String) -> Unit,
     scheduled: List<ScheduledSms>,
-    onSchedule: (String, String, Long, () -> Unit) -> Unit,
+    onSchedule: (String, String, Long, Int?, () -> Unit) -> Unit,
     onCancelScheduled: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -75,9 +105,35 @@ fun SmsComposer(
     val list = rememberLazyListState()
     val latest = messages.firstOrNull()?.id
     LaunchedEffect(latest) {
-        if (latest != null) list.scrollToItem(0)
+        if (latest != null && list.firstVisibleItemIndex <= 1) {
+            if (options.messageMotion) list.animateScrollToItem(0) else list.scrollToItem(0)
+        }
     }
     val context = LocalContext.current
+    var lines by remember(context) { mutableStateOf(DeviceSms.activeLines(context)) }
+    var line by rememberSaveable { mutableStateOf<Int?>(null) }
+    var lineMenu by remember { mutableStateOf(false) }
+    val grantLines = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        lines = DeviceSms.activeLines(context)
+        lineMenu = lines.isNotEmpty()
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        lines = DeviceSms.activeLines(context)
+        if (line != null && lines.none { it.id == line }) line = null
+    }
+    var numberMenu by remember { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var starredOnly by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+    val clipboard = LocalClipboardManager.current
+    val displayed = remember(messages, search, starredOnly, starred) {
+        val query = com.example.domain.PersianSpamModel.normalize(search.trim())
+        if (query.isEmpty() && !starredOnly) messages else messages.filter {
+            (!starredOnly || it.id in starred) &&
+                (query.isEmpty() || com.example.domain.PersianSpamModel.normalize(it.body).contains(query))
+        }
+    }
+    val scope = rememberCoroutineScope()
     val dates = DateFormat.getDateFormat(context)
     val times = DateFormat.getTimeFormat(context)
     val colors = MaterialTheme.colorScheme
@@ -90,7 +146,7 @@ fun SmsComposer(
         onPick = { time ->
             pickSchedule = false
             val scheduledBody = body
-            onSchedule(recipient, scheduledBody, time) { if (body == scheduledBody) body = "" }
+            onSchedule(recipient, scheduledBody, time, line) { if (body == scheduledBody) body = "" }
         }
     )
 
@@ -120,6 +176,32 @@ fun SmsComposer(
                     }
                 }
             }
+            if (initialRecipient.isNotBlank()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (contact != null && contact.phones.distinctBy(DeviceSms::numberKey).size > 1) {
+                        Box {
+                            TextButton(onClick = { numberMenu = true }) { Text("To: $recipient") }
+                            DropdownMenu(numberMenu, onDismissRequest = { numberMenu = false }) {
+                                contact.phones.distinctBy(DeviceSms::numberKey).forEach { number ->
+                                    DropdownMenuItem(text = { Text(number) }, onClick = { recipient = number; numberMenu = false })
+                                }
+                            }
+                        }
+                    }
+                    TextButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) search = "" }) { Text("Search chat") }
+                    TextButton(onClick = { starredOnly = !starredOnly }) { Text(if (starredOnly) "All messages" else "Starred") }
+                }
+            }
+            if (!searchOpen && !starredOnly && firstUnread != null) {
+                TextButton(onClick = {
+                    val index = displayed.indexOfFirst { it.id == firstUnread }
+                    if (index >= 0) scope.launch {
+                        if (options.messageMotion) list.animateScrollToItem(index + scheduled.size)
+                        else list.scrollToItem(index + scheduled.size)
+                    }
+                }, modifier = Modifier.padding(horizontal = 12.dp)) { Text("First unread") }
+            }
+            if (searchOpen) OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), label = { Text("Search this conversation") }, singleLine = true)
             HorizontalDivider(color = colors.outlineVariant)
             if (initialRecipient.isBlank()) {
                 OutlinedTextField(
@@ -156,10 +238,10 @@ fun SmsComposer(
                         }
                     }
                 }
-                itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
+                itemsIndexed(displayed, key = { _, message -> message.id }) { index, message ->
                     val date = Date(message.dateMillis)
                     val day = dates.format(date)
-                    val older = messages.getOrNull(index + 1)
+                    val older = displayed.getOrNull(index + 1)
                     if (older == null || dates.format(Date(older.dateMillis)) != day) {
                         Text(
                             day, Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
@@ -169,10 +251,21 @@ fun SmsComposer(
                     }
                     val like = likes[message.id]
                     MessageBubble(
-                        message, times.format(date), like,
+                        message, times.format(date), like, options, lines,
+                        modifier = if (options.messageMotion) Modifier.animateItem(
+                            fadeInSpec = tween(150), fadeOutSpec = tween(130), placementSpec = null
+                        ) else Modifier,
+                        isStarred = message.id in starred,
+                        onStar = { onStar(message.id) },
+                        onDelete = { onDelete(message) },
+                        showAddress = contact?.phones.orEmpty().size > 1,
+                        onRetry = if (message.isFailed && !sending) ({ selected -> onRetry(message, selected) }) else null,
+                        onForward = { onForward(message.body) },
+                        onQuote = { body = "> " + message.body.lineSequence().joinToString(" ").take(140) + "\n" + body; recipient = message.address },
+                        onCopy = { clipboard.setText(AnnotatedString(it)) },
                         onReact = if (!sending && like == null && message.isIncoming &&
                             message.body.isNotBlank() && DeviceSms.canSendTo(message.address)
-                        ) ({ reaction -> onReact(message, reaction) }) else null
+                        ) ({ reaction -> onReact(message, reaction, line) }) else null
                     )
                 }
             }
@@ -180,6 +273,22 @@ fun SmsComposer(
                 Text(error, Modifier.padding(horizontal = 16.dp), color = colors.error, style = MaterialTheme.typography.bodySmall)
             }
             if (canReply) {
+                Box(Modifier.padding(horizontal = 12.dp)) {
+                    AssistChip(
+                        onClick = {
+                            if (lines.isNotEmpty()) lineMenu = true
+                            else grantLines.launch(Manifest.permission.READ_PHONE_STATE)
+                        },
+                        label = { Text(lines.firstOrNull { it.id == line }?.label ?: "Default SIM") },
+                        leadingIcon = { Icon(Icons.Default.SimCard, null, Modifier.size(16.dp)) }
+                    )
+                    DropdownMenu(lineMenu, onDismissRequest = { lineMenu = false }) {
+                        DropdownMenuItem(text = { Text("Default SIM") }, onClick = { line = null; lineMenu = false })
+                        lines.forEach { choice ->
+                            DropdownMenuItem(text = { Text(choice.label) }, onClick = { line = choice.id; lineMenu = false })
+                        }
+                    }
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom
@@ -206,7 +315,7 @@ fun SmsComposer(
                                 onLongClickLabel = "Schedule SMS",
                                 onClick = {
                                     val sentBody = body
-                                    onSend(recipient, sentBody) { if (body == sentBody) body = "" }
+                                    onSend(recipient, sentBody, line) { if (body == sentBody) body = "" }
                                 },
                                 onLongClick = { showSchedule = true }
                             ),
@@ -236,27 +345,52 @@ private fun MessageBubble(
     message: DeviceSmsMessage,
     time: String,
     like: DeviceSmsMessage?,
+    options: ChatOptions,
+    lines: List<DeviceSms.Line>,
+    modifier: Modifier,
+    isStarred: Boolean,
+    onStar: () -> Unit,
+    onDelete: () -> Unit,
+    showAddress: Boolean,
+    onRetry: ((Int?) -> Unit)?,
+    onForward: () -> Unit,
+    onQuote: () -> Unit,
+    onCopy: (String) -> Unit,
     onReact: ((SmsReaction) -> Unit)?
 ) {
     val colors = MaterialTheme.colorScheme
     val incoming = message.isIncoming
-    val status = when (message.type) {
-        Telephony.Sms.MESSAGE_TYPE_INBOX -> ""
-        Telephony.Sms.MESSAGE_TYPE_SENT -> "Sent · "
-        Telephony.Sms.MESSAGE_TYPE_FAILED -> "Failed · "
-        Telephony.Sms.MESSAGE_TYPE_DRAFT -> "Draft · "
-        else -> "Sending · "
+    val status = when {
+        message.isDelivered -> "Delivered"
+        message.isFailed -> "Not sent"
+        message.type == Telephony.Sms.MESSAGE_TYPE_SENT -> "Sent"
+        message.type == Telephony.Sms.MESSAGE_TYPE_DRAFT -> "Draft"
+        !incoming -> "Sending"
+        else -> ""
     }
-    var chooseReaction by remember { mutableStateOf(false) }
-    val actions = if (onReact != null) Modifier
-        .pointerInput(message.id) { detectTapGestures(onDoubleTap = { chooseReaction = true }) }
-        .semantics {
-            customActions = listOf(CustomAccessibilityAction("Choose an SMS reaction") {
-                chooseReaction = true
-                true
-            })
-        } else Modifier
-    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (incoming) Alignment.TopStart else Alignment.TopEnd) {
+    var showMenu by remember { mutableStateOf(false) }
+    var showLines by remember { mutableStateOf(false) }
+    val currentReaction by rememberUpdatedState(onReact)
+    val actions = Modifier.pointerInput(message.id, options.gesture, options.reaction, onReact != null, onRetry != null) {
+        detectTapGestures(
+            onLongPress = {
+                if (options.gesture == ReactionGesture.LONG_PRESS && currentReaction != null) currentReaction?.invoke(options.reaction)
+                else showMenu = true
+            },
+            onDoubleTap = if (onReact != null && options.gesture == ReactionGesture.DOUBLE_TAP) {
+                { currentReaction?.invoke(options.reaction) }
+            } else null
+        )
+    }.semantics {
+        customActions = listOf(CustomAccessibilityAction("Message options") { showMenu = true; true })
+    }
+    val targetColor = when {
+        message.isFailed -> colors.errorContainer
+        incoming -> colors.surfaceContainerHigh
+        else -> colors.primaryContainer
+    }
+    val animatedColor by animateColorAsState(targetColor, tween(if (options.messageMotion) 180 else 0), label = "Message status")
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = if (incoming) Alignment.TopStart else Alignment.TopEnd) {
         Column(
             Modifier.widthIn(max = minOf(maxWidth * .86f, 560.dp)),
             horizontalAlignment = if (incoming) Alignment.Start else Alignment.End
@@ -269,32 +403,61 @@ private fun MessageBubble(
                     bottomStart = if (incoming) 5.dp else 18.dp,
                     bottomEnd = if (incoming) 18.dp else 5.dp
                 ),
-                color = if (incoming) colors.surfaceContainerHigh else colors.primaryContainer,
-                contentColor = if (incoming) colors.onSurface else colors.onPrimaryContainer
+                color = animatedColor,
+                border = if (message.isFailed) BorderStroke(1.dp, colors.error.copy(alpha = .50f)) else null,
+                contentColor = when {
+                    message.isFailed -> colors.onErrorContainer
+                    incoming -> colors.onSurface
+                    else -> colors.onPrimaryContainer
+                }
             ) {
                 Text(
                     message.body, Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
-                DropdownMenu(expanded = chooseReaction && onReact != null, onDismissRequest = { chooseReaction = false }) {
-                    SmsReaction.entries.forEach { reaction ->
-                        DropdownMenuItem(
-                            text = { Text(reaction.label) },
-                            leadingIcon = { Text(reaction.emoji) },
-                            onClick = {
-                                chooseReaction = false
-                                onReact?.invoke(reaction)
-                            }
-                        )
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false; showLines = false }) {
+                    if (onRetry != null) {
+                        DropdownMenuItem(text = { Text("Retry", color = colors.error) }, onClick = {
+                            showMenu = false; onRetry(null)
+                        })
+                        if (lines.isNotEmpty()) DropdownMenuItem(text = { Text("Retry with another SIM") }, onClick = { showLines = true })
+                        if (showLines) lines.forEach { line ->
+                            DropdownMenuItem(text = { Text(line.label) }, onClick = {
+                                showMenu = false; showLines = false; onRetry(line.id)
+                            })
+                        }
                     }
+                    if (onReact != null) {
+                        SmsReaction.entries.forEach { reaction ->
+                            DropdownMenuItem(
+                                text = { Text(reaction.label) }, leadingIcon = { Text(reaction.emoji) },
+                                onClick = { showMenu = false; onReact(reaction) }
+                            )
+                        }
+                        HorizontalDivider()
+                    }
+                    DropdownMenuItem(text = { Text("Copy text") }, onClick = { showMenu = false; onCopy(message.body) })
+                    val otp = VerificationCode.find(message.body)
+                    if (otp != null) {
+                        DropdownMenuItem(text = { Text("Copy code") }, onClick = { showMenu = false; onCopy(otp) })
+                    }
+                    if (DeviceSms.canSendTo(message.address)) DropdownMenuItem(text = { Text("Reply with quote") }, onClick = { showMenu = false; onQuote() })
+                    DropdownMenuItem(text = { Text("Forward") }, onClick = { showMenu = false; onForward() })
+                    DropdownMenuItem(text = { Text(if (isStarred) "Unstar" else "Star") }, onClick = { showMenu = false; onStar() })
+                    DropdownMenuItem(text = { Text("Move to trash", color = colors.error) }, onClick = { showMenu = false; onDelete() })
                 }
             }
             Row(
                 Modifier.padding(start = 3.dp, end = 3.dp, top = 3.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
             ) {
-                if (like != null) {
+                AnimatedVisibility(
+                    visible = like != null,
+                    enter = if (options.reactionMotion) fadeIn(tween(150)) + scaleIn(tween(170), initialScale = .85f) else EnterTransition.None,
+                    exit = if (options.reactionMotion) fadeOut(tween(120)) else ExitTransition.None
+                ) {
+                    if (like == null) return@AnimatedVisibility
                     val reaction = SmsReaction.fromSms(like.body)
                     val label = if (like.type == Telephony.Sms.MESSAGE_TYPE_SENT) "${reaction.label} sent" else "Sending reaction"
                     Surface(shape = CircleShape, color = colors.secondaryContainer) {
@@ -306,9 +469,26 @@ private fun MessageBubble(
                     }
                 }
                 Text(
-                    status + time, style = MaterialTheme.typography.labelSmall,
-                    color = if (message.isFailed) colors.error else colors.onSurfaceVariant
+                    if (showAddress) "${message.address} · $time" else time,
+                    style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant
                 )
+                if (isStarred) Text("★", Modifier.semantics { contentDescription = "Starred" }, color = colors.primary)
+                when (status) {
+                    "Not sent" -> IconButton(onClick = { showMenu = true }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Default.Close, "Not sent", Modifier.size(16.dp), tint = colors.error)
+                    }
+                    "Sent", "Delivered" -> Icon(
+                        if (message.isDelivered) Icons.Default.DoneAll else Icons.Default.Check,
+                        status, Modifier.size(16.dp), tint = colors.primary
+                    )
+                    "" -> Unit
+                    else -> Text(status, style = MaterialTheme.typography.labelSmall)
+                }
+                if (onReact != null && options.gesture == ReactionGesture.BUTTON) {
+                    IconButton(onClick = { showMenu = true }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Default.MoreVert, "Message options", Modifier.size(16.dp))
+                    }
+                }
             }
         }
     }

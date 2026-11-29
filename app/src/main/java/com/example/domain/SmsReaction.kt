@@ -1,5 +1,6 @@
 package com.example.domain
 
+@kotlinx.serialization.Serializable
 enum class SmsReaction(val emoji: String, val label: String, private val prefix: String) {
     LIKE("👍", "Like", "Liked"),
     LOVE("❤️", "Love", "Loved"),
@@ -19,6 +20,6 @@ enum class SmsReaction(val emoji: String, val label: String, private val prefix:
     }
 
     companion object {
-        fun fromSms(body: String): SmsReaction = entries.firstOrNull { body.startsWith("${it.prefix} “") } ?: LIKE
+        fun fromSms(body: String): SmsReaction = entries.firstOrNull { body == it.emoji || body.startsWith("${it.prefix} “") } ?: LIKE
     }
 }

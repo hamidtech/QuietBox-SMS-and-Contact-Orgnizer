@@ -31,6 +31,7 @@ data class ScheduledSms(
     val recipient: String,
     val body: String,
     val sendAt: Long,
+    val subscriptionId: Int? = null,
     val status: ScheduledSmsStatus = ScheduledSmsStatus.PENDING
 )
 
@@ -66,11 +67,11 @@ object SmsSchedule {
         Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
     @Synchronized
-    fun schedule(context: Context, recipient: String, body: String, whenMillis: Long) {
+    fun schedule(context: Context, recipient: String, body: String, whenMillis: Long, subscriptionId: Int? = null) {
         check(DeviceSms.isDefault(context)) { "Set QuietBox as your default SMS app first." }
         require(DeviceSms.canSendTo(recipient) && body.isNotBlank()) { "Enter a phone number and a message." }
         require(whenMillis > System.currentTimeMillis()) { "Choose a time in the future." }
-        val sms = ScheduledSms(UUID.randomUUID().toString(), recipient, body, whenMillis)
+        val sms = ScheduledSms(UUID.randomUUID().toString(), recipient, body, whenMillis, subscriptionId)
         save(context, sms)
         try {
             arm(context, sms)
@@ -152,7 +153,7 @@ object SmsSchedule {
         val sms = claim(context, id) ?: return !isPendingInFuture(context, id)
         try {
             try {
-                DeviceSms.send(context, sms.recipient, sms.body)
+                DeviceSms.send(context, sms.recipient, sms.body, subscriptionId = sms.subscriptionId)
             } catch (_: RuntimeException) {
                 save(context, sms.copy(status = ScheduledSmsStatus.FAILED))
                 return true

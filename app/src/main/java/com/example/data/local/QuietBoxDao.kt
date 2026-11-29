@@ -78,6 +78,9 @@ interface QuietBoxDao {
     @Query("UPDATE inbox_messages SET isRead = 1 WHERE externalSmsId = :externalId")
     suspend fun markDeviceSmsRead(externalId: Long)
 
+    @Query("UPDATE inbox_messages SET isRead = 0 WHERE externalSmsId = :externalId")
+    suspend fun markDeviceSmsUnread(externalId: Long)
+
     @Query("UPDATE inbox_messages SET isArchived = :archived WHERE id = :id")
     suspend fun setArchived(id: Long, archived: Boolean)
 
@@ -185,6 +188,29 @@ interface QuietBoxDao {
 
     @Query("UPDATE filter_rules SET hitCount = hitCount + 1 WHERE id = :id")
     suspend fun incrementRuleHitCount(id: Long)
+
+    @Query("""
+        UPDATE inbox_messages SET priority = :priority, filterReason = :reason, matchedRuleId = :ruleId, matchedRuleName = :ruleName
+        WHERE id = :id AND filterReason NOT LIKE '%manually%' AND filterReason NOT LIKE 'Spam candidate%'
+    """)
+    suspend fun updateCatalogClassification(id: Long, priority: String, reason: String, ruleId: Long?, ruleName: String?)
+
+    @Transaction
+    suspend fun installCatalogRules(incoming: List<FilterRuleEntity>, baseline: Map<String, FilterRuleEntity>, preserve: Boolean) {
+        val replacements = incoming.associateBy { it.name }
+        val current = getAllFilterRulesOnce().groupBy { it.name }
+        for ((name, original) in baseline) {
+            current[name].orEmpty().forEach { row ->
+                val unchanged = row.copy(id = 0, hitCount = 0, createdAtMillis = original.createdAtMillis) == original
+                if (unchanged || !preserve) {
+                    val updated = replacements[name]
+                    if (updated == null) deleteRuleById(row.id)
+                    else updateRule(updated.copy(id = row.id, hitCount = row.hitCount, createdAtMillis = row.createdAtMillis))
+                }
+            }
+        }
+        insertRules(incoming.filter { !current.containsKey(it.name) && (!preserve || !baseline.containsKey(it.name)) })
+    }
 
     @Query("DELETE FROM filter_rules WHERE id = :id")
     suspend fun deleteRuleById(id: Long)
