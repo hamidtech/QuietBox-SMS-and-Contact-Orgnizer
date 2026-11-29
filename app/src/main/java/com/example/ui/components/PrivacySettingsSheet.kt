@@ -43,6 +43,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.local.FocusAndPrivacyPrefs
+import com.example.data.local.InboxLayout
+import com.example.data.local.SwipeDelete
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.Box
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +57,9 @@ fun PrivacySettingsSheet(
     onToggleRedactOverview: (Boolean) -> Unit,
     onToggleLocalAlerts: (Boolean) -> Unit,
     onWipeAllData: () -> Unit,
+    onInboxLayout: (InboxLayout) -> Unit,
+    onSwipeDelete: (SwipeDelete) -> Unit,
+    onPersianSpam: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -75,6 +83,16 @@ fun PrivacySettingsSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            Text("SMS settings", style = MaterialTheme.typography.headlineSmall)
+            SettingsChoice("Inbox layout", prefs.inboxLayout, InboxLayout.entries, InboxLayout::label, onInboxLayout)
+            SettingsChoice("Swipe to delete", prefs.swipeDelete, SwipeDelete.entries, SwipeDelete::label, onSwipeDelete)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Persian spam detection")
+                    Text("Learns from spam and clean labels on this phone.", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = prefs.persianSpamEnabled, onCheckedChange = onPersianSpam)
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -224,7 +242,7 @@ fun PrivacySettingsSheet(
             onDismissRequest = { confirmWipe = false },
             title = { Text("Erase local history?") },
             text = {
-                Text("This permanently deletes all triaged messages and Focus session logs from this device. Your custom filter rules will remain.")
+                Text("This clears local labels, model feedback and Focus logs. SMS stored by Android will remain.")
             },
             confirmButton = {
                 TextButton(
@@ -243,5 +261,25 @@ fun PrivacySettingsSheet(
                 }
             }
         )
+    }
+}
+
+
+@Composable
+private fun <T> SettingsChoice(label: String, current: T, options: List<T>, title: (T) -> String, onSelect: (T) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Box {
+            TextButton(onClick = { expanded = true }) { Text(title(current)) }
+            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(title(option)) },
+                        onClick = { expanded = false; onSelect(option) }
+                    )
+                }
+            }
+        }
     }
 }

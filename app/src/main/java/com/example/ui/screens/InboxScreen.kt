@@ -2,7 +2,22 @@ package com.example.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import android.telephony.PhoneNumberUtils
+import com.example.data.local.InboxLayout
+import com.example.data.local.SwipeDelete
+import com.example.domain.DeviceContact
+import com.example.ui.components.SmsAccessGuide
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +79,11 @@ fun InboxScreen(
     onArchiveMessage: (InboxMessageEntity) -> Unit,
     onDeleteMessages: (List<Long>) -> Unit,
     onCategorizeMessages: (List<Long>, MessagePriority) -> Unit,
-    onEnableAllSms: () -> Unit
+    onEnableAllSms: () -> Unit,
+    inboxLayout: InboxLayout,
+    swipeDelete: SwipeDelete,
+    contacts: List<DeviceContact>,
+    onOpenContacts: () -> Unit
 ) {
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         onSmsPermissionResult()
@@ -74,7 +93,6 @@ fun InboxScreen(
         notificationsGranted = granted
     }
 
-    var explainRole by rememberSaveable { mutableStateOf(false) }
     var deleteIds by remember { mutableStateOf<List<Long>>(emptyList()) }
     var activeMessageId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showCategories by remember { mutableStateOf(false) }
@@ -82,6 +100,41 @@ fun InboxScreen(
     val messages = uiState.visibleMessages
     val context = LocalContext.current
     val keywordActive = uiState.filterState.searchQuery.isNotBlank()
+    var selected by remember(uiState.filterState) { mutableStateOf<Set<Long>>(emptySet()) }
+    var selecting by remember(uiState.filterState) { mutableStateOf(false) }
+    var expandedGroup by remember(uiState.filterState, inboxLayout) { mutableStateOf<String?>(null) }
+    val selectedIds = messages.mapNotNull { it.id.takeIf(selected::contains) }
+    val contactByNumber = remember(contacts) {
+        contacts.flatMap { contact -> contact.phones.map { numberKey(it) to contact } }
+            .groupBy({ it.first }, { it.second }).mapNotNull { (number, matches) ->
+                matches.distinctBy { it.id }.singleOrNull()?.let { number to it }
+            }.toMap()
+    }
+    val displayLayout = if (keywordActive || selecting) InboxLayout.MESSAGE else inboxLayout
+    val groups = remember(messages, displayLayout, contactByNumber) {
+        messages.groupBy { sms ->
+            val number = numberKey(sms.senderHandle)
+            when (displayLayout) {
+                InboxLayout.MESSAGE -> "sms:${sms.id}"
+                InboxLayout.NUMBER -> "number:$number"
+                InboxLayout.CONTACT -> contactByNumber[number]?.let { "contact:${it.id}" } ?: "number:$number"
+            }
+        }
+    }
+    fun toggle(id: Long) {
+        selecting = true
+        selected = if (id in selected) selected - id else selected + id
+    }
+    fun closeSelection() {
+        selecting = false
+        selected = emptySet()
+    }
+    BackHandler(selecting) { closeSelection() }
+    if (!uiState.isDefaultSmsApp || !uiState.hasReadSmsPermission) {
+        SmsAccessGuide { roleLauncher.launch(it) }
+        return
+    }
+
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -97,26 +150,8 @@ fun InboxScreen(
             }
         }
 
-        if (!uiState.isDefaultSmsApp || !uiState.hasReadSmsPermission) {
-            Text("Choose QuietBox as the default SMS app to send, receive, and delete messages on this phone.")
-            Button(onClick = { explainRole = true }, enabled = DeviceSms.roleIntent(context) != null) {
-                Text("Set as default SMS app")
-            }
-            if (explainRole) {
-                AlertDialog(
-                    onDismissRequest = { explainRole = false },
-                    title = { Text("Make QuietBox your SMS app?") },
-                    text = { Text("QuietBox handles text SMS. Picture messages, MMS group messages and RCS are unsupported. SMS you delete here are removed from the phone.") },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            explainRole = false
-                            DeviceSms.roleIntent(context)?.let(roleLauncher::launch)
-                        }) { Text("Continue") }
-                    },
-                    dismissButton = { TextButton(onClick = { explainRole = false }) { Text("Cancel") } }
-                )
-            }
-            return
+        if (inboxLayout == InboxLayout.CONTACT && contacts.isEmpty()) {
+            TextButton(onClick = onOpenContacts) { Text("Enable contact grouping") }
         }
 
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
@@ -167,23 +202,35 @@ fun InboxScreen(
             )
         }
 
-        if (keywordActive && messages.isNotEmpty()) {
+        if (messages.isNotEmpty() && (keywordActive || selecting)) {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box {
-                    OutlinedButton(onClick = { showCategories = true }) { Text("Categorize matches") }
-                    DropdownMenu(expanded = showCategories, onDismissRequest = { showCategories = false }) {
-                        MessagePriority.entries.forEach { priority ->
-                            DropdownMenuItem(text = { Text(priority.label) }, onClick = {
-                                showCategories = false
-                                onCategorizeMessages(messages.map { it.id }, priority)
-                            })
+                TextButton(onClick = {
+                    selecting = true
+                    selected = if (selectedIds.size == messages.size) emptySet() else messages.map { it.id }.toSet()
+                }) { Text(if (selectedIds.size == messages.size) "Deselect all" else "Select all") }
+                if (selecting) {
+                    Text("${selectedIds.size} selected")
+                    TextButton(onClick = ::closeSelection) { Text("Done") }
+                    Box {
+                        OutlinedButton(enabled = selectedIds.isNotEmpty(), onClick = { showCategories = true }) {
+                            Text("Categorize")
+                        }
+                        DropdownMenu(expanded = showCategories, onDismissRequest = { showCategories = false }) {
+                            MessagePriority.entries.forEach { priority ->
+                                DropdownMenuItem(text = { Text(priority.label) }, onClick = {
+                                    showCategories = false
+                                    onCategorizeMessages(selectedIds, priority)
+                                    closeSelection()
+                                })
+                            }
                         }
                     }
+                    TextButton(enabled = selectedIds.isNotEmpty(), onClick = { deleteIds = selectedIds }) { Text("Delete selected") }
                 }
-                TextButton(onClick = { deleteIds = messages.map { it.id } }) { Text("Delete matches") }
             }
         }
 
@@ -196,24 +243,39 @@ fun InboxScreen(
         }
 
         LazyColumn(Modifier.weight(1f)) {
-            items(messages, key = { it.id }) { message ->
-                val preview = message.body.lineSequence().joinToString(" ") { it.trim() }
-                val priority = MessagePriority.fromNameOrDefault(message.priority)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "${message.sender} · $preview",
-                        Modifier.weight(1f).heightIn(min = 48.dp).clickable { activeMessageId = message.id; onReadSms(message.externalSmsId) }
-                            .wrapContentHeight(Alignment.CenterVertically),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = if (priority == MessagePriority.URGENT) MaterialTheme.typography.titleSmall
-                            else MaterialTheme.typography.bodyMedium
-                    )
-                    IconButton(onClick = { activeMessageId = message.id; onReadSms(message.externalSmsId) }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "Actions for ${message.sender}")
+            groups.forEach { (key, rows) ->
+                val latest = rows.maxBy { it.receivedAtMillis }
+                if (displayLayout != InboxLayout.MESSAGE) {
+                    item(key) {
+                        val contact = contactByNumber[numberKey(latest.senderHandle)]
+                            .takeIf { displayLayout == InboxLayout.CONTACT }
+                        val name = contact?.displayName ?: latest.sender
+                        Text(
+                            "$name · ${rows.size} SMS · ${latest.body.oneLine()}",
+                            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                .combinedClickable(onClick = { expandedGroup = if (expandedGroup == key) null else key },
+                                    onLongClick = { toggle(latest.id) })
+                                .wrapContentHeight(Alignment.CenterVertically),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                        HorizontalDivider()
                     }
                 }
-                HorizontalDivider()
+                if (displayLayout == InboxLayout.MESSAGE || expandedGroup == key) {
+                    items(rows, key = { "message:${it.id}" }) { message ->
+                        val open = {
+                            if (selecting) toggle(message.id) else {
+                                activeMessageId = message.id
+                                onReadSms(message.externalSmsId)
+                            }
+                        }
+                        SwipeSmsRow(
+                            message, selecting, message.id in selected,
+                            if (selecting) SwipeDelete.OFF else swipeDelete,
+                            open, { toggle(message.id) }, { onDeleteMessages(listOf(message.id)) }
+                        )
+                    }
+                }
             }
         }
     }
@@ -264,14 +326,86 @@ fun InboxScreen(
         AlertDialog(
             onDismissRequest = { deleteIds = emptyList() },
             title = { Text("Delete ${deleteIds.size} SMS from your phone?") },
-            text = { Text("This permanently removes the selected messages from the phone’s SMS inbox.") },
+            text = { Text("These SMS will be removed from your phone after 5 minutes. You can restore them in Cleanup before then.") },
             confirmButton = {
                 TextButton(onClick = {
                     onDeleteMessages(deleteIds)
                     deleteIds = emptyList()
+                    closeSelection()
                 }) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { deleteIds = emptyList() }) { Text("Cancel") } }
         )
     }
+}
+
+
+private fun String.oneLine(): String = lineSequence().joinToString(" ") { it.trim() }
+
+private fun numberKey(address: String): String {
+    val normalized = PhoneNumberUtils.normalizeNumber(address)
+    if (address.any(Char::isLetter) || normalized.isEmpty()) return address.trim().lowercase()
+    return when {
+        normalized.startsWith("+98") && normalized.length == 13 -> "0" + normalized.drop(3)
+        normalized.startsWith("0098") && normalized.length == 14 -> "0" + normalized.drop(4)
+        else -> normalized
+    }
+}
+
+@Composable
+private fun SwipeSmsRow(
+    message: InboxMessageEntity,
+    selecting: Boolean,
+    checked: Boolean,
+    direction: SwipeDelete,
+    onOpen: () -> Unit,
+    onSelect: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var offset by remember(message.id, direction) { mutableFloatStateOf(0f) }
+    val limit = with(LocalDensity.current) { 84.dp.toPx() }
+    val drag = if (direction == SwipeDelete.OFF) Modifier else Modifier.pointerInput(direction, message.id, limit) {
+        detectHorizontalDragGestures(
+            onDragCancel = { offset = 0f },
+            onDragEnd = {
+                val remove = abs(offset) >= limit
+                offset = 0f
+                if (remove) onDelete()
+            }
+        ) { change, amount ->
+            change.consume()
+            val next = (offset + amount).coerceIn(-limit * 1.4f, limit * 1.4f)
+            offset = when (direction) {
+                SwipeDelete.LEFT -> next.coerceAtMost(0f)
+                SwipeDelete.RIGHT -> next.coerceAtLeast(0f)
+                SwipeDelete.BOTH -> next
+                SwipeDelete.OFF -> 0f
+            }
+        }
+    }
+    Box(Modifier.fillMaxWidth()) {
+        if (offset != 0f) {
+            Text("Delete", Modifier.align(if (offset > 0) Alignment.CenterStart else Alignment.CenterEnd)
+                .padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.error)
+        }
+        Row(
+            Modifier.fillMaxWidth().then(drag).absoluteOffset { IntOffset(offset.roundToInt(), 0) },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (selecting) Checkbox(checked = checked, onCheckedChange = { onOpen() })
+            Text(
+                "${message.sender} · ${message.body.oneLine()}",
+                Modifier.weight(1f).heightIn(min = 48.dp)
+                    .combinedClickable(onClick = onOpen, onLongClick = onSelect)
+                    .wrapContentHeight(Alignment.CenterVertically),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = if (MessagePriority.fromNameOrDefault(message.priority) == MessagePriority.URGENT)
+                    MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
+            )
+            if (!selecting) IconButton(onClick = onOpen) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "Actions for ${message.sender}")
+            }
+        }
+    }
+    HorizontalDivider()
 }

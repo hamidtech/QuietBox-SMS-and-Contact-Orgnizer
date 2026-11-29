@@ -15,9 +15,11 @@ import com.example.domain.RuleTarget
         InboxMessageEntity::class,
         FilterRuleEntity::class,
         FocusSessionEntity::class,
-        DismissedSmsEntity::class
+        DismissedSmsEntity::class,
+        PendingSmsDeletion::class,
+        SpamFeedback::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class QuietBoxDatabase : RoomDatabase() {
@@ -34,7 +36,7 @@ abstract class QuietBoxDatabase : RoomDatabase() {
                     QuietBoxDatabase::class.java,
                     "quietbox_local.db"
                 )
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
@@ -47,7 +49,31 @@ abstract class QuietBoxDatabase : RoomDatabase() {
             }
         }
 
-        val defaultStarterRules: List<FilterRuleEntity> = listOf(
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE pending_sms_deletions (externalSmsId INTEGER NOT NULL PRIMARY KEY, batchId TEXT NOT NULL, address TEXT NOT NULL, receivedAtMillis INTEGER NOT NULL, undoUntilMillis INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX index_pending_sms_deletions_batchId ON pending_sms_deletions (batchId)")
+                db.execSQL("CREATE TABLE spam_feedback (messageId INTEGER NOT NULL PRIMARY KEY, features TEXT NOT NULL, isSpam INTEGER NOT NULL, recordedAtMillis INTEGER NOT NULL)")
+                listOf(
+                    "Persian sale offers" to "فروش ویژه, حراج استثنایی, پیشنهاد ویژه خرید, جشنواره تخفیف",
+                    "Persian promo codes" to "کد تخفیف اختصاصی, فرصت خرید با تخفیف, تخفیف تا پایان امشب"
+                ).forEach { (name, pattern) ->
+                    db.execSQL(
+                        "INSERT INTO filter_rules (name, target, pattern, isRegex, action, isEnabled, hitCount, createdAtMillis) VALUES (?, 'KEYWORD', ?, 0, 'MARK_SPAM', 1, 0, ?)",
+                        arrayOf(name, pattern, System.currentTimeMillis())
+                    )
+                }
+            }
+        }
+
+        val persianStarterRules = listOf(
+            FilterRuleEntity(name = "Persian sale offers", target = RuleTarget.KEYWORD.name,
+                pattern = "فروش ویژه, حراج استثنایی, پیشنهاد ویژه خرید, جشنواره تخفیف", action = RuleAction.MARK_SPAM.name),
+            FilterRuleEntity(name = "Persian promo codes", target = RuleTarget.KEYWORD.name,
+                pattern = "کد تخفیف اختصاصی, فرصت خرید با تخفیف, تخفیف تا پایان امشب", action = RuleAction.MARK_SPAM.name)
+        )
+
+        val defaultStarterRules: List<FilterRuleEntity> = persianStarterRules + listOf(
             FilterRuleEntity(
                 name = "Urgent Deadlines & Alerts",
                 target = RuleTarget.KEYWORD.name,

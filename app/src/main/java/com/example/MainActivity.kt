@@ -59,6 +59,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.QuietBoxViewModel
 import com.example.ui.components.PrivacySettingsSheet
+import com.example.ui.components.DeleteUndoNotice
+import com.example.domain.InboxBucket
 import com.example.ui.navigation.BlocklistRoute
 import com.example.ui.navigation.ContactsRoute
 import com.example.ui.navigation.FiltersRoute
@@ -126,6 +128,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val currentDestination = backStackEntry?.destination
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val pendingDeletes by viewModel.pendingDeletes.collectAsStateWithLifecycle()
+    val deleteNotice by viewModel.deleteNotice.collectAsStateWithLifecycle()
+    val clock by viewModel.clock.collectAsStateWithLifecycle()
+    val hiddenSmsIds = remember(pendingDeletes) { pendingDeletes.map { it.externalSmsId }.toSet() }
     val inboxUiState by viewModel.inboxUiState.collectAsStateWithLifecycle()
     val contactsUiState by viewModel.contactsUiState.collectAsStateWithLifecycle()
     val filterRules by viewModel.filterRules.collectAsStateWithLifecycle()
@@ -163,7 +169,11 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            snackbarHost = {
+                val batch = deleteNotice
+                if (batch == null) SnackbarHost(hostState = snackbarHostState)
+                else DeleteUndoNotice(batch, viewModel::undoDelete, viewModel::dismissDeleteNotice)
+            },
             bottomBar = {
                 if (!useNavRail) {
                     NavigationBar(
@@ -249,7 +259,11 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onArchiveMessage = viewModel::archiveMessage,
                                 onDeleteMessages = viewModel::deleteMessages,
                                 onCategorizeMessages = viewModel::categorizeMessages,
-                                onEnableAllSms = viewModel::showAllSms
+                                onEnableAllSms = viewModel::showAllSms,
+                                inboxLayout = prefs.inboxLayout,
+                                swipeDelete = prefs.swipeDelete,
+                                contacts = contactsUiState.allContacts,
+                                onOpenContacts = { navigateTopLevel(ContactsRoute) }
                             )
                         }
                         composable<BlocklistRoute> {
@@ -262,7 +276,18 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onBulkDelete = viewModel::bulkDeleteRules,
                                 onBuildExportJson = viewModel::buildBlocklistJsonExport,
                                 onExportJsonToUri = viewModel::writeJsonToUri,
-                                onOpenSmartRules = { navController.navigate(FiltersRoute) }
+                                onOpenSmartRules = { navController.navigate(FiltersRoute) },
+                                pending = pendingDeletes,
+                                now = clock,
+                                onUndo = viewModel::undoDelete,
+                                onReviewSpam = {
+                                    navigateTopLevel(InboxRoute)
+                                    viewModel.reviewSpam()
+                                },
+                                onShowSpam = {
+                                    viewModel.selectBucket(InboxBucket.SPAM)
+                                    navigateTopLevel(InboxRoute)
+                                }
                             )
                         }
                         composable<ContactsRoute> {
@@ -334,7 +359,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
             SmsComposer(
                 initialRecipient = recipient,
                 initialBody = initialSmsBody,
-                history = conversation,
+                history = conversation.filterNot { it.id in hiddenSmsIds },
                 sending = sending,
                 error = sendError,
                 onSend = viewModel::sendSms,
@@ -371,6 +396,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
             onToggleRedactOverview = viewModel::setPrivacyRedactOverview,
             onToggleLocalAlerts = viewModel::setLocalAlertsEnabled,
             onWipeAllData = viewModel::wipeAllLocalData,
+            onInboxLayout = viewModel::setInboxLayout,
+            onSwipeDelete = viewModel::setSwipeDelete,
+            onPersianSpam = viewModel::setPersianSpamEnabled,
             onDismiss = viewModel::closePrivacySheet
         )
     }

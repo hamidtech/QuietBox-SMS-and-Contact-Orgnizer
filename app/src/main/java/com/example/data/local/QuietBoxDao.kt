@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface QuietBoxDao {
 
-    @Query("SELECT * FROM inbox_messages WHERE isArchived = 0 AND externalSmsId IS NOT NULL ORDER BY receivedAtMillis DESC")
+    @Query("SELECT * FROM inbox_messages WHERE isArchived = 0 AND externalSmsId IS NOT NULL AND externalSmsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions) ORDER BY receivedAtMillis DESC")
     fun observeActiveMessages(): Flow<List<InboxMessageEntity>>
 
     @Query("SELECT * FROM inbox_messages WHERE externalSmsId IS NOT NULL ORDER BY receivedAtMillis DESC")
@@ -19,6 +19,12 @@ interface QuietBoxDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMessage(message: InboxMessageEntity): Long
+
+    @Query("SELECT * FROM inbox_messages WHERE priority = 'NORMAL' AND filterReason = 'Passed local filter check' AND externalSmsId IS NOT NULL")
+    suspend fun getUnreviewedNormalSms(): List<InboxMessageEntity>
+
+    @Query("UPDATE inbox_messages SET priority = 'SPAM', filterReason = :reason WHERE id = :id AND priority = 'NORMAL' AND filterReason = 'Passed local filter check'")
+    suspend fun markModelSpam(id: Long, reason: String)
 
     @Query("SELECT externalSmsId FROM inbox_messages WHERE externalSmsId IS NOT NULL UNION SELECT externalSmsId FROM dismissed_sms")
     suspend fun getSyncedExternalSmsIds(): List<Long>
@@ -93,6 +99,42 @@ interface QuietBoxDao {
 
     @Query("DELETE FROM inbox_messages")
     suspend fun deleteAllMessages()
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertPendingSms(rows: List<PendingSmsDeletion>): List<Long>
+
+    @Query("SELECT * FROM pending_sms_deletions ORDER BY undoUntilMillis DESC")
+    fun observePendingSms(): Flow<List<PendingSmsDeletion>>
+
+    @Query("SELECT * FROM pending_sms_deletions")
+    suspend fun getAllPendingSms(): List<PendingSmsDeletion>
+
+    @Query("SELECT * FROM pending_sms_deletions WHERE batchId = :batch")
+    suspend fun getPendingSms(batch: String): List<PendingSmsDeletion>
+
+    @Query("DELETE FROM pending_sms_deletions WHERE batchId = :batch AND undoUntilMillis > :now")
+    suspend fun undoPendingSms(batch: String, now: Long): Int
+
+    @Query("DELETE FROM pending_sms_deletions WHERE batchId = :batch")
+    suspend fun clearPendingSms(batch: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun recordSpamFeedback(feedback: SpamFeedback)
+
+    @Query("SELECT * FROM spam_feedback ORDER BY recordedAtMillis DESC LIMIT 200")
+    suspend fun getSpamFeedback(): List<SpamFeedback>
+
+    @Query("DELETE FROM spam_feedback WHERE messageId NOT IN (SELECT messageId FROM spam_feedback ORDER BY recordedAtMillis DESC LIMIT 200)")
+    suspend fun trimSpamFeedback()
+
+    @Query("DELETE FROM spam_feedback")
+    suspend fun clearSpamFeedback()
+
+    @Transaction
+    suspend fun updateSpamFeedback(feedback: SpamFeedback) {
+        recordSpamFeedback(feedback)
+        trimSpamFeedback()
+    }
 
     // Filter Rules
     @Query("SELECT * FROM filter_rules ORDER BY createdAtMillis DESC")

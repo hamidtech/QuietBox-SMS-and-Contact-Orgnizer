@@ -50,3 +50,21 @@ data class FocusSessionEntity(
 
 @Entity(tableName = "dismissed_sms")
 data class DismissedSmsEntity(@PrimaryKey val externalSmsId: Long)
+
+
+@Entity(tableName = "pending_sms_deletions", indices = [androidx.room.Index("batchId")])
+data class PendingSmsDeletion(
+    @PrimaryKey val externalSmsId: Long,
+    val batchId: String,
+    val address: String,
+    val receivedAtMillis: Long,
+    val undoUntilMillis: Long
+)
+
+@Entity(tableName = "spam_feedback")
+data class SpamFeedback(
+    @PrimaryKey val messageId: Long,
+    val features: String,
+    val isSpam: Boolean,
+    val recordedAtMillis: Long
+)
