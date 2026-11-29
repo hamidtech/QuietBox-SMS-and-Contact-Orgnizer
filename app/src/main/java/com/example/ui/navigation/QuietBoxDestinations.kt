@@ -4,12 +4,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Contacts
-import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Message
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Contacts
-import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Message
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.serialization.Serializable
@@ -28,6 +30,9 @@ data object SmsCleanupRoute
 
 @Serializable
 data object InboxRoute
+
+@Serializable
+data object CallsRoute
 
 @Serializable
 data object BlocklistRoute
@@ -54,9 +59,16 @@ enum class QuietBoxTopDestination(
     INBOX(
         route = InboxRoute,
         label = "Inbox",
-        selectedIcon = Icons.Filled.Inbox,
-        unselectedIcon = Icons.Outlined.Inbox,
+        selectedIcon = Icons.Filled.Message,
+        unselectedIcon = Icons.Outlined.Message,
         testTag = "nav_inbox"
+    ),
+    CALLS(
+        route = CallsRoute,
+        label = "Calls",
+        selectedIcon = Icons.Filled.Call,
+        unselectedIcon = Icons.Outlined.Call,
+        testTag = "nav_calls"
     ),
     BLOCKLIST(
         route = BlocklistRoute,

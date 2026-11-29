@@ -212,6 +212,25 @@ interface QuietBoxDao {
         insertRules(incoming.filter { !current.containsKey(it.name) && (!preserve || !baseline.containsKey(it.name)) })
     }
 
+    @Transaction
+    suspend fun mergeBackupRules(rules: List<FilterRuleEntity>) {
+        val existing = getAllFilterRulesOnce()
+            .filter { it.platformScope == null }
+            .associateBy { Triple(it.name, it.target, it.pattern) }.toMutableMap()
+        rules.forEach { rule ->
+            val key = Triple(rule.name, rule.target, rule.pattern)
+            val previous = existing[key]
+            if (previous == null) {
+                val created = rule.copy(id = insertRule(rule))
+                existing[key] = created
+            } else {
+                val updated = previous.copy(action = rule.action, isEnabled = rule.isEnabled, isRegex = rule.isRegex)
+                updateRule(updated)
+                existing[key] = updated
+            }
+        }
+    }
+
     @Query("DELETE FROM filter_rules WHERE id = :id")
     suspend fun deleteRuleById(id: Long)
 

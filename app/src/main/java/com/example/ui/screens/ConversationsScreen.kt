@@ -6,6 +6,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import com.example.domain.ConversationFlag
+import com.example.data.local.InboxSwipe
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.example.domain.ConversationOrganization
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,6 +42,13 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ConversationsScreen(
     index: ConversationIndex?,
+    minute: Long,
+    unreadAtLaunch: Boolean,
+    leftSwipe: InboxSwipe,
+    rightSwipe: InboxSwipe,
+    onRead: (String) -> Unit,
+    onDelete: (String, Boolean) -> Unit,
+    onMove: (String, String?) -> Unit,
     organization: ConversationOrganization,
     onFlag: (String, ConversationFlag) -> Unit,
     onUnread: (String) -> Unit,
@@ -55,20 +66,36 @@ fun ConversationsScreen(
     val activeCategory = categories.firstOrNull { it.id == categoryId }
     val selectedId = if (categoryId == "spam") categoryId else activeCategory?.id
     val query = search.trim()
+    val overrides = remember(organization.categoryOverrides, categories) {
+        val ids = categories.map { it.id }.toSet()
+        organization.categoryOverrides.filterValues { it in ids }
+    }
     val searched by produceState<Pair<ConversationSearch, List<ConversationPreview>>?>(
-        null, index, selectedId, query
+        null, index, selectedId, query, overrides
     ) {
         if (query.isNotEmpty() && index != null) {
             delay(120)
-            value = ConversationSearch(index, selectedId, query) to withContext(Dispatchers.Default) {
-                index.search(selectedId, query)
+            value = ConversationSearch(index, selectedId, query, overrides) to withContext(Dispatchers.Default) {
+                index.search(selectedId, query, overrides)
             }
         }
     }
-    val categoryPreviews = if (query.isEmpty()) index?.previews(selectedId)
-        else searched?.takeIf { it.first == ConversationSearch(index, selectedId, query) }?.second
+    val categoryPreviews = if (query.isEmpty()) remember(index, selectedId, overrides) { index?.categoryRows(selectedId, overrides) }
+        else searched?.takeIf { it.first == ConversationSearch(index, selectedId, query, overrides) }?.second
     var archive by rememberSaveable { mutableStateOf(false) }
-    var unreadOnly by rememberSaveable { mutableStateOf(false) }
+    var unreadOnly by rememberSaveable { mutableStateOf(unreadAtLaunch) }
+    var trashAddress by rememberSaveable { mutableStateOf<String?>(null) }
+    var moveAddress by rememberSaveable { mutableStateOf<String?>(null) }
+    val direction = LocalLayoutDirection.current
+    val startToEnd = if (direction == LayoutDirection.Ltr) rightSwipe else leftSwipe
+    val endToStart = if (direction == LayoutDirection.Ltr) leftSwipe else rightSwipe
+    val counts = remember(index, categories, overrides, organization.archived, archive) {
+        (listOf(null, "spam") + categories.map { it.id }).associateWith { id ->
+            index?.categoryRows(id, overrides).orEmpty().sumOf {
+                if ((it.key in organization.archived) == archive) it.unreadCount else 0
+            }
+        }
+    }
     var menuKey by remember { mutableStateOf<String?>(null) }
     val previews = remember(categoryPreviews, organization, archive, unreadOnly) {
         val rows = if (!archive && !unreadOnly && organization.archived.isEmpty()) categoryPreviews
@@ -109,25 +136,27 @@ fun ConversationsScreen(
         ) {
             item {
                 FilterChip(
-                    selected = categoryId != "spam" && activeCategory == null,
-                    onClick = { categoryId = null }, label = { Text("All") }
+                    selected = selectedId == null && !unreadOnly && !archive,
+                    onClick = { categoryId = null; unreadOnly = false; archive = false },
+                    label = { CategoryLabel("All", counts[null] ?: 0) }
                 )
             }
             item {
+                FilterChip(selected = unreadOnly, onClick = { categoryId = null; unreadOnly = !unreadOnly },
+                    label = { CategoryLabel("Unread", counts[null] ?: 0) })
+            }
+            item {
                 FilterChip(
-                    selected = categoryId == "spam", onClick = { categoryId = "spam" },
-                    label = { Text("Spam") }, colors = categoryChipColors(CategoryColor.AMBER)
+                    selected = categoryId == "spam", onClick = { categoryId = "spam"; unreadOnly = false },
+                    label = { CategoryLabel("Spam", counts["spam"] ?: 0) }, colors = categoryChipColors(CategoryColor.AMBER)
                 )
             }
             items(categories, key = { it.id }) { category ->
                 FilterChip(
                     selected = activeCategory?.id == category.id,
-                    onClick = { categoryId = category.id },
-                    label = { Text(category.name) }, colors = categoryChipColors(category.color)
+                    onClick = { categoryId = category.id; unreadOnly = false },
+                    label = { CategoryLabel(category.name, counts[category.id] ?: 0) }, colors = categoryChipColors(category.color)
                 )
-            }
-            item {
-                FilterChip(selected = unreadOnly, onClick = { unreadOnly = !unreadOnly }, label = { Text("Unread") })
             }
             item {
                 FilterChip(selected = archive, onClick = { archive = !archive }, label = { Text("Archived") })
@@ -144,8 +173,35 @@ fun ConversationsScreen(
         } else {
             LazyColumn(Modifier.fillMaxWidth()) {
                 items(previews, key = { it.key }) { preview ->
+                    val swipe = rememberUpdatedState<(InboxSwipe) -> Unit> { action ->
+                        when (action) {
+                            InboxSwipe.TRASH -> trashAddress = preview.address
+                            InboxSwipe.READ -> onRead(preview.address)
+                            InboxSwipe.OFF -> Unit
+                        }
+                    }
+                    val state = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+                        if (value == SwipeToDismissBoxValue.StartToEnd) swipe.value(startToEnd)
+                        if (value == SwipeToDismissBoxValue.EndToStart) swipe.value(endToStart)
+                        false
+                    })
+                    SwipeToDismissBox(
+                        state = state,
+                        enableDismissFromStartToEnd = startToEnd != InboxSwipe.OFF,
+                        enableDismissFromEndToStart = endToStart != InboxSwipe.OFF,
+                        backgroundContent = {
+                            val leading = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+                            val action = if (leading) startToEnd else endToStart
+                            Box(Modifier.fillMaxSize().background(if (action == InboxSwipe.TRASH)
+                                MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer)
+                                .padding(horizontal = 20.dp),
+                                contentAlignment = if (leading) Alignment.CenterStart else Alignment.CenterEnd) {
+                                Text(action.label)
+                            }
+                        }
+                    ) {
                     Row(
-                        Modifier.fillMaxWidth().combinedClickable(
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).combinedClickable(
                             onClick = { onOpenChat(preview.address) },
                             onLongClick = { menuKey = preview.key },
                             onLongClickLabel = "Conversation options"
@@ -166,8 +222,9 @@ fun ConversationsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(android.text.format.DateUtils.getRelativeTimeSpanString(
-                            preview.time, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS
+                            preview.time, maxOf(minute * 60_000, System.currentTimeMillis()), android.text.format.DateUtils.MINUTE_IN_MILLIS
                         ).toString(), style = MaterialTheme.typography.labelSmall)
+                    }
                     }
                     Box {
                         DropdownMenu(menuKey == preview.key, onDismissRequest = { menuKey = null }) {
@@ -181,6 +238,15 @@ fun ConversationsScreen(
                                     onFlag(preview.address, flag)
                                 })
                             }
+                            DropdownMenuItem(text = { Text("Move to category") }, onClick = {
+                                menuKey = null; moveAddress = preview.address
+                            })
+                            DropdownMenuItem(text = { Text("Delete…") }, onClick = {
+                                menuKey = null; trashAddress = preview.address
+                            })
+                            if (preview.unread) DropdownMenuItem(text = { Text("Mark read") }, onClick = {
+                                menuKey = null; onRead(preview.address)
+                            })
                             DropdownMenuItem(text = { Text("Mark unread") }, onClick = {
                                 menuKey = null
                                 onUnread(preview.address)
@@ -192,6 +258,37 @@ fun ConversationsScreen(
             }
         }
     }
+    trashAddress?.let { address ->
+        AlertDialog(onDismissRequest = { trashAddress = null }, title = { Text("Move to Trash") },
+            text = { Text("Choose what to remove from this conversation.") },
+            confirmButton = { TextButton(onClick = { trashAddress = null; onDelete(address, false) }) { Text("Latest message") } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { trashAddress = null }) { Text("Cancel") }
+                    TextButton(onClick = { trashAddress = null; onDelete(address, true) }) { Text("Whole conversation") }
+                }
+            })
+    }
+    moveAddress?.let { address ->
+        AlertDialog(onDismissRequest = { moveAddress = null }, title = { Text("Move to category") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                    item { TextButton(onClick = { moveAddress = null; onMove(address, null) }) { Text("Automatic") } }
+                    items(categories, key = { it.id }) { category ->
+                        TextButton(onClick = { moveAddress = null; onMove(address, category.id) }) { Text(category.name) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { moveAddress = null }) { Text("Cancel") } })
+    }
+
 }
 
-private data class ConversationSearch(val index: ConversationIndex?, val category: String?, val query: String)
+@Composable
+private fun CategoryLabel(label: String, count: Int) {
+    BadgedBox(badge = {
+        if (count > 0) Badge { Text(if (count > 99) "99+" else count.toString()) }
+    }) { Text(label, Modifier.padding(end = if (count > 0) 6.dp else 0.dp)) }
+}
+
+private data class ConversationSearch(val index: ConversationIndex?, val category: String?, val query: String, val overrides: Map<String, String>)

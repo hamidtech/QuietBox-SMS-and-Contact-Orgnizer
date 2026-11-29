@@ -164,30 +164,6 @@ tap("All", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 tap_description("Settings")
 wait_for_text("Settings", exact=True)
-tap("Appearance", exact=True)
-tap("Theme", exact=True)
-tap("Dark", exact=True)
-wait_for_text("Appearance preview", exact=True)
-tap_description("Back")
-tap("Message categories", exact=True)
-wait_for_text("Add category", exact=True)
-wait_for_text("Iranian banks", exact=True)
-tap_description("Back")
-tap("Cleanup & blocking", exact=True)
-tap("Smart rules", exact=True)
-tap_description("Back")
-wait_for_text("Cleanup & blocking", exact=True)
-tap_description("Back")
-for page, label in (
-    ("Chat & reactions", "Quick reaction"),
-    ("Filter updates", "Refresh from GitHub"),
-    ("Trash & verification codes", "Scan old codes"),
-    ("Scheduled messages", "No scheduled messages"),
-):
-    tap(page, exact=True)
-    wait_for_text(label, exact=True)
-    tap_description("Back")
-
 def tap_settings_item(label):
     wait_for_text("Settings", exact=True)
     for _ in range(5):
@@ -206,6 +182,34 @@ def tap_settings_item(label):
         adb("shell", "input", "swipe", x, str(top + (bottom - top) * 4 // 5),
             x, str(top + (bottom - top) // 3), "420")
     raise AssertionError(f"Settings item {label!r} was not reachable")
+
+
+tap_settings_item("Appearance")
+tap("Theme", exact=True)
+tap("Dark", exact=True)
+wait_for_text("Appearance preview", exact=True)
+tap_description("Back")
+tap_settings_item("Message categories")
+wait_for_text("Add category", exact=True)
+wait_for_text("Iranian banks", exact=True)
+tap_description("Back")
+tap_settings_item("Cleanup & blocking")
+tap("Smart rules", exact=True)
+tap_description("Back")
+wait_for_text("Cleanup & blocking", exact=True)
+tap_description("Back")
+for page, label in (
+    ("Local backup", "Create local backup"),
+    ("Inbox & startup", "Start screen"),
+    ("Chat & reactions", "Quick reaction"),
+    ("Filter updates", "Refresh from GitHub"),
+    ("Trash & verification codes", "Scan old codes"),
+    ("Scheduled messages", "No scheduled messages"),
+):
+    tap_settings_item(page)
+    wait_for_text(label, exact=True)
+    tap_description("Back")
+
 
 
 for page, label in (

@@ -4,6 +4,9 @@ package com.example.domain
 enum class SmsReaction(val emoji: String, val label: String, private val prefix: String) {
     LIKE("👍", "Like", "Liked"),
     LOVE("❤️", "Love", "Loved"),
+    DISLIKE("👎", "Dislike", "Disliked"),
+    EMPHASIS("‼️", "Emphasis", "Emphasized"),
+    QUESTION("❓", "Question", "Questioned"),
     LAUGH("😂", "Laugh", "Laughed at"),
     SURPRISE("😮", "Surprise", "Reacted with 😮 to"),
     SAD("😢", "Sad", "Reacted with 😢 to"),
@@ -20,6 +23,25 @@ enum class SmsReaction(val emoji: String, val label: String, private val prefix:
     }
 
     companion object {
+        val compatible = listOf(LOVE, LIKE, DISLIKE, LAUGH, EMPHASIS, QUESTION)
+
+        data class Received(val reaction: SmsReaction, val quote: String)
+
+        fun parseQuoted(body: String): Received? {
+            val value = body.trim()
+            for (reaction in compatible) {
+                val prefix = reaction.prefix + " "
+                if (!value.startsWith(prefix)) continue
+                val quote = value.removePrefix(prefix)
+                if (quote.length < 2) continue
+                if ((quote.first() == '“' && quote.last() == '”') ||
+                    (quote.first() == '"' && quote.last() == '"')) {
+                    return Received(reaction, quote.substring(1, quote.lastIndex))
+                }
+            }
+            return null
+        }
+
         fun fromSms(body: String): SmsReaction = entries.firstOrNull { body == it.emoji || body.startsWith("${it.prefix} “") } ?: LIKE
     }
 }

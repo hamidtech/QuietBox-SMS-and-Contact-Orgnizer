@@ -1,0 +1,200 @@
+package com.example.ui.components
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import android.net.Uri
+import android.provider.ContactsContract
+import android.webkit.WebView
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
+import com.example.domain.DeviceContact
+import java.util.Locale
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
+
+fun openContactEditor(context: Context, contact: DeviceContact?, phone: String) {
+    val intent = if (contact == null) Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI)
+        .putExtra(ContactsContract.Intents.Insert.PHONE, phone)
+    else Intent(Intent.ACTION_EDIT, android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contact.id))
+    try { context.startActivity(intent) } catch (_: android.content.ActivityNotFoundException) {
+        android.widget.Toast.makeText(context, "No contact editor available.", android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ComposerExtras(
+    contacts: List<DeviceContact>,
+    onContactsPermission: () -> Unit,
+    onSchedule: () -> Unit,
+    onInsert: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var panel by remember { mutableStateOf(false) }
+    var showContacts by remember { mutableStateOf(false) }
+    var showMap by remember { mutableStateOf(false) }
+    var finding by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
+
+    fun addCurrentLocation() {
+        scope.launch {
+            finding = true
+            val location = try { withTimeoutOrNull(15_000) { currentLocation(context) } }
+            catch (_: SecurityException) { null }
+            finally { finding = false }
+            if (location == null) notice = "Could not get your location. You can pick a point on the map."
+            else {
+                onInsert(mapLink(location.latitude, location.longitude))
+                panel = false
+            }
+        }
+    }
+
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { allowed ->
+        if (allowed.values.any { it }) addCurrentLocation() else notice = "Location access was not granted."
+    }
+    val contactPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (allowed) { onContactsPermission(); showContacts = true }
+        else notice = "Contacts access was not granted."
+    }
+    IconButton(onClick = { panel = true }) { Icon(Icons.Default.Add, contentDescription = "Add to message") }
+    if (panel) ModalBottomSheet(onDismissRequest = { panel = false }) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
+            Text("Add to message", style = MaterialTheme.typography.titleLarge)
+            SettingsAction("Current location", enabled = !finding) {
+                val permissions = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                if (permissions.any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) addCurrentLocation()
+                else locationPermission.launch(permissions)
+            }
+            SettingsAction("Choose on map") { panel = false; showMap = true }
+            SettingsAction("Contact details") {
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) showContacts = true
+                else contactPermission.launch(Manifest.permission.READ_CONTACTS)
+            }
+            SettingsAction("Schedule SMS") { panel = false; onSchedule() }
+            if (finding) LinearProgressIndicator(Modifier.fillMaxWidth())
+            notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+    if (showMap) MapPointPicker(onDismiss = { showMap = false }) {
+        onInsert(it)
+        showMap = false
+    }
+    if (showContacts) ContactTextPicker(contacts, onDismiss = { showContacts = false }) {
+        onInsert(it)
+        showContacts = false
+        panel = false
+    }
+}
+
+@Composable
+private fun SettingsAction(title: String, enabled: Boolean = true, action: () -> Unit) {
+    TextButton(onClick = action, enabled = enabled) { Text(title) }
+}
+
+@Composable
+private fun ContactTextPicker(contacts: List<DeviceContact>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var choice by remember { mutableStateOf<DeviceContact?>(null) }
+    var selected by remember { mutableStateOf(emptySet<String>()) }
+    val contact = choice
+    val values = if (contact == null) emptyList() else (listOf(contact.displayName) + contact.phones + contact.emails).distinct()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(contact?.displayName ?: "Choose a contact") },
+        text = {
+            Column {
+                if (contact == null) OutlinedTextField(query, { query = it }, label = { Text("Search contacts") }, singleLine = true)
+                LazyColumn(Modifier.heightIn(max = 300.dp)) {
+                    if (contact == null) items(contacts.filter { it.displayName.contains(query, true) }, key = { it.id }) {
+                        TextButton(onClick = { choice = it; selected = setOf(it.displayName) }) { Text(it.displayName) }
+                    } else items(values) { value ->
+                        Row {
+                            Checkbox(value in selected, onCheckedChange = { selected = if (it) selected + value else selected - value })
+                            Text(value, Modifier.padding(top = 13.dp))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (contact != null) TextButton(enabled = selected.isNotEmpty(), onClick = { onPick(values.filter { it in selected }.joinToString("\n")) }) {
+                Text("Add as text")
+            }
+        },
+        dismissButton = { TextButton(onClick = { if (contact == null) onDismiss() else choice = null }) { Text(if (contact == null) "Cancel" else "Back") } }
+    )
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun MapPointPicker(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val context = LocalContext.current
+    val view = remember(context) {
+        WebView(context).apply {
+            settings.javaScriptEnabled = true
+            settings.allowContentAccess = false
+            settings.allowFileAccess = false
+            settings.userAgentString = "${settings.userAgentString} QuietBox/2.5 (https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer)"
+            loadUrl("file:///android_asset/location_picker.html")
+        }
+    }
+    DisposableEffect(view) { onDispose { view.destroy() } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Choose a map point") },
+        text = { AndroidView(factory = { view }, modifier = Modifier.fillMaxWidth().height(320.dp)) },
+        confirmButton = {
+            TextButton(onClick = {
+                view.evaluateJavascript("JSON.stringify(point())") { value ->
+                    val pair = runCatching { org.json.JSONArray(org.json.JSONTokener(value).nextValue() as String) }.getOrNull()
+                    if (pair != null && pair.length() == 2) onPick(mapLink(pair.getDouble(0), pair.getDouble(1)))
+                }
+            }) { Text("Add map link") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+private fun mapLink(lat: Double, lon: Double): String =
+    String.format(Locale.US, "https://maps.google.com/?q=%.6f,%.6f", lat, lon)
+
+@SuppressLint("MissingPermission")
+private suspend fun currentLocation(context: Context): Location? = suspendCancellableCoroutine { continuation ->
+    val manager = context.getSystemService(LocationManager::class.java)
+    val precise = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    val provider = listOfNotNull(
+        if (precise) LocationManager.GPS_PROVIDER else null,
+        LocationManager.NETWORK_PROVIDER
+    ).firstOrNull { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+    if (provider == null) {
+        continuation.resume(null)
+        return@suspendCancellableCoroutine
+    }
+    val cancel = android.os.CancellationSignal()
+    continuation.invokeOnCancellation { cancel.cancel() }
+    LocationManagerCompat.getCurrentLocation(manager, provider, cancel, ContextCompat.getMainExecutor(context)) {
+        if (continuation.isActive) continuation.resume(it)
+    }
+}

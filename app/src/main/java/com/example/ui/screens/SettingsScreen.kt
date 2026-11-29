@@ -41,6 +41,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 
 enum class SettingsSection(val title: String, val detail: String) {
+    BACKUP("Local backup", "Create, share, or restore a backup"),
+    INBOX("Inbox & startup", "Home page and swipe actions"),
     APPEARANCE("Appearance", "Theme, accent color, and font"),
     CONVERSATIONS("Chat & reactions", "Reaction shortcuts and animations"),
     FILTER_UPDATES("Filter updates", "Update rules and sender lists from GitHub"),

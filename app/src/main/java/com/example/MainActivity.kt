@@ -1,6 +1,15 @@
 package com.example
 
 import android.os.Bundle
+import com.example.data.local.HomePage
+import com.example.data.local.InboxSwipe
+import com.example.ui.navigation.CallsRoute
+import com.example.ui.screens.CallsScreen
+import com.example.ui.screens.BackupSettings
+import com.example.ui.screens.SettingChoice
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -178,6 +187,21 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val sendError by viewModel.sendError.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val scheduled by viewModel.scheduled.collectAsStateWithLifecycle()
+    var homeApplied by rememberSaveable { mutableStateOf(false) }
+    val startupPrefs by viewModel.startupPrefs.collectAsStateWithLifecycle()
+    LaunchedEffect(startupPrefs, currentDestination, draftRecipient) {
+        val config = startupPrefs ?: return@LaunchedEffect
+        if (!homeApplied && currentDestination != null) {
+            homeApplied = true
+            if (draftRecipient == null && currentDestination?.hasRoute<InboxRoute>() == true) {
+                when (config.home) {
+                    HomePage.CONTACTS -> navController.navigate(ContactsRoute) { launchSingleTop = true }
+                    HomePage.CALLS -> navController.navigate(CallsRoute) { launchSingleTop = true }
+                    else -> Unit
+                }
+            }
+        }
+    }
     val topLevelVisible = currentDestination?.let {
         !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>() && !it.hasRoute<SettingsDetailRoute>()
     } ?: true
@@ -305,8 +329,16 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                     ) {
                         composable<InboxRoute> {
                             val conversationIndex by viewModel.conversationIndex.collectAsStateWithLifecycle()
+                            val minute by viewModel.inboxClock.collectAsStateWithLifecycle()
                             ConversationsScreen(
                                 index = conversationIndex,
+                                minute = minute,
+                                unreadAtLaunch = (startupPrefs?.home ?: prefs.home) == HomePage.UNREAD,
+                                leftSwipe = prefs.inboxLeft,
+                                rightSwipe = prefs.inboxRight,
+                                onRead = viewModel::markConversationRead,
+                                onDelete = viewModel::deleteConversation,
+                                onMove = viewModel::moveConversation,
                                 organization = organization,
                                 onFlag = viewModel::toggleConversation,
                                 onUnread = viewModel::markConversationUnread,
@@ -318,11 +350,20 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onSettings = { navController.navigate(SettingsRoute) }
                             )
                         }
+                        composable<CallsRoute> {
+                            CallsScreen(
+                                onSettings = { navController.navigate(SettingsRoute) },
+                                onMessage = { viewModel.openSmsDraft(it) }
+                            )
+                        }
                         composable<ConversationRoute> {
                             val deviceContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
                             fun closeChat() {
+                                if (navController.currentDestination?.hasRoute<ConversationRoute>() != true) return
+                                if (!navController.popBackStack()) {
+                                    navController.navigate(InboxRoute) { launchSingleTop = true }
+                                }
                                 viewModel.closeSmsDraft()
-                                navController.popBackStack()
                             }
                             BackHandler { if (!sending) closeChat() }
                             val recipient = draftRecipient
@@ -332,6 +373,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 SmsComposer(
                                     initialRecipient = recipient,
                                     initialBody = initialSmsBody,
+                                    onBodyChange = viewModel::editSmsDraft,
+                                    onContactsPermission = viewModel::onContactsPermissionUpdated,
                                     history = conversation.filterNot { it.id in hiddenSmsIds },
                                     contacts = deviceContacts,
                                     sending = sending, error = sendError,
@@ -361,6 +404,12 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             val section = SettingsSection.valueOf(entry.toRoute<SettingsDetailRoute>().section)
                             SettingsPage(section.title, onBack = { navController.popBackStack() }) {
                                 when (section) {
+                                    SettingsSection.BACKUP -> BackupSettings()
+                                    SettingsSection.INBOX -> {
+                                        SettingChoice("Start screen", prefs.home, HomePage.entries, HomePage::label, viewModel::setHome)
+                                        SettingChoice("Swipe left", prefs.inboxLeft, InboxSwipe.entries, InboxSwipe::label) { viewModel.setInboxSwipe(true, it) }
+                                        SettingChoice("Swipe right", prefs.inboxRight, InboxSwipe.entries, InboxSwipe::label) { viewModel.setInboxSwipe(false, it) }
+                                    }
                                     SettingsSection.CONVERSATIONS -> ChatSettings(prefs.chat, viewModel::setChatOptions)
                                     SettingsSection.FILTER_UPDATES -> {
                                         val installed by viewModel.installedCatalog.collectAsStateWithLifecycle()

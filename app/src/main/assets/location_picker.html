@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+body { margin: 0; font: 14px sans-serif; color: #252523; background: #eee; }
+#tiles { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
+#tiles img { position: absolute; width: 256px; height: 256px; pointer-events: none; }
+#pin { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #9e2019; font-size: 30px; pointer-events: none; }
+#zoom { position: fixed; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
+button { width: 40px; height: 40px; border: 1px solid #777; border-radius: 8px; background: #fff; font-size: 22px; }
+small { position: fixed; bottom: 4px; left: 4px; background: #fff; padding: 3px 5px; }
+</style>
+<div id="tiles"></div><div id="pin" aria-hidden="true">✛</div>
+<div id="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button></div>
+<small>© OpenStreetMap contributors</small>
+<script>
+const tiles = document.getElementById('tiles');
+let z = 3, x = .60, y = .40, start;
+const cache = new Map();
+const world = () => 256 * 2 ** z;
+function render() {
+  const left = x * world() - innerWidth / 2, top = y * world() - innerHeight / 2;
+  const width = 2 ** z, visible = new Set();
+  for (let i = Math.floor(left / 256); i * 256 < left + innerWidth; i++) {
+    for (let j = Math.max(0, Math.floor(top / 256)); j < width && j * 256 < top + innerHeight; j++) {
+      const key = z + ':' + i + ':' + j;
+      visible.add(key);
+      let img = cache.get(key);
+      if (!img) {
+        img = document.createElement('img');
+        img.alt = '';
+        img.src = 'https://tile.openstreetmap.org/' + z + '/' + ((i % width + width) % width) + '/' + j + '.png';
+        cache.set(key, img);
+        tiles.append(img);
+      }
+      img.style.left = (i * 256 - left) + 'px';
+      img.style.top = (j * 256 - top) + 'px';
+    }
+  }
+  for (const [key, img] of cache) if (!visible.has(key)) { img.remove(); cache.delete(key); }
+}
+function point() {
+  return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI, ((x % 1 + 1) % 1) * 360 - 180];
+}
+tiles.addEventListener('pointerdown', e => { start = [e.clientX, e.clientY]; tiles.setPointerCapture(e.pointerId); });
+tiles.addEventListener('pointermove', e => {
+  if (!start) return;
+  x -= (e.clientX - start[0]) / world(); y = Math.max(.01, Math.min(.99, y - (e.clientY - start[1]) / world()));
+  start = [e.clientX, e.clientY];
+  render();
+});
+for (const event of ['pointerup','pointercancel']) tiles.addEventListener(event, () => { start = null; });
+document.getElementById('in').onclick = () => { if (z < 18) { z++; render(); } };
+document.getElementById('out').onclick = () => { if (z > 2) { z--; render(); } };
+window.addEventListener('resize', render);
+render();
+</script></html>

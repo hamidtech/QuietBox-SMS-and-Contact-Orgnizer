@@ -9,9 +9,10 @@ data class SmsCategory(
     val name: String,
     val color: CategoryColor,
     val keywords: List<String> = emptyList(),
-    val senders: List<String> = emptyList()
+    val senders: List<String> = emptyList(),
+    val senderPrefixes: List<String> = emptyList()
 ) {
-    val senderOnly: Boolean get() = id == "bank" || id == "operator"
+    val senderOnly: Boolean get() = id in setOf("bank", "operator", "store", "service", "official", "promotions", "bulk")
 }
 
 @Serializable
@@ -35,15 +36,19 @@ fun normalizedSmsSender(input: String): String {
 
 class SmsCategoryMatcher(category: SmsCategory) {
     private val keys = category.senders.map(::normalizedSmsSender).filter(String::isNotBlank).toSet()
+    private val prefixes = category.senderPrefixes.filter { it.length >= 3 && it.all(Char::isDigit) }
+    val isFallback: Boolean get() = prefixes.isNotEmpty()
     private val phrases = if (category.senderOnly) emptyList()
         else category.keywords.map(::normalizedSmsWords).filter(String::isNotBlank).distinct()
 
     fun matchesSender(key: String): Boolean = key.isNotEmpty() && key in keys
+
+    fun matchesPrefix(key: String): Boolean = key.isNotEmpty() && key.all(Char::isDigit) && prefixes.any(key::startsWith)
 
     val hasKeywords: Boolean get() = phrases.isNotEmpty()
 
     fun matchesWords(words: String): Boolean = phrases.any { words.contains(" $it ") }
 
     fun matches(sender: String, body: String): Boolean =
-        matchesSender(normalizedSmsSender(sender)) || (hasKeywords && matchesWords(" ${normalizedSmsWords(body)} "))
+        matchesSender(normalizedSmsSender(sender)) || matchesPrefix(normalizedSmsSender(sender)) || (hasKeywords && matchesWords(" ${normalizedSmsWords(body)} "))
 }

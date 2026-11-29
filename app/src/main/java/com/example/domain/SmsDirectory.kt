@@ -34,11 +34,16 @@ class SmsDirectory private constructor(private val entries: List<Entry>) {
         val items = entries.filter { it.category == category }
         SmsCategory(
             category.name.lowercase(Locale.ROOT), category.label, color,
-            keywords = if (category == SmsSourceCategory.BANK || category == SmsSourceCategory.OPERATOR) emptyList()
-            else items.flatMap { it.phrases }.distinct(),
+            keywords = emptyList(),
             senders = items.flatMap { it.aliases }.distinct()
         )
-    }
+    } + listOf(
+        SmsCategory("official", "Official services", CategoryColor.BLUE, senders = listOf("ADLIRAN", "MALIAT", "IRAN POST")),
+        SmsCategory("promotions", "Promotions", CategoryColor.AMBER, senders = listOf("7007584", "30005804")),
+        SmsCategory("bulk", "Bulk / unknown", CategoryColor.ROSE,
+            senderPrefixes = listOf("1000", "2000", "3000", "50001", "50002", "50004", "50009", "7007",
+                "9000", "998", "9999", "217000", "267000", "4040"))
+    )
 
     companion object {
         @Volatile private var instance: SmsDirectory? = null

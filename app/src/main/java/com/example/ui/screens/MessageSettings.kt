@@ -8,7 +8,6 @@ import androidx.compose.ui.unit.dp
 import com.example.data.local.PendingSmsDeletion
 import com.example.data.updates.FilterCatalog
 import com.example.domain.ChatOptions
-import com.example.domain.ReactionFormat
 import com.example.domain.ReactionGesture
 import com.example.domain.SmsReaction
 import kotlinx.coroutines.CancellationException
@@ -16,16 +15,14 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
-    SettingChoice("Quick reaction", options.reaction, SmsReaction.entries, { "${it.emoji} ${it.label}" }) {
+    SettingChoice("Quick reaction", options.reaction, SmsReaction.compatible, { "${it.emoji} ${it.label}" }) {
         update(options.copy(reaction = it))
     }
     SettingChoice("Reaction gesture", options.gesture, ReactionGesture.entries, ReactionGesture::label) {
         update(options.copy(gesture = it))
     }
-    SettingChoice("Reaction SMS format", options.format, ReactionFormat.entries, ReactionFormat::label) {
-        update(options.copy(format = it))
-    }
-    Text("How reactions appear depends on the recipient’s SMS app.", style = MaterialTheme.typography.bodySmall)
+    Text("QuietBox attaches supported quoted SMS reactions to the original message when it can identify it.",
+        style = MaterialTheme.typography.bodySmall)
     HorizontalDivider()
     SettingToggle("Page transitions", "Animate navigation between screens.", options.pageMotion) { update(options.copy(pageMotion = it)) }
     SettingToggle("Message motion", "Animate new messages and status changes.", options.messageMotion) { update(options.copy(messageMotion = it)) }
@@ -33,13 +30,14 @@ fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
 }
 
 @Composable
-fun FilterUpdateSettings(installed: FilterCatalog?, apply: suspend (FilterCatalog, Boolean, Boolean) -> Unit) {
+fun FilterUpdateSettings(installed: FilterCatalog?, apply: suspend (FilterCatalog, Set<String>, Boolean, Boolean) -> Unit) {
     var downloaded by remember { mutableStateOf<FilterCatalog?>(null) }
     var preserve by remember { mutableStateOf(true) }
     var reapply by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf(true) }
     var working by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var packages by remember { mutableStateOf(emptySet<String>()) }
     val scope = rememberCoroutineScope()
 
     Text("Installed catalog: ${installed?.version ?: "Bundled defaults"}", style = MaterialTheme.typography.bodySmall)
@@ -66,9 +64,11 @@ fun FilterUpdateSettings(installed: FilterCatalog?, apply: suspend (FilterCatalo
         val scan = reapply
         run {
             val catalog = FilterCatalog.download()
-            if (shouldPreview) downloaded = catalog
-            else {
-                apply(catalog, keep, scan)
+            if (shouldPreview || catalog.packages.isNotEmpty()) {
+                packages = catalog.packages.filter { it.id != "text-rules" }.map { it.id }.toSet()
+                downloaded = catalog
+            } else {
+                apply(catalog, emptySet(), keep, scan)
                 notice = "Catalog ${catalog.version} applied."
             }
         }
@@ -80,19 +80,24 @@ fun FilterUpdateSettings(installed: FilterCatalog?, apply: suspend (FilterCatalo
         HorizontalDivider()
         Text("Catalog ${catalog.version}", style = MaterialTheme.typography.titleMedium)
         Text("${catalog.rules.size} rules · ${catalog.categories.size} categories · ${catalog.allowedSenders.size} allowed senders")
+        catalog.packages.forEach { section ->
+            SettingToggle(section.name, "", section.id in packages) { selected ->
+                packages = if (selected) packages + section.id else packages - section.id
+            }
+        }
         val ruleChanges = catalogDiff(installed?.rules?.associateBy { it.name }, catalog.rules.associateBy { it.name })
         val categoryChanges = catalogDiff(installed?.categories?.associateBy { it.id }, catalog.categories.associateBy { it.id })
-        ruleChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
-        categoryChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (preview) ruleChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (preview) categoryChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
         val before = installed?.allowedSenders.orEmpty().toSet()
         val after = catalog.allowedSenders.toSet()
         if (before != after) Text("Allowed senders: +${(after - before).size} / −${(before - after).size}", style = MaterialTheme.typography.bodySmall)
         if (ruleChanges.isEmpty() && categoryChanges.isEmpty() && before == after) Text("No changes to the installed catalog.")
-        Button(enabled = !working, onClick = {
+        Button(enabled = !working && (catalog.packages.isEmpty() || packages.isNotEmpty()), onClick = {
             val keep = preserve
             val scan = reapply
             run {
-                apply(catalog, keep, scan)
+                apply(catalog, packages, keep, scan)
                 notice = "Catalog ${catalog.version} applied."
                 downloaded = null
             }

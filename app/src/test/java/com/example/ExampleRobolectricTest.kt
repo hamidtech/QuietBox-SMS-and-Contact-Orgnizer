@@ -138,7 +138,7 @@ class ExampleRobolectricTest {
     fun `default and custom categories match exact senders and Persian phrases`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val categories = SmsDirectory.get(context).defaultCategories()
-        assertEquals(listOf("bank", "operator", "store", "service"), categories.map { it.id })
+        assertEquals(listOf("bank", "operator", "store", "service", "official", "promotions", "bulk"), categories.map { it.id })
         assertTrue(SmsCategoryMatcher(categories.first()).matches("۱۰۰۰۶۴۱۴۰", "مانده حساب"))
         assertTrue(SmsCategoryMatcher(categories[1]).matches("IRANCELL", "بسته اینترنت"))
         assertEquals(false, SmsCategoryMatcher(categories[1]).matches("unused", "بستهٔ ايرانسل"))

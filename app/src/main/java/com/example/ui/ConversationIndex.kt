@@ -20,7 +20,8 @@ data class ConversationPreview(
     val photoUri: String?,
     val body: String,
     val time: Long,
-    val unread: Boolean
+    val unread: Boolean,
+    val unreadCount: Int = 0
 )
 
 class ConversationIndex private constructor(
@@ -31,9 +32,16 @@ class ConversationIndex private constructor(
     fun previews(categoryId: String?): List<ConversationPreview> =
         if (categoryId == null) all else categories[categoryId].orEmpty()
 
-    suspend fun search(categoryId: String?, query: String): List<ConversationPreview> {
+    fun categoryRows(categoryId: String?, overrides: Map<String, String>): List<ConversationPreview> {
+        val base = previews(categoryId)
+        if (categoryId == null || categoryId == "spam" || overrides.isEmpty()) return base
+        return (base.filterNot { it.key in overrides } + all.filter { overrides[it.key] == categoryId })
+            .sortedByDescending { it.time }
+    }
+
+    suspend fun search(categoryId: String?, query: String, overrides: Map<String, String> = emptyMap()): List<ConversationPreview> {
         val needle = PersianSpamModel.normalize(query.trim())
-        val rows = previews(categoryId)
+        val rows = categoryRows(categoryId, overrides)
         if (needle.isEmpty()) return rows
         val coroutine = currentCoroutineContext()
         return rows.filter { row ->
@@ -89,32 +97,34 @@ class ConversationIndex private constructor(
                 val contact = byNumber[key]
                 val name = contact?.displayName ?: entries.firstOrNull { it.name.isNotBlank() && it.name != it.address }?.name
                     ?: recent.address.ifBlank { "Unknown sender" }
-                val unread = entries.any { it.unread }
-                fun preview(entry: Entry) = ConversationPreview(
-                    key, entry.address, name, contact?.photoUri, entry.body, entry.time, unread
+                val unreadCount = entries.count { it.unread }
+                fun preview(entry: Entry, count: Int = unreadCount) = ConversationPreview(
+                    key, entry.address, name, contact?.photoUri, entry.body, entry.time, count > 0, count
                 )
 
                 all.add(preview(recent))
                 val matches = mutableMapOf<String, Entry>()
-                fun record(id: String, entry: Entry) {
-                    if ((matches[id]?.time ?: Long.MIN_VALUE) < entry.time) matches[id] = entry
-                }
+                val counts = mutableMapOf<String, Int>()
                 entries.forEach { entry ->
                     coroutine.ensureActive()
-                    if (entry.spam) record("spam", entry)
-                    val exact = exactMatches.getOrPut(entry.address) {
+                    val matched = mutableSetOf<String>()
+                    if (entry.spam) matched.add("spam")
+                    matched.addAll(exactMatches.getOrPut(entry.address) {
                         val sender = normalizedSmsSender(entry.address)
-                        matchers.filterValues { it.matchesSender(sender) }.keys.toList()
-                    }
-                    exact.forEach { record(it, entry) }
+                        val exact = matchers.filterValues { it.matchesSender(sender) }.keys
+                        if (exact.isNotEmpty()) exact.toList()
+                        else matchers.filterValues { it.isFallback && it.matchesPrefix(sender) }.keys.toList()
+                    })
                     if (keywordMatchers.isNotEmpty()) {
                         val words = " ${normalizedSmsWords(entry.body)} "
-                        keywordMatchers.forEach { (id, matcher) ->
-                            if ((matches[id]?.time ?: Long.MIN_VALUE) < entry.time && matcher.matchesWords(words)) record(id, entry)
-                        }
+                        keywordMatchers.forEach { (id, matcher) -> if (matcher.matchesWords(words)) matched.add(id) }
+                    }
+                    for (id in matched) {
+                        if ((matches[id]?.time ?: Long.MIN_VALUE) < entry.time) matches[id] = entry
+                        if (entry.unread) counts[id] = (counts[id] ?: 0) + 1
                     }
                 }
-                matches.forEach { (id, entry) -> results.getValue(id).add(preview(entry)) }
+                matches.forEach { (id, entry) -> results.getValue(id).add(preview(entry, counts[id] ?: 0)) }
             }
             return ConversationIndex(
                 all.sortedByDescending { it.time },

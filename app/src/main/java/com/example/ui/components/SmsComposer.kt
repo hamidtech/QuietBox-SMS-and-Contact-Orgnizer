@@ -28,6 +28,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Person
+import com.example.ui.screens.dialNumber
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Close
@@ -70,6 +73,8 @@ import kotlinx.coroutines.ensureActive
 fun SmsComposer(
     initialRecipient: String,
     initialBody: String,
+    onBodyChange: (String) -> Unit,
+    onContactsPermission: () -> Unit,
     history: List<DeviceSmsMessage>,
     contacts: List<DeviceContact>,
     sending: Boolean,
@@ -89,7 +94,7 @@ fun SmsComposer(
     onDismiss: () -> Unit
 ) {
     var recipient by rememberSaveable(initialRecipient) { mutableStateOf(initialRecipient) }
-    var body by rememberSaveable(initialRecipient, initialBody) { mutableStateOf(initialBody) }
+    val body = initialBody
     val contact = remember(contacts, initialRecipient) {
         val key = DeviceSms.numberKey(initialRecipient)
         key.takeIf(String::isNotBlank)?.let { number ->
@@ -99,9 +104,20 @@ fun SmsComposer(
     }
     val (messages, likes) = remember(history) {
         val incomingIds = history.asSequence().filter { it.isIncoming }.map { it.id }.toSet()
-        val reactions = history.filter { !it.isFailed && it.reactionTo in incomingIds }
-        val reactionIds = reactions.map { it.id }.toSet()
-        history.filterNot { it.id in reactionIds } to reactions.associateBy { it.reactionTo }
+        val reactions = history.filter { !it.isFailed && it.reactionTo in incomingIds }.associateBy { it.id }.toMutableMap()
+        val sentByAddress = history.filter { !it.isIncoming && !it.isFailed && it.reactionTo == null }
+            .groupBy { DeviceSms.numberKey(it.address) }
+        history.filter { it.isIncoming }.forEach { incoming ->
+            val parsed = SmsReaction.parseQuoted(incoming.body) ?: return@forEach
+            val key = DeviceSms.numberKey(incoming.address)
+            val sent = sentByAddress[key].orEmpty().asSequence()
+                .filter { it.dateMillis <= incoming.dateMillis }
+                .filter { it.body.trim() == parsed.quote || parsed.reaction.toSms(it.body) == incoming.body.trim() }
+                .take(2).toList().singleOrNull() ?: return@forEach
+            reactions[incoming.id] = incoming.copy(reactionTo = sent.id)
+        }
+        history.filterNot { it.id in reactions } to reactions.values.sortedByDescending { it.dateMillis }.distinctBy { it.reactionTo }
+            .associateBy { it.reactionTo }
     }
     val list = rememberLazyListState()
     val latest = messages.firstOrNull()?.id
@@ -145,6 +161,7 @@ fun SmsComposer(
     val times = DateFormat.getTimeFormat(context)
     val colors = MaterialTheme.colorScheme
     val canReply = initialRecipient.isBlank() || DeviceSms.canSendTo(initialRecipient)
+    val smsLength = remember(body) { android.telephony.SmsMessage.calculateLength(body, false) }
     val canSend = !sending && DeviceSms.canSendTo(recipient.trim()) && body.isNotBlank()
     var showSchedule by rememberSaveable { mutableStateOf(false) }
     var pickSchedule by rememberSaveable { mutableStateOf(false) }
@@ -154,7 +171,7 @@ fun SmsComposer(
             pickSchedule = false
             val scheduledBody = body
             onSchedule(recipient, scheduledBody, time, line) {
-                if (body == scheduledBody) body = ""
+
                 keyboard?.hide()
                 scope.launch { list.scrollToItem(0) }
             }
@@ -185,6 +202,12 @@ fun SmsComposer(
                             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant
                         )
                     }
+                }
+                if (DeviceSms.canSendTo(recipient)) {
+                    IconButton(onClick = { openContactEditor(context, contact, recipient) }) {
+                        Icon(Icons.Default.Person, if (contact == null) "Save contact" else "Edit contact")
+                    }
+                    IconButton(onClick = { dialNumber(context, recipient) }) { Icon(Icons.Default.Call, "Call") }
                 }
             }
             if (initialRecipient.isNotBlank()) {
@@ -272,7 +295,7 @@ fun SmsComposer(
                         showAddress = contact?.phones.orEmpty().size > 1,
                         onRetry = if (message.isFailed && !sending) ({ selected -> onRetry(message, selected) }) else null,
                         onForward = { onForward(message.body) },
-                        onQuote = { body = "> " + message.body.lineSequence().joinToString(" ").take(140) + "\n" + body; recipient = message.address },
+                        onQuote = { onBodyChange("> " + message.body.lineSequence().joinToString(" ").take(140) + "\n" + body); recipient = message.address },
                         onCopy = { clipboard.setText(AnnotatedString(it)) },
                         onReact = if (!sending && like == null && message.isIncoming &&
                             message.body.isNotBlank() && DeviceSms.canSendTo(message.address)
@@ -304,9 +327,22 @@ fun SmsComposer(
                     Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom
                 ) {
+                    ComposerExtras(
+                        contacts = contacts,
+                        onContactsPermission = onContactsPermission,
+                        onSchedule = { if (canSend) pickSchedule = true },
+                        onInsert = { value -> onBodyChange(listOf(body.trimEnd(), value).filter(String::isNotBlank).joinToString("\n")) }
+                    )
                     TextField(
-                        body, { body = it }, Modifier.weight(1f),
+                        body, onBodyChange, Modifier.weight(1f),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Start
+                        ),
                         placeholder = { Text("Message") },
+                        supportingText = if (body.isBlank()) null else {
+                            { Text("${smsLength[2]} remaining · ${smsLength[0]} SMS", style = MaterialTheme.typography.labelSmall) }
+                        },
                         maxLines = 4, shape = RoundedCornerShape(24.dp),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         colors = TextFieldDefaults.colors(
@@ -326,7 +362,7 @@ fun SmsComposer(
                                 onLongClickLabel = "Schedule SMS",
                                 onClick = {
                                     val sentBody = body
-                                    onSend(recipient, sentBody, line) { if (body == sentBody) body = "" }
+                                    onSend(recipient, sentBody, line) {}
                                 },
                                 onLongClick = { showSchedule = true }
                             ),
@@ -385,11 +421,11 @@ private fun MessageBubble(
     val actions = Modifier.pointerInput(message.id, options.gesture, options.reaction, onReact != null, onRetry != null) {
         detectTapGestures(
             onLongPress = {
-                if (options.gesture == ReactionGesture.LONG_PRESS && currentReaction != null) currentReaction?.invoke(options.reaction)
+                if (options.gesture == ReactionGesture.LONG_PRESS && currentReaction != null) currentReaction?.invoke(options.reaction.takeIf { it in SmsReaction.compatible } ?: SmsReaction.LOVE)
                 else showMenu = true
             },
             onDoubleTap = if (onReact != null && options.gesture == ReactionGesture.DOUBLE_TAP) {
-                { currentReaction?.invoke(options.reaction) }
+                { currentReaction?.invoke(options.reaction.takeIf { it in SmsReaction.compatible } ?: SmsReaction.LOVE) }
             } else null
         )
     }.semantics {
@@ -424,7 +460,7 @@ private fun MessageBubble(
             ) {
                 Text(
                     message.body, Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content)
                 )
             }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false; showLines = false }) {
@@ -440,7 +476,7 @@ private fun MessageBubble(
                         }
                     }
                     if (onReact != null) {
-                        SmsReaction.entries.forEach { reaction ->
+                        SmsReaction.compatible.forEach { reaction ->
                             DropdownMenuItem(
                                 text = { Text(reaction.label) }, leadingIcon = { Text(reaction.emoji) },
                                 onClick = { showMenu = false; onReact(reaction) }
@@ -471,6 +507,7 @@ private fun MessageBubble(
                     if (like == null) return@AnimatedVisibility
                     val reaction = SmsReaction.fromSms(like.body)
                     val label = when {
+                        like.isIncoming -> "${reaction.label} received"
                         like.isDelivered -> "${reaction.label} delivered"
                         like.type == Telephony.Sms.MESSAGE_TYPE_SENT -> "${reaction.label} sent"
                         else -> "Sending reaction"

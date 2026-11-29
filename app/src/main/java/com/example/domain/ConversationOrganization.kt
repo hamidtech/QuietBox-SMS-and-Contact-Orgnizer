@@ -7,7 +7,8 @@ data class ConversationOrganization(
     val pinned: Set<String> = emptySet(),
     val muted: Set<String> = emptySet(),
     val archived: Set<String> = emptySet(),
-    val starred: Set<Long> = emptySet()
+    val starred: Set<Long> = emptySet(),
+    val categoryOverrides: Map<String, String> = emptyMap()
 )
 
 enum class ConversationFlag { PINNED, MUTED, ARCHIVED }

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "rules": [
     {
       "name": "Persian sale offers",
@@ -147,55 +147,7 @@
       "id": "store",
       "name": "Stores & marketplaces",
       "color": "PURPLE",
-      "keywords": [
-        "دیجی کالا",
-        "دیجیکالا",
-        "اسنپ فود",
-        "اسنپفود",
-        "خرید از ترب",
-        "سفارش ترب",
-        "سفارش باسلام",
-        "از باسلام",
-        "آگهی دیوار",
-        "کد ورود دیوار",
-        "خانومی",
-        "اکالا",
-        "اُکالا",
-        "افق کوروش",
-        "هایپراستار",
-        "هایپر استار",
-        "اسنپ مارکت",
-        "اسنپمارکت",
-        "فروشگاه رفاه",
-        "فروشگاه شهروند",
-        "دیجی استایل",
-        "دیجیاستایل",
-        "اسنپ شاپ",
-        "اسنپشاپ",
-        "تکنولایف",
-        "تکنو لایف",
-        "بانی مد",
-        "بانیمد",
-        "ایمالز",
-        "فروشگاه جانبو",
-        "فروشگاه های جانبو",
-        "خرید از جانبو",
-        "سفارش جانبو",
-        "دیلی مارکت",
-        "دیلیمارکت",
-        "هایپرفامیلی",
-        "هایپر فامیلی",
-        "فروشگاه هفت",
-        "فروشگاه های هفت",
-        "مینومارت",
-        "مینو مارت",
-        "فروشگاه گندم",
-        "فروشگاه های گندم",
-        "وال مارکت",
-        "والمارکت",
-        "فروشگاه ویوان",
-        "فروشگاه های ویوان"
-      ],
+      "keywords": [],
       "senders": [
         "digikala",
         "دیجی کالا",
@@ -241,31 +193,19 @@
         "wallmarket",
         "وال مارکت",
         "vivan",
-        "فروشگاه ویوان"
+        "فروشگاه ویوان",
+        "1000012",
+        "1000013",
+        "1000014",
+        "1000020",
+        "50003101"
       ]
     },
     {
       "id": "service",
       "name": "Service providers",
       "color": "ROSE",
-      "keywords": [
-        "مخابرات ایران",
-        "شرکت توزیع نیروی برق",
-        "قبض برق",
-        "توانیر",
-        "شرکت ملی گاز",
-        "قبض گاز",
-        "آب و فاضلاب",
-        "قبض آب",
-        "شرکت ملی پست",
-        "مرسوله پستی",
-        "تیپاکس",
-        "اسنپ",
-        "تپسی",
-        "شاتل",
-        "آسیاتک",
-        "قوه قضاییه"
-      ],
+      "keywords": [],
       "senders": [
         "tci",
         "tavanir",
@@ -280,7 +220,114 @@
         "asiatech",
         "adliran"
       ]
+    },
+    {
+      "id": "official",
+      "name": "Official services",
+      "color": "BLUE",
+      "senders": [
+        "ADLIRAN",
+        "MALIAT",
+        "IRAN POST"
+      ]
+    },
+    {
+      "id": "promotions",
+      "name": "Promotions",
+      "color": "AMBER",
+      "senders": [
+        "7007584",
+        "30005804"
+      ]
+    },
+    {
+      "id": "bulk",
+      "name": "Bulk / unknown",
+      "color": "ROSE",
+      "senderPrefixes": [
+        "1000",
+        "2000",
+        "3000",
+        "50001",
+        "50002",
+        "50004",
+        "50009",
+        "7007",
+        "9000",
+        "998",
+        "9999",
+        "217000",
+        "267000",
+        "4040"
+      ]
     }
   ],
-  "allowedSenders": []
+  "allowedSenders": [],
+  "packages": [
+    {
+      "id": "bank",
+      "name": "Iranian banks",
+      "categories": [
+        "bank"
+      ]
+    },
+    {
+      "id": "operator",
+      "name": "Mobile operators",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "id": "store",
+      "name": "Stores & marketplaces",
+      "categories": [
+        "store"
+      ]
+    },
+    {
+      "id": "service",
+      "name": "Service providers",
+      "categories": [
+        "service"
+      ]
+    },
+    {
+      "id": "official",
+      "name": "Official services",
+      "categories": [
+        "official"
+      ]
+    },
+    {
+      "id": "promotions",
+      "name": "Promotions",
+      "categories": [
+        "promotions"
+      ]
+    },
+    {
+      "id": "bulk",
+      "name": "Bulk / unknown",
+      "categories": [
+        "bulk"
+      ]
+    },
+    {
+      "id": "text-rules",
+      "name": "Optional starter text rules",
+      "rules": [
+        "Persian sale offers",
+        "Persian promo codes",
+        "Urgent Deadlines & Alerts",
+        "Promotional & Sale Noise",
+        "OTP & Verification Digest"
+      ]
+    },
+    {
+      "id": "allow-list",
+      "name": "Allowed senders",
+      "allowList": true
+    }
+  ]
 }

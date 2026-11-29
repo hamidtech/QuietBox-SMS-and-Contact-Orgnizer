@@ -22,7 +22,8 @@ data class FilterCatalog(
     val version: Int,
     val rules: List<CatalogRule>,
     val categories: List<SmsCategory>,
-    val allowedSenders: List<String> = emptyList()
+    val allowedSenders: List<String> = emptyList(),
+    val packages: List<FilterPackage> = emptyList()
 ) {
     fun validate(): FilterCatalog {
         require(version > 0 && rules.size <= 300 && categories.size <= 32 && allowedSenders.size <= 1_000)
@@ -34,12 +35,31 @@ data class FilterCatalog(
             category.id.matches(Regex("[a-z0-9-]{1,50}")) && category.id != "spam" &&
                 category.name.isNotBlank() && category.name.length <= 64 &&
                 (!category.senderOnly || category.keywords.isEmpty()) &&
+                category.senderPrefixes.all { it.length in 3..12 && it.all(Char::isDigit) } &&
                 (category.keywords + category.senders).let { values ->
                     values.size <= 1_200 && values.all { it.isNotBlank() && it.length <= 100 }
                 }
         })
         require(allowedSenders.all { it.isNotBlank() && it.length <= 100 })
         return this
+    }
+
+    fun selecting(ids: Set<String>, installed: FilterCatalog?, baseline: List<SmsCategory>): FilterCatalog {
+        if (packages.isEmpty()) return this
+        val sections = packages.filter { it.id in ids }
+        val namedRules = sections.flatMap { it.rules }.toSet()
+        val namedCategories = sections.flatMap { it.categories }.toSet()
+        val previousCatalog = installed ?: copy(
+            categories = baseline, rules = com.example.data.local.QuietBoxDatabase.defaultStarterRules
+                .filter { it.platformScope == null }
+                .map { CatalogRule(it.name, RuleTarget.valueOf(it.target), it.pattern, RuleAction.valueOf(it.action)) },
+            allowedSenders = emptyList()
+        )
+        return copy(
+            categories = previousCatalog.categories.filterNot { it.id in namedCategories } + categories.filter { it.id in namedCategories },
+            rules = previousCatalog.rules.filterNot { it.name in namedRules } + rules.filter { it.name in namedRules },
+            allowedSenders = if (sections.any { it.allowList }) allowedSenders else previousCatalog.allowedSenders
+        )
     }
 
     companion object {
@@ -78,3 +98,6 @@ data class FilterCatalog(
         }
     }
 }
+
+@Serializable
+data class FilterPackage(val id: String, val name: String, val categories: List<String> = emptyList(), val rules: List<String> = emptyList(), val allowList: Boolean = false)
