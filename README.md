@@ -2,7 +2,7 @@
 
 QuietBox is an Android app for organizing SMS and managing device contacts. It runs locally with Kotlin, Jetpack Compose, Room, and DataStore.
 
-[Download the latest APK](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest) · [Release notes and changelog](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/tag/v2.2)
+[Download the latest APK](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest) · [Release notes and changelog](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/tag/v2.3)
 
 ## Features
 
@@ -25,7 +25,7 @@ Insights groups SMS by Iranian bank, service provider, and retailer. The [Centra
 
 ## Install
 
-1. Download **QuietBox.apk** from [GitHub Releases](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest). QuietBox requires Android 7.0 (API 24) or later. The APK uses the same release signing key as v2.1.
+1. Download **QuietBox.apk** from [GitHub Releases](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest). QuietBox requires Android 7.0 (API 24) or later. The APK uses the same release signing key as v2.2.
 2. Open QuietBox and select **Set as default SMS app**, then confirm in Android.
 3. If Android 13 or later blocks SMS access after sideloading, follow the in-app guide. **Open QuietBox App info** takes you to the app settings. If Android offers **Allow restricted settings** in its menu, allow it and return to QuietBox to retry.
 
