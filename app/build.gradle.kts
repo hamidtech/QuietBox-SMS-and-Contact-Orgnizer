@@ -17,8 +17,8 @@ android {
     applicationId = "com.aistudio.quietbox.mvtqrw"
     minSdk = 24
     targetSdk = 36
-    versionCode = 8
-    versionName = "2.3.3"
+    versionCode = 9
+    versionName = "2.3.4"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

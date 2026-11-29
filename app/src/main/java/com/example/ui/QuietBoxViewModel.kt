@@ -483,7 +483,10 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             if (_draftRecipient.value == address) {
                 _conversation.value = messages
                 messages.filter { !it.isRead && it.type == Telephony.Sms.MESSAGE_TYPE_INBOX }.forEach { message ->
-                    if (smsSyncRepository.markDeviceSmsRead(message.id)) smsDao.markDeviceSmsRead(message.id)
+                    if (smsSyncRepository.markDeviceSmsRead(message.id)) {
+                        smsDao.markDeviceSmsRead(message.id)
+                        notificationHelper.cancelIncomingSms(message.id)
+                    }
                 }
             }
         } catch (_: SecurityException) {

@@ -75,7 +75,10 @@ object DeviceSms {
     internal fun reactionLinks(context: Context) =
         context.getSharedPreferences("sms_reaction_links", Context.MODE_PRIVATE)
 
-    suspend fun send(context: Context, recipient: String, body: String, reactionTo: Long? = null) = withContext(Dispatchers.IO) {
+    suspend fun send(
+        context: Context, recipient: String, body: String, reactionTo: Long? = null,
+        subscriptionId: Int? = null, reportFailure: Boolean = false
+    ) = withContext(Dispatchers.IO) {
         check(isDefault(context)) { "Set QuietBox as your default SMS app first." }
         check(context.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
             "Grant QuietBox permission to send SMS."
@@ -90,6 +93,7 @@ object DeviceSms {
             put(Telephony.Sms.READ, 1)
             put(Telephony.Sms.SEEN, 1)
             put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_OUTBOX)
+            subscriptionId?.let { put(Telephony.Sms.SUBSCRIPTION_ID, it) }
         })) { "Could not save this SMS to the phone." }
 
         val id = ContentUris.parseId(inserted)
@@ -101,11 +105,17 @@ object DeviceSms {
                 }
             }
             @Suppress("DEPRECATION")
-            val manager = SmsManager.getDefault()
+            val manager = when {
+                subscriptionId == null -> SmsManager.getDefault()
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                    context.getSystemService(SmsManager::class.java).createForSubscriptionId(subscriptionId)
+                else -> SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
+            }
             val parts = manager.divideMessage(body)
             val callbacks = ArrayList(parts.indices.map { part ->
                 val callback = Intent(context, SmsSendResultReceiver::class.java)
                     .setData(uri.buildUpon().appendQueryParameter("part", part.toString()).build())
+                    .putExtra("notify_failure", reportFailure)
                 PendingIntent.getBroadcast(context, 0, callback, PendingIntent.FLAG_IMMUTABLE)
             })
             if (parts.size == 1) {
@@ -161,8 +171,11 @@ class SmsSendResultReceiver : BroadcastReceiver() {
                 if (!success) SendProgress.remove(context, uri)
                 val type = if (success) Telephony.Sms.MESSAGE_TYPE_SENT else Telephony.Sms.MESSAGE_TYPE_FAILED
                 // Later successful parts must not override a failed multipart send.
-                val selection = if (success) "${Telephony.Sms.TYPE} = ${Telephony.Sms.MESSAGE_TYPE_OUTBOX}" else null
-                context.contentResolver.update(uri, DeviceSms.messageType(type), selection, null)
+                val selection = "${Telephony.Sms.TYPE} = ${Telephony.Sms.MESSAGE_TYPE_OUTBOX}"
+                val updated = context.contentResolver.update(uri, DeviceSms.messageType(type), selection, null)
+                if (!success && updated > 0 && intent.getBooleanExtra("notify_failure", false)) {
+                    LocalNotificationHelper(context).showSmsNotice("Reply could not be sent", "Open QuietBox to check the conversation.")
+                }
             } catch (_: SecurityException) {
                 // The default role changed before the result arrived.
             } finally {

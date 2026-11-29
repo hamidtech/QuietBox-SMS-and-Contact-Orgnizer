@@ -25,6 +25,8 @@ Inbox chips filter conversations by Spam, Iranian banks, mobile operators, store
 
 Double-tap a received SMS to choose a reaction. QuietBox sends a short SMS quoting the message. Recipient apps may show that as text. Long-press the send button to schedule an SMS and choose the date and time. Scheduled messages can be canceled in the conversation or **Settings → Scheduled messages**. Android may send later if exact alarms are disabled.
 
+New SMS notifications show the contact name or sender number, plus the message preview. Reply from the shade, move the message to Spam for review, or delete it with the existing Undo window in **Cleanup**. Enable SMS notifications in Android if prompted. Focus reminders remain optional.
+
 **Settings → Appearance** controls light and dark mode, accent color, and font. QuietBox can display saved contact names and thumbnails after Android grants Contacts access.
 
 ## Install

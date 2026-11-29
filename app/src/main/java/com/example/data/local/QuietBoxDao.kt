@@ -20,6 +20,28 @@ interface QuietBoxDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMessage(message: InboxMessageEntity): Long
 
+    @Transaction
+    suspend fun insertSmsIfMissing(message: InboxMessageEntity): Boolean {
+        val smsId = requireNotNull(message.externalSmsId)
+        if (existsByExternalSmsId(smsId)) return false
+        insertMessage(message)
+        return true
+    }
+
+    @Query("""
+        UPDATE inbox_messages
+        SET priority = 'SPAM', filterReason = 'Spam candidate from notification',
+            matchedRuleId = NULL, matchedRuleName = NULL
+        WHERE externalSmsId = :smsId
+    """)
+    suspend fun markSpamCandidate(smsId: Long): Int
+
+    @Transaction
+    suspend fun keepSpamCandidate(message: InboxMessageEntity) {
+        insertSmsIfMissing(message)
+        markSpamCandidate(requireNotNull(message.externalSmsId))
+    }
+
     @Query("SELECT * FROM inbox_messages WHERE priority = 'NORMAL' AND filterReason = 'Passed local filter check' AND externalSmsId IS NOT NULL")
     suspend fun getUnreviewedNormalSms(): List<InboxMessageEntity>
 

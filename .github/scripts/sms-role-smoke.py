@@ -61,6 +61,7 @@ def tap_description(value):
 
 
 adb("install", "app/build/outputs/apk/debug/app-debug.apk")
+adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 wait_for_text("Set as default SMS app", exact=True)
 tap("Next", exact=True)
@@ -70,6 +71,13 @@ adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 wait_for_text("No conversations yet")
 adb("shell", "input", "keyevent", "KEYCODE_HOME")
 adb("emu", "sms", "send", "15551234567", "QuietBoxSmoke")
+for _ in range(15):
+    notifications = adb("shell", "dumpsys", "notification", "--noredact")
+    if all(value in notifications for value in ("incoming-sms-", "QuietBoxSmoke", "Spam candidate", "Reply")):
+        break
+    time.sleep(1)
+else:
+    raise AssertionError("QuietBox did not post an actionable notification for a regular incoming SMS")
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 wait_for_text("Messages", exact=True)
 tap("QuietBoxSmoke")
@@ -197,4 +205,4 @@ tap("Insights", exact=True)
 wait_for_text("Habit Insights", exact=True)
 tap("Inbox", exact=True)
 wait_for_text("Messages", exact=True)
-print("Verified SMS role, receive, send, delete/undo, the IME layout, selectable reactions, scheduled draft/cancel, category chips, and Settings navigation.")
+print("Verified the incoming SMS notification with Focus alerts disabled. Verified SMS role, receive, send, delete/undo, the IME layout, selectable reactions, scheduled draft/cancel, category chips, and Settings navigation.")

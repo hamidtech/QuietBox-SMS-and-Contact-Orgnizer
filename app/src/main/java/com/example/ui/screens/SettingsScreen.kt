@@ -28,6 +28,7 @@ import com.example.data.sms.ScheduledSms
 import com.example.data.sms.ScheduledSmsStatus
 import com.example.data.sms.SmsSchedule
 import com.example.ui.components.scheduledSmsLabel
+import com.example.ui.components.SmsNotificationAccess
 import android.provider.Settings
 import android.text.format.DateFormat
 import java.util.Date
@@ -153,7 +154,8 @@ fun CleanupSettings(prefs: FocusAndPrivacyPrefs, onSwipeDelete: (SwipeDelete) ->
 @Composable
 fun NotificationSettings(enabled: Boolean, hasPermission: Boolean, onToggle: (Boolean) -> Unit) {
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), onToggle)
-    SettingToggle("QuietBox alerts", "Show alerts for eligible SMS and Focus sessions.", enabled && hasPermission) { on ->
+    SmsNotificationAccess(showEnabled = true)
+    SettingToggle("QuietBox alerts", "Show reminders when a Focus session ends.", enabled && hasPermission) { on ->
         if (on && !hasPermission && Build.VERSION.SDK_INT >= 33) notify.launch(Manifest.permission.POST_NOTIFICATIONS)
         else onToggle(on)
     }

@@ -1,6 +1,7 @@
 package com.example.util
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -8,8 +9,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.RemoteInput
+import com.example.data.sms.ACTION_DELETE_SMS
+import com.example.data.sms.ACTION_REPLY_SMS
+import com.example.data.sms.ACTION_SPAM_CANDIDATE
+import com.example.data.sms.DeviceSms
+import com.example.data.sms.REPLY_TEXT
+import com.example.data.sms.SmsNotificationActionReceiver
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
@@ -62,40 +71,93 @@ class LocalNotificationHelper(private val context: Context) {
         }
     }
 
-    fun showUrgentAlert(sender: String, platformLabel: String, preview: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
+    fun smsNotificationsAvailable(): Boolean {
+        if (!hasNotificationPermission() || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_SMS)
+        return channel?.importance != NotificationManager.IMPORTANCE_NONE
+    }
 
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            sender.hashCode(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    private fun smsTag(id: Long) = "incoming-sms-$id"
+
+    private fun openConversation(id: Long, address: String): PendingIntent = PendingIntent.getActivity(
+        context, 0, Intent(context, MainActivity::class.java)
+            .setAction(Intent.ACTION_SENDTO)
+            .setData(Uri.fromParts("smsto", address, id.toString()))
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_IMMUTABLE
+    )
+
+    private fun smsAction(id: Long, date: Long, action: String, reply: Boolean = false): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, 0, Intent(context, SmsNotificationActionReceiver::class.java)
+                .setAction(action)
+                .setData(Uri.Builder().scheme("quietbox-sms").authority("notification")
+                    .appendPath(id.toString()).appendQueryParameter("date", date.toString()).build()),
+            if (reply) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_URGENT)
+    @SuppressLint("MissingPermission") // A concurrent permission revocation is handled below.
+    fun showIncomingSms(id: Long, sender: String, address: String, body: String, date: Long, urgent: Boolean = false) {
+        if (!hasNotificationPermission()) return
+        val message = NotificationCompat.Builder(context, if (urgent) CHANNEL_URGENT else CHANNEL_SMS)
             .setSmallIcon(R.drawable.ic_stat_quietbox)
-            .setContentTitle("Urgent • $sender ($platformLabel)")
-            .setContentText(preview.take(120))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(pendingIntent)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(if (urgent) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentTitle(sender)
+            .setContentText(body.take(4_096))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body.take(4_096)))
+            .setWhen(date)
+            .setShowWhen(true)
+            .setContentIntent(openConversation(id, address))
+            .setAutoCancel(true)
+            .setAllowSystemGeneratedContextualActions(false)
+
+        if (DeviceSms.canSendTo(address)) {
+            val input = RemoteInput.Builder(REPLY_TEXT).setLabel("Reply by SMS").build()
+            message.addAction(NotificationCompat.Action.Builder(
+                0, "Reply", smsAction(id, date, ACTION_REPLY_SMS, reply = true)
+            ).addRemoteInput(input)
+                .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+                .setShowsUserInterface(false)
+                .build())
+        }
+
+        message.addAction(NotificationCompat.Action.Builder(
+            0, "Delete", smsAction(id, date, ACTION_DELETE_SMS)
+        ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_DELETE)
+            .setAuthenticationRequired(true)
+            .setShowsUserInterface(false)
+            .build())
+        message.addAction(NotificationCompat.Action.Builder(
+            0, "Spam candidate", smsAction(id, date, ACTION_SPAM_CANDIDATE)
+        ).setAuthenticationRequired(true)
+            .setShowsUserInterface(false)
+            .build())
+        try {
+            NotificationManagerCompat.from(context).notify(smsTag(id), 0, message.build())
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun cancelIncomingSms(id: Long) = NotificationManagerCompat.from(context).cancel(smsTag(id), 0)
+
+    @SuppressLint("MissingPermission")
+    fun showQueuedReply(id: Long, address: String) {
+        if (!hasNotificationPermission()) return
+        val notification = NotificationCompat.Builder(context, CHANNEL_SMS)
+            .setSmallIcon(R.drawable.ic_stat_quietbox)
+            .setContentTitle("Reply queued")
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentIntent(openConversation(id, address))
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setTimeoutAfter(4_000)
             .setAutoCancel(true)
             .build()
-
         try {
-            NotificationManagerCompat.from(context).notify(
-                (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
-                notification
-            )
+            NotificationManagerCompat.from(context).notify(smsTag(id), 0, notification)
         } catch (_: SecurityException) {
         }
     }

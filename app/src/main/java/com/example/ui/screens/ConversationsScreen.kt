@@ -23,6 +23,7 @@ import com.example.domain.CategoryColor
 import com.example.domain.SmsCategory
 import com.example.ui.components.ContactAvatar
 import com.example.ui.components.SmsAccessGuide
+import com.example.ui.components.SmsNotificationAccess
 
 import com.example.ui.ConversationIndex
 import com.example.ui.ConversationPreview
@@ -81,6 +82,7 @@ fun ConversationsScreen(
             })
             return
         }
+        SmsNotificationAccess(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         OutlinedTextField(
             search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             label = { Text("Search conversations") }, singleLine = true,

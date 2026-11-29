@@ -2,6 +2,7 @@ package com.example.data.sms
 
 import android.content.BroadcastReceiver
 import android.content.ContentValues
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
@@ -51,7 +52,7 @@ class SmsIncomingReceiver : BroadcastReceiver() {
                 )
                 repo.ensureStarterRulesSeeded()
                 val senderName = SmsSyncRepository(app).resolveContactName(sender)
-                repo.notifyIncomingSms(senderName, sender, body, now)
+                repo.notifyIncomingSms(ContentUris.parseId(saved), senderName, sender, body, now)
             } catch (_: RuntimeException) {
                 alerts.showSmsNotice("Incoming SMS processing did not finish", "Open QuietBox to check your messages.")
             } finally {

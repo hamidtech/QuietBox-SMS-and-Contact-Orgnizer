@@ -1,6 +1,12 @@
 package com.example
 
+import android.Manifest
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
+import com.example.util.LocalNotificationHelper
+import org.robolectric.Shadows.shadowOf
 import androidx.room.Room
 import com.example.data.local.InboxMessageEntity
 import com.example.data.local.PendingSmsDeletion
@@ -38,6 +44,48 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ExampleRobolectricTest {
+
+    @Test
+    fun `incoming SMS notification exposes content and the three actions`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = LocalNotificationHelper(app)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        notifications.showIncomingSms(41, "Hamid", "15551234567", "Meet at five", 1234)
+        val first = manager.activeNotifications.single().notification
+        assertEquals("Hamid", first.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+        assertEquals("Meet at five", first.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+        assertEquals(listOf("Reply", "Delete", "Spam candidate"), first.actions.map { it.title.toString() })
+        assertEquals("sms_reply", first.actions.first().remoteInputs.single().resultKey)
+
+        notifications.showIncomingSms(42, "MCI", "MCI", "Service message", 1235)
+        val shortCode = manager.activeNotifications.single { it.tag == "incoming-sms-42" }.notification
+        assertEquals(listOf("Delete", "Spam candidate"), shortCode.actions.map { it.title.toString() })
+        notifications.cancelIncomingSms(41)
+        assertEquals("incoming-sms-42", manager.activeNotifications.single().tag)
+    }
+
+    @Test
+    fun `notification spam candidate survives the regular inbox import without training the model`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val sms = InboxMessageEntity(
+                sender = "Shop", senderHandle = "12345", platform = MessagePlatform.GOOGLE_MESSAGES.name,
+                subject = "", body = "test", priority = MessagePriority.NORMAL.name,
+                matchedRuleId = null, matchedRuleName = null, filterReason = "", externalSmsId = 42
+            )
+            dao.keepSpamCandidate(sms)
+            assertEquals(false, dao.insertSmsIfMissing(sms))
+            val candidate = dao.observeActiveMessages().first().single()
+            assertEquals(MessagePriority.SPAM.name, candidate.priority)
+            assertEquals("Spam candidate from notification", candidate.filterReason)
+            assertTrue(dao.getSpamFeedback().isEmpty())
+        } finally {
+            database.close()
+        }
+    }
 
     @Test
     fun `pending deletes hide indexed SMS and enforce the undo deadline`() = runBlocking {

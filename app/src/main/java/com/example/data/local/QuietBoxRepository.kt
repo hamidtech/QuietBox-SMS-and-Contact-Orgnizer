@@ -63,13 +63,14 @@ class QuietBoxRepository(
     suspend fun indexedSms(ids: List<Long>): List<InboxMessageEntity> =
         ids.chunked(500).flatMap { dao.indexedSmsByLocalIds(it) }
 
-    suspend fun notifyIncomingSms(sender: String, address: String, body: String, receivedAt: Long) {
+    suspend fun notifyIncomingSms(id: Long, sender: String, address: String, body: String, receivedAt: Long) {
+        if (!notificationHelper.hasNotificationPermission()) return
         val prefs = prefsRepo.prefsFlow.first()
-        if (!prefs.localAlertsEnabled) return
         val result = evaluateSms(sender, address, "", body, MessagePlatform.GOOGLE_MESSAGES, receivedAt, prefs)
         when (result.priority) {
-            MessagePriority.URGENT -> notificationHelper.showUrgentAlert(sender, "SMS", body)
-            MessagePriority.NORMAL -> notificationHelper.showSmsNotice(sender, body)
+            MessagePriority.URGENT, MessagePriority.NORMAL -> notificationHelper.showIncomingSms(
+                id, sender, address, body, receivedAt, urgent = result.priority == MessagePriority.URGENT
+            )
             else -> Unit
         }
     }
@@ -161,7 +162,8 @@ class QuietBoxRepository(
             receivedAtMillis = receivedAtMillis,
             externalSmsId = externalSmsId
         )
-        dao.insertMessage(entity)
+        if (externalSmsId == null) dao.insertMessage(entity)
+        else if (!dao.insertSmsIfMissing(entity)) return eval
 
         eval.matchedRuleId?.let { dao.incrementRuleHitCount(it) }
 
