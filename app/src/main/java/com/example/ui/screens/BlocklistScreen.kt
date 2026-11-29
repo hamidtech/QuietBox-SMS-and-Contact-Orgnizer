@@ -63,7 +63,8 @@ fun BlocklistScreen(
     now: Long,
     onUndo: (String) -> Unit,
     onReviewSpam: () -> Unit,
-    onShowSpam: () -> Unit
+    onShowSpam: () -> Unit,
+    onManageSms: () -> Unit
 ) {
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -95,6 +96,7 @@ fun BlocklistScreen(
                 PendingDeletionRow(batch, now, onUndo)
             }
         }
+        item { TextButton(onClick = onManageSms) { Text("Manage individual SMS") } }
         item { HorizontalDivider() }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

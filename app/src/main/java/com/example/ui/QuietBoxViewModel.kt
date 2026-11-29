@@ -9,7 +9,6 @@ import com.example.data.sms.DeviceSms
 import com.example.data.sms.DeviceSmsMessage
 import com.example.data.sms.PendingSmsDeletes
 import com.example.data.local.PendingSmsDeletion
-import com.example.data.local.InboxLayout
 import com.example.data.local.SwipeDelete
 import com.example.domain.PersianSpamModel
 import kotlinx.coroutines.Dispatchers
@@ -117,8 +116,9 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
 
-    private val _privacySheetOpen = MutableStateFlow(false)
-    val privacySheetOpen: StateFlow<Boolean> = _privacySheetOpen.asStateFlow()
+    val conversationInbox = repository.activeMessages.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
+    )
 
     // Contacts Cleaner State
     private val _allContacts = MutableStateFlow<List<DeviceContact>>(emptyList())
@@ -364,7 +364,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     val draftRecipient = _draftRecipient.asStateFlow()
     private val _initialSmsBody = MutableStateFlow("")
     val initialSmsBody = _initialSmsBody.asStateFlow()
-    private val _outgoing = MutableStateFlow<List<DeviceSmsMessage>?>(null)
+    private val _outgoing = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
     val outgoing = _outgoing.asStateFlow()
     private val _conversation = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
     val conversation = _conversation.asStateFlow()
@@ -385,7 +385,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             for (change in smsChanges) {
                 refreshDeviceSms()
                 _draftRecipient.value?.takeIf(String::isNotBlank)?.let { loadConversation(it) }
-                if (_outgoing.value != null) loadOutgoing()
+                loadOutgoing()
             }
         }
         viewModelScope.launch {
@@ -444,19 +444,10 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         if (recipient.isNotBlank()) viewModelScope.launch { loadConversation(recipient) }
     }
 
-    fun openOutgoing() {
-        _outgoing.value = emptyList()
-        viewModelScope.launch { loadOutgoing() }
-    }
-
-    fun closeOutgoing() {
-        _outgoing.value = null
-    }
-
     private suspend fun loadOutgoing() {
         try {
             val messages = smsSyncRepository.loadConversation(null)
-            if (_outgoing.value != null) _outgoing.value = messages
+            _outgoing.value = messages
         } catch (_: SecurityException) {
             _smsPermissionVersion.value += 1
         }
@@ -470,7 +461,12 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     private suspend fun loadConversation(address: String) {
         try {
             val messages = smsSyncRepository.loadConversation(address)
-            if (_draftRecipient.value == address) _conversation.value = messages
+            if (_draftRecipient.value == address) {
+                _conversation.value = messages
+                messages.filter { !it.isRead && it.type == Telephony.Sms.MESSAGE_TYPE_INBOX }.forEach { message ->
+                    if (smsSyncRepository.markDeviceSmsRead(message.id)) smsDao.markDeviceSmsRead(message.id)
+                }
+            }
         } catch (_: SecurityException) {
             _smsPermissionVersion.value += 1
         }
@@ -514,14 +510,6 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun updateSearchQuery(query: String) {
         _filterState.value = _filterState.value.copy(searchQuery = query)
-    }
-
-    fun openPrivacySheet() {
-        _privacySheetOpen.value = true
-    }
-
-    fun closePrivacySheet() {
-        _privacySheetOpen.value = false
     }
 
     fun blockSenderFromMessage(message: InboxMessageEntity) {
@@ -594,13 +582,6 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             withContext(Dispatchers.IO) { repository.reviewExistingSms() }
             selectBucket(InboxBucket.SPAM)
-        }
-    }
-
-    fun setInboxLayout(layout: InboxLayout) {
-        viewModelScope.launch {
-            prefsRepo.setInboxLayout(layout)
-            if (layout == InboxLayout.CONTACT && contactRepository.hasReadContactsPermission()) refreshContacts()
         }
     }
 
@@ -991,7 +972,6 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     fun wipeAllLocalData() {
         viewModelScope.launch {
             repository.wipeAllLocalData()
-            _privacySheetOpen.value = false
             smsChanges.trySend(Unit)
             _snackbarMessages.emit("QuietBox message labels and session history cleared")
         }

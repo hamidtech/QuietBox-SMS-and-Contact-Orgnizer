@@ -6,7 +6,7 @@ QuietBox is an Android app for organizing SMS and managing device contacts. It r
 
 ## Features
 
-- **Inbox** — Set QuietBox as the default SMS app to receive and store text SMS on the phone. Read and reply to conversations, compose SMS, and review sent or failed messages. View individual messages or group by phone number or contact.
+- **Inbox** — Set QuietBox as the default SMS app to receive and store text SMS on the phone. Read and reply to conversations, compose SMS, and review sent or failed messages. The Messages tab shows a conversation list with contact names and previews. Open a conversation for its full history and reply box. Use the message action on a contact to choose one of their numbers.
 - **Cleanup** — Search and select specific messages, categorize or delete in bulk, or use a configurable swipe gesture. Manage pending deletions and Persian starter rules alongside your blocklist.
 - **Persian spam detection** — An offline Naive Bayes model labels likely ads and adjusts to Spam and Clean feedback stored on the device.
 - **Focus** — Start a timed focus session, hold eligible messages for a digest, and allow urgent rules through.
@@ -17,7 +17,7 @@ The Android SMS database is the source of truth. Confirmed deletion permanently 
 
 ## Inbox and cleanup
 
-Change Inbox layout or swipe direction in SMS settings. Contact grouping uses the phone’s address book when permission is granted. Long-press a message to enter selection mode, or use **Select all** after searching. Deletion moves selected messages to **Cleanup → Pending deletions** for five minutes. The inline Undo bar is visible for five seconds. Android can defer final deletion until background work runs.
+Choose the swipe direction in **Settings → Messages**. Go to **Cleanup → Manage individual SMS** and long-press a message to enter selection mode, or use **Select all** after searching. Deletion moves selected messages to **Cleanup → Pending deletions** for five minutes. The inline Undo bar is visible for five seconds. Android can defer final deletion until background work runs.
 
 The optional Persian spam model runs offline. Categorize a message as **Spam** or **Clean** to provide feedback. **Cleanup → Scan for Persian spam** checks previously indexed messages. The model only labels messages. [Training data, results, and reproducible job](training/persian_sms/README.md)
 
@@ -30,6 +30,10 @@ Insights groups SMS by Iranian bank, service provider, and retailer. The [Centra
 3. If Android 13 or later blocks SMS access after sideloading, follow the in-app guide. **Open QuietBox App info** takes you to the app settings. If Android offers **Allow restricted settings** in its menu, allow it and return to QuietBox to retry.
 
 QuietBox supports SMS. Use an MMS- or RCS-capable app if you need those formats.
+
+## Check for updates
+
+Open **Settings → About QuietBox → Check for updates**. QuietBox checks the public GitHub release when you tap the button. If an update is available, download it in the app. QuietBox verifies the APK checksum, package, version and signing certificate before opening Android’s installer. Your SMS and model feedback stay on your device.
 
 ## Develop
 

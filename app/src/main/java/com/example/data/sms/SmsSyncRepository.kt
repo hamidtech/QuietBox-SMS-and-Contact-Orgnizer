@@ -73,7 +73,7 @@ class SmsSyncRepository(private val context: Context) {
     }
 
     suspend fun loadConversation(address: String?): List<DeviceSmsMessage> = withContext(Dispatchers.IO) {
-        val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS)
+        val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS, Telephony.Sms.READ)
         val variants = address?.let(DeviceSms::addressVariants)
         context.contentResolver.query(
             Telephony.Sms.CONTENT_URI, projection,
@@ -84,7 +84,7 @@ class SmsSyncRepository(private val context: Context) {
         )?.use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    add(DeviceSmsMessage(cursor.getLong(0), cursor.getString(1).orEmpty(), cursor.getLong(2), cursor.getInt(3), cursor.getString(4).orEmpty()))
+                    add(DeviceSmsMessage(cursor.getLong(0), cursor.getString(1).orEmpty(), cursor.getLong(2), cursor.getInt(3), cursor.getString(4).orEmpty(), cursor.getInt(5) != 0))
                 }
             }
         }.orEmpty()
@@ -202,4 +202,4 @@ class SmsSyncRepository(private val context: Context) {
     }
 }
 
-data class DeviceSmsMessage(val id: Long, val body: String, val dateMillis: Long, val type: Int, val address: String)
+data class DeviceSmsMessage(val id: Long, val body: String, val dateMillis: Long, val type: Int, val address: String, val isRead: Boolean)
