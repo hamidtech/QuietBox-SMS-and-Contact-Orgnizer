@@ -105,8 +105,9 @@ fun SmsComposer(
     }
     val list = rememberLazyListState()
     val latest = messages.firstOrNull()?.id
-    LaunchedEffect(latest) {
-        if (latest != null && list.firstVisibleItemIndex <= 1) {
+    val scheduledIds = remember(scheduled) { scheduled.map { it.id } }
+    LaunchedEffect(latest, scheduledIds) {
+        if ((latest != null || scheduledIds.isNotEmpty()) && list.firstVisibleItemIndex <= scheduled.size + 1) {
             if (options.messageMotion) list.animateScrollToItem(0) else list.scrollToItem(0)
         }
     }
@@ -127,6 +128,7 @@ fun SmsComposer(
     var starredOnly by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val matches by produceState(messages, messages, search, starredOnly, starred) {
         val query = com.example.domain.PersianSpamModel.normalize(search.trim())
         value = if (query.isEmpty() && !starredOnly) messages else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -151,7 +153,11 @@ fun SmsComposer(
         onPick = { time ->
             pickSchedule = false
             val scheduledBody = body
-            onSchedule(recipient, scheduledBody, time, line) { if (body == scheduledBody) body = "" }
+            onSchedule(recipient, scheduledBody, time, line) {
+                if (body == scheduledBody) body = ""
+                keyboard?.hide()
+                scope.launch { list.scrollToItem(0) }
+            }
         }
     )
 
