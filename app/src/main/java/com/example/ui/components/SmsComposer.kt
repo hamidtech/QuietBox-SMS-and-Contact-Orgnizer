@@ -74,6 +74,8 @@ fun SmsComposer(
     initialRecipient: String,
     initialBody: String,
     onBodyChange: (String) -> Unit,
+    newDraftRecipient: String,
+    onNewDraftRecipient: (String) -> Unit,
     onContactsPermission: () -> Unit,
     history: List<DeviceSmsMessage>,
     contacts: List<DeviceContact>,
@@ -93,7 +95,8 @@ fun SmsComposer(
     onCancelScheduled: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var recipient by rememberSaveable(initialRecipient) { mutableStateOf(initialRecipient) }
+    var threadRecipient by rememberSaveable(initialRecipient) { mutableStateOf(initialRecipient) }
+    val recipient = if (initialRecipient.isBlank()) newDraftRecipient else threadRecipient
     val body = initialBody
     val contact = remember(contacts, initialRecipient) {
         val key = DeviceSms.numberKey(initialRecipient)
@@ -217,7 +220,7 @@ fun SmsComposer(
                             TextButton(onClick = { numberMenu = true }) { Text("To: $recipient") }
                             DropdownMenu(numberMenu, onDismissRequest = { numberMenu = false }) {
                                 contact.phones.distinctBy(DeviceSms::numberKey).forEach { number ->
-                                    DropdownMenuItem(text = { Text(number) }, onClick = { recipient = number; numberMenu = false })
+                                    DropdownMenuItem(text = { Text(number) }, onClick = { threadRecipient = number; numberMenu = false })
                                 }
                             }
                         }
@@ -239,7 +242,7 @@ fun SmsComposer(
             HorizontalDivider(color = colors.outlineVariant)
             if (initialRecipient.isBlank()) {
                 OutlinedTextField(
-                    recipient, { recipient = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    recipient, onNewDraftRecipient, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                     label = { Text("Phone number") }, enabled = !sending, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                 )
@@ -295,7 +298,7 @@ fun SmsComposer(
                         showAddress = contact?.phones.orEmpty().size > 1,
                         onRetry = if (message.isFailed && !sending) ({ selected -> onRetry(message, selected) }) else null,
                         onForward = { onForward(message.body) },
-                        onQuote = { onBodyChange("> " + message.body.lineSequence().joinToString(" ").take(140) + "\n" + body); recipient = message.address },
+                        onQuote = { onBodyChange("> " + message.body.lineSequence().joinToString(" ").take(140) + "\n" + body); threadRecipient = message.address },
                         onCopy = { clipboard.setText(AnnotatedString(it)) },
                         onReact = if (!sending && like == null && message.isIncoming &&
                             message.body.isNotBlank() && DeviceSms.canSendTo(message.address)

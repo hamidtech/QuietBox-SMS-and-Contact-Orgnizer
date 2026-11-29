@@ -46,6 +46,34 @@ import org.robolectric.annotation.Config
 class ExampleRobolectricTest {
 
     @Test
+    fun `local backup round trips settings without exporting drafts`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = com.example.data.local.UserPreferencesRepository(context)
+        val backupStore = com.example.data.local.LocalBackup(context)
+        preferences.setThemeMode(com.example.data.local.ThemeMode.DARK)
+        preferences.saveDraft("12345", "Draft text should stay on this phone")
+        val file = backupStore.create()
+        try {
+            assertTrue(!file.readText().contains("Draft text should stay on this phone"))
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
+            val backup = backupStore.read(uri)
+            assertEquals(com.example.data.local.ThemeMode.DARK, backup.settings.appearance.mode)
+            val localRule = com.example.data.local.FilterRuleEntity(
+                name = "Local only", target = RuleTarget.KEYWORD.name, pattern = "local-only-pattern", action = RuleAction.MARK_SPAM.name
+            )
+            val dao = QuietBoxDatabase.getInstance(context).quietBoxDao()
+            dao.insertRule(localRule)
+            preferences.setThemeMode(com.example.data.local.ThemeMode.LIGHT)
+            backupStore.restore(backup)
+            assertEquals(com.example.data.local.ThemeMode.DARK, preferences.prefsFlow.first().appearance.mode)
+            assertEquals("Draft text should stay on this phone", preferences.getDraft("12345"))
+            assertTrue(dao.getAllFilterRulesOnce().any { it.name == localRule.name })
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun `delivery status is only shown on sent messages and emoji reactions still resolve`() {
         val status = android.provider.Telephony.Sms.STATUS_COMPLETE
         val original = com.example.data.sms.DeviceSmsMessage(1, "Hello", 1,

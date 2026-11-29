@@ -370,6 +370,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         }
                         composable<ConversationRoute> {
                             val deviceContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
+                            val newDraftRecipient by viewModel.newDraftTo.collectAsStateWithLifecycle()
                             fun closeChat() {
                                 if (navController.currentDestination?.hasRoute<ConversationRoute>() != true) return
                                 if (!navController.popBackStack()) {
@@ -386,6 +387,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     initialRecipient = recipient,
                                     initialBody = initialSmsBody,
                                     onBodyChange = viewModel::editSmsDraft,
+                                    newDraftRecipient = newDraftRecipient,
+                                    onNewDraftRecipient = viewModel::editNewDraftRecipient,
                                     onContactsPermission = viewModel::onContactsPermissionUpdated,
                                     history = conversation.filterNot { it.id in hiddenSmsIds },
                                     contacts = deviceContacts,

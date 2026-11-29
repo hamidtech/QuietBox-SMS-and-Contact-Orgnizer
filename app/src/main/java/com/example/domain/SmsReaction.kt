@@ -42,6 +42,6 @@ enum class SmsReaction(val emoji: String, val label: String, private val prefix:
             return null
         }
 
-        fun fromSms(body: String): SmsReaction = entries.firstOrNull { body == it.emoji || body.startsWith("${it.prefix} “") } ?: LIKE
+        fun fromSms(body: String): SmsReaction = parseQuoted(body)?.reaction ?: entries.firstOrNull { body == it.emoji || body.startsWith("${it.prefix} “") } ?: LIKE
     }
 }

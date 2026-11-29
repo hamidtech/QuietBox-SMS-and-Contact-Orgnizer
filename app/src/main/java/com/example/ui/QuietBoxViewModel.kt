@@ -464,6 +464,9 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     }
 
     private var bodyChanged = false
+    private var recipientChanged = false
+    private val _newDraftTo = MutableStateFlow("")
+    val newDraftTo = _newDraftTo.asStateFlow()
     private var draftGeneration = 0
 
     private fun draftKey(address: String): String {
@@ -481,6 +484,8 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         val key = draftKey(recipient)
         openDraftKey = key
         bodyChanged = body.isNotEmpty()
+        recipientChanged = body.isNotEmpty()
+        _newDraftTo.value = ""
         _firstUnread.value = null
         _initialSmsBody.value = body
         _conversation.value = emptyList()
@@ -490,7 +495,14 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             if (body.isEmpty()) {
                 val stored = try { prefsRepo.getDraft(key) } catch (_: java.io.IOException) { "" }
                 if (generation == draftGeneration && !bodyChanged) _initialSmsBody.value = stored
-            } else storeDraft(key, body)
+                if (recipient.isBlank()) {
+                    val address = try { prefsRepo.getNewDraftRecipient() } catch (_: java.io.IOException) { "" }
+                    if (generation == draftGeneration && !recipientChanged) _newDraftTo.value = address
+                }
+            } else {
+                storeDraft(key, body)
+                if (recipient.isBlank()) storeNewDraftRecipient("")
+            }
             if (recipient.isNotBlank() && generation == draftGeneration) loadConversation(recipient)
         }
     }
@@ -501,6 +513,18 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         _initialSmsBody.value = body
         val key = openDraftKey
         viewModelScope.launch { storeDraft(key, body) }
+    }
+
+    fun editNewDraftRecipient(address: String) {
+        if (_draftRecipient.value != "") return
+        recipientChanged = true
+        _newDraftTo.value = address
+        viewModelScope.launch { storeNewDraftRecipient(address) }
+    }
+
+    private suspend fun storeNewDraftRecipient(address: String) {
+        try { prefsRepo.saveNewDraftRecipient(address) }
+        catch (_: java.io.IOException) { _snackbarMessages.emit("Could not save the draft recipient.") }
     }
 
     fun setHome(page: com.example.data.local.HomePage) {
@@ -635,17 +659,17 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         val key = openDraftKey
         if (_initialSmsBody.value == submitted) {
             _initialSmsBody.value = ""
-            clearSubmittedDraft(key)
+            storeDraft(key, "")
         }
-        if (_draftRecipient.value.isNullOrBlank()) {
+        if (_draftRecipient.value == "") {
+            _newDraftTo.value = ""
+            storeNewDraftRecipient("")
             openDraftKey = draftKey(recipient)
             _draftRecipient.value = recipient.trim()
             val remaining = _initialSmsBody.value
             if (remaining.isNotBlank()) storeDraft(openDraftKey, remaining)
         }
     }
-
-    private suspend fun clearSubmittedDraft(key: String) = storeDraft(key, "")
 
     private suspend fun storeDraft(key: String, body: String) {
         try { prefsRepo.saveDraft(key, body) }

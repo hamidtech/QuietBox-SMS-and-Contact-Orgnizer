@@ -128,6 +128,7 @@ class UserPreferencesRepository(private val context: Context) {
         val FONT = stringPreferencesKey("font")
         val CHAT = stringPreferencesKey("chat_options")
         val DRAFTS = stringPreferencesKey("conversation_drafts")
+        val NEW_DRAFT_TO = stringPreferencesKey("new_draft_recipient")
         val HOME = stringPreferencesKey("home_page")
         val HOME_CATEGORY = stringPreferencesKey("home_category")
         val LAST_TAB = stringPreferencesKey("last_tab")
@@ -362,6 +363,15 @@ class UserPreferencesRepository(private val context: Context) {
     }.orEmpty()
 
     suspend fun getDraft(key: String): String = drafts(context.dataStore.data.first())[key].orEmpty()
+
+    suspend fun getNewDraftRecipient(): String = context.dataStore.data.first()[Keys.NEW_DRAFT_TO].orEmpty()
+
+    suspend fun saveNewDraftRecipient(address: String) {
+        context.dataStore.edit {
+            if (address.isBlank()) it.remove(Keys.NEW_DRAFT_TO)
+            else it[Keys.NEW_DRAFT_TO] = address
+        }
+    }
 
     suspend fun saveDraft(key: String, body: String) {
         context.dataStore.edit { prefs ->
