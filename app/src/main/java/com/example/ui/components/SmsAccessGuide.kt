@@ -30,7 +30,7 @@ import com.example.data.sms.DeviceSms
 import kotlinx.coroutines.launch
 
 @Composable
-fun SmsAccessGuide(onSetDefault: (Intent) -> Unit) {
+fun SmsAccessGuide(isDefault: Boolean, onSetDefault: (Intent) -> Unit, onAllowSms: () -> Unit) {
     val context = LocalContext.current
     val steps = if (Build.VERSION.SDK_INT >= 33) listOf(
         "Set QuietBox as default" to "QuietBox needs Android’s default SMS role to read, send and manage text messages. If Android blocks the choice, swipe for help.",
@@ -77,7 +77,8 @@ fun SmsAccessGuide(onSetDefault: (Intent) -> Unit) {
                     }) { Text("Open QuietBox App info") }
                 }
                 val role = DeviceSms.roleIntent(context)
-                Button(onClick = { role?.let(onSetDefault) }, enabled = role != null) { Text("Set as default SMS app") }
+                if (isDefault) Button(onClick = onAllowSms) { Text("Allow SMS access") }
+                else Button(onClick = { role?.let(onSetDefault) }, enabled = role != null) { Text("Set as default SMS app") }
                 Text("Text SMS only. MMS and RCS are unsupported.", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
         }

@@ -53,6 +53,9 @@ interface QuietBoxDao {
     @Query("UPDATE inbox_messages SET isRead = 1 WHERE id = :id")
     suspend fun markAsRead(id: Long)
 
+    @Query("UPDATE inbox_messages SET isRead = 1 WHERE externalSmsId = :externalId")
+    suspend fun markDeviceSmsRead(externalId: Long)
+
     @Query("UPDATE inbox_messages SET isArchived = :archived WHERE id = :id")
     suspend fun setArchived(id: Long, archived: Boolean)
 

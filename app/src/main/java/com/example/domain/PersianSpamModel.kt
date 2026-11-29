@@ -17,8 +17,7 @@ class PersianSpamModel private constructor(
         .filter(weights::containsKey).distinct().joinToString(" ")
 
     fun isSpam(body: String, feedback: List<SpamFeedback>): Boolean {
-        val text = normalize(body)
-        if (!persian.containsMatchIn(text) || sensitive.containsMatchIn(text)) return false
+        if (!eligible(body)) return false
         val known = features(body).filter(weights::containsKey)
         if (known.distinct().size < minimumFeatures) return false
         val counts = known.toSet().associateWith { IntArray(2) }
@@ -45,6 +44,14 @@ class PersianSpamModel private constructor(
                 "کد فعال سازی|کد فعالسازی|مانده حساب|مانده کارت|موجودی حساب|برداشت از حساب|واریز به حساب|" +
                 "شناسه قبض|شناسه پرداخت|ثبت شد|در حال ارسال|تحویل داده شد|نوبت شما|نسخه الکترونیک"
         )
+        private val transaction = Regex("(?:برداشت|واریز|موجودی|مانده)\\s*[:：]\\s*[+−-]?\\p{Nd}", RegexOption.IGNORE_CASE)
+
+        fun eligible(body: String): Boolean {
+            val normalized = normalize(body)
+            return persian.containsMatchIn(normalized) && !sensitive.containsMatchIn(normalized) &&
+                !transaction.containsMatchIn(normalized)
+        }
+
         private val substitutions = mapOf(
             'ي' to 'ی', 'ى' to 'ی', 'ك' to 'ک', 'ة' to 'ه', 'ۀ' to 'ه',
             'أ' to 'ا', 'إ' to 'ا', 'ٱ' to 'ا', 'ؤ' to 'و'

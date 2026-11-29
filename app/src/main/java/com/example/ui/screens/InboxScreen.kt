@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
-import android.telephony.PhoneNumberUtils
 import com.example.data.local.InboxLayout
 import com.example.data.local.SwipeDelete
 import com.example.domain.DeviceContact
@@ -33,6 +32,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.sms.DeviceSms
@@ -88,6 +89,9 @@ fun InboxScreen(
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         onSmsPermissionResult()
     }
+    val smsPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        onSmsPermissionResult()
+    }
     var notificationsGranted by remember { mutableStateOf<Boolean?>(null) }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationsGranted = granted
@@ -105,7 +109,7 @@ fun InboxScreen(
     var expandedGroup by remember(uiState.filterState, inboxLayout) { mutableStateOf<String?>(null) }
     val selectedIds = messages.mapNotNull { it.id.takeIf(selected::contains) }
     val contactByNumber = remember(contacts) {
-        contacts.flatMap { contact -> contact.phones.map { numberKey(it) to contact } }
+        contacts.flatMap { contact -> contact.phones.map { DeviceSms.numberKey(it) to contact } }
             .groupBy({ it.first }, { it.second }).mapNotNull { (number, matches) ->
                 matches.distinctBy { it.id }.singleOrNull()?.let { number to it }
             }.toMap()
@@ -113,7 +117,7 @@ fun InboxScreen(
     val displayLayout = if (keywordActive || selecting) InboxLayout.MESSAGE else inboxLayout
     val groups = remember(messages, displayLayout, contactByNumber) {
         messages.groupBy { sms ->
-            val number = numberKey(sms.senderHandle)
+            val number = DeviceSms.numberKey(sms.senderHandle)
             when (displayLayout) {
                 InboxLayout.MESSAGE -> "sms:${sms.id}"
                 InboxLayout.NUMBER -> "number:$number"
@@ -131,7 +135,17 @@ fun InboxScreen(
     }
     BackHandler(selecting) { closeSelection() }
     if (!uiState.isDefaultSmsApp || !uiState.hasReadSmsPermission) {
-        SmsAccessGuide { roleLauncher.launch(it) }
+        SmsAccessGuide(
+            isDefault = uiState.isDefaultSmsApp,
+            onSetDefault = { roleLauncher.launch(it) },
+            onAllowSms = {
+                smsPermissions.launch(arrayOf(
+                    android.Manifest.permission.READ_SMS,
+                    android.Manifest.permission.RECEIVE_SMS,
+                    android.Manifest.permission.SEND_SMS
+                ))
+            }
+        )
         return
     }
 
@@ -247,17 +261,32 @@ fun InboxScreen(
                 val latest = rows.maxBy { it.receivedAtMillis }
                 if (displayLayout != InboxLayout.MESSAGE) {
                     item(key) {
-                        val contact = contactByNumber[numberKey(latest.senderHandle)]
+                        val contact = contactByNumber[DeviceSms.numberKey(latest.senderHandle)]
                             .takeIf { displayLayout == InboxLayout.CONTACT }
                         val name = contact?.displayName ?: latest.sender
-                        Text(
-                            "$name · ${rows.size} SMS · ${latest.body.oneLine()}",
-                            Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                .combinedClickable(onClick = { expandedGroup = if (expandedGroup == key) null else key },
-                                    onLongClick = { toggle(latest.id) })
-                                .wrapContentHeight(Alignment.CenterVertically),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "$name · ${rows.size} SMS · ${latest.body.oneLine()}",
+                                Modifier.weight(1f).heightIn(min = 52.dp)
+                                    .combinedClickable(onClick = {
+                                        if (displayLayout == InboxLayout.NUMBER && DeviceSms.canSendTo(latest.senderHandle)) {
+                                            rows.filterNot { it.isRead }.forEach { onReadSms(it.externalSmsId) }
+                                            onCompose(latest.senderHandle)
+                                        } else {
+                                            expandedGroup = if (expandedGroup == key) null else key
+                                        }
+                                    },
+                                        onLongClick = { toggle(latest.id) })
+                                    .wrapContentHeight(Alignment.CenterVertically),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                            IconButton(onClick = { expandedGroup = if (expandedGroup == key) null else key }) {
+                                Icon(
+                                    if (expandedGroup == key) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                    contentDescription = if (expandedGroup == key) "Collapse messages" else "Show individual messages"
+                                )
+                            }
+                        }
                         HorizontalDivider()
                     }
                 }
@@ -341,16 +370,6 @@ fun InboxScreen(
 
 
 private fun String.oneLine(): String = lineSequence().joinToString(" ") { it.trim() }
-
-private fun numberKey(address: String): String {
-    val normalized = PhoneNumberUtils.normalizeNumber(address)
-    if (address.any(Char::isLetter) || normalized.isEmpty()) return address.trim().lowercase()
-    return when {
-        normalized.startsWith("+98") && normalized.length == 13 -> "0" + normalized.drop(3)
-        normalized.startsWith("0098") && normalized.length == 14 -> "0" + normalized.drop(4)
-        else -> normalized
-    }
-}
 
 @Composable
 private fun SwipeSmsRow(

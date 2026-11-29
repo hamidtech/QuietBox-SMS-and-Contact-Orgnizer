@@ -33,6 +33,10 @@ def tap(value, exact=False):
 
 
 adb("install", "app/build/outputs/apk/debug/app-debug.apk")
+adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+wait_for_text("Set as default SMS app", exact=True)
+tap("Next", exact=True)
+wait_for_text("Open QuietBox App info", exact=True)
 adb("shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.SMS", PACKAGE)
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 wait_for_text("No SMS in this category.")

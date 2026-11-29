@@ -83,20 +83,26 @@ class QuietBoxRepository(
         receivedAt: Long,
         prefs: FocusAndPrivacyPrefs
     ): FilterEvaluationResult {
+        val eligibleForModel = PersianSpamModel.eligible(body)
+        val rules = dao.getAllFilterRulesOnce().filter { rule ->
+            eligibleForModel || QuietBoxDatabase.persianStarterRules.none {
+                it.name == rule.name && it.pattern == rule.pattern
+            }
+        }
         val decision = FilterEngine.evaluate(
             sender = sender.ifBlank { "Unknown Sender" },
             senderHandle = address,
             subject = subject,
             body = body,
             platform = platform,
-            rules = dao.getAllFilterRulesOnce(),
+            rules = rules,
             isFocusActive = isFocusShieldActive(prefs, receivedAt),
             focusStrictMode = prefs.focusStrictMode,
             focusAllowUrgentVip = prefs.focusAllowUrgentVip,
             focusDistractionKeywords = prefs.focusDistractionKeywords
         )
 
-        if (prefs.persianSpamEnabled && decision.priority == MessagePriority.NORMAL &&
+        if (prefs.persianSpamEnabled && decision.priority == MessagePriority.NORMAL && eligibleForModel &&
             spamModel?.isSpam(body, dao.getSpamFeedback()) == true
         ) {
             return decision.copy(priority = MessagePriority.SPAM, reason = PersianSpamModel.FLAG_REASON)

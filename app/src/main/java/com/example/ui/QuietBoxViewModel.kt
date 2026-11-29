@@ -501,7 +501,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         if (id == null) return
         viewModelScope.launch {
             try {
-                smsSyncRepository.markDeviceSmsRead(id)
+                if (smsSyncRepository.markDeviceSmsRead(id)) smsDao.markDeviceSmsRead(id)
             } catch (_: SecurityException) {
                 _smsPermissionVersion.value += 1
             }

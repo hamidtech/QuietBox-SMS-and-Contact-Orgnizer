@@ -64,38 +64,22 @@ class SmsSyncRepository(private val context: Context) {
         }.getOrDefault(clean)
     }
 
-    suspend fun deleteDeviceSms(repository: QuietBoxRepository, ids: List<Long>): Int =
-        withContext(Dispatchers.IO) {
-            syncMutex.withLock {
-                check(DeviceSms.isDefault(context)) { "Set QuietBox as your default SMS app first." }
-                val smsIds = repository.indexedSms(ids).mapNotNull { it.externalSmsId }
-                smsIds.chunked(400).sumOf { batch ->
-                    val filter = batch.joinToString(",") { "?" }
-                    context.contentResolver.delete(
-                        Telephony.Sms.CONTENT_URI,
-                        "${Telephony.Sms._ID} IN ($filter)",
-                        batch.map(Long::toString).toTypedArray()
-                    )
-                }
-            }
-        }
-
     suspend fun markDeviceSmsRead(id: Long) = withContext(Dispatchers.IO) {
-        if (DeviceSms.isDefault(context)) {
-            context.contentResolver.update(DeviceSms.uri(id), ContentValues().apply {
-                put(Telephony.Sms.READ, 1)
-                put(Telephony.Sms.SEEN, 1)
-            }, null, null)
-        }
+        if (!DeviceSms.isDefault(context)) return@withContext false
+        context.contentResolver.update(DeviceSms.uri(id), ContentValues().apply {
+            put(Telephony.Sms.READ, 1)
+            put(Telephony.Sms.SEEN, 1)
+        }, null, null) > 0
     }
 
     suspend fun loadConversation(address: String?): List<DeviceSmsMessage> = withContext(Dispatchers.IO) {
         val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS)
+        val variants = address?.let(DeviceSms::addressVariants)
         context.contentResolver.query(
             Telephony.Sms.CONTENT_URI, projection,
-            if (address == null) "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_INBOX}"
-            else "${Telephony.Sms.ADDRESS} = ?",
-            address?.let { arrayOf(it) },
+            if (variants == null) "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_INBOX}"
+            else "${Telephony.Sms.ADDRESS} IN (${variants.joinToString(",") { "?" }})",
+            variants?.toTypedArray(),
             "${Telephony.Sms.DATE} DESC"
         )?.use { cursor ->
             buildList {

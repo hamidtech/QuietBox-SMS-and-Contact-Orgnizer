@@ -49,6 +49,27 @@ object DeviceSms {
     fun canSendTo(recipient: String): Boolean =
         recipient.isNotBlank() && PhoneNumberUtils.isGlobalPhoneNumber(recipient)
 
+    fun numberKey(address: String): String {
+        if (address.any(Char::isLetter)) return address.trim().lowercase()
+        val number = PhoneNumberUtils.normalizeNumber(address)
+        return when {
+            number.startsWith("+98") && number.length == 13 -> "0" + number.drop(3)
+            number.startsWith("0098") && number.length == 14 -> "0" + number.drop(4)
+            else -> number.ifEmpty { address.trim() }
+        }
+    }
+
+    fun addressVariants(address: String): Set<String> {
+        if (address.any(Char::isLetter)) return setOf(address)
+        val number = numberKey(address)
+        val variants = linkedSetOf(address, number)
+        if (number.length == 11 && number.startsWith('0')) {
+            variants += "+98" + number.drop(1)
+            variants += "0098" + number.drop(1)
+        }
+        return variants
+    }
+
     suspend fun send(context: Context, recipient: String, body: String) = withContext(Dispatchers.IO) {
         check(isDefault(context)) { "Set QuietBox as your default SMS app first." }
         check(context.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
