@@ -32,7 +32,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SimCard
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.AddReaction
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -63,6 +63,7 @@ import com.example.data.sms.ScheduledSms
 import com.example.data.sms.ScheduledSmsStatus
 import java.util.Date
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -126,13 +127,17 @@ fun SmsComposer(
     var starredOnly by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
-    val displayed = remember(messages, search, starredOnly, starred) {
+    val matches by produceState(messages, messages, search, starredOnly, starred) {
         val query = com.example.domain.PersianSpamModel.normalize(search.trim())
-        if (query.isEmpty() && !starredOnly) messages else messages.filter {
-            (!starredOnly || it.id in starred) &&
-                (query.isEmpty() || com.example.domain.PersianSpamModel.normalize(it.body).contains(query))
+        value = if (query.isEmpty() && !starredOnly) messages else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            messages.filter {
+                ensureActive()
+                (!starredOnly || it.id in starred) &&
+                    (query.isEmpty() || com.example.domain.PersianSpamModel.normalize(it.body).contains(query))
+            }
         }
     }
+    val displayed = if (search.isBlank() && !starredOnly) messages else matches
     val scope = rememberCoroutineScope()
     val dates = DateFormat.getDateFormat(context)
     val times = DateFormat.getTimeFormat(context)
@@ -459,7 +464,11 @@ private fun MessageBubble(
                 ) {
                     if (like == null) return@AnimatedVisibility
                     val reaction = SmsReaction.fromSms(like.body)
-                    val label = if (like.type == Telephony.Sms.MESSAGE_TYPE_SENT) "${reaction.label} sent" else "Sending reaction"
+                    val label = when {
+                        like.isDelivered -> "${reaction.label} delivered"
+                        like.type == Telephony.Sms.MESSAGE_TYPE_SENT -> "${reaction.label} sent"
+                        else -> "Sending reaction"
+                    }
                     Surface(shape = CircleShape, color = colors.secondaryContainer) {
                         Text(
                             reaction.emoji, Modifier.padding(horizontal = 6.dp, vertical = 1.dp).semantics {
@@ -486,7 +495,7 @@ private fun MessageBubble(
                 }
                 if (onReact != null && options.gesture == ReactionGesture.BUTTON) {
                     IconButton(onClick = { showMenu = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Default.MoreVert, "Message options", Modifier.size(16.dp))
+                        Icon(Icons.Default.AddReaction, "Choose reaction", Modifier.size(16.dp))
                     }
                 }
             }

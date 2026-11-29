@@ -79,6 +79,19 @@ class QuietBoxRepository(
         }
     }
 
+    private data class FilterSnapshot(
+        val allowed: Set<String>,
+        val rules: List<FilterRuleEntity>
+    )
+
+    private suspend fun filterSnapshot(): FilterSnapshot {
+        val catalog = prefsRepo.filterCatalog.first()
+        return FilterSnapshot(
+            catalog?.allowedSenders.orEmpty().map(::normalizedSmsSender).filter(String::isNotBlank).toSet(),
+            dao.getAllFilterRulesOnce()
+        )
+    }
+
     private suspend fun evaluateSms(
         sender: String,
         address: String,
@@ -86,15 +99,16 @@ class QuietBoxRepository(
         body: String,
         platform: MessagePlatform,
         receivedAt: Long,
-        prefs: FocusAndPrivacyPrefs
+        prefs: FocusAndPrivacyPrefs,
+        snapshot: FilterSnapshot? = null,
+        feedback: List<SpamFeedback>? = null
     ): FilterEvaluationResult {
         val eligibleForModel = PersianSpamModel.eligible(body)
-        val catalog = prefsRepo.filterCatalog.first()
-        val senderKey = normalizedSmsSender(address)
-        if (senderKey.isNotEmpty() && catalog?.allowedSenders.orEmpty().any { normalizedSmsSender(it) == senderKey }) {
+        val filters = snapshot ?: filterSnapshot()
+        if (normalizedSmsSender(address) in filters.allowed) {
             return FilterEvaluationResult(MessagePriority.NORMAL, null, null, "Allowed sender", false)
         }
-        val rules = dao.getAllFilterRulesOnce().filter { rule ->
+        val rules = filters.rules.filter { rule ->
             eligibleForModel || QuietBoxDatabase.persianStarterRules.none {
                 it.name == rule.name && it.pattern == rule.pattern
             }
@@ -113,7 +127,7 @@ class QuietBoxRepository(
         )
 
         if (prefs.persianSpamEnabled && decision.priority == MessagePriority.NORMAL && eligibleForModel &&
-            spamModel?.isSpam(body, dao.getSpamFeedback()) == true
+            spamModel?.isSpam(body, feedback ?: dao.getSpamFeedback()) == true
         ) {
             return decision.copy(priority = MessagePriority.SPAM, reason = PersianSpamModel.FLAG_REASON)
         }
@@ -137,11 +151,13 @@ class QuietBoxRepository(
         dao.installCatalogRules(catalog.rules.map { it.entity() }, baseline, preserve)
         if (!reapply) return
         val prefs = prefsRepo.prefsFlow.first()
+        val filters = filterSnapshot()
+        val feedback = dao.getSpamFeedback()
         dao.observeAllMessages().first().filterNot { it.filterReason.contains("manually") || it.filterReason.startsWith("Spam candidate") }
             .forEach { sms ->
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 val result = evaluateSms(sms.sender, sms.senderHandle, sms.subject, sms.body,
-                    MessagePlatform.GOOGLE_MESSAGES, sms.receivedAtMillis, prefs)
+                    MessagePlatform.GOOGLE_MESSAGES, sms.receivedAtMillis, prefs, filters, feedback)
                 dao.updateCatalogClassification(sms.id, result.priority.name, result.reason, result.matchedRuleId, result.matchedRuleName)
             }
     }

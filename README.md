@@ -50,3 +50,11 @@ gradle :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
 ```
 
 For a local signed release, provide `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` through your environment. The signing alias is `upload`. Keep the release keystore and passwords private.
+
+### Updating the shared filter catalog
+
+Edit [filters/catalog.json](filters/catalog.json) and increase its integer `version` before committing to `main`. It contains starter rules, editable categories, exact sender IDs for banks and mobile operators, and the shared allow-list. The QuietBox preview uses the preview branch catalog while the file is unavailable on `main`.
+
+Open **Settings → Filter updates** in the app to download the catalog directly from GitHub. Preview and preserving your local edits are on by default. Applying rules to past SMS is optional and keeps manual spam labels. No message content is included in the request.
+
+SMS delivery ticks depend on carrier delivery reports. Reaction SMS can be sent as a plain emoji or as a quoted reaction. The receiver app controls how it displays them.

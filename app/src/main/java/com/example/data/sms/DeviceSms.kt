@@ -93,7 +93,7 @@ object DeviceSms {
 
     suspend fun send(
         context: Context, recipient: String, body: String, reactionTo: Long? = null,
-        subscriptionId: Int? = null, reportFailure: Boolean = false
+        subscriptionId: Int? = null, reportFailure: Boolean = false, retryOf: Long? = null
     ) = withContext(Dispatchers.IO) {
         check(isDefault(context)) { "Set QuietBox as your default SMS app first." }
         check(context.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
@@ -101,6 +101,7 @@ object DeviceSms {
         }
         require(canSendTo(recipient) && body.isNotBlank()) { "Enter a phone number and a message." }
 
+        val outgoingLine = subscriptionId ?: SubscriptionManager.getDefaultSmsSubscriptionId().takeIf { it >= 0 }
         val resolver = context.contentResolver
         val inserted = checkNotNull(resolver.insert(Telephony.Sms.Outbox.CONTENT_URI, ContentValues().apply {
             put(Telephony.Sms.ADDRESS, recipient)
@@ -109,7 +110,8 @@ object DeviceSms {
             put(Telephony.Sms.READ, 1)
             put(Telephony.Sms.SEEN, 1)
             put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_OUTBOX)
-            subscriptionId?.let { put(Telephony.Sms.SUBSCRIPTION_ID, it) }
+            put(Telephony.Sms.STATUS, Telephony.Sms.STATUS_NONE)
+            outgoingLine?.let { put(Telephony.Sms.SUBSCRIPTION_ID, it) }
         })) { "Could not save this SMS to the phone." }
 
         val id = ContentUris.parseId(inserted)
@@ -122,10 +124,10 @@ object DeviceSms {
             }
             @Suppress("DEPRECATION")
             val manager = when {
-                subscriptionId == null -> SmsManager.getDefault()
+                outgoingLine == null -> SmsManager.getDefault()
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-                    context.getSystemService(SmsManager::class.java).createForSubscriptionId(subscriptionId)
-                else -> SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
+                    context.getSystemService(SmsManager::class.java).createForSubscriptionId(outgoingLine)
+                else -> SmsManager.getSmsManagerForSubscriptionId(outgoingLine)
             }
             val parts = manager.divideMessage(body)
             val callbacks = ArrayList(parts.indices.map { part ->
@@ -148,10 +150,13 @@ object DeviceSms {
             }
         } catch (e: RuntimeException) {
             SendProgress.remove(context, uri)
-            resolver.update(uri, messageType(Telephony.Sms.MESSAGE_TYPE_FAILED), null, null)
+            if (retryOf == null) resolver.update(uri, messageType(Telephony.Sms.MESSAGE_TYPE_FAILED), null, null)
+            else resolver.delete(uri, null, null)
             throw e
         }
-        id
+        if (retryOf != null) {
+            resolver.delete(uri(retryOf), "${Telephony.Sms.TYPE} = ?", arrayOf(Telephony.Sms.MESSAGE_TYPE_FAILED.toString()))
+        }
     }
 
     fun messageType(type: Int) = ContentValues().apply { put(Telephony.Sms.TYPE, type) }

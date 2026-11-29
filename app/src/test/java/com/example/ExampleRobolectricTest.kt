@@ -46,6 +46,19 @@ import org.robolectric.annotation.Config
 class ExampleRobolectricTest {
 
     @Test
+    fun `delivery status is only shown on sent messages and emoji reactions still resolve`() {
+        val status = android.provider.Telephony.Sms.STATUS_COMPLETE
+        val original = com.example.data.sms.DeviceSmsMessage(1, "Hello", 1,
+            android.provider.Telephony.Sms.MESSAGE_TYPE_SENT, "12345", true)
+        assertEquals(false, original.isDelivered)
+        assertEquals(true, original.copy(status = status).isDelivered)
+        assertEquals(false, original.copy(type = android.provider.Telephony.Sms.MESSAGE_TYPE_FAILED, status = status).isDelivered)
+        assertEquals(SmsReaction.LOVE, SmsReaction.fromSms("❤️"))
+        assertEquals("123456", com.example.domain.VerificationCode.find("کد تایید شما: ۱۲۳۴۵۶"))
+        assertEquals(null, com.example.domain.VerificationCode.find("شناسه واریز ۱۲۳۴۵۶"))
+    }
+
+    @Test
     fun `incoming SMS notification exposes content and the three actions`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)

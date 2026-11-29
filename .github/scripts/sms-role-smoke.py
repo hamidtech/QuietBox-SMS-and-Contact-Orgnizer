@@ -120,7 +120,7 @@ adb("shell", "am", "start", "-W", "-a", "android.intent.action.SENDTO", "-d", "s
 x, y = center(wait_for_text("SecondQuietBoxSmoke", exact=True))
 # Compose ignores a second tap before its double-tap minimum interval.
 adb("shell", f"cmd input tap {x} {y}; sleep 0.10; cmd input tap {x} {y}")
-description("Love sent")
+wait_for_node(("Love sent", "Love delivered"), "content-desc", exact=True)
 
 header_before = bounds(wait_for_text("15551234567", exact=True))
 send_before = bounds(description("Send SMS"))
@@ -133,7 +133,7 @@ assert send_after[3] < send_before[3] - 80, (send_before, send_after)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 tap_description("Send SMS")
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
-description("Sent")
+wait_for_node(("Sent", "Delivered"), "content-desc", exact=True)
 tap("Message", exact=True)
 adb("shell", "input", "text", "QuietBoxScheduledSmoke")
 x, y = center(description("Send SMS"))

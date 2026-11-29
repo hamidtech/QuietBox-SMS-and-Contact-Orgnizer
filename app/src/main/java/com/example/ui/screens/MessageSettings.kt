@@ -33,7 +33,7 @@ fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
 }
 
 @Composable
-fun FilterUpdateSettings(apply: suspend (FilterCatalog, Boolean, Boolean) -> Unit) {
+fun FilterUpdateSettings(installed: FilterCatalog?, apply: suspend (FilterCatalog, Boolean, Boolean) -> Unit) {
     var downloaded by remember { mutableStateOf<FilterCatalog?>(null) }
     var preserve by remember { mutableStateOf(true) }
     var reapply by remember { mutableStateOf(false) }
@@ -42,6 +42,7 @@ fun FilterUpdateSettings(apply: suspend (FilterCatalog, Boolean, Boolean) -> Uni
     var notice by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
+    Text("Installed catalog: ${installed?.version ?: "Bundled defaults"}", style = MaterialTheme.typography.bodySmall)
     SettingToggle("Keep my changes", "Preserve your edited rules and categories.", preserve) { preserve = it }
     SettingToggle("Preview before applying", "Review the downloaded rules and sender lists.", preview) { preview = it }
     SettingToggle("Reclassify existing messages", "Apply the new filters to old SMS and keep your manual spam labels.", reapply) { reapply = it }
@@ -79,8 +80,14 @@ fun FilterUpdateSettings(apply: suspend (FilterCatalog, Boolean, Boolean) -> Uni
         HorizontalDivider()
         Text("Catalog ${catalog.version}", style = MaterialTheme.typography.titleMedium)
         Text("${catalog.rules.size} rules · ${catalog.categories.size} categories · ${catalog.allowedSenders.size} allowed senders")
-        catalog.rules.forEach { Text("${it.name} · ${it.action.label}", style = MaterialTheme.typography.bodySmall) }
-        catalog.categories.forEach { Text("${it.name} · ${it.senders.size} senders · ${it.keywords.size} keywords", style = MaterialTheme.typography.bodySmall) }
+        val ruleChanges = catalogDiff(installed?.rules?.associateBy { it.name }, catalog.rules.associateBy { it.name })
+        val categoryChanges = catalogDiff(installed?.categories?.associateBy { it.id }, catalog.categories.associateBy { it.id })
+        ruleChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        categoryChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        val before = installed?.allowedSenders.orEmpty().toSet()
+        val after = catalog.allowedSenders.toSet()
+        if (before != after) Text("Allowed senders: +${(after - before).size} / −${(before - after).size}", style = MaterialTheme.typography.bodySmall)
+        if (ruleChanges.isEmpty() && categoryChanges.isEmpty() && before == after) Text("No changes to the installed catalog.")
         Button(enabled = !working, onClick = {
             val keep = preserve
             val scan = reapply
@@ -91,6 +98,18 @@ fun FilterUpdateSettings(apply: suspend (FilterCatalog, Boolean, Boolean) -> Uni
             }
         }) { Text("Apply catalog") }
         TextButton(onClick = { downloaded = null }) { Text("Dismiss preview") }
+    }
+}
+
+private fun <T> catalogDiff(before: Map<String, T>?, after: Map<String, T>): List<String> {
+    if (before == null) return after.keys.toList()
+    return (before.keys + after.keys).mapNotNull { key ->
+        when {
+            key !in before -> "Added: $key"
+            key !in after -> "Removed: $key"
+            before[key] != after[key] -> "Updated: $key"
+            else -> null
+        }
     }
 }
 

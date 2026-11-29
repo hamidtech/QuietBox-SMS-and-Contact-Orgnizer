@@ -362,7 +362,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             SettingsPage(section.title, onBack = { navController.popBackStack() }) {
                                 when (section) {
                                     SettingsSection.CONVERSATIONS -> ChatSettings(prefs.chat, viewModel::setChatOptions)
-                                    SettingsSection.FILTER_UPDATES -> FilterUpdateSettings(viewModel::applyCatalog)
+                                    SettingsSection.FILTER_UPDATES -> {
+                                        val installed by viewModel.installedCatalog.collectAsStateWithLifecycle()
+                                        FilterUpdateSettings(installed, viewModel::applyCatalog)
+                                    }
                                     SettingsSection.TRASH -> {
                                         val clock by viewModel.clock.collectAsStateWithLifecycle()
                                         TrashSettings(pendingDeletes, clock, viewModel::undoDelete,

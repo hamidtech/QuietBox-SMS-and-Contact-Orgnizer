@@ -43,16 +43,23 @@ data class FilterCatalog(
     }
 
     companion object {
-        private const val ENDPOINT = "https://raw.githubusercontent.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/main/filters/catalog.json"
+        private const val REPOSITORY = "https://raw.githubusercontent.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer"
+        private const val CATALOG = "filters/catalog.json"
+        private const val PREVIEW = "preview/chat-composer"
         private val json = Json { ignoreUnknownKeys = true }
 
         suspend fun download(): FilterCatalog = withContext(Dispatchers.IO) {
-            val connection = URL(ENDPOINT).openConnection() as HttpURLConnection
+            fetch("main") ?: fetch(PREVIEW) ?: error("The filter catalog is not published yet.")
+        }
+
+        private fun fetch(branch: String): FilterCatalog? {
+            val connection = URL("$REPOSITORY/$branch/$CATALOG").openConnection() as HttpURLConnection
             try {
                 connection.instanceFollowRedirects = false
                 connection.connectTimeout = 8_000
                 connection.readTimeout = 8_000
                 connection.useCaches = false
+                if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return null
                 check(connection.responseCode == 200) { "Could not download the published filter catalog." }
                 val output = ByteArrayOutputStream()
                 connection.inputStream.use { input ->
@@ -64,7 +71,7 @@ data class FilterCatalog(
                         output.write(buffer, 0, count)
                     }
                 }
-                json.decodeFromString<FilterCatalog>(output.toString("UTF-8")).validate()
+                return json.decodeFromString<FilterCatalog>(output.toString("UTF-8")).validate()
             } finally {
                 connection.disconnect()
             }

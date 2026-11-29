@@ -19,9 +19,12 @@ object VerificationCode {
     private val digits = Regex("(?<![0-9۰-۹٠-٩])[0-9۰-۹٠-٩]{4,8}(?![0-9۰-۹٠-٩])")
 
     fun find(text: String): String? {
-        val marker = indicator.find(PersianSpamModel.normalize(text)) ?: return null
-        val matches = digits.findAll(PersianSpamModel.normalize(text)).toList()
-        return matches.minByOrNull { kotlin.math.abs(it.range.first - marker.range.last) }?.value
+        val normalized = PersianSpamModel.normalize(text)
+        val marker = indicator.find(normalized) ?: return null
+        return digits.findAll(normalized)
+            .map { it to kotlin.math.abs(it.range.first - marker.range.last) }
+            .filter { it.second <= 32 }
+            .minByOrNull { it.second }?.first?.value
             ?.map { it.digitToInt().digitToChar() }?.joinToString("")
     }
 }

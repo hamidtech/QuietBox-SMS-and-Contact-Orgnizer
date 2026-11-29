@@ -678,6 +678,8 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    val installedCatalog = prefsRepo.filterCatalog.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
     suspend fun applyCatalog(catalog: com.example.data.updates.FilterCatalog, preserve: Boolean, reapply: Boolean) {
         withContext(Dispatchers.Default) { repository.installCatalog(catalog, preserve, reapply) }
     }
@@ -695,11 +697,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             val app = getApplication<Application>()
             try {
                 DeviceSms.send(app, message.address, message.body, message.reactionTo,
-                    line ?: message.subscriptionId)
-                withContext(Dispatchers.IO) {
-                    app.contentResolver.delete(DeviceSms.uri(message.id), "${Telephony.Sms.TYPE} = ?",
-                        arrayOf(Telephony.Sms.MESSAGE_TYPE_FAILED.toString()))
-                }
+                    subscriptionId = line ?: message.subscriptionId, retryOf = message.id)
             } catch (error: RuntimeException) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 _sendError.value = "Retry failed. Check the conversation before sending again."
@@ -925,6 +923,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             _contactsLoading.value = true
             _contactsPermissionVersion.value += 1
             _allContacts.value = contactRepository.loadAllContacts()
+            _draftRecipient.value?.takeIf(String::isNotBlank)?.let { loadConversation(it) }
             _contactsLoading.value = false
         }
     }

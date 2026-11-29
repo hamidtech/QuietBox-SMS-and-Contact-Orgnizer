@@ -143,8 +143,9 @@ class UserPreferencesRepository(private val context: Context) {
 
     val categoriesFlow: Flow<List<SmsCategory>> = context.dataStore.data
         .onStart { migrateSenderRules() }
-        .map { readCategories(it) }
+        .map { it[Keys.CATEGORIES] to it[Keys.FILTER_CATALOG] }
         .distinctUntilChanged()
+        .map { (custom, catalog) -> readCategories(custom, catalog) }
 
     private suspend fun migrateSenderRules() {
         context.dataStore.edit { prefs ->
@@ -163,16 +164,20 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    private fun readCategories(prefs: Preferences): List<SmsCategory> =
-        prefs[Keys.CATEGORIES]?.let { encoded ->
-            runCatching { Json.decodeFromString<List<SmsCategory>>(encoded) }.getOrNull()
-        } ?: (catalogFrom(prefs)?.categories ?: starterCategories)
+    private fun readCategories(prefs: Preferences) = readCategories(prefs[Keys.CATEGORIES], prefs[Keys.FILTER_CATALOG])
 
-    private fun catalogFrom(prefs: Preferences): FilterCatalog? = prefs[Keys.FILTER_CATALOG]?.let {
+    private fun readCategories(custom: String?, catalog: String?): List<SmsCategory> =
+        custom?.let { encoded ->
+            runCatching { Json.decodeFromString<List<SmsCategory>>(encoded) }.getOrNull()
+        } ?: (decodeCatalog(catalog)?.categories ?: starterCategories)
+
+    private fun catalogFrom(prefs: Preferences) = decodeCatalog(prefs[Keys.FILTER_CATALOG])
+
+    private fun decodeCatalog(encoded: String?): FilterCatalog? = encoded?.let {
         runCatching { Json.decodeFromString<FilterCatalog>(it) }.getOrNull()
     }
 
-    val filterCatalog = context.dataStore.data.map { catalogFrom(it) }.distinctUntilChanged()
+    val filterCatalog = context.dataStore.data.map { it[Keys.FILTER_CATALOG] }.distinctUntilChanged().map(::decodeCatalog)
 
     suspend fun installCatalog(catalog: FilterCatalog, preserve: Boolean) {
         context.dataStore.edit { prefs ->
