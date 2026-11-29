@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -218,6 +219,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
             ) {
                 if (useNavRail) {
                     NavigationRail(
@@ -280,6 +282,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     contacts = contactsUiState.allContacts,
                                     sending = sending, error = sendError,
                                     onSend = viewModel::sendSms,
+                                    onLike = viewModel::likeSms,
                                     onDismiss = ::closeChat
                                 )
                             }

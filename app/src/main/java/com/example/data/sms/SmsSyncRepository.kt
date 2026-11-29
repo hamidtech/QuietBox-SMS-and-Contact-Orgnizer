@@ -75,6 +75,7 @@ class SmsSyncRepository(private val context: Context) {
     suspend fun loadConversation(address: String?): List<DeviceSmsMessage> = withContext(Dispatchers.IO) {
         val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS, Telephony.Sms.READ)
         val variants = address?.let(DeviceSms::addressVariants)
+        val reactionLinks = address?.let { DeviceSms.reactionLinks(context) }
         context.contentResolver.query(
             Telephony.Sms.CONTENT_URI, projection,
             if (variants == null) "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_INBOX}"
@@ -84,7 +85,14 @@ class SmsSyncRepository(private val context: Context) {
         )?.use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    add(DeviceSmsMessage(cursor.getLong(0), cursor.getString(1).orEmpty(), cursor.getLong(2), cursor.getInt(3), cursor.getString(4).orEmpty(), cursor.getInt(5) != 0))
+                    val id = cursor.getLong(0)
+                    val type = cursor.getInt(3)
+                    add(DeviceSmsMessage(
+                        id, cursor.getString(1).orEmpty(), cursor.getLong(2), type,
+                        cursor.getString(4).orEmpty(), cursor.getInt(5) != 0,
+                        if (type == Telephony.Sms.MESSAGE_TYPE_INBOX) null
+                        else reactionLinks?.getLong(id.toString(), -1L)?.takeIf { it >= 0 }
+                    ))
                 }
             }
         }.orEmpty()
@@ -202,4 +210,15 @@ class SmsSyncRepository(private val context: Context) {
     }
 }
 
-data class DeviceSmsMessage(val id: Long, val body: String, val dateMillis: Long, val type: Int, val address: String, val isRead: Boolean)
+data class DeviceSmsMessage(
+    val id: Long,
+    val body: String,
+    val dateMillis: Long,
+    val type: Int,
+    val address: String,
+    val isRead: Boolean,
+    val reactionTo: Long? = null
+) {
+    val isIncoming: Boolean get() = type == Telephony.Sms.MESSAGE_TYPE_INBOX
+    val isFailed: Boolean get() = type == Telephony.Sms.MESSAGE_TYPE_FAILED
+}

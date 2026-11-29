@@ -70,7 +70,10 @@ object DeviceSms {
         return variants
     }
 
-    suspend fun send(context: Context, recipient: String, body: String) = withContext(Dispatchers.IO) {
+    internal fun reactionLinks(context: Context) =
+        context.getSharedPreferences("sms_reaction_links", Context.MODE_PRIVATE)
+
+    suspend fun send(context: Context, recipient: String, body: String, reactionTo: Long? = null) = withContext(Dispatchers.IO) {
         check(isDefault(context)) { "Set QuietBox as your default SMS app first." }
         check(context.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
             "Grant QuietBox permission to send SMS."
@@ -87,8 +90,14 @@ object DeviceSms {
             put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_OUTBOX)
         })) { "Could not save this SMS to the phone." }
 
-        val uri = uri(ContentUris.parseId(inserted))
+        val id = ContentUris.parseId(inserted)
+        val uri = uri(id)
         try {
+            if (reactionTo != null) {
+                check(reactionLinks(context).edit().putLong(id.toString(), reactionTo).commit()) {
+                    "Could not save the reaction."
+                }
+            }
             @Suppress("DEPRECATION")
             val manager = SmsManager.getDefault()
             val parts = manager.divideMessage(body)

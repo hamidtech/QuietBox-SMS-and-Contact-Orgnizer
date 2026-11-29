@@ -11,35 +11,50 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], text=True).strip()
 
 
-def wait_for_text(value, present=True, exact=False):
+def wait_for_node(value, attribute, present=True, exact=False):
     for _ in range(20):
         adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
         root = ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
         matches = (
             node for node in root.iter("node")
-            if node.get("text", "") == value or (not exact and value in node.get("text", ""))
+            if node.get(attribute, "") == value or (not exact and value in node.get(attribute, ""))
         )
         match = next(matches, None)
         if (match is not None) == present:
             return match
         time.sleep(1)
-    labels = [node.get("text") for node in root.iter("node") if node.get("text")]
+    labels = [node.get(attribute) for node in root.iter("node") if node.get(attribute)]
     raise AssertionError(f"Expected {value!r} to be {'visible' if present else 'absent'}. Screen labels: {labels}")
+
+
+def wait_for_text(value, present=True, exact=False):
+    return wait_for_node(value, "text", present=present, exact=exact)
+
+
+def description(value):
+    return wait_for_node(value, "content-desc", exact=True)
 
 
 def tap(value, exact=False):
     tap_node(wait_for_text(value, exact=exact))
 
 
+def bounds(node):
+    return tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+
+
+def center(node):
+    left, top, right, bottom = bounds(node)
+    return (left + right) // 2, (top + bottom) // 2
+
+
 def tap_node(node):
-    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
-    adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+    x, y = center(node)
+    adb("shell", "input", "tap", str(x), str(y))
 
 
 def tap_description(value):
-    adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
-    root = ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
-    tap_node(next(node for node in root.iter("node") if node.get("content-desc") == value))
+    tap_node(description(value))
 
 
 adb("install", "app/build/outputs/apk/debug/app-debug.apk")
@@ -92,13 +107,22 @@ tap("SecondQuietBoxSmoke")
 wait_for_text("1 selected", exact=True)
 tap("Done", exact=True)
 adb("shell", "am", "start", "-W", "-a", "android.intent.action.SENDTO", "-d", "smsto:15551234567")
-wait_for_text("15551234567", exact=True)
+header_before = bounds(wait_for_text("15551234567", exact=True))
+send_before = bounds(description("Send SMS"))
 tap("Message", exact=True)
 adb("shell", "input", "text", "QuietBoxOutboundSmoke")
+header_after = bounds(wait_for_text("15551234567", exact=True))
+send_after = bounds(description("Send SMS"))
+assert abs(header_before[1] - header_after[1]) <= 4, (header_before, header_after)
+assert send_after[3] < send_before[3] - 80, (send_before, send_after)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
-tap("Send SMS", exact=True)
+tap_description("Send SMS")
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 wait_for_text("Sent ·")
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+x, y = center(wait_for_text("SecondQuietBoxSmoke", exact=True))
+adb("shell", f"input tap {x} {y}; input tap {x} {y}")
+description("Like sent")
 tap_description("Back")
 tap("Inbox", exact=True)
 wait_for_text("Messages", exact=True)
@@ -108,4 +132,4 @@ screen_width, screen_height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "
 adb("shell", "input", "swipe", str(screen_width // 2), str(screen_height * 4 // 5),
     str(screen_width // 2), str(screen_height // 3), "400")
 wait_for_text("About QuietBox", exact=True)
-print("Android accepted the SMS role, delivered incoming SMS, persisted pending deletion and restored it with Undo, opened SENDTO, and sent an SMS on the emulator.")
+print("Android accepted the SMS role, delivered incoming SMS, persisted pending deletion and restored it with Undo, opened SENDTO, kept the composer above the keyboard, and sent a reply and double-tap like on the emulator.")

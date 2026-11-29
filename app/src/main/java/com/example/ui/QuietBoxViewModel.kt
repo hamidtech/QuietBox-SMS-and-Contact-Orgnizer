@@ -472,6 +472,35 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun likeSms(message: DeviceSmsMessage) {
+        val address = _draftRecipient.value ?: return
+        val history = _conversation.value
+        if (_sending.value || !message.isIncoming || message.body.isBlank() ||
+            !DeviceSms.canSendTo(message.address) || history.none { it.id == message.id } ||
+            history.any { it.reactionTo == message.id && !it.isFailed }
+        ) return
+
+        // Bound the quote so even Unicode reactions fit in a single SMS segment.
+        val text = message.body.trim()
+        val end = if (text.length > 56 && Character.isHighSurrogate(text[55])) 55 else 56
+        val quote = if (text.length > 56) text.take(end) + "…" else text
+        _sending.value = true
+        _sendError.value = null
+        viewModelScope.launch {
+            try {
+                DeviceSms.send(getApplication<Application>(), message.address, "Liked “$quote”", reactionTo = message.id)
+            } catch (_: RuntimeException) {
+                _sendError.value = "Like could not be sent. Check your SIM or try again."
+            } finally {
+                try {
+                    loadConversation(address)
+                } finally {
+                    _sending.value = false
+                }
+            }
+        }
+    }
+
     fun sendSms(recipient: String, body: String, onQueued: () -> Unit) {
         if (_sending.value) return
         _sending.value = true
