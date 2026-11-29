@@ -12,13 +12,16 @@ data class SmsOrganizationCount(val category: SmsSourceCategory, val name: Strin
 class SmsDirectory private constructor(private val entries: List<Entry>) {
     private data class Entry(val category: SmsSourceCategory, val name: String, val aliases: Set<String>, val phrases: List<String>)
     private val bySender = entries.flatMap { entry -> entry.aliases.map { it to entry } }.toMap()
-    private val phrases = entries.flatMap { entry -> entry.phrases.map { it to entry } }
+    private val phrases = entries
+        .filter { it.category != SmsSourceCategory.BANK && it.category != SmsSourceCategory.OPERATOR }
+        .flatMap { entry -> entry.phrases.map { it to entry } }
         .sortedByDescending { it.first.length }
 
     fun identify(sender: String, body: String): Pair<SmsSourceCategory, String>? {
-        val direct = bySender[senderKey(sender)]
-        val normalized = " " + PersianSpamModel.normalize(body).replace(separator, " ").trim() + " "
-        val entry = direct ?: phrases.firstOrNull { (phrase, _) -> normalized.contains(" $phrase ") }?.second
+        val entry = bySender[normalizedSmsSender(sender)] ?: run {
+            val normalized = " ${normalizedSmsWords(body)} "
+            phrases.firstOrNull { (phrase, _) -> normalized.contains(" $phrase ") }?.second
+        }
         return entry?.let { it.category to it.name }
     }
 
@@ -31,17 +34,13 @@ class SmsDirectory private constructor(private val entries: List<Entry>) {
         val items = entries.filter { it.category == category }
         SmsCategory(
             category.name.lowercase(Locale.ROOT), category.label, color,
-            keywords = items.flatMap { it.phrases }.distinct(),
+            keywords = if (category == SmsSourceCategory.BANK || category == SmsSourceCategory.OPERATOR) emptyList()
+            else items.flatMap { it.phrases }.distinct(),
             senders = items.flatMap { it.aliases }.distinct()
         )
     }
 
     companion object {
-        private val separator = Regex("[^\\p{L}\\p{Nd}]+")
-        private fun senderKey(input: String) = PersianSpamModel.normalize(input).lowercase(Locale.ROOT)
-            .replace(separator, "").map { if (it.isDigit()) (it.digitToInt() + '0'.code).toChar() else it }
-            .joinToString("")
-
         @Volatile private var instance: SmsDirectory? = null
 
         fun get(context: Context): SmsDirectory = instance ?: synchronized(this) {
@@ -51,8 +50,8 @@ class SmsDirectory private constructor(private val entries: List<Entry>) {
                         val (category, name, aliases, phrases) = line.split('\t', limit = 4)
                         Entry(
                             SmsSourceCategory.valueOf(category), name,
-                            aliases.split('|').filter(String::isNotBlank).map(::senderKey).toSet(),
-                            phrases.split('|').filter(String::isNotBlank).map { PersianSpamModel.normalize(it) }
+                            aliases.split('|').filter(String::isNotBlank).map(::normalizedSmsSender).toSet(),
+                            phrases.split('|').filter(String::isNotBlank).map(::normalizedSmsWords)
                         )
                     }.toList()
                 }

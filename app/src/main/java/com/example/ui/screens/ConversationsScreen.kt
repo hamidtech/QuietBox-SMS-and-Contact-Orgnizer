@@ -19,32 +19,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.data.local.InboxMessageEntity
-import com.example.data.sms.DeviceSms
-import com.example.data.sms.DeviceSmsMessage
-import com.example.domain.DeviceContact
 import com.example.domain.CategoryColor
-import com.example.domain.MessagePriority
 import com.example.domain.SmsCategory
-import com.example.domain.SmsCategoryMatcher
 import com.example.ui.components.ContactAvatar
-import com.example.domain.PersianSpamModel
 import com.example.ui.components.SmsAccessGuide
 
-private data class Preview(
-    val address: String,
-    val name: String,
-    val body: String,
-    val time: Long,
-    val unread: Boolean,
-    val spam: Boolean = false
-)
+import com.example.ui.ConversationIndex
+import com.example.ui.ConversationPreview
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ConversationsScreen(
-    messages: List<InboxMessageEntity>,
-    outgoing: List<DeviceSmsMessage>,
-    contacts: List<DeviceContact>,
+    index: ConversationIndex?,
     categories: List<SmsCategory>,
     canRead: Boolean,
     isDefault: Boolean,
@@ -57,36 +45,20 @@ fun ConversationsScreen(
     var search by rememberSaveable { mutableStateOf("") }
     var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
     val activeCategory = categories.firstOrNull { it.id == categoryId }
-    val matcher = remember(activeCategory) { activeCategory?.let(::SmsCategoryMatcher) }
-    val contactsByNumber = remember(contacts) {
-        contacts.flatMap { contact -> contact.phones.map { DeviceSms.numberKey(it) to contact } }
-            .groupBy({ it.first }, { it.second }).mapValues { (_, matches) ->
-                matches.maxWithOrNull(compareBy<DeviceContact> { it.isStarred }.thenBy { it.photoUri != null })
+    val selectedId = if (categoryId == "spam") categoryId else activeCategory?.id
+    val query = search.trim()
+    val searched by produceState<Pair<ConversationSearch, List<ConversationPreview>>?>(
+        null, index, selectedId, query
+    ) {
+        if (query.isNotEmpty() && index != null) {
+            delay(120)
+            value = ConversationSearch(index, selectedId, query) to withContext(Dispatchers.Default) {
+                index.search(selectedId, query)
             }
-    }
-    val previews = remember(messages, outgoing, contactsByNumber, search, categoryId, matcher) {
-        val needle = PersianSpamModel.normalize(search.trim())
-        val candidates = messages.map {
-            Preview(it.senderHandle, it.sender, it.body, it.receivedAtMillis, !it.isRead, it.priority == MessagePriority.SPAM.name)
-        } + outgoing.map {
-            Preview(it.address, it.address, it.body, it.dateMillis, false)
         }
-        candidates.groupBy { DeviceSms.numberKey(it.address) }
-            .mapNotNull { (number, sms) ->
-                val latest = sms.maxBy { it.time }
-                val categoryMatches = when {
-                    categoryId == "spam" -> sms.filter { it.spam }
-                    matcher != null -> sms.filter { matcher.matches(it.address, it.body) }
-                    else -> sms
-                }
-                if (categoryMatches.isEmpty()) return@mapNotNull null
-                val name = contactsByNumber[number]?.displayName ?: sms.firstOrNull { it.name.isNotBlank() && it.name != it.address }?.name
-                    ?: latest.address.ifBlank { "Unknown sender" }
-                if (needle.isNotEmpty() && !PersianSpamModel.normalize(name).contains(needle) &&
-                    !number.contains(needle) && sms.none { PersianSpamModel.normalize(it.body).contains(needle) }
-                ) null else categoryMatches.maxBy { it.time }.copy(name = name, unread = sms.any { it.unread })
-            }.sortedByDescending { it.time }
     }
+    val previews = if (query.isEmpty()) index?.previews(selectedId)
+        else searched?.takeIf { it.first == ConversationSearch(index, selectedId, query) }?.second
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -138,13 +110,17 @@ fun ConversationsScreen(
                 )
             }
         }
-        if (previews.isEmpty()) {
+        if (previews == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(28.dp))
+            }
+        } else if (previews.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(if (search.isBlank() && categoryId != "spam" && activeCategory == null) "No conversations yet" else "No matching conversations")
             }
         } else {
             LazyColumn(Modifier.fillMaxWidth()) {
-                items(previews, key = { DeviceSms.numberKey(it.address) }) { preview ->
+                items(previews, key = { it.key }) { preview ->
                     Row(
                         Modifier.fillMaxWidth().clickable { onOpenChat(preview.address) }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -152,7 +128,7 @@ fun ConversationsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ContactAvatar(
-                            preview.name, contactsByNumber[DeviceSms.numberKey(preview.address)]?.photoUri, Modifier.size(44.dp)
+                            preview.name, preview.photoUri, Modifier.size(44.dp)
                         )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(preview.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -172,3 +148,5 @@ fun ConversationsScreen(
         }
     }
 }
+
+private data class ConversationSearch(val index: ConversationIndex?, val category: String?, val query: String)

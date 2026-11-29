@@ -15,6 +15,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.onStart
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "quietbox_prefs")
 
@@ -96,6 +98,7 @@ class UserPreferencesRepository(private val context: Context) {
         val ACCENT = stringPreferencesKey("accent")
         val FONT = stringPreferencesKey("font")
         val CATEGORIES = stringPreferencesKey("sms_categories")
+        val SENDER_RULES_VERSION = intPreferencesKey("sms_sender_rules_version")
         val AUTO_PURGE_DAYS = intPreferencesKey("auto_purge_days")
     }
 
@@ -128,10 +131,33 @@ class UserPreferencesRepository(private val context: Context) {
 
     private val starterCategories by lazy { SmsDirectory.get(context).defaultCategories() }
 
-    val categoriesFlow: Flow<List<SmsCategory>> = context.dataStore.data.map { readCategories(it) }
+    val categoriesFlow: Flow<List<SmsCategory>> = context.dataStore.data
+        .onStart { migrateSenderRules() }
+        .map { it[Keys.CATEGORIES] }
+        .distinctUntilChanged()
+        .map(::decodeCategories)
 
-    private fun readCategories(prefs: Preferences): List<SmsCategory> =
-        prefs[Keys.CATEGORIES]?.let { encoded ->
+    private suspend fun migrateSenderRules() {
+        context.dataStore.edit { prefs ->
+            if ((prefs[Keys.SENDER_RULES_VERSION] ?: 0) >= 1) return@edit
+            if (prefs[Keys.CATEGORIES] != null) {
+                val defaults = starterCategories.associateBy { it.id }
+                val updated = readCategories(prefs).map { category ->
+                    if (!category.senderOnly) return@map category
+                    val newNumbers = defaults[category.id]?.senders.orEmpty()
+                        .filter { sender -> sender.all(Char::isDigit) && sender != "100064140" }
+                    category.copy(keywords = emptyList(), senders = (category.senders + newNumbers).distinct())
+                }
+                prefs[Keys.CATEGORIES] = Json.encodeToString(updated)
+            }
+            prefs[Keys.SENDER_RULES_VERSION] = 1
+        }
+    }
+
+    private fun readCategories(prefs: Preferences): List<SmsCategory> = decodeCategories(prefs[Keys.CATEGORIES])
+
+    private fun decodeCategories(value: String?): List<SmsCategory> =
+        value?.let { encoded ->
             runCatching { Json.decodeFromString<List<SmsCategory>>(encoded) }.getOrNull()
         } ?: starterCategories
 

@@ -58,6 +58,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -65,6 +69,8 @@ data class InboxFilterState(
     val selectedBucket: InboxBucket? = null,
     val searchQuery: String = ""
 )
+
+data class SmsAccess(val canRead: Boolean, val isDefault: Boolean)
 
 data class InboxUiState(
     val visibleMessages: List<InboxMessageEntity> = emptyList(),
@@ -122,12 +128,9 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
 
-    val conversationInbox = repository.activeMessages.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
-    )
-
     // Contacts Cleaner State
     private val _allContacts = MutableStateFlow<List<DeviceContact>>(emptyList())
+    val deviceContacts = _allContacts.asStateFlow()
     private val _contactsLoading = MutableStateFlow(false)
     private val _contactIssueFilter = MutableStateFlow(ContactIssueFilter.ALL)
     private val _contactSourceKey = MutableStateFlow<String?>(null)
@@ -140,6 +143,12 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     // Direct SMS Sync State
     private val _smsPermissionVersion = MutableStateFlow(0)
+    private fun readSmsAccess() = SmsAccess(
+        canRead = smsSyncRepository.hasReadSmsPermission(),
+        isDefault = DeviceSms.isDefault(getApplication<Application>())
+    )
+    val smsAccess = _smsPermissionVersion.map { readSmsAccess() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, readSmsAccess())
     private val _isSyncingSms = MutableStateFlow(false)
     private val _smsActivityByPhone = MutableStateFlow<Map<String, Long>>(emptyMap())
 
@@ -248,7 +257,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             staleReport = report,
             staleCheckedIds = resolvedChecked
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = ContactsUiState(
@@ -333,7 +342,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         )
 
         InboxUiState(visibleMessages = sorted, bucketCounts = counts, filterState = filter)
-    }
+    }.flowOn(Dispatchers.Default)
 
     val inboxUiState: StateFlow<InboxUiState> = combine(
         inboxCoreFlow,
@@ -508,6 +517,23 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     }
 
     val categories = prefsRepo.categoriesFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val conversationIndex = combine(repository.activeMessages, outgoing, deviceContacts, categories) {
+            incoming, sent, contacts, filters ->
+        ConversationInputs(incoming, sent, contacts, filters)
+    }.mapLatest { (incoming, sent, contacts, filters) ->
+        ConversationIndex.build(incoming, sent, contacts, filters)
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private data class ConversationInputs(
+        val incoming: List<InboxMessageEntity>,
+        val outgoing: List<DeviceSmsMessage>,
+        val contacts: List<DeviceContact>,
+        val categories: List<SmsCategory>
+    )
+
     val scheduled = SmsSchedule.observe(application).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { prefsRepo.setThemeMode(mode) } }

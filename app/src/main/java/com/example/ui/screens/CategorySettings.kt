@@ -25,7 +25,9 @@ fun CategorySettings(
     var restore by rememberSaveable { mutableStateOf(false) }
     Button(onClick = { editingId = "" }) { Text("Add category") }
     categories.forEach { category ->
-        SettingsLink(category.name, "${category.keywords.size} keywords · ${category.senders.size} senders · ${category.color.label}") {
+        val summary = if (category.senderOnly) "Sender only · ${category.senders.size} senders · ${category.color.label}"
+            else "${category.keywords.size} keywords · ${category.senders.size} senders · ${category.color.label}"
+        SettingsLink(category.name, summary) {
             editingId = category.id
         }
     }
@@ -54,6 +56,7 @@ private fun CategoryEditor(
     onSave: (SmsCategory) -> Unit,
     onDelete: (String) -> Unit
 ) {
+    val senderOnly = category?.senderOnly == true
     var name by rememberSaveable(category?.id) { mutableStateOf(category?.name.orEmpty()) }
     var keywords by rememberSaveable(category?.id) { mutableStateOf(category?.keywords?.joinToString("\n").orEmpty()) }
     var senders by rememberSaveable(category?.id) { mutableStateOf(category?.senders?.joinToString("\n").orEmpty()) }
@@ -66,9 +69,11 @@ private fun CategoryEditor(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                OutlinedTextField(keywords, { keywords = it }, label = { Text("Keywords") }, minLines = 2, maxLines = 4)
+                if (!senderOnly) OutlinedTextField(keywords, { keywords = it }, label = { Text("Keywords") }, minLines = 2, maxLines = 4)
                 OutlinedTextField(senders, { senders = it }, label = { Text("Sender numbers or IDs") }, minLines = 2, maxLines = 4)
-                Text("Separate entries by comma or new line. Sender numbers and IDs are matched as a whole.",
+                Text(
+                    if (senderOnly) "This category uses the exact sender shown on the SMS. Separate entries by comma or new line."
+                    else "Separate entries by comma or new line. Sender numbers and IDs are matched as a whole.",
                     style = MaterialTheme.typography.bodySmall)
                 Box {
                     SettingsLink("Color", color.label) { colors = true }
@@ -85,9 +90,9 @@ private fun CategoryEditor(
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank() && (entries(keywords).isNotEmpty() || entries(senders).isNotEmpty()),
+                enabled = name.isNotBlank() && ((!senderOnly && entries(keywords).isNotEmpty()) || entries(senders).isNotEmpty()),
                 onClick = {
-                    onSave(SmsCategory(category?.id ?: UUID.randomUUID().toString(), name.trim(), color, entries(keywords), entries(senders)))
+                    onSave(SmsCategory(category?.id ?: UUID.randomUUID().toString(), name.trim(), color, if (senderOnly) emptyList() else entries(keywords), entries(senders)))
                 }
             ) { Text("Save") }
         },

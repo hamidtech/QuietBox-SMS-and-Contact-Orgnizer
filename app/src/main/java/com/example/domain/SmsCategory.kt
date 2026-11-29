@@ -10,7 +10,9 @@ data class SmsCategory(
     val color: CategoryColor,
     val keywords: List<String> = emptyList(),
     val senders: List<String> = emptyList()
-)
+) {
+    val senderOnly: Boolean get() = id == "bank" || id == "operator"
+}
 
 @Serializable
 enum class CategoryColor(val label: String, val light: Long, val dark: Long) {
@@ -22,7 +24,7 @@ enum class CategoryColor(val label: String, val light: Long, val dark: Long) {
 }
 
 private val wordSeparator = Regex("[^\\p{L}\\p{Nd}]+")
-private fun normalizedSmsWords(input: String) =
+internal fun normalizedSmsWords(input: String) =
     PersianSpamModel.normalize(input).replace(wordSeparator, " ").trim()
 
 fun normalizedSmsSender(input: String): String {
@@ -33,11 +35,15 @@ fun normalizedSmsSender(input: String): String {
 
 class SmsCategoryMatcher(category: SmsCategory) {
     private val keys = category.senders.map(::normalizedSmsSender).filter(String::isNotBlank).toSet()
-    private val phrases = category.keywords.map(::normalizedSmsWords).filter(String::isNotBlank).distinct()
+    private val phrases = if (category.senderOnly) emptyList()
+        else category.keywords.map(::normalizedSmsWords).filter(String::isNotBlank).distinct()
 
-    fun matches(sender: String, body: String): Boolean {
-        if (normalizedSmsSender(sender) in keys) return true
-        val normalizedBody = " ${normalizedSmsWords(body)} "
-        return phrases.any { normalizedBody.contains(" $it ") }
-    }
+    fun matchesSender(key: String): Boolean = key.isNotEmpty() && key in keys
+
+    val hasKeywords: Boolean get() = phrases.isNotEmpty()
+
+    fun matchesWords(words: String): Boolean = phrases.any { words.contains(" $it ") }
+
+    fun matches(sender: String, body: String): Boolean =
+        matchesSender(normalizedSmsSender(sender)) || (hasKeywords && matchesWords(" ${normalizedSmsWords(body)} "))
 }

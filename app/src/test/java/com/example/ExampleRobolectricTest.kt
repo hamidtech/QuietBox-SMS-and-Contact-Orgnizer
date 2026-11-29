@@ -10,6 +10,8 @@ import com.example.domain.SmsCategory
 import com.example.domain.SmsCategoryMatcher
 import com.example.domain.SmsDirectory
 import com.example.domain.SmsReaction
+import com.example.ui.ConversationIndex
+import org.junit.Assert.assertSame
 import com.example.domain.SmsSourceCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -77,13 +79,45 @@ class ExampleRobolectricTest {
         val categories = SmsDirectory.get(context).defaultCategories()
         assertEquals(listOf("bank", "operator", "store", "service"), categories.map { it.id })
         assertTrue(SmsCategoryMatcher(categories.first()).matches("۱۰۰۰۶۴۱۴۰", "مانده حساب"))
-        assertTrue(SmsCategoryMatcher(categories[1]).matches("unused", "بستهٔ ايرانسل"))
+        assertTrue(SmsCategoryMatcher(categories[1]).matches("IRANCELL", "بسته اینترنت"))
+        assertEquals(false, SmsCategoryMatcher(categories[1]).matches("unused", "بستهٔ ايرانسل"))
+        assertEquals(false, SmsCategoryMatcher(categories[0]).matches("15551234567", "بانک ملی ایران"))
+        assertEquals(null, SmsDirectory.get(context).identify("15551234567", "بانک ملی ایران و ایرانسل"))
+        assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", SmsDirectory.get(context).identify("۳۰۰۰۹۴۱۷", "مانده"))
         assertTrue(SmsCategoryMatcher(categories[2]).matches("300061930007", "سفارش"))
         val custom = SmsCategory("local", "Local", CategoryColor.BLUE, listOf("شهروند"), listOf("+989121234567"))
         val matcher = SmsCategoryMatcher(custom)
         assertTrue(matcher.matches("00989121234567", "متن"))
         assertTrue(matcher.matches("989121234567", "متن"))
         assertEquals(false, matcher.matches("9121234567", "شهروندی"))
+    }
+
+    @Test
+    fun `conversation index reuses sender filtered previews across repeated switches`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val template = InboxMessageEntity(
+            sender = "Generic", senderHandle = "12345", platform = MessagePlatform.GOOGLE_MESSAGES.name,
+            subject = "", body = "بانک ملی ایران", priority = MessagePriority.NORMAL.name,
+            matchedRuleId = null, matchedRuleName = null, filterReason = ""
+        )
+        val unrelated = List(12_000) { i ->
+            template.copy(senderHandle = "1555%07d".format(java.util.Locale.ROOT, i), receivedAtMillis = i.toLong())
+        }
+        val bank = template.copy(senderHandle = "30009417", body = "مانده حساب", receivedAtMillis = 12_000)
+        val operator = template.copy(senderHandle = "IRANCELL", body = "Data", receivedAtMillis = 12_001)
+        val index = ConversationIndex.build(
+            unrelated + bank + operator, emptyList(), emptyList(), SmsDirectory.get(context).defaultCategories()
+        )
+        val bankRows = index.previews("bank")
+        assertEquals(listOf(bank.senderHandle), bankRows.map { it.address })
+        assertEquals(listOf(operator.senderHandle), index.previews("operator").map { it.address })
+        assertEquals(12_002, index.previews(null).size)
+        repeat(200) {
+            assertSame(bankRows, index.previews("bank"))
+            assertEquals(1, index.previews("operator").size)
+        }
+        assertEquals(bankRows, index.search("bank", "مانده"))
+        assertTrue(index.search("bank", "ملی").isEmpty())
     }
 
     @Test

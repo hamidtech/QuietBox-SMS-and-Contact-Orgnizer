@@ -3,10 +3,15 @@
 # Operator brand names: https://simr.ir/moghayese-pooshesh-shabake-operatorha-iran and https://taliya.ir/fa/
 # Bank Melli notice: https://tejaratgardan.ir/هشدار-بانک-ملی-ایران-نسبت-به-لینک‌های/
 # Stores and marketplaces: https://hircana.com/blog/best-online-stores and https://azarghapi.com/projects/chain-stores/
+# Bank Melli transaction senders: https://tejaratgardan.ir/تغییر-سرشماره-ارسال-پیامک-اطلاع-رسانی/
+# Bank Saman notice: https://purson.ir/fa/content/465450/
+# Bank Sarmaye notice: https://tejaratgardan.ir/اطلاعیه-بانک-سرمایه-در-خصوص-تغییر-س/
+# Bank Tejarat OTP sender: https://purson.ir/fa/content/1470140/
+# Bank Keshavarzi OTP sender: https://itresan.com/285829/
 # Digikala SMS sender codes: https://www.digikala.com/page/privacy/
 BANK	بانک سپه	banksepah|sepahbank	بانک سپه
-BANK	بانک ملی ایران	bankmelli|bmi|100064140	بانک ملی ایران|بانک ملی
-BANK	بانک کشاورزی	keshavarzibank|bankkeshavarzi	بانک کشاورزی
+BANK	بانک ملی ایران	bankmelli|bmi|100064140|700717|30009417	بانک ملی ایران|بانک ملی
+BANK	بانک کشاورزی	keshavarzibank|bankkeshavarzi|3000940	بانک کشاورزی
 BANK	بانک مسکن	bankmaskan|maskanbank	بانک مسکن
 BANK	بانک صنعت و معدن	bim|sanatomadan	بانک صنعت و معدن|بانک صنعت ومعدن
 BANK	بانک توسعه صادرات ایران	edbi	بانک توسعه صادرات ایران|بانک توسعه صادرات
@@ -14,15 +19,15 @@ BANK	پست بانک ایران	postbank	پست بانک ایران|پست با�
 BANK	بانک توسعه تعاون	ttbank|btt724	بانک توسعه تعاون
 BANK	بانک صادرات ایران	bsi|bankssaderat|banksaderat	بانک صادرات ایران|بانک صادرات
 BANK	بانک رفاه کارگران	bankrefah|refahbank	بانک رفاه کارگران|بانک رفاه
-BANK	بانک تجارت	tejaratbank|banktejarat	بانک تجارت
+BANK	بانک تجارت	tejaratbank|banktejarat|500097300	بانک تجارت
 BANK	بانک ملت	bankmellat|mellatbank	بانک ملت
 BANK	بانک سینا	sinabank|banksina	بانک سینا
 BANK	بانک کارآفرین	karafarinbank|bankkarafarin	بانک کارآفرین
-BANK	بانک سامان	samanbank|sb24	بانک سامان
+BANK	بانک سامان	samanbank|sb24|0999920000|20000	بانک سامان
 BANK	بانک اقتصاد نوین	enbank|eghtesadnovin	بانک اقتصاد نوین|بانک اقتصادنوین
 BANK	بانک پارسیان	parsianbank|bankparsian	بانک پارسیان
 BANK	بانک پاسارگاد	pasargadbank|bpi	بانک پاسارگاد
-BANK	بانک سرمایه	sarmayebank|banksarmaye	بانک سرمایه
+BANK	بانک سرمایه	sarmayebank|banksarmaye|300058|3000581|30005804|7007058|7007583|7007584	بانک سرمایه
 BANK	بانک شهر	shahrbank|bankshahr	بانک شهر
 BANK	بانک دی	daybank|day24	بانک دی
 BANK	بانک گردشگری	tourismbank	بانک گردشگری

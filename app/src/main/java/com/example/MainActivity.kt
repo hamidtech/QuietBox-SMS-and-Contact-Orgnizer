@@ -154,28 +154,23 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
 
     val pendingDeletes by viewModel.pendingDeletes.collectAsStateWithLifecycle()
     val deleteNotice by viewModel.deleteNotice.collectAsStateWithLifecycle()
-    val clock by viewModel.clock.collectAsStateWithLifecycle()
     val hiddenSmsIds = remember(pendingDeletes) { pendingDeletes.map { it.externalSmsId }.toSet() }
-    val inboxUiState by viewModel.inboxUiState.collectAsStateWithLifecycle()
-    val contactsUiState by viewModel.contactsUiState.collectAsStateWithLifecycle()
+    val smsAccess by viewModel.smsAccess.collectAsStateWithLifecycle()
     val filterRules by viewModel.filterRules.collectAsStateWithLifecycle()
     val focusSessions by viewModel.focusSessions.collectAsStateWithLifecycle()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
-    val analytics by viewModel.analytics.collectAsStateWithLifecycle()
     val draftRecipient by viewModel.draftRecipient.collectAsStateWithLifecycle()
     val initialSmsBody by viewModel.initialSmsBody.collectAsStateWithLifecycle()
     val conversation by viewModel.conversation.collectAsStateWithLifecycle()
-    val outgoing by viewModel.outgoing.collectAsStateWithLifecycle()
     val sending by viewModel.sending.collectAsStateWithLifecycle()
     val sendError by viewModel.sendError.collectAsStateWithLifecycle()
-    val conversationInbox by viewModel.conversationInbox.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val scheduled by viewModel.scheduled.collectAsStateWithLifecycle()
     val topLevelVisible = currentDestination?.let {
         !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>() && !it.hasRoute<SettingsDetailRoute>()
     } ?: true
-    LaunchedEffect(draftRecipient != null, inboxUiState.isDefaultSmsApp, inboxUiState.hasReadSmsPermission) {
-        if (draftRecipient != null && inboxUiState.isDefaultSmsApp && inboxUiState.hasReadSmsPermission &&
+    LaunchedEffect(draftRecipient != null, smsAccess.isDefault, smsAccess.canRead) {
+        if (draftRecipient != null && smsAccess.isDefault && smsAccess.canRead &&
             navController.currentDestination?.hasRoute<ConversationRoute>() != true
         ) {
             navController.navigate(ConversationRoute) { launchSingleTop = true }
@@ -283,33 +278,33 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         startDestination = InboxRoute
                     ) {
                         composable<InboxRoute> {
+                            val conversationIndex by viewModel.conversationIndex.collectAsStateWithLifecycle()
                             ConversationsScreen(
-                                messages = conversationInbox,
-                                outgoing = outgoing,
-                                contacts = contactsUiState.allContacts,
+                                index = conversationIndex,
                                 categories = categories,
-                                canRead = inboxUiState.hasReadSmsPermission,
-                                isDefault = inboxUiState.isDefaultSmsApp,
+                                canRead = smsAccess.canRead,
+                                isDefault = smsAccess.isDefault,
                                 onPermissionResult = viewModel::onSmsPermissionUpdated,
                                 onOpenChat = { viewModel.openSmsDraft(it) },
                                 onSettings = { navController.navigate(SettingsRoute) }
                             )
                         }
                         composable<ConversationRoute> {
+                            val deviceContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
                             fun closeChat() {
                                 viewModel.closeSmsDraft()
                                 navController.popBackStack()
                             }
                             BackHandler { if (!sending) closeChat() }
                             val recipient = draftRecipient
-                            if (recipient == null || !inboxUiState.isDefaultSmsApp || !inboxUiState.hasReadSmsPermission) {
+                            if (recipient == null || !smsAccess.isDefault || !smsAccess.canRead) {
                                 LaunchedEffect(Unit) { closeChat() }
                             } else {
                                 SmsComposer(
                                     initialRecipient = recipient,
                                     initialBody = initialSmsBody,
                                     history = conversation.filterNot { it.id in hiddenSmsIds },
-                                    contacts = contactsUiState.allContacts,
+                                    contacts = deviceContacts,
                                     sending = sending, error = sendError,
                                     onSend = viewModel::sendSms,
                                     onReact = viewModel::reactToSms,
@@ -361,6 +356,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             }
                         }
                         composable<SmsCleanupRoute> {
+                            val inboxUiState by viewModel.inboxUiState.collectAsStateWithLifecycle()
                             InboxScreen(
                                 uiState = inboxUiState,
                                 onSelectBucket = viewModel::selectBucket,
@@ -378,6 +374,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             )
                         }
                         composable<BlocklistRoute> {
+                            val clock by viewModel.clock.collectAsStateWithLifecycle()
                             BlocklistScreen(
                                 rules = filterRules,
                                 onAddBlocklistEntry = viewModel::addBlocklistEntry,
@@ -406,6 +403,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             )
                         }
                         composable<ContactsRoute> {
+                            val contactsUiState by viewModel.contactsUiState.collectAsStateWithLifecycle()
                             ContactsScreen(
                                 uiState = contactsUiState,
                                 onPermissionResult = viewModel::onContactsPermissionUpdated,
@@ -443,6 +441,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             )
                         }
                         composable<FocusRoute> {
+                            val inboxUiState by viewModel.inboxUiState.collectAsStateWithLifecycle()
                             FocusScreen(
                                 prefs = prefs,
                                 isFocusActive = inboxUiState.isFocusActive,
@@ -458,6 +457,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             )
                         }
                         composable<InsightsRoute> {
+                            val analytics by viewModel.analytics.collectAsStateWithLifecycle()
                             InsightsScreen(
                                 analytics = analytics,
                                 rules = filterRules
