@@ -5,7 +5,9 @@ import com.example.data.sms.DeviceSms
 import com.example.data.sms.DeviceSmsMessage
 import com.example.domain.DeviceContact
 import com.example.domain.MessagePriority
-import com.example.domain.PersianSpamModel
+import com.example.domain.CategoryMove
+import com.example.domain.MessageSearch
+import com.example.domain.SearchMatch
 import com.example.domain.SmsCategory
 import com.example.domain.SmsCategoryMatcher
 import com.example.domain.normalizedSmsSender
@@ -21,7 +23,9 @@ data class ConversationPreview(
     val body: String,
     val time: Long,
     val unread: Boolean,
-    val unreadCount: Int = 0
+    val unreadCount: Int = 0,
+    val knownContact: Boolean = false,
+    val draftKey: String = key
 )
 
 class ConversationIndex private constructor(
@@ -32,22 +36,16 @@ class ConversationIndex private constructor(
     fun previews(categoryId: String?): List<ConversationPreview> =
         if (categoryId == null) all else categories[categoryId].orEmpty()
 
-    fun categoryRows(categoryId: String?, overrides: Map<String, String>): List<ConversationPreview> {
-        val base = previews(categoryId)
-        if (categoryId == null || categoryId == "spam" || overrides.isEmpty()) return base
-        return (base.filterNot { it.key in overrides } + all.filter { overrides[it.key] == categoryId })
-            .sortedByDescending { it.time }
-    }
-
-    suspend fun search(categoryId: String?, query: String, overrides: Map<String, String> = emptyMap()): List<ConversationPreview> {
-        val needle = PersianSpamModel.normalize(query.trim())
-        val rows = categoryRows(categoryId, overrides)
-        if (needle.isEmpty()) return rows
+    suspend fun search(categoryId: String?, query: String, mode: SearchMatch = SearchMatch.CONTAINS): List<ConversationPreview> {
+        val matcher = MessageSearch(query, mode)
+        if (!matcher.valid) return emptyList()
+        val rows = previews(categoryId)
+        if (query.isBlank()) return rows
         val coroutine = currentCoroutineContext()
         return rows.filter { row ->
             coroutine.ensureActive()
-            row.key.contains(needle) || PersianSpamModel.normalize(row.name).contains(needle) ||
-                threads[row.key].orEmpty().any { PersianSpamModel.normalize(it.body).contains(needle) }
+            matcher.matches(row.key) || matcher.matches(row.name) ||
+                threads[row.key].orEmpty().any { matcher.matches(it.body) }
         }
     }
 
@@ -59,7 +57,10 @@ class ConversationIndex private constructor(
     companion object {
         suspend fun build(
             incoming: List<InboxMessageEntity>, outgoing: List<DeviceSmsMessage>,
-            contacts: List<DeviceContact>, categories: List<SmsCategory>
+            contacts: List<DeviceContact>, categories: List<SmsCategory>,
+            legacyMoves: Map<String, String> = emptyMap(),
+            oneTimeMoves: Map<String, CategoryMove> = emptyMap(),
+            rules: Map<String, String> = emptyMap()
         ): ConversationIndex {
             val coroutine = currentCoroutineContext()
             val byNumber = mutableMapOf<String, DeviceContact>()
@@ -99,7 +100,9 @@ class ConversationIndex private constructor(
                     ?: recent.address.ifBlank { "Unknown sender" }
                 val unreadCount = entries.count { it.unread }
                 fun preview(entry: Entry, count: Int = unreadCount) = ConversationPreview(
-                    key, entry.address, name, contact?.photoUri, entry.body, entry.time, count > 0, count
+                    key, entry.address, name, contact?.photoUri, entry.body, entry.time, count > 0, count,
+                    knownContact = contact != null,
+                    draftKey = contact?.phones?.map(DeviceSms::numberKey)?.filter(String::isNotBlank)?.minOrNull() ?: key
                 )
 
                 all.add(preview(recent))
@@ -109,15 +112,20 @@ class ConversationIndex private constructor(
                     coroutine.ensureActive()
                     val matched = mutableSetOf<String>()
                     if (entry.spam) matched.add("spam")
-                    matched.addAll(exactMatches.getOrPut(entry.address) {
-                        val sender = normalizedSmsSender(entry.address)
-                        val exact = matchers.filterValues { it.matchesSender(sender) }.keys
-                        if (exact.isNotEmpty()) exact.toList()
-                        else matchers.filterValues { it.isFallback && it.matchesPrefix(sender) }.keys.toList()
-                    })
-                    if (keywordMatchers.isNotEmpty()) {
-                        val words = " ${normalizedSmsWords(entry.body)} "
-                        keywordMatchers.forEach { (id, matcher) -> if (matcher.matchesWords(words)) matched.add(id) }
+                    val move = oneTimeMoves[key]?.takeIf { entry.time <= it.beforeOrAt }?.category
+                    val assigned = (move ?: rules[key] ?: legacyMoves[key])?.takeIf { it in matchers }
+                    if (assigned != null) matched.add(assigned)
+                    else {
+                        matched.addAll(exactMatches.getOrPut(entry.address) {
+                            val sender = normalizedSmsSender(entry.address)
+                            val exact = matchers.filterValues { it.matchesSender(sender) }.keys
+                            if (exact.isNotEmpty()) exact.toList()
+                            else matchers.filterValues { it.isFallback && it.matchesPrefix(sender) }.keys.toList()
+                        })
+                        if (keywordMatchers.isNotEmpty()) {
+                            val words = " ${normalizedSmsWords(entry.body)} "
+                            keywordMatchers.forEach { (id, matcher) -> if (matcher.matchesWords(words)) matched.add(id) }
+                        }
                     }
                     for (id in matched) {
                         if ((matches[id]?.time ?: Long.MIN_VALUE) < entry.time) matches[id] = entry

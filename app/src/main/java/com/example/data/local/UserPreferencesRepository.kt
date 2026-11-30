@@ -2,6 +2,7 @@ package com.example.data.local
 
 import android.content.Context
 import com.example.domain.ChatOptions
+import com.example.domain.SearchMatch
 import com.example.data.updates.FilterCatalog
 import com.example.domain.ConversationOrganization
 import com.example.domain.ConversationFlag
@@ -64,6 +65,11 @@ enum class HomePage(val label: String) {
 }
 
 @Serializable
+enum class ChipPalette(val label: String) {
+    SIMPLE("Simple colors"), PASTEL("Pastel"), NEON("Neon"), MONO("Monochrome")
+}
+
+@Serializable
 enum class InboxSwipe(val label: String) {
     OFF("Off"), TRASH("Choose messages to delete"), READ("Mark read")
 }
@@ -74,6 +80,8 @@ data class FocusAndPrivacyPrefs(
     val home: HomePage = HomePage.MESSAGES,
     val homeCategory: String? = null,
     val lastTab: String? = null,
+    val chipPalette: ChipPalette = ChipPalette.SIMPLE,
+    val searchMatch: SearchMatch = SearchMatch.CONTAINS,
     val inboxLeft: InboxSwipe = InboxSwipe.TRASH,
     val inboxRight: InboxSwipe = InboxSwipe.READ,
     val chat: ChatOptions = ChatOptions(),
@@ -132,6 +140,8 @@ class UserPreferencesRepository(private val context: Context) {
         val HOME = stringPreferencesKey("home_page")
         val HOME_CATEGORY = stringPreferencesKey("home_category")
         val LAST_TAB = stringPreferencesKey("last_tab")
+        val CHIP_PALETTE = stringPreferencesKey("chip_palette")
+        val SEARCH_MATCH = stringPreferencesKey("search_match")
         val INBOX_LEFT = stringPreferencesKey("inbox_swipe_left")
         val INBOX_RIGHT = stringPreferencesKey("inbox_swipe_right")
         val ORGANIZATION = stringPreferencesKey("conversation_organization")
@@ -146,6 +156,8 @@ class UserPreferencesRepository(private val context: Context) {
             homeCategory = prefs[Keys.HOME_CATEGORY],
             lastTab = prefs[Keys.LAST_TAB],
             home = HomePage.entries.firstOrNull { it.name == prefs[Keys.HOME] } ?: HomePage.MESSAGES,
+            chipPalette = ChipPalette.entries.firstOrNull { it.name == prefs[Keys.CHIP_PALETTE] } ?: ChipPalette.SIMPLE,
+            searchMatch = SearchMatch.entries.firstOrNull { it.name == prefs[Keys.SEARCH_MATCH] } ?: SearchMatch.CONTAINS,
             inboxLeft = InboxSwipe.entries.firstOrNull { it.name == prefs[Keys.INBOX_LEFT] } ?: InboxSwipe.TRASH,
             inboxRight = InboxSwipe.entries.firstOrNull { it.name == prefs[Keys.INBOX_RIGHT] } ?: InboxSwipe.READ,
             chat = prefs[Keys.CHAT]?.let { runCatching { Json.decodeFromString<ChatOptions>(it) }.getOrNull() } ?: ChatOptions(),
@@ -342,12 +354,28 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun moveConversation(key: String, category: String?) {
+    suspend fun moveConversations(addresses: Set<String>, category: String?, asRule: Boolean, now: Long) {
         context.dataStore.edit { prefs ->
             val current = organizationFrom(prefs)
-            val values = current.categoryOverrides
-            val updated = if (category == null) values - key else values + (key to category)
-            prefs[Keys.ORGANIZATION] = Json.encodeToString(current.copy(categoryOverrides = updated))
+            val updated = when {
+                category == null -> current.copy(
+                    categoryOverrides = current.categoryOverrides - addresses,
+                    categoryMoves = current.categoryMoves - addresses,
+                    categorySenderRules = current.categorySenderRules - addresses
+                )
+                asRule -> current.copy(
+                    categoryOverrides = current.categoryOverrides - addresses,
+                    categoryMoves = current.categoryMoves - addresses,
+                    categorySenderRules = current.categorySenderRules + addresses.associateWith { category }
+                )
+                else -> current.copy(
+                    categoryOverrides = current.categoryOverrides - addresses,
+                    categoryMoves = current.categoryMoves + addresses.associateWith {
+                        com.example.domain.CategoryMove(category, now)
+                    }
+                )
+            }
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(updated)
         }
     }
 
@@ -362,7 +390,26 @@ class UserPreferencesRepository(private val context: Context) {
         runCatching { Json.decodeFromString<Map<String, String>>(it) }.getOrNull()
     }.orEmpty()
 
-    suspend fun getDraft(key: String): String = drafts(context.dataStore.data.first())[key].orEmpty()
+    suspend fun getDraftForChat(key: String, address: String): String {
+        val snapshot = context.dataStore.data.first()
+        val stored = drafts(snapshot)[key].orEmpty()
+        val newTo = snapshot[Keys.NEW_DRAFT_TO].orEmpty()
+        val number = com.example.data.sms.DeviceSms.numberKey(address)
+        if (stored.isNotBlank() || number.isBlank() || number != com.example.data.sms.DeviceSms.numberKey(newTo)) return stored
+
+        var body = ""
+        context.dataStore.edit { prefs ->
+            val current = drafts(prefs)
+            if (com.example.data.sms.DeviceSms.numberKey(prefs[Keys.NEW_DRAFT_TO].orEmpty()) == number) {
+                body = current[key] ?: current["new"].orEmpty()
+                if (body.isNotBlank()) {
+                    prefs[Keys.DRAFTS] = Json.encodeToString(current - "new" + (key to body))
+                    prefs.remove(Keys.NEW_DRAFT_TO)
+                }
+            }
+        }
+        return body
+    }
 
     suspend fun getNewDraftRecipient(): String = context.dataStore.data.first()[Keys.NEW_DRAFT_TO].orEmpty()
 
@@ -385,6 +432,21 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[Keys.HOME] = page.name }
     }
 
+    suspend fun setChipPalette(value: ChipPalette) {
+        context.dataStore.edit { it[Keys.CHIP_PALETTE] = value.name }
+    }
+
+    suspend fun setSearchMatch(value: SearchMatch) {
+        context.dataStore.edit { it[Keys.SEARCH_MATCH] = value.name }
+    }
+
+    val inboxDrafts = context.dataStore.data.map { prefs ->
+        val values = drafts(prefs)
+        val to = prefs[Keys.NEW_DRAFT_TO]?.let(com.example.data.sms.DeviceSms::numberKey)
+        val newDraft = values["new"]
+        if (!to.isNullOrBlank() && !newDraft.isNullOrBlank()) mapOf(to to newDraft) + (values - "new") else values - "new"
+    }.distinctUntilChanged()
+
     suspend fun setHomeCategory(id: String) {
         context.dataStore.edit { it[Keys.HOME_CATEGORY] = id }
     }
@@ -406,6 +468,8 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.HOME] = config.home.name
             config.homeCategory?.let { prefs[Keys.HOME_CATEGORY] = it } ?: prefs.remove(Keys.HOME_CATEGORY)
             config.lastTab?.let { prefs[Keys.LAST_TAB] = it } ?: prefs.remove(Keys.LAST_TAB)
+            prefs[Keys.CHIP_PALETTE] = config.chipPalette.name
+            prefs[Keys.SEARCH_MATCH] = config.searchMatch.name
             prefs[Keys.INBOX_LEFT] = config.inboxLeft.name
             prefs[Keys.INBOX_RIGHT] = config.inboxRight.name
             prefs[Keys.FOCUS_STRICT_MODE] = config.focusStrictMode

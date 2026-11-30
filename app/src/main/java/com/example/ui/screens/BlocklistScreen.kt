@@ -50,6 +50,7 @@ import com.example.ui.components.PendingDeletionRow
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BlocklistScreen(
+    onBack: () -> Unit,
     rules: List<FilterRuleEntity>,
     onAddBlocklistEntry: (RuleTarget, String, String, Boolean, MessagePlatform?, RuleAction) -> Unit,
     onToggleRule: (FilterRuleEntity, Boolean) -> Unit,
@@ -83,7 +84,12 @@ fun BlocklistScreen(
         Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        item { Text("Cleanup", style = MaterialTheme.typography.headlineSmall) }
+        item {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("Back") }
+                Text("Cleanup", style = MaterialTheme.typography.headlineSmall)
+            }
+        }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onShowSpam) { Text("Spam inbox") }

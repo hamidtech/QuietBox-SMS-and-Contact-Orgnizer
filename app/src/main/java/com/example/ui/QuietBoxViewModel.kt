@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -493,7 +494,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         _draftRecipient.value = recipient
         viewModelScope.launch {
             if (body.isEmpty()) {
-                val stored = try { prefsRepo.getDraft(key) } catch (_: java.io.IOException) { "" }
+                val stored = try { prefsRepo.getDraftForChat(key, recipient) } catch (_: java.io.IOException) { "" }
                 if (generation == draftGeneration && !bodyChanged) _initialSmsBody.value = stored
                 if (recipient.isBlank()) {
                     val address = try { prefsRepo.getNewDraftRecipient() } catch (_: java.io.IOException) { "" }
@@ -608,14 +609,27 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     val categories = prefsRepo.categoriesFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    private data class CategoryAssignments(
+        val legacy: Map<String, String>,
+        val oneTime: Map<String, com.example.domain.CategoryMove>,
+        val rules: Map<String, String>
+    )
+
+    private val categoryAssignments = prefsRepo.organization.map {
+        CategoryAssignments(it.categoryOverrides, it.categoryMoves, it.categorySenderRules)
+    }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val conversationIndex = combine(repository.activeMessages, outgoing, deviceContacts, categories, pendingDeletes) {
             incoming, sent, contacts, filters, pending ->
         val hidden = pending.map { it.externalSmsId }.toSet()
         ConversationInputs(incoming, if (hidden.isEmpty()) sent else sent.filterNot { it.id in hidden }, contacts, filters)
-    }.mapLatest { (incoming, sent, contacts, filters) ->
-        ConversationIndex.build(incoming, sent, contacts, filters)
-    }.flowOn(Dispatchers.Default)
+    }.combine(categoryAssignments) { inputs, assignments -> inputs to assignments }
+        .mapLatest { (inputs, assignments) ->
+            val (incoming, sent, contacts, filters) = inputs
+            ConversationIndex.build(incoming, sent, contacts, filters, assignments.legacy,
+                assignments.oneTime, assignments.rules)
+        }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     private data class ConversationInputs(
@@ -725,8 +739,27 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun moveConversation(address: String, category: String?) {
-        viewModelScope.launch { prefsRepo.moveConversation(DeviceSms.numberKey(address), category) }
+    val inboxDrafts = prefsRepo.inboxDrafts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    fun setChipPalette(value: com.example.data.local.ChipPalette) {
+        viewModelScope.launch { prefsRepo.setChipPalette(value) }
+    }
+
+    fun setSearchMatch(value: com.example.domain.SearchMatch) {
+        viewModelScope.launch { prefsRepo.setSearchMatch(value) }
+    }
+
+    fun moveConversations(addresses: List<String>, category: String?, asRule: Boolean) {
+        viewModelScope.launch {
+            val keys = addresses.flatMap { address ->
+                val key = DeviceSms.numberKey(address)
+                val matchingContact = deviceContacts.value.firstOrNull {
+                    it.phones.any { phone -> DeviceSms.numberKey(phone) == key }
+                }
+                listOf(key) + matchingContact?.phones.orEmpty().map(DeviceSms::numberKey)
+            }.filter(String::isNotBlank).toSet()
+            prefsRepo.moveConversations(keys, category, asRule, System.currentTimeMillis())
+        }
     }
 
     private suspend fun threadFor(address: String): List<DeviceSmsMessage> {
@@ -751,12 +784,15 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun deleteConversation(address: String, all: Boolean) {
+    fun deleteConversations(addresses: List<String>, all: Boolean) {
         viewModelScope.launch {
             try {
                 val hidden = pendingDeletes.value.map { it.externalSmsId }.toSet()
-                val messages = threadFor(address).filterNot { it.id in hidden }
-                stageTrash(if (all) messages else messages.take(1))
+                val messages = addresses.flatMap { address ->
+                    val thread = threadFor(address).filterNot { it.id in hidden }
+                    if (all) thread else thread.take(1)
+                }
+                stageTrash(messages.distinctBy { it.id })
             } catch (_: SecurityException) {
                 _snackbarMessages.emit("Set QuietBox as your default SMS app first.")
             }
@@ -1051,20 +1087,32 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     }
 
     // Contacts Cleaner & Manager actions
+    val contactsAccess = _contactsPermissionVersion.map { contactRepository.hasReadContactsPermission() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, contactRepository.hasReadContactsPermission())
+
+    private var lastContactsPermission: Boolean? = null
+
     fun onContactsPermissionUpdated() {
         _contactsPermissionVersion.value += 1
-        if (contactRepository.hasReadContactsPermission()) {
-            refreshContacts()
-        }
+        val granted = contactRepository.hasReadContactsPermission()
+        if (!granted) _allContacts.value = emptyList()
+        else if (lastContactsPermission != true || _allContacts.value.isEmpty()) refreshContacts()
+        lastContactsPermission = granted
     }
 
     fun refreshContacts() {
+        if (_contactsLoading.value || !contactRepository.hasReadContactsPermission()) return
         viewModelScope.launch {
             _contactsLoading.value = true
             _contactsPermissionVersion.value += 1
-            _allContacts.value = contactRepository.loadAllContacts()
-            _draftRecipient.value?.takeIf(String::isNotBlank)?.let { loadConversation(it) }
-            _contactsLoading.value = false
+            try {
+                _allContacts.value = contactRepository.loadAllContacts()
+                _draftRecipient.value?.takeIf(String::isNotBlank)?.let { loadConversation(it) }
+            } catch (_: SecurityException) {
+                _allContacts.value = emptyList()
+            } finally {
+                _contactsLoading.value = false
+            }
         }
     }
 

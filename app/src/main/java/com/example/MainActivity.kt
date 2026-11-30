@@ -3,8 +3,6 @@ package com.example
 import android.os.Bundle
 import com.example.data.local.HomePage
 import com.example.data.local.InboxSwipe
-import com.example.ui.navigation.CallsRoute
-import com.example.ui.screens.CallsScreen
 import com.example.ui.screens.BackupSettings
 import com.example.ui.screens.SettingChoice
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -80,6 +78,7 @@ import com.example.ui.screens.SettingsSection
 import com.example.ui.screens.SettingsHome
 import com.example.ui.screens.SettingsPage
 import com.example.ui.screens.SettingsLink
+import com.example.domain.SearchMatch
 import com.example.ui.screens.AppearanceSettings
 import com.example.ui.screens.CleanupSettings
 import com.example.ui.screens.CategorySettings
@@ -165,7 +164,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onSmsPermissionUpdated() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onSmsPermissionUpdated()
+        viewModel.onContactsPermissionUpdated()
+    }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -196,7 +198,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
             if (draftRecipient == null && currentDestination?.hasRoute<InboxRoute>() == true) {
                 when (config.home) {
                     HomePage.CONTACTS -> navController.navigate(ContactsRoute) { launchSingleTop = true }
-                    HomePage.CALLS -> navController.navigate(CallsRoute) { launchSingleTop = true }
                     HomePage.LAST -> QuietBoxTopDestination.entries.firstOrNull { it.name == config.lastTab }
                         ?.takeUnless { it == QuietBoxTopDestination.INBOX }?.let { target ->
                             navController.navigate(target.route) { launchSingleTop = true }
@@ -259,9 +260,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
                         QuietBoxTopDestination.entries.forEach { dest ->
-                            val selected = currentDestination?.hasRoute(dest.route::class) == true ||
-                                (dest == QuietBoxTopDestination.BLOCKLIST &&
-                                    (currentDestination?.hasRoute(FiltersRoute::class) == true || currentDestination?.hasRoute<SmsCleanupRoute>() == true))
+                            val selected = currentDestination?.hasRoute(dest.route::class) == true
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateTopLevel(dest.route) },
@@ -300,9 +299,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
                         QuietBoxTopDestination.entries.forEach { dest ->
-                            val selected = currentDestination?.hasRoute(dest.route::class) == true ||
-                                (dest == QuietBoxTopDestination.BLOCKLIST &&
-                                    (currentDestination?.hasRoute(FiltersRoute::class) == true || currentDestination?.hasRoute<SmsCleanupRoute>() == true))
+                            val selected = currentDestination?.hasRoute(dest.route::class) == true
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { navigateTopLevel(dest.route) },
@@ -341,6 +338,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         composable<InboxRoute> {
                             val conversationIndex by viewModel.conversationIndex.collectAsStateWithLifecycle()
                             val minute by viewModel.inboxClock.collectAsStateWithLifecycle()
+                            val drafts by viewModel.inboxDrafts.collectAsStateWithLifecycle()
+                            val contactsGranted by viewModel.contactsAccess.collectAsStateWithLifecycle()
                             ConversationsScreen(
                                 index = conversationIndex,
                                 minute = minute,
@@ -349,8 +348,14 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 leftSwipe = prefs.inboxLeft,
                                 rightSwipe = prefs.inboxRight,
                                 onRead = viewModel::markConversationRead,
-                                onDelete = viewModel::deleteConversation,
-                                onMove = viewModel::moveConversation,
+                                onDelete = viewModel::deleteConversations,
+                                onMove = viewModel::moveConversations,
+                                drafts = drafts,
+                                palette = prefs.chipPalette,
+                                defaultSearch = prefs.searchMatch,
+                                contactsGranted = contactsGranted,
+                                onContactsPermission = viewModel::onContactsPermissionUpdated,
+                                onCleanup = { navController.navigate(BlocklistRoute) },
                                 organization = organization,
                                 onFlag = viewModel::toggleConversation,
                                 onUnread = viewModel::markConversationUnread,
@@ -360,12 +365,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onPermissionResult = viewModel::onSmsPermissionUpdated,
                                 onOpenChat = { viewModel.openSmsDraft(it) },
                                 onSettings = { navController.navigate(SettingsRoute) }
-                            )
-                        }
-                        composable<CallsRoute> {
-                            CallsScreen(
-                                onSettings = { navController.navigate(SettingsRoute) },
-                                onMessage = { viewModel.openSmsDraft(it) }
                             )
                         }
                         composable<ConversationRoute> {
@@ -394,6 +393,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     contacts = deviceContacts,
                                     sending = sending, error = sendError,
                                     options = prefs.chat,
+                                    defaultSearch = prefs.searchMatch,
                                     starred = organization.starred,
                                     firstUnread = firstUnread,
                                     onStar = viewModel::toggleStar,
@@ -421,7 +421,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 when (section) {
                                     SettingsSection.BACKUP -> BackupSettings()
                                     SettingsSection.INBOX -> {
-                                        SettingChoice("Start screen", prefs.home, HomePage.entries, HomePage::label, viewModel::setHome)
+                                        SettingChoice("Start screen", if (prefs.home == HomePage.CALLS) HomePage.MESSAGES else prefs.home,
+                                            HomePage.entries.filterNot { it == HomePage.CALLS }, HomePage::label, viewModel::setHome)
+                                        SettingChoice("Search matching", prefs.searchMatch, SearchMatch.entries, SearchMatch::label, viewModel::setSearchMatch)
                                         if (prefs.home == HomePage.CATEGORY && categories.isNotEmpty()) {
                                             val selected = categories.firstOrNull { it.id == prefs.homeCategory } ?: categories.first()
                                             SettingChoice("Startup category", selected, categories, { it.name }) { viewModel.setHomeCategory(it.id) }
@@ -440,7 +442,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                             viewModel::countOldCodes, viewModel::trashOldCodes)
                                     }
                                     SettingsSection.APPEARANCE -> AppearanceSettings(
-                                        prefs, viewModel::setThemeMode, viewModel::setAccent, viewModel::setAppFont
+                                        prefs, viewModel::setThemeMode, viewModel::setAccent, viewModel::setAppFont, viewModel::setChipPalette
                                     )
                                     SettingsSection.CLEANUP -> {
                                         CleanupSettings(prefs, viewModel::setSwipeDelete, viewModel::setPersianSpamEnabled)
@@ -490,6 +492,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         composable<BlocklistRoute> {
                             val clock by viewModel.clock.collectAsStateWithLifecycle()
                             BlocklistScreen(
+                                onBack = { navController.popBackStack() },
                                 rules = filterRules,
                                 onAddBlocklistEntry = viewModel::addBlocklistEntry,
                                 onToggleRule = viewModel::toggleRuleEnabled,

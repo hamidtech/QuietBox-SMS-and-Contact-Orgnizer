@@ -1,5 +1,10 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.example.domain.MessageSearch
+import com.example.domain.SearchMatch
+
 import android.provider.Telephony
 import android.text.format.DateFormat
 import android.Manifest
@@ -82,6 +87,7 @@ fun SmsComposer(
     sending: Boolean,
     error: String?,
     options: ChatOptions,
+    defaultSearch: SearchMatch,
     starred: Set<Long>,
     firstUnread: Long?,
     onStar: (Long) -> Unit,
@@ -146,15 +152,16 @@ fun SmsComposer(
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var starredOnly by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
+    var searchMode by rememberSaveable(defaultSearch) { mutableStateOf(defaultSearch) }
+    val matcher = remember(search, searchMode) { MessageSearch(search, searchMode) }
     val clipboard = LocalClipboardManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val matches by produceState(messages, messages, search, starredOnly, starred) {
-        val query = com.example.domain.PersianSpamModel.normalize(search.trim())
-        value = if (query.isEmpty() && !starredOnly) messages else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    val matches by produceState(messages, messages, matcher, starredOnly, starred) {
+        value = if (search.isBlank() && !starredOnly) messages else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             messages.filter {
                 ensureActive()
                 (!starredOnly || it.id in starred) &&
-                    (query.isEmpty() || com.example.domain.PersianSpamModel.normalize(it.body).contains(query))
+                    (search.isBlank() || matcher.matches(it.body))
             }
         }
     }
@@ -214,10 +221,10 @@ fun SmsComposer(
                 }
             }
             if (initialRecipient.isNotBlank()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (contact != null && contact.phones.distinctBy(DeviceSms::numberKey).size > 1) {
                         Box {
-                            TextButton(onClick = { numberMenu = true }) { Text("To: $recipient") }
+                            AssistChip(onClick = { numberMenu = true }, label = { Text("To: $recipient") })
                             DropdownMenu(numberMenu, onDismissRequest = { numberMenu = false }) {
                                 contact.phones.distinctBy(DeviceSms::numberKey).forEach { number ->
                                     DropdownMenuItem(text = { Text(number) }, onClick = { threadRecipient = number; numberMenu = false })
@@ -225,8 +232,9 @@ fun SmsComposer(
                             }
                         }
                     }
-                    TextButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) search = "" }) { Text("Search chat") }
-                    TextButton(onClick = { starredOnly = !starredOnly }) { Text(if (starredOnly) "All messages" else "Starred") }
+                    FilterChip(selected = searchOpen, onClick = { searchOpen = !searchOpen; if (!searchOpen) search = "" },
+                        label = { Text("Search chat") })
+                    FilterChip(selected = starredOnly, onClick = { starredOnly = !starredOnly }, label = { Text("Starred") })
                 }
             }
             if (!searchOpen && !starredOnly && firstUnread != null) {
@@ -238,7 +246,15 @@ fun SmsComposer(
                     }
                 }, modifier = Modifier.padding(horizontal = 12.dp)) { Text("First unread") }
             }
-            if (searchOpen) OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), label = { Text("Search this conversation") }, singleLine = true)
+            if (searchOpen) Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(search, { search = it }, Modifier.weight(1f),
+                    label = { Text("Search this conversation") }, singleLine = true, isError = !matcher.valid,
+                    supportingText = if (!matcher.valid) {{ Text("Invalid regular expression") }} else null)
+                SearchModeMenu(searchMode) { searchMode = it }
+            }
             HorizontalDivider(color = colors.outlineVariant)
             if (initialRecipient.isBlank()) {
                 OutlinedTextField(
@@ -396,6 +412,7 @@ private fun MessageBubble(
     time: String,
     like: DeviceSmsMessage?,
     options: ChatOptions,
+    defaultSearch: SearchMatch,
     lines: List<DeviceSms.Line>,
     modifier: Modifier,
     isStarred: Boolean,

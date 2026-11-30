@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.data.local.ChipPalette
+import com.example.domain.CategoryColor
+import com.example.ui.components.InboxChip
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -119,15 +122,23 @@ fun AppearanceSettings(
     prefs: FocusAndPrivacyPrefs,
     onTheme: (ThemeMode) -> Unit,
     onAccent: (Accent) -> Unit,
-    onFont: (AppFont) -> Unit
+    onFont: (AppFont) -> Unit,
+    onChipPalette: (ChipPalette) -> Unit
 ) {
     SettingChoice("Theme", prefs.appearance.mode, ThemeMode.entries, ThemeMode::label, onTheme)
     SettingChoice("Accent color", prefs.appearance.accent, Accent.entries, Accent::label, onAccent)
     SettingChoice("Font", prefs.appearance.font, AppFont.entries, AppFont::label, onFont)
+    SettingChoice("Inbox chip palette", prefs.chipPalette, ChipPalette.entries, ChipPalette::label, onChipPalette)
+    var previewUnread by rememberSaveable { mutableStateOf(false) }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Appearance preview", style = MaterialTheme.typography.titleMedium)
             Text("سلام! فردا می‌بینمت. See you tomorrow!", style = MaterialTheme.typography.bodyLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InboxChip("All", !previewUnread, prefs.chipPalette, CategoryColor.BLUE, { previewUnread = false })
+                InboxChip("Unread", previewUnread, prefs.chipPalette, CategoryColor.BLUE, { previewUnread = true }, 2)
+                InboxChip("Banks", false, prefs.chipPalette, CategoryColor.GREEN, { previewUnread = false }, 1)
+            }
         }
     }
 }

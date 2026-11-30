@@ -8,7 +8,9 @@ data class ConversationOrganization(
     val muted: Set<String> = emptySet(),
     val archived: Set<String> = emptySet(),
     val starred: Set<Long> = emptySet(),
-    val categoryOverrides: Map<String, String> = emptyMap()
+    val categoryOverrides: Map<String, String> = emptyMap(),
+    val categoryMoves: Map<String, CategoryMove> = emptyMap(),
+    val categorySenderRules: Map<String, String> = emptyMap()
 )
 
 enum class ConversationFlag { PINNED, MUTED, ARCHIVED }
@@ -29,3 +31,6 @@ object VerificationCode {
             ?.map { it.digitToInt().digitToChar() }?.joinToString("")
     }
 }
+
+@Serializable
+data class CategoryMove(val category: String, val beforeOrAt: Long)

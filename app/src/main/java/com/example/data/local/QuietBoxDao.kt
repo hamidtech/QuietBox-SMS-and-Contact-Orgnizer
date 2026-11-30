@@ -78,6 +78,18 @@ interface QuietBoxDao {
     @Query("UPDATE inbox_messages SET isRead = 1 WHERE externalSmsId = :externalId")
     suspend fun markDeviceSmsRead(externalId: Long)
 
+    @Query("SELECT externalSmsId FROM inbox_messages WHERE externalSmsId IS NOT NULL AND isRead = 1")
+    suspend fun getReadSmsIds(): List<Long>
+
+    @Query("UPDATE inbox_messages SET isRead = :isRead WHERE externalSmsId IN (:ids) AND isRead != :isRead")
+    suspend fun reconcileSmsRead(ids: List<Long>, isRead: Boolean)
+
+    @Transaction
+    suspend fun reconcileSmsRead(read: List<Long>, unread: List<Long>) {
+        read.chunked(400).forEach { reconcileSmsRead(it, true) }
+        unread.chunked(400).forEach { reconcileSmsRead(it, false) }
+    }
+
     @Query("UPDATE inbox_messages SET isRead = 0 WHERE externalSmsId = :externalId")
     suspend fun markDeviceSmsUnread(externalId: Long)
 

@@ -64,6 +64,25 @@ def tap_description(value):
     tap_node(description(value))
 
 
+def tap_inbox_chip(value, direction):
+    for _ in range(5):
+        root = ui_root()
+        node = next((node for node in root.iter("node") if node.get("text") == value), None)
+        if node is not None:
+            tap_node(node)
+            return
+        horizontal = next((node for node in root.iter("node")
+                           if node.get("scrollable") == "true"
+                           and (lambda b: b[2] - b[0] > 2 * (b[3] - b[1]))(bounds(node))), None)
+        if horizontal is None:
+            raise AssertionError("Inbox chip strip is not scrollable")
+        left, top, right, bottom = bounds(horizontal)
+        start, end = (right - 20, left + 20) if direction == "forward" else (left + 20, right - 20)
+        y = (top + bottom) // 2
+        adb("shell", "input", "swipe", str(start), str(y), str(end), str(y), "400")
+    raise AssertionError(f"Inbox chip not found: {value}")
+
+
 adb("install", "app/build/outputs/apk/debug/app-debug.apk")
 adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
@@ -151,16 +170,16 @@ wait_for_text("QuietBoxScheduledSmoke", present=False)
 tap_description("Back")
 tap("Inbox", exact=True)
 wait_for_text("Messages", exact=True)
-tap("Iranian banks", exact=True)
+tap_inbox_chip("Iranian banks", "forward")
 wait_for_text("No matching conversations", exact=True)
-tap("All", exact=True)
+tap_inbox_chip("All", "backward")
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 adb("emu", "sms", "send", "30009417", "QuietBoxBankSenderSmoke")
 wait_for_text("QuietBoxBankSenderSmoke", exact=True)
-tap("Iranian banks", exact=True)
+tap_inbox_chip("Iranian banks", "forward")
 wait_for_text("QuietBoxBankSenderSmoke", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", present=False)
-tap("All", exact=True)
+tap_inbox_chip("All", "backward")
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 tap_description("Settings")
 wait_for_text("Settings", exact=True)
@@ -246,7 +265,7 @@ tap_description("Back")
 wait_for_text("Messages", exact=True)
 adb("shell", "am", "force-stop", PACKAGE)
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
-tap("QuietBoxOutboundSmoke", exact=True)
+tap("Draft · QuietBoxDraftSmoke", exact=True)
 wait_for_text("QuietBoxDraftSmoke", exact=True)
 tap_description("Back")
 wait_for_text("Messages", exact=True)

@@ -55,6 +55,10 @@ class QuietBoxRepository(
         }
     }
 
+    suspend fun getReadSmsIds(): Set<Long> = dao.getReadSmsIds().toHashSet()
+
+    suspend fun reconcileSmsRead(read: List<Long>, unread: List<Long>) = dao.reconcileSmsRead(read, unread)
+
     suspend fun getSyncedExternalSmsIds(): Set<Long> = dao.getSyncedExternalSmsIds().toSet()
 
     suspend fun clearLegacyDismissals() = dao.deleteDismissedSmsIds()

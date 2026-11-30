@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -157,13 +159,12 @@ fun ContactsScreen(
                 .padding(bottom = innerPadding.calculateBottomPadding()),
             contentAlignment = Alignment.TopCenter
         ) {
-            if (!uiState.hasReadPermission) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
                 ContactsPermissionOnboarding(
                     onRequestPermission = {
                         permissionLauncher.launch(
                             arrayOf(
-                                Manifest.permission.READ_CONTACTS,
-                                Manifest.permission.WRITE_CONTACTS
+                                Manifest.permission.READ_CONTACTS
                             )
                         )
                     },
@@ -268,7 +269,6 @@ fun ContactsScreen(
                                         onClick = {
                                             permissionLauncher.launch(
                                                 arrayOf(
-                                                    Manifest.permission.READ_CONTACTS,
                                                     Manifest.permission.WRITE_CONTACTS
                                                 )
                                             )

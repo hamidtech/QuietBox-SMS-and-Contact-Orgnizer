@@ -111,6 +111,9 @@ class SmsSyncRepository(private val context: Context) {
 
         repository.clearLegacyDismissals()
         val existingIds = repository.getSyncedExternalSmsIds()
+        val existingRead = repository.getReadSmsIds()
+        val becameRead = mutableListOf<Long>()
+        val becameUnread = mutableListOf<Long>()
         val presentIds = mutableSetOf<Long>()
         var newlyImported = 0
         var scanned = 0
@@ -142,14 +145,19 @@ class SmsSyncRepository(private val context: Context) {
                 scanned++
                 val smsId = cursor.getLong(idIdx)
                 presentIds += smsId
-                if (smsId in existingIds) continue
+                val isRead = readIdx >= 0 && cursor.getInt(readIdx) != 0
+                if (smsId in existingIds) {
+                    if (readIdx >= 0 && isRead != (smsId in existingRead)) {
+                        if (isRead) becameRead.add(smsId) else becameUnread.add(smsId)
+                    }
+                    continue
+                }
 
                 val address = if (addrIdx >= 0) cursor.getString(addrIdx).orEmpty() else ""
                 val body = cursor.getString(bodyIdx).orEmpty()
                 if (body.isBlank()) continue
 
                 val timestamp = if (dateIdx >= 0) cursor.getLong(dateIdx) else System.currentTimeMillis()
-                val isRead = readIdx >= 0 && cursor.getInt(readIdx) == 1
                 val senderName = senderNames.getOrPut(address) { resolveContactName(address) }
 
                 repository.ingestMessage(
@@ -164,6 +172,7 @@ class SmsSyncRepository(private val context: Context) {
                 )
                 newlyImported++
             }
+            repository.reconcileSmsRead(becameRead, becameUnread)
             repository.removeMissingSms(presentIds)
         }
 
