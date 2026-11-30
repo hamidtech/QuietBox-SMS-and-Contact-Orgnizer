@@ -90,6 +90,8 @@ import com.example.data.local.ThemeMode
 import androidx.core.view.WindowCompat
 import androidx.navigation.toRoute
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.example.ui.screens.ConversationsScreen
 import com.example.ui.components.DeleteUndoNotice
 import com.example.domain.InboxBucket
@@ -170,6 +172,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
         viewModel.onContactsPermissionUpdated()
     }
     val navController = rememberNavController()
+    val motionDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val snackbarHostState = remember { SnackbarHostState() }
@@ -278,12 +281,12 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label
+                                        contentDescription = stringResource(dest.label)
                                     )
                                 },
                                 label = {
                                     Text(
-                                        text = dest.label,
+                                        text = stringResource(dest.label),
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -320,10 +323,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label
+                                        contentDescription = stringResource(dest.label)
                                     )
                                 },
-                                label = { Text(dest.label) },
+                                label = { Text(stringResource(dest.label)) },
                                 modifier = Modifier.testTag(dest.testTag)
                             )
                         }
@@ -335,7 +338,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         navController = navController,
                         startDestination = InboxRoute,
                         enterTransition = {
-                            if (prefs.chat.pageMotion) fadeIn(tween(160)) + slideInHorizontally(tween(220)) { it / 16 }
+                            if (prefs.chat.pageMotion) fadeIn(tween(160)) + slideInHorizontally(tween(220)) { motionDirection * it / 16 }
                             else EnterTransition.None
                         },
                         exitTransition = {
@@ -345,7 +348,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             if (prefs.chat.pageMotion) fadeIn(tween(160)) else EnterTransition.None
                         },
                         popExitTransition = {
-                            if (prefs.chat.pageMotion) fadeOut(tween(130)) + slideOutHorizontally(tween(180)) { it / 16 }
+                            if (prefs.chat.pageMotion) fadeOut(tween(130)) + slideOutHorizontally(tween(180)) { motionDirection * it / 16 }
                             else ExitTransition.None
                         }
                     ) {

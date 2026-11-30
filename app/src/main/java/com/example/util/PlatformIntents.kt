@@ -39,9 +39,12 @@ object PlatformIntents {
             java.io.File.createTempFile("QuietBox-contacts-", ".json", directory).apply { writeText(json) }
         }
         val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
-        val share = Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, uri)
-            .setClipData(android.content.ClipData.newRawUri(title, uri))
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "application/json"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = android.content.ClipData.newRawUri(title, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
         context.startActivity(Intent.createChooser(share, title))
         true
     } catch (_: java.io.IOException) {

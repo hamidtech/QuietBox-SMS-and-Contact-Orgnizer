@@ -74,11 +74,11 @@ fun ComposerExtras(
     }
 
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { allowed ->
-        if (allowed.values.any { it }) addCurrentLocation() else notice = "Location access was not granted."
+        if (allowed.values.any { it }) addCurrentLocation() else notice = "Location access was not granted. You can change permissions in QuietBox App info."
     }
     val contactPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         if (allowed) { onContactsPermission(); showContacts = true }
-        else notice = "Contacts access was not granted."
+        else notice = "Contacts access was not granted. You can change permissions in QuietBox App info."
     }
     IconButton(onClick = { panel = true }) { Icon(Icons.Default.Add, contentDescription = "Add to message") }
     if (panel) ModalBottomSheet(onDismissRequest = { panel = false }) {

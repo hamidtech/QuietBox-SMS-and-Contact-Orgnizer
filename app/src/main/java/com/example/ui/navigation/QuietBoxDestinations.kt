@@ -1,5 +1,8 @@
 package com.example.ui.navigation
 
+import androidx.annotation.StringRes
+import com.example.R
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Contacts
@@ -44,35 +47,35 @@ data object InsightsRoute
 
 enum class QuietBoxTopDestination(
     val route: Any,
-    val label: String,
+    @StringRes val label: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
     val testTag: String
 ) {
     INBOX(
         route = InboxRoute,
-        label = "Inbox",
+        label = R.string.nav_inbox,
         selectedIcon = Icons.Filled.Message,
         unselectedIcon = Icons.Outlined.Message,
         testTag = "nav_inbox"
     ),
     CONTACTS(
         route = ContactsRoute,
-        label = "Contacts",
+        label = R.string.nav_contacts,
         selectedIcon = Icons.Filled.Contacts,
         unselectedIcon = Icons.Outlined.Contacts,
         testTag = "nav_contacts"
     ),
     FOCUS(
         route = FocusRoute,
-        label = "Focus",
+        label = R.string.nav_focus,
         selectedIcon = Icons.Filled.Shield,
         unselectedIcon = Icons.Outlined.Shield,
         testTag = "nav_focus"
     ),
     INSIGHTS(
         route = InsightsRoute,
-        label = "Insights",
+        label = R.string.nav_insights,
         selectedIcon = Icons.Filled.BarChart,
         unselectedIcon = Icons.Outlined.BarChart,
         testTag = "nav_insights"

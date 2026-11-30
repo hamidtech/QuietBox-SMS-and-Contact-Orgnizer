@@ -50,4 +50,8 @@
     <string name="qb_section_privacy_detail">محافظت صفحه و تاریخچهٔ محلی</string>
     <string name="qb_section_about">دربارهٔ QuietBox</string>
     <string name="qb_section_about_detail">نسخه، کد منبع و به‌روزرسانی</string>
+    <string name="nav_inbox">صندوق ورودی</string>
+    <string name="nav_contacts">مخاطبین</string>
+    <string name="nav_focus">تمرکز</string>
+    <string name="nav_insights">آمار</string>
 </resources>
