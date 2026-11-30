@@ -387,6 +387,8 @@ class QuietBoxViewModel(
     private var observingSms = false
     private val _draftRecipient = MutableStateFlow<String?>(null)
     val draftRecipient = _draftRecipient.asStateFlow()
+    private val _conversationLoading = MutableStateFlow(false)
+    val conversationLoading = _conversationLoading.asStateFlow()
     private val _initialSmsBody = MutableStateFlow("")
     val initialSmsBody = _initialSmsBody.asStateFlow()
     private val _outgoing = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
@@ -479,6 +481,7 @@ class QuietBoxViewModel(
     private var temporaryDraft = false
 
     fun restoreSmsDraft() {
+        if (_draftRecipient.value != null) return
         val recipient = savedState.get<String>("draft_recipient") ?: return
         openDraft(recipient, "", savedState.get<Boolean>("temporary_draft") == true)
     }
@@ -499,6 +502,7 @@ class QuietBoxViewModel(
         _newDraftTo.value = ""
         _firstUnread.value = null
         _initialSmsBody.value = body
+        _conversationLoading.value = recipient.isNotBlank()
         _conversation.value = emptyList()
         _sendError.value = null
         _draftRecipient.value = recipient
@@ -575,6 +579,7 @@ class QuietBoxViewModel(
         savedState.remove<Boolean>("temporary_draft")
         savedState.remove<String>("handoff_to")
         _draftRecipient.value = null
+        _conversationLoading.value = false
         _conversation.value = emptyList()
     }
 
@@ -596,6 +601,8 @@ class QuietBoxViewModel(
             }
         } catch (_: SecurityException) {
             _smsPermissionVersion.value += 1
+        } finally {
+            if (_draftRecipient.value == address) _conversationLoading.value = false
         }
     }
 
@@ -825,7 +832,7 @@ class QuietBoxViewModel(
         val app = getApplication<Application>()
         if (messages.isEmpty() || !DeviceSms.isDefault(app)) return
         val batch = UUID.randomUUID().toString()
-        val deadline = System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1_000
+        val deadline = System.currentTimeMillis() + PendingSmsDeletes.WINDOW_MILLIS
         val rows = messages.map { PendingSmsDeletion(it.id, batch, it.address, it.dateMillis, deadline) }
         if (smsDao.insertPendingSms(rows).none { it != -1L }) return
         try {
@@ -846,7 +853,7 @@ class QuietBoxViewModel(
         val app = getApplication<Application>()
         check(DeviceSms.isDefault(app)) { "Set QuietBox as your default SMS app first." }
         val batch = UUID.randomUUID().toString()
-        val deadline = System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1_000
+        val deadline = System.currentTimeMillis() + PendingSmsDeletes.WINDOW_MILLIS
         val deletions = rows.mapNotNull { sms ->
             sms.externalSmsId?.let { PendingSmsDeletion(it, batch, sms.senderHandle, sms.receivedAtMillis, deadline) }
         }
@@ -1108,14 +1115,11 @@ class QuietBoxViewModel(
     val contactsAccess = _contactsPermissionVersion.map { contactRepository.hasReadContactsPermission() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, contactRepository.hasReadContactsPermission())
 
-    private var lastContactsPermission: Boolean? = null
-
     fun onContactsPermissionUpdated() {
         _contactsPermissionVersion.value += 1
         val granted = contactRepository.hasReadContactsPermission()
         if (!granted) _allContacts.value = emptyList()
-        else if (lastContactsPermission != true || _allContacts.value.isEmpty()) refreshContacts()
-        lastContactsPermission = granted
+        else refreshContacts()
     }
 
     fun refreshContacts() {

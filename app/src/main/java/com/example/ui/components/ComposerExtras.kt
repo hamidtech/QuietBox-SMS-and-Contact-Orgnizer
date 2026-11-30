@@ -13,6 +13,8 @@ import android.webkit.WebView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -85,12 +87,12 @@ fun ComposerExtras(
             SettingsAction("Current location", enabled = !finding) {
                 val permissions = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
                 if (permissions.any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) addCurrentLocation()
-                else locationPermission.launch(permissions)
+                else requestOrOpenPermissionSettings(context, Manifest.permission.ACCESS_COARSE_LOCATION) { locationPermission.launch(permissions) }
             }
             SettingsAction("Choose on map") { panel = false; showMap = true }
             SettingsAction("Contact details") {
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) showContacts = true
-                else contactPermission.launch(Manifest.permission.READ_CONTACTS)
+                else requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) { contactPermission.launch(Manifest.permission.READ_CONTACTS) }
             }
             SettingsAction("Schedule SMS") { panel = false; onSchedule() }
             if (finding) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -130,8 +132,11 @@ private fun ContactTextPicker(contacts: List<DeviceContact>, onDismiss: () -> Un
                     if (contact == null) items(contacts.filter { it.displayName.contains(query, true) }, key = { it.id }) {
                         TextButton(onClick = { choice = it; selected = setOf(it.displayName) }) { Text(it.displayName) }
                     } else items(values) { value ->
-                        Row {
-                            Checkbox(value in selected, onCheckedChange = { selected = if (it) selected + value else selected - value })
+                        Row(Modifier.fillMaxWidth().toggleable(
+                            value = value in selected, role = Role.Checkbox,
+                            onValueChange = { selected = if (it) selected + value else selected - value }
+                        )) {
+                            Checkbox(value in selected, onCheckedChange = null)
                             Text(value, Modifier.padding(top = 13.dp))
                         }
                     }

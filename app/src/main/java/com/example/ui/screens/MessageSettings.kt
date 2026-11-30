@@ -36,6 +36,7 @@ fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
     SettingToggle("Reaction motion", "Animate reaction badges.", options.reactionMotion) { update(options.copy(reactionMotion = it)) }
     var showPreview by remember { mutableStateOf(true) }
     var showReaction by remember { mutableStateOf(true) }
+    var showMessage by remember { mutableStateOf(true) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -47,8 +48,12 @@ fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
                 enter = if (options.pageMotion) fadeIn() else EnterTransition.None,
                 exit = if (options.pageMotion) fadeOut() else ExitTransition.None) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
-                        Text("See you tomorrow!", Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                    AnimatedVisibility(showMessage,
+                        enter = if (options.messageMotion) fadeIn() + scaleIn(initialScale = .97f) else EnterTransition.None,
+                        exit = if (options.messageMotion) fadeOut() else ExitTransition.None) {
+                        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                            Text("See you tomorrow!", Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                        }
                     }
                     AnimatedVisibility(visible = showReaction,
                         enter = if (options.reactionMotion) fadeIn() + scaleIn() else EnterTransition.None,
@@ -61,6 +66,7 @@ fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
                 TextButton(onClick = { showPreview = !showPreview }) { Text("Preview transition") }
                 TextButton(onClick = { showReaction = !showReaction }, enabled = showPreview) { Text("Preview reaction") }
             }
+            TextButton(onClick = { showMessage = !showMessage }, enabled = showPreview) { Text("Preview message motion") }
         }
     }
 }

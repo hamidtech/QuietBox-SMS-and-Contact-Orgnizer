@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 body { margin: 0; font: 14px sans-serif; color: #252523; background: #eee; }
 #tiles { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
 #tiles img { position: absolute; width: 256px; height: 256px; pointer-events: none; }
 #pin { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #9e2019; font-size: 30px; pointer-events: none; }
 #zoom { position: fixed; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
-button { width: 40px; height: 40px; border: 1px solid #777; border-radius: 8px; background: #fff; font-size: 22px; }
+button { width: 48px; height: 48px; border: 1px solid #777; border-radius: 8px; background: #fff; font-size: 22px; }
 small { position: fixed; bottom: 4px; left: 4px; background: #fff; padding: 3px 5px; }
 </style>
 <div id="tiles"></div><div id="pin" aria-hidden="true">✛</div>
-<div id="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button></div>
+<div id="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button data-x="0" data-y="-1" aria-label="Move map north">↑</button><button data-x="0" data-y="1" aria-label="Move map south">↓</button><button data-x="-1" data-y="0" aria-label="Move map west">←</button><button data-x="1" data-y="0" aria-label="Move map east">→</button></div>
 <small>© OpenStreetMap contributors</small>
 <script>
 const tiles = document.getElementById('tiles');
@@ -52,6 +52,13 @@ tiles.addEventListener('pointermove', e => {
 for (const event of ['pointerup','pointercancel']) tiles.addEventListener(event, () => { start = null; });
 document.getElementById('in').onclick = () => { if (z < 18) { z++; render(); } };
 document.getElementById('out').onclick = () => { if (z > 2) { z--; render(); } };
+document.querySelectorAll('button[data-x]').forEach(button => {
+  button.onclick = () => {
+    x += Number(button.dataset.x) * 80 / world();
+    y = Math.max(.01, Math.min(.99, y + Number(button.dataset.y) * 80 / world()));
+    render();
+  };
+});
 window.addEventListener('resize', render);
 render();
 </script></html>

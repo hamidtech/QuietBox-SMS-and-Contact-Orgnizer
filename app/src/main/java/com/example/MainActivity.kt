@@ -89,6 +89,7 @@ import com.example.ui.screens.UpdateSection
 import com.example.data.local.ThemeMode
 import androidx.core.view.WindowCompat
 import androidx.navigation.toRoute
+import androidx.compose.ui.res.stringResource
 import com.example.ui.screens.ConversationsScreen
 import com.example.ui.components.DeleteUndoNotice
 import com.example.domain.InboxBucket
@@ -267,7 +268,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
                         QuietBoxTopDestination.entries.forEach { dest ->
-                            val selected = currentDestination?.hasRoute(dest.route::class) == true
+                            val selected = currentDestination?.hasRoute(dest.route::class) == true ||
+                                (dest.route == InboxRoute && (currentDestination?.hasRoute<BlocklistRoute>() == true ||
+                                    currentDestination?.hasRoute<SmsCleanupRoute>() == true ||
+                                    currentDestination?.hasRoute<FiltersRoute>() == true))
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateTopLevel(dest.route) },
@@ -306,7 +310,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
                         QuietBoxTopDestination.entries.forEach { dest ->
-                            val selected = currentDestination?.hasRoute(dest.route::class) == true
+                            val selected = currentDestination?.hasRoute(dest.route::class) == true ||
+                                (dest.route == InboxRoute && (currentDestination?.hasRoute<BlocklistRoute>() == true ||
+                                    currentDestination?.hasRoute<SmsCleanupRoute>() == true ||
+                                    currentDestination?.hasRoute<FiltersRoute>() == true))
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { navigateTopLevel(dest.route) },
@@ -377,6 +384,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         composable<ConversationRoute> {
                             val deviceContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
                             val newDraftRecipient by viewModel.newDraftTo.collectAsStateWithLifecycle()
+                            val chatLoading by viewModel.conversationLoading.collectAsStateWithLifecycle()
                             fun closeChat() {
                                 if (navController.currentDestination?.hasRoute<ConversationRoute>() != true) return
                                 if (!navController.popBackStack()) {
@@ -399,6 +407,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     onQuoteTo = { address, quote -> viewModel.openSmsDraft(address, quote) },
                                     onContactsPermission = viewModel::onContactsPermissionUpdated,
                                     history = conversation.filterNot { it.id in hiddenSmsIds },
+                                    historyLoading = chatLoading,
                                     contacts = deviceContacts,
                                     sending = sending, error = sendError,
                                     options = prefs.chat,
@@ -426,7 +435,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         }
                         composable<SettingsDetailRoute> { entry ->
                             val section = SettingsSection.valueOf(entry.toRoute<SettingsDetailRoute>().section)
-                            SettingsPage(section.title, onBack = { navController.popBackStack() }) {
+                            SettingsPage(stringResource(section.title), onBack = { navController.popBackStack() }) {
                                 when (section) {
                                     SettingsSection.BACKUP -> BackupSettings()
                                     SettingsSection.INBOX -> {

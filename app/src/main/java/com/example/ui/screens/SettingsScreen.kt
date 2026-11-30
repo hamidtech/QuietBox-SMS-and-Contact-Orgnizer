@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import com.example.data.local.ChipPalette
 import com.example.domain.CategoryColor
 import com.example.ui.components.InboxChip
@@ -44,26 +46,26 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 
-enum class SettingsSection(val title: String, val detail: String) {
-    BACKUP("Local backup", "Create, share, or restore a backup"),
-    INBOX("Inbox & startup", "Home page and swipe actions"),
-    APPEARANCE("Appearance", "Theme, accent color, and font"),
-    CONVERSATIONS("Chat & reactions", "Reaction shortcuts and animations"),
-    FILTER_UPDATES("Filter updates", "Update rules and sender lists from GitHub"),
-    TRASH("Trash & verification codes", "Restore messages or clean old codes"),
-    CLEANUP("Cleanup & blocking", "Spam detection, swipe, blocklist, and rules"),
-    CATEGORIES("Message categories", "Filters by keyword and sender"),
-    SCHEDULED("Scheduled messages", "Upcoming SMS and exact alarms"),
-    FOCUS("Focus & contacts", "Focus Shield and contact cleanup"),
-    NOTIFICATIONS("Notifications", "SMS and Focus alerts"),
-    PRIVACY("Privacy", "Screen protection and local history"),
-    ABOUT("About QuietBox", "Version, source, and updates")
+enum class SettingsSection(val title: Int, val detail: Int) {
+    BACKUP(R.string.qb_section_backup, R.string.qb_section_backup_detail),
+    INBOX(R.string.qb_section_inbox, R.string.qb_section_inbox_detail),
+    APPEARANCE(R.string.qb_section_appearance, R.string.qb_section_appearance_detail),
+    CONVERSATIONS(R.string.qb_section_conversations, R.string.qb_section_conversations_detail),
+    FILTER_UPDATES(R.string.qb_section_filter_updates, R.string.qb_section_filter_updates_detail),
+    TRASH(R.string.qb_section_trash, R.string.qb_section_trash_detail),
+    CLEANUP(R.string.qb_section_cleanup, R.string.qb_section_cleanup_detail),
+    CATEGORIES(R.string.qb_section_categories, R.string.qb_section_categories_detail),
+    SCHEDULED(R.string.qb_section_scheduled, R.string.qb_section_scheduled_detail),
+    FOCUS(R.string.qb_section_focus, R.string.qb_section_focus_detail),
+    NOTIFICATIONS(R.string.qb_section_notifications, R.string.qb_section_notifications_detail),
+    PRIVACY(R.string.qb_section_privacy, R.string.qb_section_privacy_detail),
+    ABOUT(R.string.qb_section_about, R.string.qb_section_about_detail)
 }
 
 @Composable
 fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit) {
     SettingsPage(
-        "Settings", onBack,
+        stringResource(R.string.qb_settings), onBack,
         footer = {
             Text(
                 "With love ❤️ Hamid",
@@ -73,7 +75,7 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit) {
         }
     ) {
         SettingsSection.entries.forEach { section ->
-            SettingsLink(section.title, section.detail) { onOpen(section) }
+            SettingsLink(stringResource(section.title), stringResource(section.detail)) { onOpen(section) }
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.example.domain.MessageSearch
@@ -85,6 +87,7 @@ fun SmsComposer(
     onQuoteTo: (String, String) -> Unit,
     onContactsPermission: () -> Unit,
     history: List<DeviceSmsMessage>,
+    historyLoading: Boolean,
     contacts: List<DeviceContact>,
     sending: Boolean,
     error: String?,
@@ -157,16 +160,21 @@ fun SmsComposer(
     val matcher = remember(search, searchMode) { MessageSearch(search, searchMode) }
     val clipboard = LocalClipboardManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val matches by produceState(messages, messages, matcher, starredOnly, starred) {
-        value = if (search.isBlank() && !starredOnly) messages else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    val filtering = search.isNotBlank() || starredOnly
+    val filterRequest = remember(messages, matcher, starredOnly, starred) { Any() }
+    val matches by produceState<Pair<Any, List<DeviceSmsMessage>>?>(null, filterRequest) {
+        if (!filtering || !matcher.valid) return@produceState
+        val filtered = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             messages.filter {
                 ensureActive()
-                (!starredOnly || it.id in starred) &&
-                    (search.isBlank() || matcher.matches(it.body))
+                (!starredOnly || it.id in starred) && (search.isBlank() || matcher.matches(it.body))
             }
         }
+        value = filterRequest to filtered
     }
-    val displayed = if (search.isBlank() && !starredOnly) messages else matches
+    val filtered = matches?.takeIf { it.first === filterRequest }?.second
+    val displayed = if (filtering) filtered.orEmpty() else messages
+    val visibleScheduled = if (filtering) emptyList() else scheduled
     val scope = rememberCoroutineScope()
     val dates = DateFormat.getDateFormat(context)
     val times = DateFormat.getTimeFormat(context)
@@ -225,7 +233,7 @@ fun SmsComposer(
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (contact != null && contact.phones.distinctBy(DeviceSms::numberKey).size > 1) {
                         Box {
-                            AssistChip(onClick = { numberMenu = true }, label = { Text("To: $recipient") })
+                            AssistChip(onClick = { numberMenu = true }, label = { Text(stringResource(R.string.qb_to_number, android.text.BidiFormatter.getInstance().unicodeWrap(recipient))) })
                             DropdownMenu(numberMenu, onDismissRequest = { numberMenu = false }) {
                                 contact.phones.distinctBy(DeviceSms::numberKey).forEach { number ->
                                     DropdownMenuItem(text = { Text(number) }, onClick = { numberMenu = false; if (number != recipient) onSwitchRecipient(number) })
@@ -252,15 +260,15 @@ fun SmsComposer(
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedTextField(search, { search = it }, Modifier.weight(1f),
-                    label = { Text("Search this conversation") }, singleLine = true, isError = !matcher.valid,
-                    supportingText = if (!matcher.valid) {{ Text("Invalid regular expression") }} else null)
+                    label = { Text(stringResource(R.string.qb_search_chat)) }, singleLine = true, isError = !matcher.valid,
+                    supportingText = if (!matcher.valid) {{ Text(stringResource(R.string.qb_bad_regex)) }} else null)
                 SearchModeMenu(searchMode) { searchMode = it }
             }
             HorizontalDivider(color = colors.outlineVariant)
             if (initialRecipient.isBlank()) {
                 OutlinedTextField(
                     recipient, onNewDraftRecipient, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                    label = { Text("Phone number") }, enabled = !sending, singleLine = true,
+                    label = { Text(stringResource(R.string.qb_number)) }, enabled = !sending, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                 )
             }
@@ -269,8 +277,20 @@ fun SmsComposer(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                items(scheduled.size, key = { "scheduled-${scheduled[it].id}" }) { index ->
-                    val item = scheduled[index]
+                if (historyLoading || !matcher.valid || (filtering && filtered == null) ||
+                    (displayed.isEmpty() && visibleScheduled.isEmpty() && initialRecipient.isNotBlank())
+                ) item {
+                    Box(Modifier.fillParentMaxHeight().fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        when {
+                            !matcher.valid -> TextButton(onClick = { search = "" }) { Text(stringResource(R.string.qb_reset_search)) }
+                            historyLoading || (filtering && filtered == null) -> CircularProgressIndicator(Modifier.size(24.dp))
+                            filtering -> Text(stringResource(R.string.qb_chat_no_matches))
+                            else -> Text(stringResource(R.string.qb_chat_empty))
+                        }
+                    }
+                }
+                items(visibleScheduled.size, key = { "scheduled-${visibleScheduled[it].id}" }) { index ->
+                    val item = visibleScheduled[index]
                     val date = Date(item.sendAt)
                     Surface(
                         Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
@@ -363,7 +383,7 @@ fun SmsComposer(
                             textDirection = androidx.compose.ui.text.style.TextDirection.Content,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Start
                         ),
-                        placeholder = { Text("Message") },
+                        label = { Text(stringResource(R.string.qb_message)) },
                         supportingText = if (body.isBlank()) null else {
                             { Text("${smsLength[2]} remaining · ${smsLength[0]} SMS", style = MaterialTheme.typography.labelSmall) }
                         },
@@ -373,7 +393,7 @@ fun SmsComposer(
                             focusedContainerColor = colors.surfaceContainerHigh,
                             unfocusedContainerColor = colors.surfaceContainerHigh,
                             disabledContainerColor = colors.surfaceContainerHigh,
-                            focusedIndicatorColor = Color.Transparent,
+                            focusedIndicatorColor = colors.primary,
                             unfocusedIndicatorColor = Color.Transparent,
                             disabledIndicatorColor = Color.Transparent
                         )

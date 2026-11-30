@@ -1,6 +1,12 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import android.Manifest
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalContext
+import com.example.ui.components.requestOrOpenPermissionSettings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.example.data.local.ChipPalette
@@ -96,6 +102,7 @@ fun ConversationsScreen(
     var unreadOnly by rememberSaveable(unreadAtLaunch) { mutableStateOf(unreadAtLaunch) }
     var contactFilter by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var requestedContactFilter by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val context = LocalContext.current
     val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         onContactsPermission()
         if (granted && requestedContactFilter != null) {
@@ -110,7 +117,7 @@ fun ConversationsScreen(
     var trashAddresses by remember { mutableStateOf<List<String>?>(null) }
     var moveAddresses by remember { mutableStateOf<List<String>?>(null) }
     var moveCategory by remember { mutableStateOf<SmsCategory?>(null) }
-    var selecting by rememberSaveable { mutableStateOf(false) }
+    var selecting by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     fun clearSelection() {
         selecting = false
@@ -165,9 +172,9 @@ fun ConversationsScreen(
                 TextButton(onClick = { trashAddresses = selected.values.toList() }, enabled = selected.isNotEmpty()) { Text("Delete") }
                 TextButton(onClick = ::clearSelection) { Text("Done") }
             } else {
-            Text("Messages", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.qb_messages), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
             if (canRead && isDefault) {
-                TextButton(onClick = onCleanup) { Text("Cleanup") }
+                TextButton(onClick = onCleanup) { Text(stringResource(R.string.qb_cleanup)) }
                 IconButton(onClick = { onOpenChat("") }) {
                     Icon(Icons.Default.Edit, contentDescription = "New message")
                 }
@@ -190,9 +197,9 @@ fun ConversationsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedTextField(
-                search, { search = it }, Modifier.weight(1f), label = { Text("Search conversations") },
+                search, { search = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.qb_search_inbox)) },
                 singleLine = true, isError = invalidSearch,
-                supportingText = if (invalidSearch) {{ Text("Invalid regular expression") }} else null
+                supportingText = if (invalidSearch) {{ Text(stringResource(R.string.qb_bad_regex)) }} else null
             )
             SearchModeMenu(mode) { mode = it }
         }
@@ -201,7 +208,7 @@ fun ConversationsScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
-                InboxChip("All", selectedId == null && !unreadOnly && !archive && contactFilter == null,
+                InboxChip(stringResource(R.string.qb_all), selectedId == null && !unreadOnly && !archive && contactFilter == null,
                     palette, CategoryColor.BLUE, {
                         categoryId = null
                         unreadOnly = false
@@ -210,7 +217,7 @@ fun ConversationsScreen(
                     }, counts[null] ?: 0)
             }
             item {
-                InboxChip("Unread", unreadOnly, palette, CategoryColor.BLUE, {
+                InboxChip(stringResource(R.string.qb_unread), unreadOnly, palette, CategoryColor.BLUE, {
                     categoryId = null
                     archive = false
                     contactFilter = null
@@ -218,10 +225,12 @@ fun ConversationsScreen(
                 }, counts[null] ?: 0)
             }
             items(listOf(true, false)) { known ->
-                InboxChip(if (known) "Contacts" else "Non-Contacts", contactFilter == known, palette, CategoryColor.BLUE, {
+                InboxChip(if (known) stringResource(R.string.qb_contacts) else stringResource(R.string.qb_non_contacts), contactFilter == known, palette, CategoryColor.BLUE, {
                     if (!contactsGranted) {
                         requestedContactFilter = known
-                        contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                        requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
+                            contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                        }
                     } else {
                         categoryId = null
                         unreadOnly = false
@@ -255,13 +264,17 @@ fun ConversationsScreen(
                 })
             }
         }
-        if (previews == null) {
+        if (invalidSearch) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                TextButton(onClick = { search = "" }) { Text(stringResource(R.string.qb_reset_search)) }
+            }
+        } else if (previews == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(28.dp))
             }
         } else if (previews.isEmpty() && unmatchedDrafts.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(if (search.isBlank() && selectedId == null && !archive && !unreadOnly && contactFilter == null) "No conversations yet" else "No matching conversations")
+                Text(if (search.isBlank() && selectedId == null && !archive && !unreadOnly && contactFilter == null) stringResource(R.string.qb_no_conversations) else stringResource(R.string.qb_no_matches))
             }
         } else {
             LazyColumn(Modifier.fillMaxWidth()) {
@@ -304,10 +317,14 @@ fun ConversationsScreen(
                         }
                     ) {
                     Row(
-                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).combinedClickable(
-                            onClick = { if (selecting) toggle(preview) else onOpenChat(preview.address) },
-                            onLongClick = { if (selecting) toggle(preview) else menuKey = preview.key },
-                            onLongClickLabel = "Conversation options"
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).then(
+                            if (selecting) Modifier.toggleable(
+                                value = preview.key in selected, role = Role.Checkbox, onValueChange = { toggle(preview) }
+                            ) else Modifier.combinedClickable(
+                                onClick = { onOpenChat(preview.address) },
+                                onLongClick = { menuKey = preview.key },
+                                onLongClickLabel = "Conversation options"
+                            )
                         )
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -370,22 +387,25 @@ fun ConversationsScreen(
         }
     }
     trashAddresses?.let { addresses ->
+        var wholeHistory by remember(addresses) { mutableStateOf(false) }
         AlertDialog(onDismissRequest = { trashAddresses = null }, title = { Text("Move to Trash") },
             text = {
                 Column {
-                    Text("Remove the latest message or the entire history from each selected conversation?")
-                    TextButton(onClick = {
-                        trashAddresses = null
-                        clearSelection()
-                        onDelete(addresses, false)
-                    }) { Text("Latest message") }
+                    Text("${addresses.size} conversations selected. Undo is available for five minutes.")
+                    Row(
+                        Modifier.toggleable(value = wholeHistory, role = Role.Checkbox, onValueChange = { wholeHistory = it }),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(wholeHistory, onCheckedChange = null)
+                        Text("Include the whole conversation history")
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = {
                 trashAddresses = null
                 clearSelection()
-                onDelete(addresses, true)
-            }) { Text("Whole conversation") } },
+                onDelete(addresses, wholeHistory)
+            }) { Text(if (wholeHistory) "Move entire history to Trash" else "Move latest messages to Trash") } },
             dismissButton = { TextButton(onClick = { trashAddresses = null }) { Text("Cancel") } }
         )
     }
@@ -420,10 +440,10 @@ fun ConversationsScreen(
                 text = {
                     Column {
                         Text("A sender rule also puts future messages from these senders in this category.")
-                        TextButton(onClick = { applyMove(false) }) { Text("Move existing messages") }
+                        TextButton(onClick = { applyMove(true) }) { Text("Create sender rule") }
                     }
                 },
-                confirmButton = { TextButton(onClick = { applyMove(true) }) { Text("Create sender rule") } },
+                confirmButton = { TextButton(onClick = { applyMove(false) }) { Text("Move existing messages") } },
                 dismissButton = { TextButton(onClick = { moveCategory = null }) { Text("Back") } }
             )
         }

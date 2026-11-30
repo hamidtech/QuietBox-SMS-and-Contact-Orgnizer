@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -93,6 +95,9 @@ import com.example.ui.components.openContactEditor
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import com.example.ui.components.requestOrOpenPermissionSettings
 import com.example.ui.theme.LocalQuietBoxColors
 import com.example.util.PlatformIntents
 
@@ -165,11 +170,9 @@ fun ContactsScreen(
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
                 ContactsPermissionOnboarding(
                     onRequestPermission = {
-                        permissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.READ_CONTACTS
-                            )
-                        )
+                        requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
+                            permissionLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+                        }
                     },
                     modifier = Modifier
                         .fillMaxSize()
@@ -270,11 +273,9 @@ fun ContactsScreen(
                                     )
                                     TextButton(
                                         onClick = {
-                                            permissionLauncher.launch(
-                                                arrayOf(
-                                                    Manifest.permission.WRITE_CONTACTS
-                                                )
-                                            )
+                                            requestOrOpenPermissionSettings(context, Manifest.permission.WRITE_CONTACTS) {
+                                                permissionLauncher.launch(arrayOf(Manifest.permission.WRITE_CONTACTS))
+                                            }
                                         }
                                     ) { Text("Grant") }
                                 }
@@ -694,14 +695,17 @@ fun ContactsScreen(
         val confirmed = contacts.filter { includeHidden || it.id in visibleIds }
         AlertDialog(
             onDismissRequest = { deleteReview = null },
-            title = { Text("Review contacts to remove") },
+            title = { Text(stringResource(R.string.qb_review_contacts)) },
             text = {
                 Column {
                     Text("${contacts.size - hidden.size} visible · ${hidden.size} hidden by filters")
                     if (hidden.isNotEmpty()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = includeHidden, onCheckedChange = { includeHidden = it })
-                            Text("Include hidden contacts")
+                        Row(
+                            Modifier.toggleable(value = includeHidden, role = Role.Checkbox, onValueChange = { includeHidden = it }),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(checked = includeHidden, onCheckedChange = null)
+                            Text(stringResource(R.string.qb_include_hidden))
                         }
                     }
                     LazyColumn(Modifier.heightIn(max = 240.dp)) {
@@ -917,14 +921,13 @@ private fun ContactCleanerCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).toggleable(
+                        value = isSelected, role = Role.Checkbox, onValueChange = { onToggleSelect() }
+                    ),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Checkbox(
-                        checked = isSelected,
-                        onCheckedChange = { onToggleSelect() }
-                    )
+                    Checkbox(checked = isSelected, onCheckedChange = null)
                     Box(
                         modifier = Modifier
                             .size(36.dp)
