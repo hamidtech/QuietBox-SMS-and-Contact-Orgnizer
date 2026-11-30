@@ -7,8 +7,13 @@ import com.example.ui.ConversationIndex
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import kotlin.system.measureNanoTime
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class InboxScaleTest {
     @Test
     fun indexAndSearchWithLargeSyntheticHistory() = runBlocking {

@@ -73,4 +73,5 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/reports/lint-results-release.*
+            app/schemas/
           if-no-files-found: ignore
