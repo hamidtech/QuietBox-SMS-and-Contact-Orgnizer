@@ -95,9 +95,17 @@ private fun CategoryEditor(
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank() && ((!senderOnly && entries(keywords).isNotEmpty()) || entries(senders).isNotEmpty()),
+                enabled = name.isNotBlank() && ((!senderOnly && entries(keywords).isNotEmpty()) ||
+                    entries(senders).isNotEmpty() || category?.senderPrefixes?.isNotEmpty() == true),
                 onClick = {
-                    onSave(SmsCategory(category?.id ?: UUID.randomUUID().toString(), name.trim(), color, if (senderOnly) emptyList() else entries(keywords), entries(senders)))
+                    onSave(SmsCategory(
+                        id = category?.id ?: UUID.randomUUID().toString(),
+                        name = name.trim(),
+                        color = color,
+                        keywords = if (senderOnly) emptyList() else entries(keywords),
+                        senders = entries(senders),
+                        senderPrefixes = category?.senderPrefixes.orEmpty()
+                    ))
                 }
             ) { Text("Save") }
         },

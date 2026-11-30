@@ -232,8 +232,15 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     }
 
     fun navigateTopLevel(route: Any) {
+        val inbox = navController.graph.findStartDestination().id
+        if (route == InboxRoute) {
+            if (navController.currentDestination?.id != inbox && !navController.popBackStack(inbox, inclusive = false)) {
+                navController.navigate(InboxRoute) { launchSingleTop = true }
+            }
+            return
+        }
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
+            popUpTo(inbox) {
                 saveState = true
             }
             launchSingleTop = true
