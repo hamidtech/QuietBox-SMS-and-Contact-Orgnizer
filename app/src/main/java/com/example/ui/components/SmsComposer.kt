@@ -81,6 +81,8 @@ fun SmsComposer(
     onBodyChange: (String) -> Unit,
     newDraftRecipient: String,
     onNewDraftRecipient: (String) -> Unit,
+    onSwitchRecipient: (String) -> Unit,
+    onQuoteTo: (String, String) -> Unit,
     onContactsPermission: () -> Unit,
     history: List<DeviceSmsMessage>,
     contacts: List<DeviceContact>,
@@ -101,8 +103,7 @@ fun SmsComposer(
     onCancelScheduled: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var threadRecipient by rememberSaveable(initialRecipient) { mutableStateOf(initialRecipient) }
-    val recipient = if (initialRecipient.isBlank()) newDraftRecipient else threadRecipient
+    val recipient = initialRecipient.ifBlank { newDraftRecipient }
     val body = initialBody
     val contact = remember(contacts, initialRecipient) {
         val key = DeviceSms.numberKey(initialRecipient)
@@ -227,7 +228,7 @@ fun SmsComposer(
                             AssistChip(onClick = { numberMenu = true }, label = { Text("To: $recipient") })
                             DropdownMenu(numberMenu, onDismissRequest = { numberMenu = false }) {
                                 contact.phones.distinctBy(DeviceSms::numberKey).forEach { number ->
-                                    DropdownMenuItem(text = { Text(number) }, onClick = { threadRecipient = number; numberMenu = false })
+                                    DropdownMenuItem(text = { Text(number) }, onClick = { numberMenu = false; if (number != recipient) onSwitchRecipient(number) })
                                 }
                             }
                         }
@@ -314,7 +315,11 @@ fun SmsComposer(
                         showAddress = contact?.phones.orEmpty().size > 1,
                         onRetry = if (message.isFailed && !sending) ({ selected -> onRetry(message, selected) }) else null,
                         onForward = { onForward(message.body) },
-                        onQuote = { onBodyChange("> " + message.body.lineSequence().joinToString(" ").take(140) + "\n" + body); threadRecipient = message.address },
+                        onQuote = {
+                            val quote = "> " + message.body.lineSequence().joinToString(" ").take(140) + "\n"
+                            if (DeviceSms.numberKey(message.address) == DeviceSms.numberKey(recipient)) onBodyChange(quote + body)
+                            else onQuoteTo(message.address, quote)
+                        },
                         onCopy = { clipboard.setText(AnnotatedString(it)) },
                         onReact = if (!sending && like == null && message.isIncoming &&
                             message.body.isNotBlank() && DeviceSms.canSendTo(message.address)

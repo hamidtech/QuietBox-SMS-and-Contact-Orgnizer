@@ -132,7 +132,8 @@ object DeviceSms {
             val parts = manager.divideMessage(body)
             val callbacks = ArrayList(parts.indices.map { part ->
                 val callback = Intent(context, SmsSendResultReceiver::class.java)
-                    .setData(uri.buildUpon().appendQueryParameter("part", part.toString()).build())
+                    .setData(uri.buildUpon().appendQueryParameter("part", part.toString())
+                        .appendQueryParameter("total", parts.size.toString()).build())
                     .putExtra("notify_failure", reportFailure)
                 PendingIntent.getBroadcast(context, 0, callback, PendingIntent.FLAG_IMMUTABLE)
             })
@@ -142,10 +143,10 @@ object DeviceSms {
                         .appendQueryParameter("total", parts.size.toString()).build())
                 PendingIntent.getBroadcast(context, 0, callback, PendingIntent.FLAG_MUTABLE)
             })
+            SendProgress.register(context, uri, parts.size)
             if (parts.size == 1) {
                 manager.sendTextMessage(recipient, null, parts.single(), callbacks.single(), delivery.single())
             } else {
-                SendProgress.register(context, uri, parts.size)
                 manager.sendMultipartTextMessage(recipient, null, parts, callbacks, delivery)
             }
         } catch (e: RuntimeException) {
@@ -163,12 +164,37 @@ object DeviceSms {
     fun uri(id: Long): Uri = ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, id)
 }
 
+internal data class SmsSendParts(val total: Int, val acknowledged: Set<Int> = emptySet(), val failed: Boolean = false) {
+    val terminalType: Int? get() = when {
+        failed -> Telephony.Sms.MESSAGE_TYPE_FAILED
+        acknowledged.size == total -> Telephony.Sms.MESSAGE_TYPE_SENT
+        else -> null
+    }
+
+    fun record(part: Int, success: Boolean): SmsSendParts {
+        if (terminalType != null || part !in 0 until total || part in acknowledged) return this
+        return if (success) copy(acknowledged = acknowledged + part) else copy(failed = true)
+    }
+
+    fun encode(): String = "$total:${if (failed) 1 else 0}:${acknowledged.joinToString(",")}"
+
+    companion object {
+        fun decode(value: String): SmsSendParts? {
+            val fields = value.split(':')
+            if (fields.size != 3) return null
+            val total = fields[0].toIntOrNull()?.takeIf { it in 1..255 } ?: return null
+            return SmsSendParts(total, fields[2].split(',').mapNotNull(String::toIntOrNull)
+                .filter { it in 0 until total }.toSet(), fields[1] == "1")
+        }
+    }
+}
+
 private object SendProgress {
     private fun store(context: Context) =
         context.getSharedPreferences("sms_send_progress", Context.MODE_PRIVATE)
 
     @Synchronized fun register(context: Context, uri: Uri, parts: Int) {
-        check(store(context).edit().putInt(uri.toString(), parts).commit()) {
+        check(store(context).edit().putString(uri.toString(), SmsSendParts(parts).encode()).commit()) {
             "Could not store SMS send state."
         }
     }
@@ -177,31 +203,35 @@ private object SendProgress {
         store(context).edit().remove(uri.toString()).commit()
     }
 
-    @Synchronized fun finishPart(context: Context, uri: Uri): Boolean {
+    @Synchronized fun completePart(context: Context, uri: Uri, part: Int, total: Int?, success: Boolean): Int {
         val preferences = store(context)
         val key = uri.toString()
-        val remaining = preferences.getInt(key, 1) - 1
-        val edit = preferences.edit()
-        if (remaining <= 0) edit.remove(key) else edit.putInt(key, remaining)
-        edit.commit()
-        return remaining <= 0
+        val previous = (preferences.all[key] as? String)?.let(SmsSendParts::decode)
+        if (previous != null && (previous.total != total || part !in 0 until previous.total)) return 0
+        // Older callbacks did not carry a total or durable part IDs. Never infer success from their remaining count.
+        if (previous == null && (total != null || success)) return 0
+        val next = previous?.record(part, success)
+        if (next != null && next != previous && !preferences.edit().putString(key, next.encode()).commit()) return 0
+        val type = if (previous == null) Telephony.Sms.MESSAGE_TYPE_FAILED else next?.terminalType ?: return 0
+        val updated = context.contentResolver.update(uri, DeviceSms.messageType(type),
+            "${Telephony.Sms.TYPE} = ?", arrayOf(Telephony.Sms.MESSAGE_TYPE_OUTBOX.toString()))
+        preferences.edit().remove(key).commit()
+        return if (type == Telephony.Sms.MESSAGE_TYPE_FAILED) updated else 0
     }
 }
 
 class SmsSendResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val uri = intent.data?.buildUpon()?.clearQuery()?.build() ?: return
+        val data = intent.data ?: return
+        val part = data.getQueryParameter("part")?.toIntOrNull() ?: return
+        val total = data.getQueryParameter("total")?.toIntOrNull()
+        val uri = data.buildUpon().clearQuery().build()
         val success = resultCode == Activity.RESULT_OK
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (success && !SendProgress.finishPart(context, uri)) return@launch
-                if (!success) SendProgress.remove(context, uri)
-                val type = if (success) Telephony.Sms.MESSAGE_TYPE_SENT else Telephony.Sms.MESSAGE_TYPE_FAILED
-                // Later successful parts must not override a failed multipart send.
-                val selection = "${Telephony.Sms.TYPE} = ${Telephony.Sms.MESSAGE_TYPE_OUTBOX}"
-                val updated = context.contentResolver.update(uri, DeviceSms.messageType(type), selection, null)
-                if (!success && updated > 0 && intent.getBooleanExtra("notify_failure", false)) {
+                val failures = SendProgress.completePart(context, uri, part, total, success)
+                if (failures > 0 && intent.getBooleanExtra("notify_failure", false)) {
                     LocalNotificationHelper(context).showSmsNotice("Reply could not be sent", "Open QuietBox to check the conversation.")
                 }
             } catch (_: SecurityException) {

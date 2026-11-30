@@ -145,7 +145,7 @@ fun ConversationsScreen(
     val unmatchedDrafts = remember(index, drafts, selectedId, unreadOnly, contactFilter, archive, query, mode) {
         if (index == null || selectedId != null || unreadOnly || contactFilter != null || archive) emptyMap()
         else {
-            val present = index.previews(null).flatMap { listOf(it.key, it.draftKey) }.toSet()
+            val present = index.previews(null).map { it.key }.toSet()
             val matcher = MessageSearch(query, mode)
             drafts.filter { (address, body) ->
                 address !in present && matcher.valid && (matcher.matches(address) || matcher.matches(body))
@@ -321,7 +321,7 @@ fun ConversationsScreen(
                             Text(preview.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = if (preview.unread) FontWeight.Bold else FontWeight.Medium)
-                            val draft = drafts[preview.draftKey] ?: drafts[preview.key]
+                            val draft = drafts[preview.key]
                             val snippet = if (draft.isNullOrBlank()) preview.body else "Draft · $draft"
                             Text(snippet.lineSequence().joinToString(" "), maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,

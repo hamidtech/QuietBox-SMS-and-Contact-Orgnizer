@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -109,7 +110,7 @@ fun ContactsScreen(
     onSelectSourceIssueBulk: (String, ContactIssueFilter) -> Unit,
     onClearSelection: () -> Unit,
     onBulkEditSelected: (phonePrefix: String, organization: String, fallbackEmailDomain: String) -> Unit,
-    onBulkDeleteSelected: () -> Unit,
+    onBulkDeleteSelected: (Set<Long>) -> Unit,
     onBlockContactSender: (DeviceContact) -> Unit,
     onOpenSms: (String) -> Unit,
     onBuildExportJson: () -> String,
@@ -128,7 +129,9 @@ fun ContactsScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onRefresh() }
     var showBulkEditSheet by remember { mutableStateOf(false) }
-    var showBulkDeleteConfirm by remember { mutableStateOf(false) }
+    var deleteReview by remember { mutableStateOf<List<DeviceContact>?>(null) }
+    val visibleIds = remember(uiState.visibleContacts) { uiState.visibleContacts.map { it.id }.toSet() }
+    val allVisibleSelected = visibleIds.isNotEmpty() && uiState.selectedContactIds.containsAll(visibleIds)
     var showStaleCleanupSheet by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -496,8 +499,7 @@ fun ContactsScreen(
 
                                 IconButton(
                                     onClick = {
-                                        if (uiState.selectedContactIds.isNotEmpty() &&
-                                            uiState.selectedContactIds.size == uiState.visibleContacts.size
+                                        if (allVisibleSelected
                                         ) {
                                             onClearSelection()
                                         } else {
@@ -507,8 +509,7 @@ fun ContactsScreen(
                                     modifier = Modifier.testTag("contacts_select_all_button")
                                 ) {
                                     Icon(
-                                        imageVector = if (uiState.selectedContactIds.isNotEmpty() &&
-                                            uiState.selectedContactIds.size == uiState.visibleContacts.size
+                                        imageVector = if (allVisibleSelected
                                         ) {
                                             Icons.Filled.CheckBox
                                         } else {
@@ -580,7 +581,7 @@ fun ContactsScreen(
                                             Text("Export JSON")
                                         }
                                         Button(
-                                            onClick = { showBulkDeleteConfirm = true },
+                                            onClick = { deleteReview = uiState.allContacts.filter { it.id in uiState.selectedContactIds } },
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = MaterialTheme.colorScheme.error
                                             ),
@@ -687,29 +688,43 @@ fun ContactsScreen(
         )
     }
 
-    if (showBulkDeleteConfirm) {
+    deleteReview?.let { contacts ->
+        val hidden = contacts.filterNot { it.id in visibleIds }
+        var includeHidden by remember(contacts) { mutableStateOf(false) }
+        val confirmed = contacts.filter { includeHidden || it.id in visibleIds }
         AlertDialog(
-            onDismissRequest = { showBulkDeleteConfirm = false },
-            title = { Text("Remove ${uiState.selectedContactIds.size} contact(s)?") },
+            onDismissRequest = { deleteReview = null },
+            title = { Text("Review contacts to remove") },
             text = {
-                Text("This permanently deletes the selected contacts from your device address book. Consider exporting a JSON backup first.")
+                Column {
+                    Text("${contacts.size - hidden.size} visible · ${hidden.size} hidden by filters")
+                    if (hidden.isNotEmpty()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = includeHidden, onCheckedChange = { includeHidden = it })
+                            Text("Include hidden contacts")
+                        }
+                    }
+                    LazyColumn(Modifier.heightIn(max = 240.dp)) {
+                        items(confirmed, key = { it.id }) { contact ->
+                            Column(Modifier.padding(vertical = 6.dp)) {
+                                Text(contact.displayName)
+                                Text(contact.sourceDisplayLabel, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
             },
             confirmButton = {
                 TextButton(
+                    enabled = confirmed.isNotEmpty(),
                     onClick = {
-                        showBulkDeleteConfirm = false
-                        onBulkDeleteSelected()
+                        deleteReview = null
+                        onBulkDeleteSelected(confirmed.map { it.id }.toSet())
                     },
                     modifier = Modifier.testTag("confirm_bulk_delete_contacts")
-                ) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
-                }
+                ) { Text("Permanently remove ${confirmed.size}", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = {
-                TextButton(onClick = { showBulkDeleteConfirm = false }) {
-                    Text("Cancel")
-                }
-            }
+            dismissButton = { TextButton(onClick = { deleteReview = null }) { Text("Cancel") } }
         )
     }
 }

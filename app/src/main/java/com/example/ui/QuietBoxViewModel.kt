@@ -101,7 +101,10 @@ data class ContactsUiState(
     val staleCheckedIds: Set<Long> = emptySet()
 )
 
-class QuietBoxViewModel(application: Application) : AndroidViewModel(application) {
+class QuietBoxViewModel(
+    application: Application,
+    private val savedState: androidx.lifecycle.SavedStateHandle
+) : AndroidViewModel(application) {
 
     private val database = QuietBoxDatabase.getInstance(application)
     private val prefsRepo = UserPreferencesRepository(application)
@@ -255,7 +258,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         val resolvedChecked = if (checkedOverride != null) {
             checkedOverride.intersect(suggestionIds)
         } else {
-            report.suggestions.filter { it.isHighConfidence }.map { it.contact.id }.toSet()
+            emptySet()
         }
         base.copy(
             staleReport = report,
@@ -470,20 +473,27 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     val newDraftTo = _newDraftTo.asStateFlow()
     private var draftGeneration = 0
 
-    private fun draftKey(address: String): String {
-        val number = DeviceSms.numberKey(address)
-        if (number.isBlank()) return "new"
-        val contact = deviceContacts.value.filter { it.phones.any { phone -> DeviceSms.numberKey(phone) == number } }
-            .maxWithOrNull(compareBy<DeviceContact> { it.isStarred }.thenBy { it.photoUri != null })
-        return contact?.phones?.map(DeviceSms::numberKey)?.filter(String::isNotBlank)?.minOrNull() ?: number
-    }
+    private fun draftKey(address: String): String = DeviceSms.numberKey(address).ifBlank { "new" }
 
     private var openDraftKey = "new"
+    private var temporaryDraft = false
+
+    fun restoreSmsDraft() {
+        val recipient = savedState.get<String>("draft_recipient") ?: return
+        openDraft(recipient, "", savedState.get<Boolean>("temporary_draft") == true)
+    }
 
     fun openSmsDraft(recipient: String = "", body: String = "") {
+        openDraft(recipient, body, temporary = body.isNotBlank())
+    }
+
+    private fun openDraft(recipient: String, body: String, temporary: Boolean) {
         val generation = ++draftGeneration
-        val key = draftKey(recipient)
+        val key = if (temporary) "handoff" else draftKey(recipient)
+        temporaryDraft = temporary
         openDraftKey = key
+        savedState["draft_recipient"] = recipient
+        savedState["temporary_draft"] = temporary
         bodyChanged = body.isNotEmpty()
         recipientChanged = body.isNotEmpty()
         _newDraftTo.value = ""
@@ -494,15 +504,18 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         _draftRecipient.value = recipient
         viewModelScope.launch {
             if (body.isEmpty()) {
-                val stored = try { prefsRepo.getDraftForChat(key, recipient) } catch (_: java.io.IOException) { "" }
+                val stored = try {
+                    if (temporary) prefsRepo.getDraftForChat(key, "") else prefsRepo.getDraftForChat(key, recipient)
+                } catch (_: java.io.IOException) { "" }
                 if (generation == draftGeneration && !bodyChanged) _initialSmsBody.value = stored
                 if (recipient.isBlank()) {
-                    val address = try { prefsRepo.getNewDraftRecipient() } catch (_: java.io.IOException) { "" }
+                    val address = if (temporary) savedState.get<String>("handoff_to").orEmpty() else
+                        try { prefsRepo.getNewDraftRecipient() } catch (_: java.io.IOException) { "" }
                     if (generation == draftGeneration && !recipientChanged) _newDraftTo.value = address
                 }
             } else {
+                savedState.remove<String>("handoff_to")
                 storeDraft(key, body)
-                if (recipient.isBlank()) storeNewDraftRecipient("")
             }
             if (recipient.isNotBlank() && generation == draftGeneration) loadConversation(recipient)
         }
@@ -520,7 +533,8 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         if (_draftRecipient.value != "") return
         recipientChanged = true
         _newDraftTo.value = address
-        viewModelScope.launch { storeNewDraftRecipient(address) }
+        if (temporaryDraft) savedState["handoff_to"] = address
+        else viewModelScope.launch { storeNewDraftRecipient(address) }
     }
 
     private suspend fun storeNewDraftRecipient(address: String) {
@@ -555,6 +569,11 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun closeSmsDraft() {
         draftGeneration++
+        if (temporaryDraft) viewModelScope.launch { storeDraft("handoff", "") }
+        temporaryDraft = false
+        savedState.remove<String>("draft_recipient")
+        savedState.remove<Boolean>("temporary_draft")
+        savedState.remove<String>("handoff_to")
         _draftRecipient.value = null
         _conversation.value = emptyList()
     }
@@ -677,11 +696,16 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
         if (_draftRecipient.value == "") {
             _newDraftTo.value = ""
-            storeNewDraftRecipient("")
-            openDraftKey = draftKey(recipient)
+            if (temporaryDraft) {
+                savedState.remove<String>("handoff_to")
+            } else {
+                storeNewDraftRecipient("")
+                openDraftKey = draftKey(recipient)
+                val remaining = _initialSmsBody.value
+                if (remaining.isNotBlank()) storeDraft(openDraftKey, remaining)
+            }
+            savedState["draft_recipient"] = recipient.trim()
             _draftRecipient.value = recipient.trim()
-            val remaining = _initialSmsBody.value
-            if (remaining.isNotBlank()) storeDraft(openDraftKey, remaining)
         }
     }
 
@@ -1207,14 +1231,14 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun bulkDeleteSelectedContacts() {
-        val ids = contactsUiState.value.selectedContactIds
+    fun bulkDeleteSelectedContacts(confirmed: Set<Long>) {
+        val ids = confirmed.intersect(contactsUiState.value.selectedContactIds)
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val result = contactRepository.bulkDeleteContacts(ids)
-            result.onSuccess { count ->
+            result.onSuccess { outcome ->
                 _selectedContactIds.value = emptySet()
-                _snackbarMessages.emit("Removed $count contact(s) from device")
+                _snackbarMessages.emit("Removed ${outcome.removed} contacts · ${outcome.remaining} not removed")
                 refreshContacts()
             }.onFailure { err ->
                 _snackbarMessages.emit("Bulk delete failed: ${err.message}")
@@ -1303,9 +1327,9 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val result = contactRepository.bulkDeleteContacts(ids)
-            result.onSuccess { count ->
+            result.onSuccess { outcome ->
                 _staleCheckedIdsOverride.value = emptySet()
-                _snackbarMessages.emit("One-Click Cleanup removed $count stale contact(s)")
+                _snackbarMessages.emit("Removed ${outcome.removed} contacts · ${outcome.remaining} not removed")
                 refreshContacts()
             }.onFailure { err ->
                 _snackbarMessages.emit("Cleanup failed: ${err.message}")

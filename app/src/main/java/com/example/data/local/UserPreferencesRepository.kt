@@ -441,7 +441,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     val inboxDrafts = context.dataStore.data.map { prefs ->
-        val values = drafts(prefs)
+        val values = drafts(prefs) - "handoff"
         val to = prefs[Keys.NEW_DRAFT_TO]?.let(com.example.data.sms.DeviceSms::numberKey)
         val newDraft = values["new"]
         if (!to.isNullOrBlank() && !newDraft.isNullOrBlank()) mapOf(to to newDraft) + (values - "new") else values - "new"

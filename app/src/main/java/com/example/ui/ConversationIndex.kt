@@ -24,8 +24,7 @@ data class ConversationPreview(
     val time: Long,
     val unread: Boolean,
     val unreadCount: Int = 0,
-    val knownContact: Boolean = false,
-    val draftKey: String = key
+    val knownContact: Boolean = false
 )
 
 class ConversationIndex private constructor(
@@ -101,8 +100,7 @@ class ConversationIndex private constructor(
                 val unreadCount = entries.count { it.unread }
                 fun preview(entry: Entry, count: Int = unreadCount) = ConversationPreview(
                     key, entry.address, name, contact?.photoUri, entry.body, entry.time, count > 0, count,
-                    knownContact = contact != null,
-                    draftKey = contact?.phones?.map(DeviceSms::numberKey)?.filter(String::isNotBlank)?.minOrNull() ?: key
+                    knownContact = contact != null
                 )
 
                 all.add(preview(recent))

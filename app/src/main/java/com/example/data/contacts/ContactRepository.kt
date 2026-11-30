@@ -435,24 +435,28 @@ class ContactRepository(private val context: Context) {
         }
     }
 
-    suspend fun bulkDeleteContacts(contactIds: Set<Long>): Result<Int> = withContext(Dispatchers.IO) {
+    data class ContactDeletion(val removed: Int, val remaining: Int)
+
+    suspend fun bulkDeleteContacts(contactIds: Set<Long>): Result<ContactDeletion> = withContext(Dispatchers.IO) {
         if (!hasWriteContactsPermission()) {
             return@withContext Result.failure(SecurityException("WRITE_CONTACTS permission required"))
         }
-        return@withContext runCatching {
-            var deleted = 0
-            val chunks = contactIds.toList().chunked(40)
-            for (chunk in chunks) {
-                val ops = ArrayList<ContentProviderOperation>()
-                for (id in chunk) {
-                    val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id)
-                    ops.add(ContentProviderOperation.newDelete(uri).build())
-                    deleted++
-                }
-                context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+        var deleted = 0
+        for (chunk in contactIds.chunked(40)) {
+            val operations = ArrayList(chunk.map { id ->
+                val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id)
+                ContentProviderOperation.newDelete(uri).build()
+            })
+            try {
+                deleted += context.contentResolver.applyBatch(ContactsContract.AUTHORITY, operations)
+                    .count { (it.count ?: 0) > 0 }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                if (deleted == 0) return@withContext Result.failure(error)
+                break
             }
-            deleted
         }
+        Result.success(ContactDeletion(deleted, contactIds.size - deleted))
     }
 
     suspend fun writeJsonToUri(uri: Uri, jsonContent: String): Result<Unit> = withContext(Dispatchers.IO) {

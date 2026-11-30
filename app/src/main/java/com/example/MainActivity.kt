@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleSendTo(intent)
+        if (savedInstanceState == null) handleSendTo(intent) else viewModel.restoreSmsDraft()
 
         setContent {
             val prefs by viewModel.prefs.collectAsStateWithLifecycle()
@@ -395,6 +395,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     onBodyChange = viewModel::editSmsDraft,
                                     newDraftRecipient = newDraftRecipient,
                                     onNewDraftRecipient = viewModel::editNewDraftRecipient,
+                                    onSwitchRecipient = { address -> viewModel.openSmsDraft(address) },
+                                    onQuoteTo = { address, quote -> viewModel.openSmsDraft(address, quote) },
                                     onContactsPermission = viewModel::onContactsPermissionUpdated,
                                     history = conversation.filterNot { it.id in hiddenSmsIds },
                                     contacts = deviceContacts,

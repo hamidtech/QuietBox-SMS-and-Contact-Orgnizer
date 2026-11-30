@@ -17,8 +17,8 @@ android {
     applicationId = "com.aistudio.quietbox.mvtqrw"
     minSdk = 24
     targetSdk = 36
-    versionCode = 12
-    versionName = "2.5.1"
+    versionCode = 13
+    versionName = "2.5.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -67,6 +67,10 @@ android {
     includeInApk = false
     includeInBundle = true
   }
+}
+
+ksp {
+  arg("room.schemaLocation", file("schemas").absolutePath)
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
