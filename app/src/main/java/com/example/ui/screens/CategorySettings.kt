@@ -7,9 +7,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.example.data.local.ChipPalette
+import com.example.ui.components.InboxChip
 import com.example.domain.CategoryColor
 import com.example.domain.SmsCategory
 import java.util.UUID
@@ -17,6 +17,7 @@ import java.util.UUID
 @Composable
 fun CategorySettings(
     categories: List<SmsCategory>,
+    palette: ChipPalette,
     onSave: (SmsCategory) -> Unit,
     onRemove: (String) -> Unit,
     onRestore: () -> Unit
@@ -36,6 +37,7 @@ fun CategorySettings(
     val id = editingId
     if (id != null) CategoryEditor(
         category = categories.firstOrNull { it.id == id },
+        palette = palette,
         onDismiss = { editingId = null },
         onSave = { onSave(it); editingId = null },
         onDelete = { onRemove(it); editingId = null }
@@ -52,6 +54,7 @@ fun CategorySettings(
 @Composable
 private fun CategoryEditor(
     category: SmsCategory?,
+    palette: ChipPalette,
     onDismiss: () -> Unit,
     onSave: (SmsCategory) -> Unit,
     onDelete: (String) -> Unit
@@ -62,6 +65,7 @@ private fun CategoryEditor(
     var senders by rememberSaveable(category?.id) { mutableStateOf(category?.senders?.joinToString("\n").orEmpty()) }
     var color by rememberSaveable(category?.id) { mutableStateOf(category?.color ?: CategoryColor.BLUE) }
     var colors by rememberSaveable { mutableStateOf(false) }
+    var selectedPreview by rememberSaveable { mutableStateOf(false) }
     fun entries(text: String) = text.split(',', '،', '\n').map(String::trim).filter(String::isNotBlank).distinct()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -83,6 +87,7 @@ private fun CategoryEditor(
                         }
                     }
                 }
+                InboxChip(name.ifBlank { "Category preview" }, selectedPreview, palette, color, { selectedPreview = !selectedPreview }, 2)
                 if (category != null) TextButton(onClick = { onDelete(category.id) }) {
                     Text("Delete category", color = MaterialTheme.colorScheme.error)
                 }
@@ -97,19 +102,5 @@ private fun CategoryEditor(
             ) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
-}
-
-@Composable
-fun categoryChipColors(color: CategoryColor): SelectableChipColors {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < .3f
-    val container = Color(if (dark) color.dark else color.light)
-    val ink = if (dark) Color(0xFFF5F2F7) else Color(0xFF1B2028)
-    return FilterChipDefaults.filterChipColors(
-        containerColor = container,
-        labelColor = ink,
-        selectedContainerColor = MaterialTheme.colorScheme.primary,
-        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
     )
 }

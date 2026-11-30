@@ -454,7 +454,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                         SettingsLink("Smart rules") { navController.navigate(FiltersRoute) }
                                     }
                                     SettingsSection.CATEGORIES -> CategorySettings(
-                                        categories, viewModel::saveCategory, viewModel::removeCategory, viewModel::restoreCategories
+                                        categories, prefs.chipPalette, viewModel::saveCategory, viewModel::removeCategory, viewModel::restoreCategories
                                     )
                                     SettingsSection.SCHEDULED -> ScheduledSettings(scheduled, viewModel::cancelScheduledSms)
                                     SettingsSection.FOCUS -> {

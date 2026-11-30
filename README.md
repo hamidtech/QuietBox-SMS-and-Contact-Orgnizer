@@ -7,7 +7,7 @@ QuietBox is an Android app for organizing SMS and managing device contacts. It r
 ## Features
 
 - **Inbox** — Set QuietBox as the default SMS app to receive and store text SMS on the phone. Read and reply to conversations, compose SMS, and review sent or failed messages. The Messages tab shows a conversation list with contact names and previews. Open a conversation for its full history and reply box. Use the message action on a contact to choose one of their numbers.
-- **Cleanup** — Search and select specific messages, categorize or delete in bulk, or use a configurable swipe gesture. Manage pending deletions and Persian starter rules alongside your blocklist.
+- **Cleanup** — Open Cleanup from the Inbox header or Settings. Search and select specific messages, categorize or delete in bulk, or use a configurable swipe gesture. Manage pending deletions and Persian starter rules alongside your blocklist.
 - **Persian spam detection** — An offline Naive Bayes model labels likely ads and adjusts to Spam and Clean feedback stored on the device.
 - **Focus** — Start a timed focus session, hold eligible messages for a digest, and allow urgent rules through.
 - **Contacts** — Search, edit, export selected contacts as JSON, and review cleanup candidates. Bulk removal deletes the selected contacts from the device address book.
@@ -16,6 +16,10 @@ QuietBox is an Android app for organizing SMS and managing device contacts. It r
 The Android SMS database is the source of truth. Confirmed deletion permanently removes selected SMS from the phone. Categories, filters and Focus are QuietBox features. QuietBox uses the default SMS SIM and supports text SMS only. MMS attachments, MMS group messages, and RCS are unsupported.
 
 ## Inbox and cleanup
+
+Inbox shows drafts alongside conversation previews. Use the **Unread**, **Contacts**, and **Non-Contacts** filters to narrow the list. Long-press a conversation and choose **Select conversations** to move or trash selected threads. Use **Move existing messages** for a one-time change, or **Create sender rule** to classify future messages from those senders.
+
+Inbox and chat search support **Contains**, **Exact match**, **All words**, and **Regular expression**. Choose a default under **Settings → Messages**. Inbox chip styles and their live preview are under **Settings → Appearance**.
 
 Choose the swipe direction in **Settings → Messages**. Go to **Cleanup → Manage individual SMS** and long-press a message to enter selection mode, or use **Select all** after searching. Deletion moves selected messages to **Cleanup → Pending deletions** for five minutes. The inline Undo bar is visible for five seconds. Android can defer final deletion until background work runs.
 

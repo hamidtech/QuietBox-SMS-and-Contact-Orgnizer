@@ -751,13 +751,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun moveConversations(addresses: List<String>, category: String?, asRule: Boolean) {
         viewModelScope.launch {
-            val keys = addresses.flatMap { address ->
-                val key = DeviceSms.numberKey(address)
-                val matchingContact = deviceContacts.value.firstOrNull {
-                    it.phones.any { phone -> DeviceSms.numberKey(phone) == key }
-                }
-                listOf(key) + matchingContact?.phones.orEmpty().map(DeviceSms::numberKey)
-            }.filter(String::isNotBlank).toSet()
+            val keys = addresses.map(DeviceSms::numberKey).filter(String::isNotBlank).toSet()
             prefsRepo.moveConversations(keys, category, asRule, System.currentTimeMillis())
         }
     }
@@ -789,7 +783,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             try {
                 val hidden = pendingDeletes.value.map { it.externalSmsId }.toSet()
                 val messages = addresses.flatMap { address ->
-                    val thread = threadFor(address).filterNot { it.id in hidden }
+                    val thread = smsSyncRepository.loadConversation(address).filterNot { it.id in hidden }
                     if (all) thread else thread.take(1)
                 }
                 stageTrash(messages.distinctBy { it.id })

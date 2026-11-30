@@ -10,6 +10,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -134,7 +135,7 @@ fun AppearanceSettings(
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Appearance preview", style = MaterialTheme.typography.titleMedium)
             Text("سلام! فردا می‌بینمت. See you tomorrow!", style = MaterialTheme.typography.bodyLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InboxChip("All", !previewUnread, prefs.chipPalette, CategoryColor.BLUE, { previewUnread = false })
                 InboxChip("Unread", previewUnread, prefs.chipPalette, CategoryColor.BLUE, { previewUnread = true }, 2)
                 InboxChip("Banks", false, prefs.chipPalette, CategoryColor.GREEN, { previewUnread = false }, 1)

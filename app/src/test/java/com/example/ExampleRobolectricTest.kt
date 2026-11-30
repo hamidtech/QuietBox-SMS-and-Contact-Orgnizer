@@ -10,6 +10,7 @@ import org.robolectric.Shadows.shadowOf
 import androidx.room.Room
 import com.example.data.local.InboxMessageEntity
 import com.example.data.local.PendingSmsDeletion
+import com.example.domain.SearchMatch
 import com.example.domain.PersianSpamModel
 import com.example.domain.CategoryColor
 import com.example.domain.SmsCategory
@@ -66,10 +67,43 @@ class ExampleRobolectricTest {
             preferences.setThemeMode(com.example.data.local.ThemeMode.LIGHT)
             backupStore.restore(backup)
             assertEquals(com.example.data.local.ThemeMode.DARK, preferences.prefsFlow.first().appearance.mode)
-            assertEquals("Draft text should stay on this phone", preferences.getDraft("12345"))
+            assertEquals("Draft text should stay on this phone", preferences.getDraftForChat("12345", "12345"))
             assertTrue(dao.getAllFilterRulesOnce().any { it.name == localRule.name })
         } finally {
             file.delete()
+        }
+    }
+
+    @Test
+    fun `inbox search handles Persian words, exact queries, and invalid patterns`() {
+        assertTrue(com.example.domain.MessageSearch("بانك", SearchMatch.CONTAINS).matches("پیام بانک ملی"))
+        assertTrue(com.example.domain.MessageSearch("ملی بانک", SearchMatch.ALL_WORDS).matches("بانک ملی"))
+        assertEquals(false, com.example.domain.MessageSearch("بانک", SearchMatch.EXACT).matches("بانک ملی"))
+        assertTrue(com.example.domain.MessageSearch("[۰-۹]{6}", SearchMatch.REGEX).matches("رمز ۱۲۳۴۵۶"))
+        assertEquals(false, com.example.domain.MessageSearch("(", SearchMatch.REGEX).valid)
+    }
+
+    @Test
+    fun `read reconciliation updates unread conversation counts without reimporting messages`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build().use { database ->
+            val dao = database.quietBoxDao()
+            val old = InboxMessageEntity(
+                sender = "Bank", senderHandle = "12345", platform = MessagePlatform.GOOGLE_MESSAGES.name,
+                subject = "", body = "One", priority = MessagePriority.NORMAL.name,
+                matchedRuleId = null, matchedRuleName = null, filterReason = "", externalSmsId = 12L,
+                isRead = false
+            )
+            dao.insertMessage(old)
+            dao.insertMessage(old.copy(body = "Two", externalSmsId = 13L, isRead = true))
+            assertEquals(listOf(13L), dao.getReadSmsIds())
+            dao.reconcileSmsRead(listOf(12L), listOf(13L))
+            assertEquals(listOf(12L), dao.getReadSmsIds())
+            val index = ConversationIndex.build(dao.observeActiveMessages().first(), emptyList(), emptyList(), emptyList())
+            assertEquals(1, index.previews(null).single().unreadCount)
+            dao.reconcileSmsRead(listOf(13L), emptyList())
+            val readIndex = ConversationIndex.build(dao.observeActiveMessages().first(), emptyList(), emptyList(), emptyList())
+            assertEquals(0, readIndex.previews(null).single().unreadCount)
         }
     }
 
