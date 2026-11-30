@@ -406,6 +406,7 @@ class QuietBoxViewModel(
         viewModelScope.launch {
             val app = getApplication<Application>()
             PendingSmsDeletes.recover(app)
+            repository.recoverFocusSession()
             withContext(Dispatchers.IO) { SmsSchedule.restore(app) }
         }
         viewModelScope.launch {
@@ -416,6 +417,8 @@ class QuietBoxViewModel(
         }
         viewModelScope.launch {
             for (change in smsChanges) {
+                delay(150)
+                smsChanges.tryReceive()
                 refreshDeviceSms()
                 _draftRecipient.value?.takeIf(String::isNotBlank)?.let { loadConversation(it) }
                 loadOutgoing()
@@ -425,11 +428,6 @@ class QuietBoxViewModel(
             while (true) {
                 val now = System.currentTimeMillis()
                 _nowMillis.value = now
-                val currentPrefs = prefs.value
-                if (currentPrefs.focusEndTimeMillis in 1..now) {
-                    repository.finishFocusSession(completedNaturally = true)
-                    _snackbarMessages.emit("Focus Shield completed! Review deflected distractions in Insights.")
-                }
                 delay(1000L)
             }
         }
@@ -460,6 +458,7 @@ class QuietBoxViewModel(
         _isSyncingSms.value = true
         try {
             repository.ensureStarterRulesSeeded()
+            DeviceSms.recoverSendResults(getApplication<Application>())
             smsSyncRepository.syncInboxSms(repository)
             _smsActivityByPhone.value = smsSyncRepository.loadLastSmsTimestampByPhone()
         } catch (_: SecurityException) {
@@ -1017,6 +1016,10 @@ class QuietBoxViewModel(
         action: RuleAction
     ) {
         viewModelScope.launch {
+            if (isRegex && !com.example.domain.FilterEngine.supportsRuleRegex(pattern)) {
+                _snackbarMessages.emit("Unsupported regular expression. Edit the rule or use plain text.")
+                return@launch
+            }
             repository.saveRule(
                 FilterRuleEntity(
                     name = name.trim(),
@@ -1262,14 +1265,14 @@ class QuietBoxViewModel(
         )
     }
 
-    fun buildContactsJsonExport(): String {
+    suspend fun buildContactsJsonExport(): String = withContext(Dispatchers.Default) {
         val state = contactsUiState.value
         val toExport = if (state.selectedContactIds.isNotEmpty()) {
             state.allContacts.filter { it.id in state.selectedContactIds }
         } else {
             state.visibleContacts
         }
-        return QuietBoxJsonExporter.exportContacts(toExport)
+        QuietBoxJsonExporter.exportContacts(toExport)
     }
 
     fun writeJsonToUri(uri: Uri, jsonContent: String, successLabel: String) {
@@ -1318,12 +1321,12 @@ class QuietBoxViewModel(
         _staleCheckedIdsOverride.value = emptySet()
     }
 
-    fun buildStaleCleanupJsonExport(): String {
+    suspend fun buildStaleCleanupJsonExport(): String = withContext(Dispatchers.Default) {
         val state = contactsUiState.value
         val toBackup = state.staleReport.suggestions
             .filter { it.contact.id in state.staleCheckedIds }
             .map { it.contact }
-        return QuietBoxJsonExporter.exportContacts(toBackup)
+        QuietBoxJsonExporter.exportContacts(toBackup)
     }
 
     fun executeOneClickStaleCleanup() {

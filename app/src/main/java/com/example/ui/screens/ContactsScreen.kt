@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.example.R
 import android.Manifest
 import android.content.pm.PackageManager
@@ -118,18 +120,19 @@ fun ContactsScreen(
     onBulkDeleteSelected: (Set<Long>) -> Unit,
     onBlockContactSender: (DeviceContact) -> Unit,
     onOpenSms: (String) -> Unit,
-    onBuildExportJson: () -> String,
+    onBuildExportJson: suspend () -> String,
     onExportJsonToUri: (Uri, String, String) -> Unit,
     onSelectStaleThreshold: (StaleInactivityThreshold) -> Unit,
     onToggleStaleChecklistItem: (Long) -> Unit,
     onSelectHighConfidenceStale: () -> Unit,
     onSelectAllStale: () -> Unit,
     onClearStaleSelection: () -> Unit,
-    onBuildStaleBackupJson: () -> String,
+    onBuildStaleBackupJson: suspend () -> String,
     onExecuteOneClickCleanup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val ext = LocalQuietBoxColors.current
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onRefresh() }
@@ -148,7 +151,7 @@ fun ContactsScreen(
     val exportJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
-        if (uri != null) {
+        if (uri != null) scope.launch {
             onExportJsonToUri(
                 uri,
                 onBuildExportJson(),
@@ -226,11 +229,11 @@ fun ContactsScreen(
                                 }
                                 IconButton(
                                     onClick = {
-                                        PlatformIntents.shareSummaryText(
-                                            context = context,
-                                            title = "QuietBox Contacts JSON",
-                                            text = onBuildExportJson()
-                                        )
+                                        scope.launch {
+                                            if (!PlatformIntents.shareJsonFile(context, "QuietBox Contacts JSON", onBuildExportJson())) {
+                                                android.widget.Toast.makeText(context, "Could not share contacts.", android.widget.Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
                                     },
                                     modifier = Modifier.testTag("share_contacts_json_button")
                                 ) {

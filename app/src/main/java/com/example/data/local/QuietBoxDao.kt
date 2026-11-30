@@ -250,6 +250,9 @@ interface QuietBoxDao {
     @Query("SELECT * FROM focus_sessions ORDER BY completedAtMillis DESC")
     fun observeFocusSessions(): Flow<List<FocusSessionEntity>>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM focus_sessions WHERE startedAtMillis = :startedAt)")
+    suspend fun hasFocusSession(startedAt: Long): Boolean
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFocusSession(session: FocusSessionEntity): Long
 

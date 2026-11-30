@@ -41,6 +41,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,7 +71,7 @@ fun StaleCleanupSheet(
     onSelectHighConfidence: () -> Unit,
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit,
-    onBuildBackupJson: () -> String,
+    onBuildBackupJson: suspend () -> String,
     onBackupJsonToUri: (Uri, String, String) -> Unit,
     onExecuteCleanup: () -> Unit,
     onDismiss: () -> Unit
@@ -78,10 +80,11 @@ fun StaleCleanupSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showConfirmDialog by remember { mutableStateOf(false) }
 
+    val scope = rememberCoroutineScope()
     val backupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
-        if (uri != null) {
+        if (uri != null) scope.launch {
             onBackupJsonToUri(
                 uri,
                 onBuildBackupJson(),

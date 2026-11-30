@@ -43,6 +43,53 @@ class DataSafetyTest {
     }
 
     @Test
+    fun focusCompletionDoesNotLogOrFinishAnotherSessionTwice() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val prefs = UserPreferencesRepository(context)
+            val repository = com.example.data.local.QuietBoxRepository(
+                dao, prefs, com.example.util.LocalNotificationHelper(context), context
+            )
+            prefs.startFocusSession("Study", 30)
+            val end = prefs.prefsFlow.first().focusEndTimeMillis
+            assertEquals(false, repository.finishFocusSession(true, end - 1))
+            assertEquals(false, repository.finishFocusSession(true, end))
+            assertEquals(true, repository.finishFocusSession(false))
+            assertEquals(false, repository.finishFocusSession(false))
+            assertEquals(listOf("Study"), dao.observeFocusSessions().first().map { it.label })
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun ruleRegexRejectsUnsupportedSyntaxAndPreservesPersianMatching() {
+        val rules = com.example.domain.FilterEngine
+        assertEquals(false, rules.supportsRuleRegex("(?<=word) suffix"))
+        assertEquals(false, rules.supportsRuleRegex("a".repeat(513)))
+        assertEquals(true, rules.supportsRuleRegex("رمز [۰-۹]{6}"))
+    }
+
+    @Test
+    fun ambiguousReactionsStayVisibleAndUniqueLongQuotesAreAttached() {
+        val body = "A message with a long body that is long enough for the quoted reaction to be clipped"
+        val quote = com.example.domain.SmsReaction.LOVE.toSms(body)
+        val number = "15551234567"
+        val sent = com.example.data.sms.DeviceSmsMessage(1, body, 5,
+            Telephony.Sms.MESSAGE_TYPE_SENT, number, true)
+        val received = com.example.data.sms.DeviceSmsMessage(3, quote, 10,
+            Telephony.Sms.MESSAGE_TYPE_INBOX, number, true)
+        val (messages, reactions) = com.example.ui.components.indexChatReactions(listOf(received, sent))
+        assertEquals(listOf(1L), messages.map { it.id })
+        assertEquals(3L, reactions[1L]?.id)
+        val duplicate = sent.copy(id = 2, dateMillis = 7)
+        assertEquals(listOf(3L, 2L, 1L),
+            com.example.ui.components.indexChatReactions(listOf(received, duplicate, sent)).first.map { it.id })
+    }
+
+    @Test
     fun releaseV2MigrationPreservesMessagesRulesAndSessions() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "quietbox-v2-test.db"

@@ -13,7 +13,7 @@ QuietBox is an Android app for organizing SMS and managing device contacts. It r
 - **Contacts** — Search, edit, export selected contacts as JSON, and review cleanup candidates. Bulk removal deletes the selected contacts from the device address book.
 - **Insights** — Review message and filtering activity, with separate counts for Iranian banks, service providers and stores.
 
-The Android SMS database is the source of truth. Confirmed deletion permanently removes selected SMS from the phone. Categories, filters and Focus are QuietBox features. QuietBox uses the default SMS SIM and supports text SMS only. MMS attachments, MMS group messages, and RCS are unsupported.
+QuietBox associates drafts with the exact destination number. Opening a forwarded or shared message starts a separate draft, leaving the existing draft available. The Android SMS database is the source of truth. Confirmed deletion permanently removes selected SMS from the phone. Categories, filters and Focus are QuietBox features. QuietBox uses the selected SMS SIM or the Android default and supports text SMS only. While QuietBox is the default SMS app, picture and group MMS are unavailable. RCS is unsupported.
 
 ## Inbox and cleanup
 
@@ -21,7 +21,7 @@ Inbox shows drafts alongside conversation previews. Use the **Unread**, **Contac
 
 Inbox and chat search support **Contains**, **Exact match**, **All words**, and **Regular expression**. Choose a default under **Settings → Messages**. Inbox chip styles and their live preview are under **Settings → Appearance**.
 
-Choose the swipe direction in **Settings → Messages**. Go to **Cleanup → Manage individual SMS** and long-press a message to enter selection mode, or use **Select all** after searching. Deletion moves selected messages to **Cleanup → Pending deletions** for five minutes. The inline Undo bar is visible for five seconds. Android can defer final deletion until background work runs.
+Choose the swipe direction in **Settings → Messages**. Go to **Cleanup → Manage individual SMS** and long-press a message to enter selection mode, or use **Select all** after searching. Deletion moves selected messages to **Cleanup → Pending deletions** for five minutes. The inline Undo bar is visible for five seconds. New SMS deletions use the same five-minute recovery window in Inbox, Chat, Cleanup, and notification actions. Android can defer final deletion until background work runs. The inline notice respects the accessibility timeout.
 
 The optional Persian spam model runs offline. Categorize a message as **Spam** or **Clean** to provide feedback. **Cleanup → Scan for Persian spam** checks previously indexed messages. The model only labels messages. [Training data, results, and reproducible job](training/persian_sms/README.md)
 
@@ -68,3 +68,10 @@ Edit [filters/catalog.json](filters/catalog.json) and increase its integer `vers
 Open **Settings → Filter updates** in the app to download the catalog directly from GitHub. Preview and preserving your local edits are on by default. Applying rules to past SMS is optional and keeps manual spam labels. No message content is included in the request.
 
 SMS delivery ticks depend on carrier delivery reports. Reaction SMS can be sent as a plain emoji or as a quoted reaction. The receiver app controls how it displays them.
+
+
+### Audit regression checks
+
+The API 36 smoke test exercises system permission retention, Inbox selection, safe Trash defaults, search and category navigation, scheduled SMS cancellation, draft recovery, and backup creation. Host tests cover Room schema 2→4 with seeded messages, custom rules and Focus history, terminal multipart send results, recipient-specific drafts, unread reconciliation, category moves, backup round trips, focus completion and bounded rule patterns. A synthetic host scenario records median and p95 for indexing and finding messages in a 25,000-SMS archive with 2,000 contacts. Host timings are distinct from device frame metrics.
+
+Device acceptance still needs an installed v2.0 → preview upgrade, real carrier/SIM delivery and retry, deadline delivery during Doze and after reboot, map controls with TalkBack and Switch Access, and exporting and importing a backup through Android Files. Use synthetic data for deletion tests. Run accessibility and layout checks in Persian and English at large font size.

@@ -21,6 +21,8 @@ import com.example.domain.RuleTarget
 import com.example.util.LocalNotificationHelper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.Calendar
@@ -257,41 +259,49 @@ class QuietBoxRepository(
 
     suspend fun deleteRule(id: Long) = dao.deleteRuleById(id)
 
-    suspend fun startFocusSession(label: String, durationMinutes: Int) {
+    suspend fun startFocusSession(label: String, durationMinutes: Int) = focusLock.withLock {
         prefsRepo.startFocusSession(label, durationMinutes)
+        recoverFocusSession()
     }
 
-    suspend fun finishFocusSession(completedNaturally: Boolean) {
-        val prefs = prefsRepo.prefsFlow.first()
-        if (prefs.focusStartedAtMillis > 0L) {
-            val now = System.currentTimeMillis()
-            val elapsedSeconds = ((now - prefs.focusStartedAtMillis) / 1000L)
-                .toInt()
-                .coerceAtLeast(1)
-            val plannedSeconds = prefs.focusPlannedMinutes * 60
-            val recordedSeconds = if (completedNaturally) plannedSeconds else elapsedSeconds.coerceAtMost(plannedSeconds)
+    suspend fun recoverFocusSession() {
+        val end = prefsRepo.prefsFlow.first().focusEndTimeMillis
+        if (end > 0L) FocusCompletionWorker.schedule(context, end)
+    }
 
-            dao.insertFocusSession(
-                FocusSessionEntity(
+    suspend fun finishFocusSession(completedNaturally: Boolean, expectedEnd: Long? = null): Boolean =
+        focusLock.withLock {
+            val prefs = prefsRepo.prefsFlow.first()
+            val now = System.currentTimeMillis()
+            if (prefs.focusStartedAtMillis <= 0L ||
+                (expectedEnd != null && prefs.focusEndTimeMillis != expectedEnd) ||
+                (completedNaturally && prefs.focusEndTimeMillis !in 1..now)
+            ) return@withLock false
+
+            val newCompletion = !dao.hasFocusSession(prefs.focusStartedAtMillis)
+            if (newCompletion) {
+                val plannedSeconds = prefs.focusPlannedMinutes * 60
+                val elapsedSeconds = ((now - prefs.focusStartedAtMillis) / 1000L).toInt().coerceAtLeast(1)
+                dao.insertFocusSession(FocusSessionEntity(
                     label = prefs.focusLabel,
                     plannedMinutes = prefs.focusPlannedMinutes,
-                    actualFocusedSeconds = recordedSeconds,
+                    actualFocusedSeconds = if (completedNaturally) plannedSeconds else elapsedSeconds.coerceAtMost(plannedSeconds),
                     blockedCount = prefs.focusBlockedCounter,
                     strictMode = prefs.focusStrictMode,
                     startedAtMillis = prefs.focusStartedAtMillis,
                     completedAtMillis = now
-                )
-            )
-
-            if (completedNaturally && prefs.localAlertsEnabled) {
-                notificationHelper.showFocusCompleted(
-                    label = prefs.focusLabel,
-                    minutes = prefs.focusPlannedMinutes,
-                    blockedCount = prefs.focusBlockedCounter
-                )
+                ))
             }
+            if (completedNaturally && prefs.localAlertsEnabled) {
+                // Replacing this notification's stable ID also covers an interruption after the history write.
+                notificationHelper.showFocusCompleted(prefs.focusLabel, prefs.focusPlannedMinutes, prefs.focusBlockedCounter)
+            }
+            prefsRepo.clearFocusSession()
+            newCompletion
         }
-        prefsRepo.clearFocusSession()
+
+    private companion object {
+        val focusLock = Mutex()
     }
 
     suspend fun setFocusStrictMode(enabled: Boolean) = prefsRepo.setFocusStrictMode(enabled)

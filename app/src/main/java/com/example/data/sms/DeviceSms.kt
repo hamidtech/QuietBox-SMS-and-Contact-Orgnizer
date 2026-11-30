@@ -160,6 +160,10 @@ object DeviceSms {
         }
     }
 
+    suspend fun recoverSendResults(context: Context) = withContext(Dispatchers.IO) {
+        if (isDefault(context)) SendProgress.recover(context)
+    }
+
     fun messageType(type: Int) = ContentValues().apply { put(Telephony.Sms.TYPE, type) }
     fun uri(id: Long): Uri = ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, id)
 }
@@ -201,6 +205,13 @@ private object SendProgress {
 
     @Synchronized fun remove(context: Context, uri: Uri) {
         store(context).edit().remove(uri.toString()).commit()
+    }
+
+    @Synchronized fun recover(context: Context) {
+        store(context).all.forEach { (key, value) ->
+            val state = (value as? String)?.let(SmsSendParts::decode) ?: return@forEach
+            if (state.terminalType != null) completePart(context, Uri.parse(key), 0, state.total, true)
+        }
     }
 
     @Synchronized fun completePart(context: Context, uri: Uri, part: Int, total: Int?, success: Boolean): Int {

@@ -256,7 +256,7 @@ fun FiltersScreen(
                         Column {
                             Text("Regular Expression (Regex)", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = "Use advanced pattern matching",
+                                text = "Use RE2 patterns (up to 512 characters)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -269,6 +269,10 @@ fun FiltersScreen(
                     }
                 }
 
+                val regexSupported = !isRegex || com.example.domain.FilterEngine.supportsRuleRegex(pattern)
+                if (isRegex && pattern.isNotBlank() && !regexSupported) {
+                    Text("This expression is not supported.", color = MaterialTheme.colorScheme.error)
+                }
                 Button(
                     onClick = {
                         onSaveRule(
@@ -281,7 +285,7 @@ fun FiltersScreen(
                         )
                         showCreateSheet = false
                     },
-                    enabled = ruleName.isNotBlank() && pattern.isNotBlank(),
+                    enabled = ruleName.isNotBlank() && pattern.isNotBlank() && regexSupported,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
@@ -353,7 +357,11 @@ private fun FilterRuleCard(
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
-                        text = if (rule.isRegex) "REGEX: ${rule.pattern}" else rule.pattern,
+                        text = when {
+                            !rule.isRegex -> rule.pattern
+                            com.example.domain.FilterEngine.supportsRuleRegex(rule.pattern) -> "REGEX: ${rule.pattern}"
+                            else -> "REGEX · inactive (unsupported): ${rule.pattern}"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )

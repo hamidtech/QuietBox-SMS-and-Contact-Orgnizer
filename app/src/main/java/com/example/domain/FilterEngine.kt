@@ -1,8 +1,25 @@
 package com.example.domain
 
 import com.example.data.local.FilterRuleEntity
+import com.google.re2j.Pattern
+import com.google.re2j.PatternSyntaxException
 
 object FilterEngine {
+    private val compiledRules = LinkedHashMap<String, Pattern?>(128, .75f, true)
+
+    @Synchronized
+    private fun compiledRule(pattern: String): Pattern? {
+        if (pattern.length !in 1..512) return null
+        if (compiledRules.containsKey(pattern)) return compiledRules[pattern]
+        val result = try { Pattern.compile(pattern, Pattern.CASE_INSENSITIVE) }
+        catch (_: PatternSyntaxException) { null }
+        compiledRules[pattern] = result
+        if (compiledRules.size > 128) compiledRules.remove(compiledRules.keys.first())
+        return result
+    }
+
+    fun supportsRuleRegex(pattern: String): Boolean = compiledRule(pattern.trim()) != null
+
 
     fun evaluate(
         sender: String,
@@ -154,12 +171,8 @@ object FilterEngine {
         }
 
         if (rule.isRegex) {
-            return try {
-                val regex = Regex(rawPattern, RegexOption.IGNORE_CASE)
-                candidates.any { regex.containsMatchIn(it) }
-            } catch (_: Exception) {
-                false
-            }
+            val compiled = compiledRule(rawPattern) ?: return false
+            return candidates.any { compiled.matcher(it).find() }
         }
 
         val tokens = rawPattern.split(',', ';')

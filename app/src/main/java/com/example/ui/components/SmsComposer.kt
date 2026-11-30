@@ -115,23 +115,10 @@ fun SmsComposer(
                 .maxWithOrNull(compareBy<DeviceContact> { it.isStarred }.thenBy { it.photoUri != null })
         }
     }
-    val (messages, likes) = remember(history) {
-        val incomingIds = history.asSequence().filter { it.isIncoming }.map { it.id }.toSet()
-        val reactions = history.filter { !it.isFailed && it.reactionTo in incomingIds }.associateBy { it.id }.toMutableMap()
-        val sentByAddress = history.filter { !it.isIncoming && !it.isFailed && it.reactionTo == null }
-            .groupBy { DeviceSms.numberKey(it.address) }
-        history.filter { it.isIncoming }.forEach { incoming ->
-            val parsed = SmsReaction.parseQuoted(incoming.body) ?: return@forEach
-            val key = DeviceSms.numberKey(incoming.address)
-            val sent = sentByAddress[key].orEmpty().asSequence()
-                .filter { it.dateMillis <= incoming.dateMillis }
-                .filter { it.body.trim() == parsed.quote || parsed.reaction.toSms(it.body) == incoming.body.trim() }
-                .take(2).toList().singleOrNull() ?: return@forEach
-            reactions[incoming.id] = incoming.copy(reactionTo = sent.id)
-        }
-        history.filterNot { it.id in reactions } to reactions.values.sortedByDescending { it.dateMillis }.distinctBy { it.reactionTo }
-            .associateBy { it.reactionTo }
+    val reactionModel by produceState<Pair<List<DeviceSmsMessage>, Map<Long?, DeviceSmsMessage>>?>(null, history) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { indexChatReactions(history) }
     }
+    val (messages, likes) = reactionModel ?: (emptyList<DeviceSmsMessage>() to emptyMap())
     val list = rememberLazyListState()
     val latest = messages.firstOrNull()?.id
     val scheduledIds = remember(scheduled) { scheduled.map { it.id } }
@@ -277,13 +264,13 @@ fun SmsComposer(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                if (historyLoading || !matcher.valid || (filtering && filtered == null) ||
+                if (historyLoading || reactionModel == null || !matcher.valid || (filtering && filtered == null) ||
                     (displayed.isEmpty() && visibleScheduled.isEmpty() && initialRecipient.isNotBlank())
                 ) item {
                     Box(Modifier.fillParentMaxHeight().fillMaxWidth(), contentAlignment = Alignment.Center) {
                         when {
                             !matcher.valid -> TextButton(onClick = { search = "" }) { Text(stringResource(R.string.qb_reset_search)) }
-                            historyLoading || (filtering && filtered == null) -> CircularProgressIndicator(Modifier.size(24.dp))
+                            historyLoading || reactionModel == null || (filtering && filtered == null) -> CircularProgressIndicator(Modifier.size(24.dp))
                             filtering -> Text(stringResource(R.string.qb_chat_no_matches))
                             else -> Text(stringResource(R.string.qb_chat_empty))
                         }
@@ -429,6 +416,39 @@ fun SmsComposer(
             }
         }
     }
+}
+
+internal fun indexChatReactions(
+    history: List<DeviceSmsMessage>
+): Pair<List<DeviceSmsMessage>, Map<Long?, DeviceSmsMessage>> {
+    val incomingIds = history.asSequence().filter { it.isIncoming }.map { it.id }.toSet()
+    val reactions = history.filter { !it.isFailed && it.reactionTo in incomingIds }.associateBy { it.id }.toMutableMap()
+    val quoted = history.asSequence().filter { it.isIncoming }.mapNotNull { message ->
+        SmsReaction.parseQuoted(message.body)?.let { Triple(message, DeviceSms.numberKey(message.address), it) }
+    }.toList()
+    val formats = quoted.groupBy({ it.second }, { it.third.reaction }).mapValues { it.value.distinct() }
+    val exactKeys = quoted.map { it.second to it.third.quote }.toSet()
+    val formattedKeys = quoted.map { it.second to it.first.body.trim() }.toSet()
+    val exact = mutableMapOf<Pair<String, String>, MutableList<DeviceSmsMessage>>()
+    val formatted = mutableMapOf<Pair<String, String>, MutableList<DeviceSmsMessage>>()
+    history.filter { !it.isIncoming && !it.isFailed && it.reactionTo == null }.forEach { sent ->
+        val address = DeviceSms.numberKey(sent.address)
+        val exactKey = address to sent.body.trim()
+        if (exactKey in exactKeys) exact.getOrPut(exactKey, ::mutableListOf).add(sent)
+        formats[address].orEmpty().forEach { reaction ->
+            val formattedKey = address to reaction.toSms(sent.body)
+            if (formattedKey in formattedKeys) formatted.getOrPut(formattedKey, ::mutableListOf).add(sent)
+        }
+    }
+    quoted.forEach { (incoming, address, parsed) ->
+        val sent = (exact[address to parsed.quote].orEmpty().asSequence() +
+            formatted[address to incoming.body.trim()].orEmpty().asSequence())
+            .filter { it.dateMillis <= incoming.dateMillis }
+            .distinctBy { it.id }.take(2).toList().singleOrNull() ?: return@forEach
+        reactions[incoming.id] = incoming.copy(reactionTo = sent.id)
+    }
+    val latest = reactions.values.sortedByDescending { it.dateMillis }.distinctBy { it.reactionTo }.associateBy { it.reactionTo }
+    return history.filterNot { it.id in reactions } to latest
 }
 
 @Composable
