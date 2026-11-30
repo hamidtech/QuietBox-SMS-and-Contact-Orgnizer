@@ -1,8 +1,15 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.data.local.PendingSmsDeletion
@@ -27,6 +34,35 @@ fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
     SettingToggle("Page transitions", "Animate navigation between screens.", options.pageMotion) { update(options.copy(pageMotion = it)) }
     SettingToggle("Message motion", "Animate new messages and status changes.", options.messageMotion) { update(options.copy(messageMotion = it)) }
     SettingToggle("Reaction motion", "Animate reaction badges.", options.reactionMotion) { update(options.copy(reactionMotion = it)) }
+    var showPreview by remember { mutableStateOf(true) }
+    var showReaction by remember { mutableStateOf(true) }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Chat preview", style = MaterialTheme.typography.titleSmall)
+            AnimatedVisibility(visible = showPreview,
+                enter = if (options.pageMotion) fadeIn() else EnterTransition.None,
+                exit = if (options.pageMotion) fadeOut() else ExitTransition.None) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Text("See you tomorrow!", Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                    }
+                    AnimatedVisibility(visible = showReaction,
+                        enter = if (options.reactionMotion) fadeIn() + scaleIn() else EnterTransition.None,
+                        exit = if (options.reactionMotion) fadeOut() else ExitTransition.None) {
+                        Text(options.reaction.emoji)
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { showPreview = !showPreview }) { Text("Preview transition") }
+                TextButton(onClick = { showReaction = !showReaction }, enabled = showPreview) { Text("Preview reaction") }
+            }
+        }
+    }
 }
 
 @Composable

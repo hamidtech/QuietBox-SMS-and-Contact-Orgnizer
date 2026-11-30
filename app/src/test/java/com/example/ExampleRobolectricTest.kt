@@ -86,7 +86,8 @@ class ExampleRobolectricTest {
     @Test
     fun `read reconciliation updates unread conversation counts without reimporting messages`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build().use { database ->
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
             val dao = database.quietBoxDao()
             val old = InboxMessageEntity(
                 sender = "Bank", senderHandle = "12345", platform = MessagePlatform.GOOGLE_MESSAGES.name,
@@ -104,7 +105,26 @@ class ExampleRobolectricTest {
             dao.reconcileSmsRead(listOf(13L), emptyList())
             val readIndex = ConversationIndex.build(dao.observeActiveMessages().first(), emptyList(), emptyList(), emptyList())
             assertEquals(0, readIndex.previews(null).single().unreadCount)
+        } finally {
+            database.close()
         }
+    }
+
+    @Test
+    fun `moving previous messages does not categorize future SMS unless a sender rule is set`() = runBlocking {
+        val first = InboxMessageEntity(
+            sender = "12345", senderHandle = "12345", platform = MessagePlatform.GOOGLE_MESSAGES.name,
+            subject = "", body = "Before", priority = MessagePriority.NORMAL.name, receivedAtMillis = 100,
+            matchedRuleId = null, matchedRuleName = null, filterReason = "", externalSmsId = 12L
+        )
+        val messages = listOf(first, first.copy(body = "After", receivedAtMillis = 200, externalSmsId = 13L))
+        val category = SmsCategory("moved", "Moved", CategoryColor.BLUE, emptyList(), emptyList())
+        val moved = ConversationIndex.build(messages, emptyList(), emptyList(), listOf(category),
+            oneTimeMoves = mapOf("12345" to com.example.domain.CategoryMove(category.id, 150)))
+        assertEquals("Before", moved.previews(category.id).single().body)
+        val ruled = ConversationIndex.build(messages, emptyList(), emptyList(), listOf(category),
+            rules = mapOf("12345" to category.id))
+        assertEquals("After", ruled.previews(category.id).single().body)
     }
 
     @Test
