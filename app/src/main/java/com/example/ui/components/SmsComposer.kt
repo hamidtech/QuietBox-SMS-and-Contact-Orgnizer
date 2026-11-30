@@ -412,7 +412,6 @@ private fun MessageBubble(
     time: String,
     like: DeviceSmsMessage?,
     options: ChatOptions,
-    defaultSearch: SearchMatch,
     lines: List<DeviceSms.Line>,
     modifier: Modifier,
     isStarred: Boolean,

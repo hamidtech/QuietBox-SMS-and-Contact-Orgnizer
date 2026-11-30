@@ -77,7 +77,8 @@ def tap_inbox_chip(value, direction):
         if horizontal is None:
             raise AssertionError("Inbox chip strip is not scrollable")
         left, top, right, bottom = bounds(horizontal)
-        start, end = (right - 20, left + 20) if direction == "forward" else (left + 20, right - 20)
+        midpoint = (left + right) // 2
+        start, end = (right - 20, midpoint - 20) if direction == "forward" else (left + 20, midpoint + 20)
         y = (top + bottom) // 2
         adb("shell", "input", "swipe", str(start), str(y), str(end), str(y), "400")
     raise AssertionError(f"Inbox chip not found: {value}")

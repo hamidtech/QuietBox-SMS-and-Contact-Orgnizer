@@ -95,8 +95,16 @@ fun ConversationsScreen(
     var archive by rememberSaveable { mutableStateOf(false) }
     var unreadOnly by rememberSaveable(unreadAtLaunch) { mutableStateOf(unreadAtLaunch) }
     var contactFilter by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+    var requestedContactFilter by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         onContactsPermission()
+        if (granted && requestedContactFilter != null) {
+            categoryId = null
+            unreadOnly = false
+            archive = false
+            contactFilter = requestedContactFilter
+        }
+        requestedContactFilter = null
     }
     LaunchedEffect(contactsGranted) { if (!contactsGranted) contactFilter = null }
     var trashAddresses by remember { mutableStateOf<List<String>?>(null) }
@@ -152,7 +160,7 @@ fun ConversationsScreen(
         ) {
             if (selecting) {
                 Text("${selected.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = { selected = previews.orEmpty().associate { it.key to it.address } }) { Text("Select all") }
+                TextButton(onClick = { selected = selected + previews.orEmpty().associate { it.key to it.address } }) { Text("Select all") }
                 TextButton(onClick = { moveAddresses = selected.values.toList() }, enabled = selected.isNotEmpty()) { Text("Move") }
                 TextButton(onClick = { trashAddresses = selected.values.toList() }, enabled = selected.isNotEmpty()) { Text("Delete") }
                 TextButton(onClick = ::clearSelection) { Text("Done") }
@@ -211,8 +219,10 @@ fun ConversationsScreen(
             }
             items(listOf(true, false)) { known ->
                 InboxChip(if (known) "Contacts" else "Non-Contacts", contactFilter == known, palette, CategoryColor.BLUE, {
-                    if (!contactsGranted) contactsPermission.launch(Manifest.permission.READ_CONTACTS)
-                    else {
+                    if (!contactsGranted) {
+                        requestedContactFilter = known
+                        contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                    } else {
                         categoryId = null
                         unreadOnly = false
                         archive = false
