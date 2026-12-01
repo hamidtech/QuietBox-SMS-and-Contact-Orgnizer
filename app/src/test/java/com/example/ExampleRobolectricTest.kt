@@ -141,23 +141,102 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `incoming SMS notification exposes content and the three actions`() {
+    fun `incoming SMS keeps one conversation and targets only the latest message`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val notifications = LocalNotificationHelper(app)
         val manager = app.getSystemService(NotificationManager::class.java)
         notifications.showIncomingSms(41, "Hamid", "15551234567", "Meet at five", 1234)
+        notifications.showIncomingSms(43, "Hamid", "15551234567", "Checking in", 1236)
+        notifications.showIncomingSms(40, "Hamid", "15551234567", "Earlier", 1233)
         val first = manager.activeNotifications.single().notification
-        assertEquals("Hamid", first.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
-        assertEquals("Meet at five", first.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
-        assertEquals(listOf("Reply", "Delete", "Spam candidate"), first.actions.map { it.title.toString() })
+        val messages = androidx.core.app.NotificationCompat.MessagingStyle
+            .extractMessagingStyleFromNotification(first)?.messages.orEmpty()
+        assertEquals(listOf("Earlier", "Meet at five", "Checking in"), messages.map { it.text.toString() })
+        assertEquals(listOf("Reply", "Delete latest"), first.actions.map { it.title.toString() })
         assertEquals("sms_reply", first.actions.first().remoteInputs.single().resultKey)
 
-        notifications.showIncomingSms(42, "MCI", "MCI", "Service message", 1235)
-        val shortCode = manager.activeNotifications.single { it.tag == "incoming-sms-42" }.notification
+        notifications.showIncomingSms(42, "MCI", "MCI", "Service message", 1235, spamCandidateEligible = true)
+        val shortCode = manager.activeNotifications.single { it.tag == "incoming-sms-mci" }.notification
         assertEquals(listOf("Delete", "Spam candidate"), shortCode.actions.map { it.title.toString() })
-        notifications.cancelIncomingSms(41)
-        assertEquals("incoming-sms-42", manager.activeNotifications.single().tag)
+        notifications.cancelIncomingSms(43)
+        val remaining = manager.activeNotifications.single { it.tag == "incoming-sms-15551234567" }.notification
+        assertEquals(listOf("Earlier", "Meet at five"), androidx.core.app.NotificationCompat.MessagingStyle
+            .extractMessagingStyleFromNotification(remaining)?.messages.orEmpty().map { it.text.toString() })
+    }
+
+    @Test
+    fun `OTP action is private and preserves the old SMS channel choice`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel(
+            LocalNotificationHelper.CHANNEL_SMS, "SMS", NotificationManager.IMPORTANCE_DEFAULT
+        ))
+        val helper = LocalNotificationHelper(app)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT,
+            manager.getNotificationChannel(LocalNotificationHelper.CHANNEL_SMS).importance)
+        helper.showIncomingSms(51, "BANK", "BANK", "رمز پویا: ١٢٣٤٥٦", 1234)
+        val notice = manager.activeNotifications.single().notification
+        assertEquals(listOf("Copy code 123456", "Delete"), notice.actions.map { it.title.toString() })
+        assertEquals(Notification.VISIBILITY_PRIVATE, notice.visibility)
+        assertEquals("New SMS", notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+        assertEquals(null, notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT))
+        assertEquals("004321", com.example.domain.VerificationCode.find("004321 is your verification code"))
+        assertEquals("004321", com.example.domain.VerificationCode.find("کد تایید شما: ۰۰۴۳۲۱"))
+        assertEquals(null, com.example.domain.VerificationCode.find("Verification code fee: 123456"))
+        assertEquals(null, com.example.domain.VerificationCode.find("OTP: 12000 تومان"))
+        assertEquals(null, com.example.domain.VerificationCode.find("رمز پویا 1234-5678"))
+        assertEquals(null, com.example.domain.VerificationCode.find("OTP: 1234. OTP: 5678"))
+    }
+
+    @Test
+    fun `fresh SMS channel is high but denied notification permission posts nothing`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val helper = LocalNotificationHelper(app)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH,
+            manager.getNotificationChannel(LocalNotificationHelper.CHANNEL_SMS).importance)
+        helper.showIncomingSms(71, "Test", "15551234567", "Never posted", 1234)
+        assertTrue(manager.activeNotifications.isEmpty())
+    }
+
+    @Test
+    fun `quick notification delete has a separate five second deadline and exact target`() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val database = Room.inMemoryDatabaseBuilder(app, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val window = com.example.data.sms.PendingSmsDeletes.NOTIFICATION_WINDOW_MILLIS
+            assertEquals(5_000L, window)
+            val target = PendingSmsDeletion(51, "notice", "15551234567", 1, 1234 + window)
+            val other = PendingSmsDeletion(52, "other", "15551234567", 2, 1234 + 300_000)
+            dao.insertPendingSms(listOf(target, other))
+            assertEquals(listOf(-1L), dao.insertPendingSms(listOf(target.copy(batchId = "duplicate"))))
+            assertEquals(0, dao.undoPendingSms("notice", 1234 + window))
+            assertEquals(1, dao.undoPendingSms("notice", 1234 + window - 1))
+            assertEquals(listOf(other), dao.getAllPendingSms())
+            LocalNotificationHelper(app).showNotificationDeleteUndo("notice", target.address, System.currentTimeMillis() + window)
+            val result = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
+            assertEquals("Message deleted", result.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+            assertEquals(listOf("Undo"), result.actions.map { it.title.toString() })
+            assertTrue(result.timeoutAfter in 1L..window)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun `notification suppression applies to confirmed rules and not model suspects`() {
+        fun allowed(priority: MessagePriority, reason: String) = com.example.data.local.shouldNotifyIncomingSms(
+            com.example.domain.FilterEvaluationResult(priority, null, null, reason, false)
+        )
+        assertEquals(true, allowed(MessagePriority.NORMAL, "Message"))
+        assertEquals(true, allowed(MessagePriority.SPAM, PersianSpamModel.FLAG_REASON))
+        assertEquals(false, allowed(MessagePriority.SPAM, "Confirmed sender rule"))
+        assertEquals(false, allowed(MessagePriority.BLOCKED, "Focus shield"))
     }
 
     @Test

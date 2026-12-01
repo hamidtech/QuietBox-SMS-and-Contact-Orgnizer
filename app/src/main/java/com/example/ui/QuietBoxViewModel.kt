@@ -478,18 +478,30 @@ class QuietBoxViewModel(
 
     private var openDraftKey = "new"
     private var temporaryDraft = false
+    private val _spamHistoryOnly = MutableStateFlow(false)
+    val spamHistoryOnly = _spamHistoryOnly.asStateFlow()
+    val confirmedSpamIds = repository.allMessages.map { messages ->
+        messages.mapNotNull { message ->
+            message.externalSmsId.takeIf { com.example.domain.isConfirmedSpam(message.priority, message.filterReason) }
+        }.toSet()
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     fun restoreSmsDraft() {
         if (_draftRecipient.value != null) return
         val recipient = savedState.get<String>("draft_recipient") ?: return
-        openDraft(recipient, "", savedState.get<Boolean>("temporary_draft") == true)
+        openDraft(recipient, "", savedState.get<Boolean>("temporary_draft") == true,
+            spamOnly = savedState.get<Boolean>("spam_history") == true)
     }
 
     fun openSmsDraft(recipient: String = "", body: String = "") {
         openDraft(recipient, body, temporary = body.isNotBlank())
     }
 
-    private fun openDraft(recipient: String, body: String, temporary: Boolean) {
+    fun openSpamConversation(recipient: String) = openDraft(recipient, "", temporary = false, spamOnly = true)
+
+    private fun openDraft(recipient: String, body: String, temporary: Boolean, spamOnly: Boolean = false) {
+        _spamHistoryOnly.value = spamOnly
+        savedState["spam_history"] = spamOnly
         val generation = ++draftGeneration
         val key = if (temporary) "handoff" else draftKey(recipient)
         temporaryDraft = temporary
@@ -506,6 +518,10 @@ class QuietBoxViewModel(
         _sendError.value = null
         _draftRecipient.value = recipient
         viewModelScope.launch {
+            if (spamOnly) {
+                if (generation == draftGeneration) loadConversation(recipient)
+                return@launch
+            }
             if (body.isEmpty()) {
                 val stored = try {
                     if (temporary) prefsRepo.getDraftForChat(key, "") else prefsRepo.getDraftForChat(key, recipient)
@@ -577,6 +593,8 @@ class QuietBoxViewModel(
         savedState.remove<String>("draft_recipient")
         savedState.remove<Boolean>("temporary_draft")
         savedState.remove<String>("handoff_to")
+        savedState.remove<Boolean>("spam_history")
+        _spamHistoryOnly.value = false
         _draftRecipient.value = null
         _conversationLoading.value = false
         _conversation.value = emptyList()
@@ -587,11 +605,15 @@ class QuietBoxViewModel(
             val number = DeviceSms.numberKey(address)
             val contact = deviceContacts.value.filter { item -> item.phones.any { DeviceSms.numberKey(it) == number } }
                 .maxWithOrNull(compareBy<DeviceContact> { it.isStarred }.thenBy { it.photoUri != null })
-            val messages = smsSyncRepository.loadConversation(address, contact?.phones.orEmpty())
+            val messages = smsSyncRepository.loadConversation(address,
+                if (_spamHistoryOnly.value) emptyList() else contact?.phones.orEmpty())
             if (_draftRecipient.value == address) {
-                if (_firstUnread.value == null) _firstUnread.value = messages.lastOrNull { it.isIncoming && !it.isRead }?.id
+                val spam = confirmedSpamIds.value
+                if (_firstUnread.value == null && !_spamHistoryOnly.value) {
+                    _firstUnread.value = messages.lastOrNull { it.isIncoming && !it.isRead && it.id !in spam }?.id
+                }
                 _conversation.value = messages
-                messages.filter { !it.isRead && it.type == Telephony.Sms.MESSAGE_TYPE_INBOX }.forEach { message ->
+                messages.filter { !it.isRead && it.isIncoming && (it.id in spam) == _spamHistoryOnly.value }.forEach { message ->
                     if (smsSyncRepository.markDeviceSmsRead(message.id)) {
                         smsDao.markDeviceSmsRead(message.id)
                         notificationHelper.cancelIncomingSms(message.id)
@@ -675,6 +697,7 @@ class QuietBoxViewModel(
 
     fun scheduleSms(recipient: String, body: String, time: Long, line: Int?, onScheduled: () -> Unit) {
         if (_sending.value) return
+        val submittedGeneration = draftGeneration
         _sending.value = true
         _sendError.value = null
         viewModelScope.launch {
@@ -682,9 +705,11 @@ class QuietBoxViewModel(
                 withContext(Dispatchers.IO) {
                     SmsSchedule.schedule(getApplication<Application>(), recipient.trim(), body, time, line)
                 }
-                finishCompose(recipient, body)
-                onScheduled()
-                loadConversation(recipient.trim())
+                if (submittedGeneration == draftGeneration) {
+                    finishCompose(recipient, body)
+                    onScheduled()
+                    loadConversation(recipient.trim())
+                }
             } catch (error: RuntimeException) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 _sendError.value = error.message ?: "Could not schedule this SMS."
@@ -732,14 +757,17 @@ class QuietBoxViewModel(
 
     fun sendSms(recipient: String, body: String, line: Int?, onQueued: () -> Unit) {
         if (_sending.value) return
+        val submittedGeneration = draftGeneration
         _sending.value = true
         _sendError.value = null
         viewModelScope.launch {
             try {
                 DeviceSms.send(getApplication<Application>(), recipient.trim(), body, subscriptionId = line)
-                finishCompose(recipient, body)
-                onQueued()
-                loadConversation(recipient.trim())
+                if (submittedGeneration == draftGeneration) {
+                    finishCompose(recipient, body)
+                    onQueued()
+                    loadConversation(recipient.trim())
+                }
             } catch (error: IllegalArgumentException) {
                 _sendError.value = error.message
             } catch (_: RuntimeException) {
@@ -764,7 +792,9 @@ class QuietBoxViewModel(
 
     fun markConversationUnread(address: String) {
         viewModelScope.launch {
-            val newest = smsSyncRepository.loadConversation(address).firstOrNull { it.isIncoming } ?: return@launch
+            val newest = smsSyncRepository.loadConversation(address).firstOrNull {
+                it.isIncoming && it.id !in confirmedSpamIds.value
+            } ?: return@launch
             if (smsSyncRepository.markDeviceSmsRead(newest.id, read = false)) smsDao.markDeviceSmsUnread(newest.id)
         }
     }
@@ -796,7 +826,7 @@ class QuietBoxViewModel(
     fun markConversationRead(address: String) {
         viewModelScope.launch {
             try {
-                threadFor(address).filter { it.isIncoming && !it.isRead }.forEach { message ->
+                threadFor(address).filter { it.isIncoming && !it.isRead && it.id !in confirmedSpamIds.value }.forEach { message ->
                     if (smsSyncRepository.markDeviceSmsRead(message.id)) {
                         smsDao.markDeviceSmsRead(message.id)
                         notificationHelper.cancelIncomingSms(message.id)
@@ -811,7 +841,7 @@ class QuietBoxViewModel(
     fun deleteConversations(addresses: List<String>, all: Boolean) {
         viewModelScope.launch {
             try {
-                val hidden = pendingDeletes.value.map { it.externalSmsId }.toSet()
+                val hidden = pendingDeletes.value.map { it.externalSmsId }.toSet() + confirmedSpamIds.value
                 val messages = addresses.flatMap { address ->
                     val thread = smsSyncRepository.loadConversation(address).filterNot { it.id in hidden }
                     if (all) thread else thread.take(1)
@@ -820,6 +850,15 @@ class QuietBoxViewModel(
             } catch (_: SecurityException) {
                 _snackbarMessages.emit("Set QuietBox as your default SMS app first.")
             }
+        }
+    }
+
+    fun restoreSpamMessage(id: Long) {
+        viewModelScope.launch {
+            val restored = try {
+                com.example.data.sms.SpamCandidateWorkflow.restoreMessage(getApplication<Application>(), id)
+            } catch (_: SecurityException) { false }
+            _snackbarMessages.emit(if (restored) "Message restored to Inbox." else "Could not restore this message.")
         }
     }
 
@@ -1047,8 +1086,8 @@ class QuietBoxViewModel(
         if (cleanedPattern.isEmpty()) return
         val resolvedName = label.trim().ifEmpty {
             when (target) {
-                RuleTarget.KEYWORD -> "Block keyword: ${cleanedPattern.take(24)}"
-                RuleTarget.SENDER -> "Block sender: ${cleanedPattern.take(24)}"
+                RuleTarget.KEYWORD, RuleTarget.KEYWORDS_ALL -> "Block keyword: ${cleanedPattern.take(24)}"
+                RuleTarget.SENDER, RuleTarget.EXACT_SENDER -> "Block sender: ${cleanedPattern.take(24)}"
                 RuleTarget.PLATFORM -> "Block ${platformScope?.shortLabel ?: cleanedPattern}"
             }
         }

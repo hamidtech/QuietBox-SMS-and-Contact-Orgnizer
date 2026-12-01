@@ -11,6 +11,11 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -136,6 +141,7 @@ fun ContactsScreen(
     val ext = LocalQuietBoxColors.current
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onRefresh() }
+    var sourceHealthExpanded by rememberSaveable { mutableStateOf(false) }
     var showBulkEditSheet by remember { mutableStateOf(false) }
     var deleteReview by remember { mutableStateOf<List<DeviceContact>?>(null) }
     val visibleIds = remember(uiState.visibleContacts) { uiState.visibleContacts.map { it.id }.toSet() }
@@ -406,23 +412,38 @@ fun ContactsScreen(
                                     modifier = Modifier.padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
+                                    val summary = uiState.dashboard
+                                    val hasIssues = summary.incompleteCount > 0 || summary.duplicateCount > 0
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth().semantics {
+                                            stateDescription = if (sourceHealthExpanded) "Expanded" else "Collapsed"
+                                        }.clickable(role = Role.Button) { sourceHealthExpanded = !sourceHealthExpanded }
+                                            .heightIn(min = 48.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = "Sources Health Dashboard",
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
-                                        if (uiState.selectedSourceKey != null) {
-                                            TextButton(onClick = { onSelectSource(null) }) {
-                                                Text("Show All")
-                                            }
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Source health", style = MaterialTheme.typography.titleMedium)
+                                            Text(
+                                                "${summary.sourceBreakdowns.size} sources · ${summary.totalContacts} contacts",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                if (hasIssues) "${summary.incompleteCount} incomplete · ${summary.duplicateCount} possible duplicates"
+                                                else "No incomplete or duplicate contacts found",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (hasIssues) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
                                         }
+                                        Icon(if (sourceHealthExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                            contentDescription = null)
+                                    }
+                                    if (sourceHealthExpanded && uiState.selectedSourceKey != null) {
+                                        TextButton(onClick = { onSelectSource(null) }) { Text("Show all sources") }
                                     }
 
-                                    uiState.dashboard.sourceBreakdowns.forEach { breakdown ->
+                                    if (sourceHealthExpanded) uiState.dashboard.sourceBreakdowns.forEach { breakdown ->
                                         SourceBreakdownRow(
                                             breakdown = breakdown,
                                             isSelected = uiState.selectedSourceKey == breakdown.sourceKey,
@@ -486,7 +507,9 @@ fun ContactsScreen(
                                 OutlinedTextField(
                                     value = uiState.searchQuery,
                                     onValueChange = onSearchQueryChange,
-                                    placeholder = { Text("Search name, phone, email, org...") },
+                                    label = { Text("Search contacts", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    textStyle = MaterialTheme.typography.bodyMedium,
+                                    shape = MaterialTheme.shapes.large,
                                     singleLine = true,
                                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                                     trailingIcon = {

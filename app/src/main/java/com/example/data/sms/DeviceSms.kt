@@ -48,12 +48,22 @@ object DeviceSms {
     fun recipient(data: Uri?): String =
         data?.schemeSpecificPart.orEmpty().substringBefore('?').trim()
 
-    fun canSendTo(recipient: String): Boolean =
-        recipient.isNotBlank() && PhoneNumberUtils.isGlobalPhoneNumber(recipient)
+    fun replyAddress(recipient: String): String? {
+        val normalized = com.example.domain.IranianMobileOperators.normalizeDialAddress(recipient) ?: return null
+        if (normalized.count(Char::isDigit) !in 7..15) return null
+        val networkAddress = if (normalized.startsWith("0098")) "+98" + normalized.drop(4) else normalized
+        return networkAddress.takeIf(PhoneNumberUtils::isGlobalPhoneNumber)
+    }
+
+    fun canSendTo(recipient: String): Boolean = replyAddress(recipient) != null
+
+    internal fun deliveryTimes(context: Context) =
+        context.getSharedPreferences("sms_confirmed_delivery", Context.MODE_PRIVATE)
 
     fun numberKey(address: String): String {
         if (address.any(Char::isLetter)) return address.trim().lowercase()
-        val number = PhoneNumberUtils.normalizeNumber(address)
+        val number = com.example.domain.IranianMobileOperators.normalizeDialAddress(address)
+            ?: PhoneNumberUtils.normalizeNumber(address)
         return when {
             number.startsWith("+98") && number.length == 13 -> "0" + number.drop(3)
             number.startsWith("0098") && number.length == 14 -> "0" + number.drop(4)
@@ -99,12 +109,13 @@ object DeviceSms {
         check(context.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
             "Grant QuietBox permission to send SMS."
         }
-        require(canSendTo(recipient) && body.isNotBlank()) { "Enter a phone number and a message." }
+        val target = replyAddress(recipient)
+        require(target != null && body.isNotBlank()) { "Enter a phone number and a message." }
 
         val outgoingLine = subscriptionId ?: SubscriptionManager.getDefaultSmsSubscriptionId().takeIf { it >= 0 }
         val resolver = context.contentResolver
         val inserted = checkNotNull(resolver.insert(Telephony.Sms.Outbox.CONTENT_URI, ContentValues().apply {
-            put(Telephony.Sms.ADDRESS, recipient)
+            put(Telephony.Sms.ADDRESS, target)
             put(Telephony.Sms.BODY, body)
             put(Telephony.Sms.DATE, System.currentTimeMillis())
             put(Telephony.Sms.READ, 1)
@@ -145,9 +156,9 @@ object DeviceSms {
             })
             SendProgress.register(context, uri, parts.size)
             if (parts.size == 1) {
-                manager.sendTextMessage(recipient, null, parts.single(), callbacks.single(), delivery.single())
+                manager.sendTextMessage(target, null, parts.single(), callbacks.single(), delivery.single())
             } else {
-                manager.sendMultipartTextMessage(recipient, null, parts, callbacks, delivery)
+                manager.sendMultipartTextMessage(target, null, parts, callbacks, delivery)
             }
         } catch (e: RuntimeException) {
             SendProgress.remove(context, uri)
@@ -224,7 +235,10 @@ private object SendProgress {
         val next = previous?.record(part, success)
         if (next != null && next != previous && !preferences.edit().putString(key, next.encode()).commit()) return 0
         val type = if (previous == null) Telephony.Sms.MESSAGE_TYPE_FAILED else next?.terminalType ?: return 0
-        val updated = context.contentResolver.update(uri, DeviceSms.messageType(type),
+        val values = DeviceSms.messageType(type).apply {
+            if (type == Telephony.Sms.MESSAGE_TYPE_SENT) put(Telephony.Sms.DATE_SENT, System.currentTimeMillis())
+        }
+        val updated = context.contentResolver.update(uri, values,
             "${Telephony.Sms.TYPE} = ?", arrayOf(Telephony.Sms.MESSAGE_TYPE_OUTBOX.toString()))
         preferences.edit().remove(key).commit()
         return if (type == Telephony.Sms.MESSAGE_TYPE_FAILED) updated else 0
@@ -287,6 +301,18 @@ class SmsDeliveryReceiver : BroadcastReceiver() {
                 return
             }
             try {
+                val created = context.contentResolver.query(uri, arrayOf(Telephony.Sms.DATE), null, null, null)
+                    ?.use { if (it.moveToFirst()) it.getLong(0) else null } ?: return
+                val delivery = DeviceSms.deliveryTimes(context)
+                val receiptKey = "${uri.lastPathSegment}:$created"
+                val edit = delivery.edit()
+                if (!delivery.contains(receiptKey)) {
+                    val timestamps = delivery.all
+                    if (timestamps.size >= 2048) timestamps.entries.minByOrNull { it.value as? Long ?: 0L }
+                        ?.let { edit.remove(it.key) }
+                    edit.putLong(receiptKey, System.currentTimeMillis())
+                }
+                if (!edit.commit()) return
                 context.contentResolver.update(uri, ContentValues().apply {
                     put(Telephony.Sms.STATUS, Telephony.Sms.STATUS_COMPLETE)
                 }, null, null)

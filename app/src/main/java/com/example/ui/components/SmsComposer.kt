@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.example.domain.MessageSearch
 import com.example.domain.SearchMatch
@@ -88,6 +89,8 @@ fun SmsComposer(
     onContactsPermission: () -> Unit,
     history: List<DeviceSmsMessage>,
     historyLoading: Boolean,
+    readOnly: Boolean = false,
+    onRestoreSpam: ((Long) -> Unit)? = null,
     contacts: List<DeviceContact>,
     sending: Boolean,
     error: String?,
@@ -161,14 +164,28 @@ fun SmsComposer(
     }
     val filtered = matches?.takeIf { it.first === filterRequest }?.second
     val displayed = if (filtering) filtered.orEmpty() else messages
-    val visibleScheduled = if (filtering) emptyList() else scheduled
+    val visibleScheduled = if (filtering || readOnly) emptyList() else scheduled
     val scope = rememberCoroutineScope()
     val dates = DateFormat.getDateFormat(context)
     val times = DateFormat.getTimeFormat(context)
     val colors = MaterialTheme.colorScheme
-    val canReply = initialRecipient.isBlank() || DeviceSms.canSendTo(initialRecipient)
+    val canReply = initialRecipient.isBlank() || DeviceSms.canSendTo(recipient)
+    val operator = remember(recipient) { com.example.domain.IranianMobileOperators.identify(recipient) }
     val smsLength = remember(body) { android.telephony.SmsMessage.calculateLength(body, false) }
     val canSend = !sending && DeviceSms.canSendTo(recipient.trim()) && body.isNotBlank()
+    var addressDetails by rememberSaveable(recipient) { mutableStateOf(false) }
+    if (addressDetails) AlertDialog(
+        onDismissRequest = { addressDetails = false },
+        title = { Text("Phone number") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(android.text.BidiFormatter.getInstance().unicodeWrap(recipient))
+                operator?.let { Text("${it.operatorName} · original allocation") }
+                operator?.let { Text("Number portability may change the current carrier.") }
+            }
+        },
+        confirmButton = { TextButton(onClick = { addressDetails = false }) { Text("Close") } }
+    )
     var showSchedule by rememberSaveable { mutableStateOf(false) }
     var pickSchedule by rememberSaveable { mutableStateOf(false) }
     if (pickSchedule) ScheduleSmsDialog(
@@ -198,15 +215,14 @@ fun SmsComposer(
                 ContactAvatar(contact?.displayName, contact?.photoUri, Modifier.size(36.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        contact?.displayName ?: initialRecipient.ifBlank { "New message" },
+                        contact?.displayName ?: operator?.badge ?: initialRecipient.ifBlank { "New message" },
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium
                     )
                     if (initialRecipient.isNotBlank()) {
-                        Text(
-                            if (contact != null) initialRecipient else "SMS",
-                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant
-                        )
+                        TextButton(onClick = { addressDetails = true }) {
+                            Text(if (contact == null && operator == null) "SMS" else operator?.badge ?: "Phone number")
+                        }
                     }
                 }
                 if (DeviceSms.canSendTo(recipient)) {
@@ -220,10 +236,16 @@ fun SmsComposer(
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (contact != null && contact.phones.distinctBy(DeviceSms::numberKey).size > 1) {
                         Box {
-                            AssistChip(onClick = { numberMenu = true }, label = { Text(stringResource(R.string.qb_to_number, android.text.BidiFormatter.getInstance().unicodeWrap(recipient))) })
+                            AssistChip(onClick = { numberMenu = true }, enabled = !sending, label = { Text(stringResource(R.string.qb_to_number, operator?.badge ?: android.text.BidiFormatter.getInstance().unicodeWrap(recipient))) })
                             DropdownMenu(numberMenu, onDismissRequest = { numberMenu = false }) {
                                 contact.phones.distinctBy(DeviceSms::numberKey).forEach { number ->
-                                    DropdownMenuItem(text = { Text(number) }, onClick = { numberMenu = false; if (number != recipient) onSwitchRecipient(number) })
+                                    val allocation = com.example.domain.IranianMobileOperators.identify(number)
+                                    DropdownMenuItem(text = {
+                                        Column {
+                                            Text(android.text.BidiFormatter.getInstance().unicodeWrap(number))
+                                            allocation?.let { Text(it.badge, style = MaterialTheme.typography.labelSmall) }
+                                        }
+                                    }, onClick = { numberMenu = false; if (number != recipient) onSwitchRecipient(number) })
                                 }
                             }
                         }
@@ -320,15 +342,19 @@ fun SmsComposer(
                         onStar = { onStar(message.id) },
                         onDelete = { onDelete(message) },
                         showAddress = contact?.phones.orEmpty().size > 1,
-                        onRetry = if (message.isFailed && !sending) ({ selected -> onRetry(message, selected) }) else null,
+                        onRetry = if (message.isFailed && !sending && !readOnly) ({ selected -> onRetry(message, selected) }) else null,
                         onForward = { onForward(message.body) },
-                        onQuote = {
+                        onQuote = if (readOnly) null else ({
                             val quote = "> " + message.body.lineSequence().joinToString(" ").take(140) + "\n"
                             if (DeviceSms.numberKey(message.address) == DeviceSms.numberKey(recipient)) onBodyChange(quote + body)
                             else onQuoteTo(message.address, quote)
-                        },
+                        }),
                         onCopy = { clipboard.setText(AnnotatedString(it)) },
-                        onReact = if (!sending && like == null && message.isIncoming &&
+                        onRestore = if (readOnly && onRestoreSpam != null) ({ onRestoreSpam(message.id) }) else null,
+                        onSpamCandidate = if (!readOnly && message.isIncoming) ({
+                            context.startActivity(SpamCandidateActivity.intent(context, message.id, fromNotification = false))
+                        }) else null,
+                        onReact = if (!readOnly && !sending && like == null && message.isIncoming &&
                             message.body.isNotBlank() && DeviceSms.canSendTo(message.address)
                         ) ({ reaction -> onReact(message, reaction, line) }) else null
                     )
@@ -337,7 +363,9 @@ fun SmsComposer(
             if (error != null) {
                 Text(error, Modifier.padding(horizontal = 16.dp), color = colors.error, style = MaterialTheme.typography.bodySmall)
             }
-            if (canReply) {
+            if (readOnly) {
+                Text("Spam messages", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
+            } else if (canReply) {
                 Box(Modifier.padding(horizontal = 12.dp)) {
                     AssistChip(
                         onClick = {
@@ -465,8 +493,10 @@ private fun MessageBubble(
     showAddress: Boolean,
     onRetry: ((Int?) -> Unit)?,
     onForward: () -> Unit,
-    onQuote: () -> Unit,
+    onQuote: (() -> Unit)?,
     onCopy: (String) -> Unit,
+    onSpamCandidate: (() -> Unit)?,
+    onRestore: (() -> Unit)?,
     onReact: ((SmsReaction) -> Unit)?
 ) {
     val colors = MaterialTheme.colorScheme
@@ -480,6 +510,8 @@ private fun MessageBubble(
         else -> ""
     }
     var showMenu by remember { mutableStateOf(false) }
+    var showDetails by remember { mutableStateOf(false) }
+    if (showDetails) SmsMessageDetails(message, lines, status) { showDetails = false }
     var showLines by remember { mutableStateOf(false) }
     val currentReaction by rememberUpdatedState(onReact)
     val actions = Modifier.pointerInput(message.id, options.gesture, options.reaction, onReact != null, onRetry != null) {
@@ -553,10 +585,24 @@ private fun MessageBubble(
                     if (otp != null) {
                         DropdownMenuItem(text = { Text("Copy code") }, onClick = { showMenu = false; onCopy(otp) })
                     }
-                    if (DeviceSms.canSendTo(message.address)) DropdownMenuItem(text = { Text("Reply with quote") }, onClick = { showMenu = false; onQuote() })
+                    if (onQuote != null && DeviceSms.canSendTo(message.address)) DropdownMenuItem(text = { Text("Reply with quote") }, onClick = { showMenu = false; onQuote() })
                     DropdownMenuItem(text = { Text("Forward") }, onClick = { showMenu = false; onForward() })
                     DropdownMenuItem(text = { Text(if (isStarred) "Unstar" else "Star") }, onClick = { showMenu = false; onStar() })
+                    if (showMenu && onSpamCandidate != null) {
+                        val context = LocalContext.current
+                        val eligible by produceState(false, message.address) {
+                            value = com.example.data.sms.SpamCandidateWorkflow.isEligible(context, message.address)
+                        }
+                        if (eligible) DropdownMenuItem(
+                            text = { Text("Spam candidate") }, onClick = { showMenu = false; onSpamCandidate() }
+                        )
+                    }
+                    if (onRestore != null) DropdownMenuItem(
+                        text = { Text("Restore from Spam") }, onClick = { showMenu = false; onRestore() }
+                    )
                     DropdownMenuItem(text = { Text("Move to trash", color = colors.error) }, onClick = { showMenu = false; onDelete() })
+                    HorizontalDivider()
+                    DropdownMenuItem(text = { Text("Message details") }, onClick = { showMenu = false; showDetails = true })
                 }
             }
             Row(
@@ -639,4 +685,40 @@ private fun PopupScheduleButton(
             )
         ) { Icon(Icons.Default.Schedule, contentDescription = "Schedule SMS") }
     }
+}
+
+
+@Composable
+private fun SmsMessageDetails(message: DeviceSmsMessage, lines: List<DeviceSms.Line>, status: String, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val unavailable = "Not available"
+    val date = DateFormat.getDateFormat(context)
+    val time = DateFormat.getTimeFormat(context)
+    fun format(millis: Long?): String = millis?.takeIf { it > 0 }?.let {
+        val instant = Date(it)
+        "${date.format(instant)} ${time.format(instant)}"
+    } ?: unavailable
+    val allocation = remember(message.address) { com.example.domain.IranianMobileOperators.identify(message.address) }
+    val rows = if (message.isIncoming) {
+        val kind = remember(context, message.address) {
+            com.example.data.sms.SpamCandidateWorkflow.senderType(context, message.address)
+        }
+        listOf("Sender" to message.address, "Received" to format(message.dateMillis), "Sender type" to kind,
+            "Original operator allocation" to (allocation?.operatorName ?: unavailable))
+    } else {
+        val sim = message.subscriptionId?.let { id -> lines.firstOrNull { it.id == id }?.label ?: "Subscription $id" }
+        listOf("Recipient" to message.address, "Sent" to format(message.sentAtMillis),
+            "Delivery report received" to format(message.deliveredAtMillis.takeIf { message.isDelivered }),
+            "Status" to status, "SIM" to (sim ?: unavailable))
+    }
+    AlertDialog(onDismissRequest = onClose, title = { Text("Message details") }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            rows.forEach { (label, value) ->
+                Column {
+                    Text(label, style = MaterialTheme.typography.labelMedium)
+                    Text(android.text.BidiFormatter.getInstance().unicodeWrap(value), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }, confirmButton = { TextButton(onClick = onClose) { Text("Close") } })
 }

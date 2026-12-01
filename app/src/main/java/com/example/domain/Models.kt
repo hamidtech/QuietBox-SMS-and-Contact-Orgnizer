@@ -94,7 +94,9 @@ enum class MessagePriority(val label: String) {
 
 enum class RuleTarget(val label: String) {
     KEYWORD("Keyword"),
+    KEYWORDS_ALL("All keywords"),
     SENDER("Sender"),
+    EXACT_SENDER("Exact sender"),
     PLATFORM("Platform");
 
     companion object {
@@ -108,6 +110,7 @@ enum class RuleAction(val label: String) {
     PRIORITIZE_URGENT("Prioritize Urgent"),
     BLOCK_DROP("Block & Hide"),
     MARK_SPAM("Mark as Spam"),
+    ASSIGN_CATEGORY("Assign category"),
     MUTE_DIGEST("Hold in Digest");
 
     companion object {

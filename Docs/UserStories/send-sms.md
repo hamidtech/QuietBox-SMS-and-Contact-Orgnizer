@@ -1,0 +1,39 @@
+# Send and retry SMS
+
+**Feature ID** `send-sms` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/send-sms.md)
+
+| Field | Value |
+| --- | --- |
+| Actor | Android device owner using QuietBox |
+| User goal | Send my message to the selected destination and know what happened. |
+| Preconditions | Default role and SMS permission; valid selected endpoint; usable SIM. |
+| Trigger | Tap send or retry. |
+
+## Main flow
+
+1. Validate the actual destination.
+2. Write outbox state and submit via SmsManager.
+3. Apply per-part results to the message.
+
+## Alternative flows
+
+Schedule for later; select an available SIM; retry a failed send.
+
+## Failure scenarios
+
+Unsupported endpoint disables reply; a failed part can never become a successful multipart submission; delivery may remain unavailable.
+
+## Acceptance criteria
+
+1. Send uses the exact current address.
+2. Only all successful parts permit Sent.
+3. A delivery report is separate from Sent.
+
+## Related components and tests
+
+- **Components** SmsComposer, QuietBoxViewModel, DeviceSms, SmsSendResultReceiver, SmsDeliveryReceiver.
+- **Tests and scenarios** Robolectric multipart result; emulator compose; physical carrier and dual-SIM validation pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+
+---
+
+<sub>Made with ❤️ Hamid</sub>

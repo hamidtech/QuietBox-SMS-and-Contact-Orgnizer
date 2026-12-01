@@ -1,0 +1,39 @@
+# Spam detection and alert suppression
+
+**Feature ID** `spam-detection` · **Lifecycle** Follow-up preview · [Sequence diagram](../SequenceDiagrams/spam-detection.md)
+
+| Field | Value |
+| --- | --- |
+| Actor | Android device owner using QuietBox |
+| User goal | Keep explicitly classified spam out of normal views and alerts. |
+| Preconditions | Local rules and optional model have loaded; incoming SMS is identified. |
+| Trigger | Ingest or reclassify a message. |
+
+## Main flow
+
+1. Evaluate configured explicit rules.
+2. Distinguish advisory model suggestions.
+3. Place confirmed spam separately and apply confirmed alert/read policy.
+
+## Alternative flows
+
+Review a candidate or restore items from Spam; keep legitimate parts of a mixed conversation.
+
+## Failure scenarios
+
+Missing model or uncertain sender is not conclusive spam; retain reachable SMS.
+
+## Acceptance criteria
+
+1. Confirmed spam is kept out of All, Unread and category counts.
+2. A clean message in the same conversation remains visible.
+3. Advisory matches alone are not automatically suppressed.
+
+## Related components and tests
+
+- **Components** FilterEngine, QuietBoxRepository, SmsSyncRepository, ConversationIndex.
+- **Tests and scenarios** Classification and mixed-thread regression; Android alert behavior pending device confirmation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+
+---
+
+<sub>Made with ❤️ Hamid</sub>

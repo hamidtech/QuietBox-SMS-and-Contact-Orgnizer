@@ -33,7 +33,9 @@ object FilterEngine {
         focusAllowUrgentVip: Boolean,
         focusDistractionKeywords: Set<String>
     ): FilterEvaluationResult {
-        val activeRules = rules.filter { it.isEnabled }
+        val now = System.currentTimeMillis()
+        val activeRules = rules.filter { it.isEnabled &&
+            (!it.name.startsWith(CandidateClassification.RULE_PREFIX) || it.createdAtMillis <= now) }
         val combinedText = buildString {
             if (subject.isNotBlank()) append(subject).append(' ')
             append(body)
@@ -128,6 +130,15 @@ object FilterEngine {
             )
         }
 
+        val categoryRule = activeRules.firstOrNull { rule ->
+            rule.action == RuleAction.ASSIGN_CATEGORY.name && CandidateClassification.ruleCategory(rule) != null &&
+                matchesRule(rule, sender, senderHandle, combinedText, platform)
+        }
+        if (categoryRule != null) return FilterEvaluationResult(
+            MessagePriority.NORMAL, categoryRule.id, categoryRule.name,
+            CandidateClassification.categoryReason(requireNotNull(CandidateClassification.ruleCategory(categoryRule))), false
+        )
+
         return FilterEvaluationResult(
             priority = MessagePriority.NORMAL,
             matchedRuleId = null,
@@ -162,12 +173,14 @@ object FilterEngine {
         }
 
         if (rawPattern.isEmpty()) return false
+        if (target == RuleTarget.EXACT_SENDER) return normalizedSmsSender(senderHandle) == rawPattern
+        if (target == RuleTarget.KEYWORDS_ALL) return CandidateClassification.matchesKeywords(rawPattern, combinedText)
 
         val candidates = when (target) {
             RuleTarget.KEYWORD -> listOf(combinedText)
             RuleTarget.SENDER -> listOf(sender.trim(), senderHandle.trim(), "$sender $senderHandle".trim())
                 .filter { it.isNotEmpty() }
-            RuleTarget.PLATFORM -> listOf(platform.displayName)
+            RuleTarget.PLATFORM, RuleTarget.EXACT_SENDER, RuleTarget.KEYWORDS_ALL -> emptyList()
         }
 
         if (rule.isRegex) {

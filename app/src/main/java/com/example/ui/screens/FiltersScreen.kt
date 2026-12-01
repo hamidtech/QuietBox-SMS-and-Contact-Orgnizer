@@ -199,7 +199,7 @@ fun FiltersScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    RuleAction.entries.forEach { item ->
+                    RuleAction.entries.filterNot { it == RuleAction.ASSIGN_CATEGORY }.forEach { item ->
                         FilterChip(
                             selected = action == item,
                             onClick = { action = item },
@@ -313,6 +313,7 @@ private fun FilterRuleCard(
         RuleAction.BLOCK_DROP -> MessagePriority.BLOCKED
         RuleAction.MARK_SPAM -> MessagePriority.SPAM
         RuleAction.MUTE_DIGEST -> MessagePriority.DIGEST
+        RuleAction.ASSIGN_CATEGORY -> MessagePriority.NORMAL
     }
 
     Card(

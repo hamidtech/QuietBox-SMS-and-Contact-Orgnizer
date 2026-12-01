@@ -73,11 +73,12 @@ class SmsSyncRepository(private val context: Context) {
     }
 
     suspend fun loadConversation(address: String?, alternateNumbers: List<String> = emptyList()): List<DeviceSmsMessage> = withContext(Dispatchers.IO) {
-        val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS, Telephony.Sms.READ, Telephony.Sms.STATUS, Telephony.Sms.SUBSCRIPTION_ID)
+        val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS, Telephony.Sms.READ, Telephony.Sms.STATUS, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.DATE_SENT)
         val variants = address?.let { primary ->
             (listOf(primary) + alternateNumbers).flatMap(DeviceSms::addressVariants).distinct()
         }
         val reactionLinks = address?.let { DeviceSms.reactionLinks(context) }
+        val deliveryTimes = address?.let { DeviceSms.deliveryTimes(context) }
         context.contentResolver.query(
             Telephony.Sms.CONTENT_URI, projection,
             if (variants == null) "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_INBOX}"
@@ -89,13 +90,16 @@ class SmsSyncRepository(private val context: Context) {
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(0)
                     val type = cursor.getInt(3)
+                    val date = cursor.getLong(2)
                     add(DeviceSmsMessage(
-                        id, cursor.getString(1).orEmpty(), cursor.getLong(2), type,
+                        id, cursor.getString(1).orEmpty(), date, type,
                         cursor.getString(4).orEmpty(), cursor.getInt(5) != 0,
                         if (type == Telephony.Sms.MESSAGE_TYPE_INBOX) null
                         else reactionLinks?.getLong(id.toString(), -1L)?.takeIf { it >= 0 },
                         if (cursor.isNull(6)) Telephony.Sms.STATUS_NONE else cursor.getInt(6),
-                        if (cursor.isNull(7)) null else cursor.getInt(7).takeIf { it >= 0 }
+                        if (cursor.isNull(7)) null else cursor.getInt(7).takeIf { it >= 0 },
+                        if (type == Telephony.Sms.MESSAGE_TYPE_SENT) cursor.getLong(8).takeIf { it > 0 } else null,
+                        deliveryTimes?.getLong("$id:$date", 0L)?.takeIf { it > 0 }
                     ))
                 }
             }
@@ -115,6 +119,7 @@ class SmsSyncRepository(private val context: Context) {
         val becameRead = mutableListOf<Long>()
         val becameUnread = mutableListOf<Long>()
         val presentIds = mutableSetOf<Long>()
+        val confirmedSpamToMarkRead = mutableListOf<Long>()
         var newlyImported = 0
         var scanned = 0
         val senderNames = mutableMapOf<String, String>()
@@ -160,7 +165,7 @@ class SmsSyncRepository(private val context: Context) {
                 val timestamp = if (dateIdx >= 0) cursor.getLong(dateIdx) else System.currentTimeMillis()
                 val senderName = senderNames.getOrPut(address) { resolveContactName(address) }
 
-                repository.ingestMessage(
+                val classification = repository.ingestMessage(
                     sender = senderName,
                     senderHandle = address,
                     subject = "",
@@ -170,12 +175,16 @@ class SmsSyncRepository(private val context: Context) {
                     externalSmsId = smsId,
                     isRead = isRead
                 )
+                if (!isRead && com.example.domain.isConfirmedSpam(classification.priority.name, classification.reason)) {
+                    confirmedSpamToMarkRead.add(smsId)
+                }
                 newlyImported++
             }
             repository.reconcileSmsRead(becameRead, becameUnread)
             repository.removeMissingSms(presentIds)
         }
 
+        for (id in confirmedSpamToMarkRead) markDeviceSmsRead(id)
         return SmsSyncResult(newlyImportedCount = newlyImported, totalScannedCount = scanned)
     }
 
@@ -232,7 +241,9 @@ data class DeviceSmsMessage(
     val isRead: Boolean,
     val reactionTo: Long? = null,
     val status: Int = Telephony.Sms.STATUS_NONE,
-    val subscriptionId: Int? = null
+    val subscriptionId: Int? = null,
+    val sentAtMillis: Long? = null,
+    val deliveredAtMillis: Long? = null
 ) {
     val isIncoming: Boolean get() = type == Telephony.Sms.MESSAGE_TYPE_INBOX
     val isDelivered: Boolean get() = type == Telephony.Sms.MESSAGE_TYPE_SENT && status == Telephony.Sms.STATUS_COMPLETE

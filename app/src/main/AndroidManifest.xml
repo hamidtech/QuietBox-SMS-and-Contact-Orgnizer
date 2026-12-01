@@ -75,6 +75,9 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".ui.components.SpamCandidateActivity"
+            android:exported="false"
+            android:theme="@style/Theme.QuietBox" />
         <receiver android:name=".data.sms.ScheduledSmsReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

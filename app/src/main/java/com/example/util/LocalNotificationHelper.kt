@@ -9,13 +9,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
+import androidx.core.app.Person
 import com.example.data.sms.ACTION_DELETE_SMS
 import com.example.data.sms.ACTION_REPLY_SMS
-import com.example.data.sms.ACTION_SPAM_CANDIDATE
+import com.example.data.sms.ACTION_COPY_SMS_OTP
+import com.example.data.sms.ACTION_UNDO_NOTIFICATION_DELETE
+import com.example.data.sms.ACTION_UNDO_SPAM
+import com.example.data.sms.PendingSmsDeletes
+import com.example.domain.VerificationCode
+import com.example.ui.components.SpamCandidateActivity
 import com.example.data.sms.DeviceSms
 import com.example.data.sms.REPLY_TEXT
 import com.example.data.sms.SmsNotificationActionReceiver
@@ -29,6 +36,10 @@ class LocalNotificationHelper(private val context: Context) {
         const val CHANNEL_URGENT = "quietbox_urgent_alerts"
         const val CHANNEL_SMS = "quietbox_sms"
         const val CHANNEL_FOCUS = "quietbox_focus_shield"
+        private const val SMS_ENTRIES = "quietbox.sms.entries"
+        private const val SMS_TAG_PREFIX = "incoming-sms-"
+        private const val MAX_NOTIFICATION_MESSAGES = 25
+        private val smsLock = Any()
     }
 
     init {
@@ -54,9 +65,13 @@ class LocalNotificationHelper(private val context: Context) {
             }
             manager.createNotificationChannel(urgentChannel)
             manager.createNotificationChannel(focusChannel)
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_SMS, "SMS", NotificationManager.IMPORTANCE_DEFAULT)
-            )
+            // Existing channel importance and sound belong to the user. Register HIGH only for a new channel.
+            if (manager.getNotificationChannel(CHANNEL_SMS) == null) {
+                val sms = NotificationChannel(CHANNEL_SMS, "SMS", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Incoming SMS from conversations."
+                }
+                manager.createNotificationChannel(sms)
+            }
         }
     }
 
@@ -78,7 +93,41 @@ class LocalNotificationHelper(private val context: Context) {
         return channel?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    private fun smsTag(id: Long) = "incoming-sms-$id"
+    fun smsHeadsUpAvailable(): Boolean {
+        if (!smsNotificationsAvailable()) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        return context.getSystemService(NotificationManager::class.java)
+            .getNotificationChannel(CHANNEL_SMS)?.importance == NotificationManager.IMPORTANCE_HIGH
+    }
+
+    private data class SmsEntry(
+        val id: Long, val sender: String, val address: String, val body: String,
+        val date: Long, val candidate: Boolean
+    ) {
+        fun toBundle() = Bundle().apply {
+            putLong("id", id)
+            putString("sender", sender)
+            putString("address", address)
+            putString("body", body)
+            putLong("date", date)
+            putBoolean("candidate", candidate)
+        }
+
+        companion object {
+            fun fromBundle(bundle: Bundle) = SmsEntry(
+                bundle.getLong("id"), bundle.getString("sender").orEmpty(),
+                bundle.getString("address").orEmpty(), bundle.getString("body").orEmpty(),
+                bundle.getLong("date"), bundle.getBoolean("candidate")
+            )
+        }
+    }
+
+    private fun smsTag(address: String) = "$SMS_TAG_PREFIX${DeviceSms.numberKey(address)}"
+
+    @Suppress("DEPRECATION")
+    private fun notificationEntries(notification: android.app.Notification?) =
+        notification?.extras?.getParcelableArrayList<Bundle>(SMS_ENTRIES)
+            .orEmpty().map(SmsEntry::fromBundle)
 
     private fun openConversation(id: Long, address: String): PendingIntent = PendingIntent.getActivity(
         context, 0, Intent(context, MainActivity::class.java)
@@ -94,30 +143,80 @@ class LocalNotificationHelper(private val context: Context) {
                 .setAction(action)
                 .setData(Uri.Builder().scheme("quietbox-sms").authority("notification")
                     .appendPath(id.toString()).appendQueryParameter("date", date.toString()).build()),
-            if (reply) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
+            if (reply) PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_ONE_SHOT else PendingIntent.FLAG_IMMUTABLE
         )
 
-    @SuppressLint("MissingPermission") // A concurrent permission revocation is handled below.
-    fun showIncomingSms(id: Long, sender: String, address: String, body: String, date: Long, urgent: Boolean = false) {
-        if (!hasNotificationPermission()) return
-        val message = NotificationCompat.Builder(context, if (urgent) CHANNEL_URGENT else CHANNEL_SMS)
+    private fun pendingFeedbackAction(operationId: String, action: String): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, 0, Intent(context, SmsNotificationActionReceiver::class.java)
+                .setAction(action)
+                .setData(Uri.Builder().scheme("quietbox-sms").authority("undo")
+                    .appendPath(operationId).build())
+                .putExtra("spam_operation_id", operationId),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT
+        )
+
+    fun showIncomingSms(
+        id: Long, sender: String, address: String, body: String, date: Long,
+        urgent: Boolean = false, spamCandidateEligible: Boolean = false, alert: Boolean = true
+    ) {
+        synchronized(smsLock) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val tag = smsTag(address)
+            val previous = manager.activeNotifications.firstOrNull { it.tag == tag && it.id == 0 }?.notification
+            val stored = notificationEntries(previous)
+            val entries = (stored.filterNot { it.id == id } +
+                SmsEntry(id, sender.take(160), address.take(128), body.take(1_024), date, spamCandidateEligible))
+                .sortedWith(compareBy(SmsEntry::date, SmsEntry::id)).takeLast(MAX_NOTIFICATION_MESSAGES)
+            val channel = existingSmsChannel(previous) ?: if (urgent) CHANNEL_URGENT else CHANNEL_SMS
+            postConversation(tag, channel, entries, alert = alert && stored.none { it.id == id })
+        }
+    }
+
+    private fun existingSmsChannel(notification: android.app.Notification?): String? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) notification?.channelId else null
+
+    @SuppressLint("MissingPermission")
+    private fun postConversation(tag: String, channel: String, entries: List<SmsEntry>, alert: Boolean) {
+        if (!hasNotificationPermission() || entries.isEmpty()) return
+        val latest = entries.last()
+        val style = NotificationCompat.MessagingStyle(Person.Builder().setName("You").build())
+            .setGroupConversation(false)
+        entries.forEach { entry ->
+            val sender = Person.Builder().setName(entry.sender.ifBlank { "Unknown sender" })
+                .setKey(DeviceSms.numberKey(entry.address)).build()
+            style.addMessage(entry.body, entry.date, sender)
+        }
+        val otp = VerificationCode.find(latest.body)
+        val message = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_quietbox)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setPriority(if (urgent) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setContentTitle(sender)
-            .setContentText(body.take(4_096))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body.take(4_096)))
-            .setWhen(date)
+            .setPublicVersion(publicSmsNotification(channel))
+            .setContentTitle(latest.sender)
+            .setContentText(latest.body)
+            .setStyle(style)
+            .setWhen(latest.date)
             .setShowWhen(true)
-            .setContentIntent(openConversation(id, address))
+            .setContentIntent(openConversation(latest.id, latest.address))
             .setAutoCancel(true)
             .setAllowSystemGeneratedContextualActions(false)
+            .setOnlyAlertOnce(!alert)
+            .addExtras(Bundle().apply { putParcelableArrayList(SMS_ENTRIES, ArrayList(entries.map(SmsEntry::toBundle))) })
+        if (!alert && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) message.setSilent(true)
+        if (alert && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            message.setDefaults(NotificationCompat.DEFAULT_SOUND)
+        }
 
-        if (DeviceSms.canSendTo(address)) {
+        if (otp != null) {
+            message.addAction(NotificationCompat.Action.Builder(
+                0, "Copy code $otp", smsAction(latest.id, latest.date, ACTION_COPY_SMS_OTP)
+            ).setAuthenticationRequired(true).setShowsUserInterface(false).build())
+        } else if (DeviceSms.canSendTo(latest.address)) {
             val input = RemoteInput.Builder(REPLY_TEXT).setLabel("Reply by SMS").build()
             message.addAction(NotificationCompat.Action.Builder(
-                0, "Reply", smsAction(id, date, ACTION_REPLY_SMS, reply = true)
+                0, "Reply", smsAction(latest.id, latest.date, ACTION_REPLY_SMS, reply = true)
             ).addRemoteInput(input)
                 .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
                 .setShowsUserInterface(false)
@@ -125,42 +224,93 @@ class LocalNotificationHelper(private val context: Context) {
         }
 
         message.addAction(NotificationCompat.Action.Builder(
-            0, "Delete", smsAction(id, date, ACTION_DELETE_SMS)
+            0, if (entries.size > 1) "Delete latest" else "Delete",
+            smsAction(latest.id, latest.date, ACTION_DELETE_SMS)
         ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_DELETE)
-            .setAuthenticationRequired(true)
-            .setShowsUserInterface(false)
-            .build())
-        message.addAction(NotificationCompat.Action.Builder(
-            0, "Spam candidate", smsAction(id, date, ACTION_SPAM_CANDIDATE)
-        ).setAuthenticationRequired(true)
-            .setShowsUserInterface(false)
-            .build())
+            .setAuthenticationRequired(true).setShowsUserInterface(false).build())
+
+        if (latest.candidate) {
+            val candidate = PendingIntent.getActivity(
+                context, 0, SpamCandidateActivity.intent(context, latest.id, receivedAt = latest.date), PendingIntent.FLAG_IMMUTABLE
+            )
+            val label = if (entries.size > 1) "Spam candidate (latest)" else "Spam candidate"
+            message.addAction(NotificationCompat.Action.Builder(0, label, candidate)
+                .setAuthenticationRequired(true).setShowsUserInterface(true).build())
+        }
+
         try {
-            NotificationManagerCompat.from(context).notify(smsTag(id), 0, message.build())
+            NotificationManagerCompat.from(context).notify(tag, 0, message.build())
         } catch (_: SecurityException) {
         }
     }
 
-    fun cancelIncomingSms(id: Long) = NotificationManagerCompat.from(context).cancel(smsTag(id), 0)
+    private fun publicSmsNotification(channel: String) = NotificationCompat.Builder(context, channel)
+        .setSmallIcon(R.drawable.ic_stat_quietbox)
+        .setContentTitle("New SMS")
+        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .build()
+
+    fun cancelIncomingSms(id: Long) {
+        synchronized(smsLock) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.activeNotifications.filter { it.tag?.startsWith(SMS_TAG_PREFIX) == true }.forEach { active ->
+                val entries = notificationEntries(active.notification)
+                if (entries.isEmpty() && active.tag == "$SMS_TAG_PREFIX$id") {
+                    manager.cancel(active.tag, active.id) // Clean up a notification from an older version.
+                    return@forEach
+                }
+                val remaining = entries.filterNot { it.id == id }
+                if (remaining.size == entries.size) return@forEach
+                if (remaining.isEmpty()) manager.cancel(active.tag, active.id)
+                else postConversation(active.tag, existingSmsChannel(active.notification) ?: CHANNEL_SMS, remaining, alert = false)
+            }
+        }
+    }
 
     @SuppressLint("MissingPermission")
-    fun showQueuedReply(id: Long, address: String) {
-        if (!hasNotificationPermission()) return
-        val notification = NotificationCompat.Builder(context, CHANNEL_SMS)
+    private fun showFeedback(
+        tag: String, title: String, address: String, timeout: Long, undo: PendingIntent? = null
+    ) {
+        if (!hasNotificationPermission() || timeout <= 0) return
+        val notice = NotificationCompat.Builder(context, CHANNEL_SMS)
             .setSmallIcon(R.drawable.ic_stat_quietbox)
-            .setContentTitle("Reply queued")
+            .setContentTitle(title)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setContentIntent(openConversation(id, address))
+            .setContentIntent(openConversation(0, address))
             .setOnlyAlertOnce(true)
             .setSilent(true)
-            .setTimeoutAfter(4_000)
+            .setTimeoutAfter(timeout)
             .setAutoCancel(true)
-            .build()
+        if (undo != null) notice.addAction(NotificationCompat.Action.Builder(0, "Undo", undo)
+            .setAuthenticationRequired(true).setShowsUserInterface(false).build())
         try {
-            NotificationManagerCompat.from(context).notify(smsTag(id), 0, notification)
+            val manager = NotificationManagerCompat.from(context)
+            manager.notify(tag, 0, notice.build())
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ manager.cancel(tag, 0) }, timeout)
+            }
         } catch (_: SecurityException) {
         }
     }
+
+    fun showQueuedReply(id: Long, address: String) {
+        cancelIncomingSms(id)
+        showFeedback("reply-sms-$id", "Reply queued", address, 4_000)
+    }
+
+    fun showNotificationDeleteUndo(batch: String, address: String, deadline: Long) = showFeedback(
+        "undo-delete-$batch", "Message deleted", address, deadline - System.currentTimeMillis(),
+        pendingFeedbackAction(batch, ACTION_UNDO_NOTIFICATION_DELETE)
+    )
+
+    fun showSpamUndo(operationId: String, address: String) = showFeedback(
+        "undo-spam-$operationId", "Moved to Spam", address, PendingSmsDeletes.NOTIFICATION_WINDOW_MILLIS,
+        pendingFeedbackAction(operationId, ACTION_UNDO_SPAM)
+    )
+
+    fun clearNotificationDeleteFeedback(batch: String) = NotificationManagerCompat.from(context).cancel("undo-delete-$batch", 0)
+    fun clearSpamFeedback(operationId: String) = NotificationManagerCompat.from(context).cancel("undo-spam-$operationId", 0)
 
     fun showSmsNotice(title: String, preview: String) {
         if (!hasNotificationPermission()) return

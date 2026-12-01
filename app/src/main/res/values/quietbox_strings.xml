@@ -50,4 +50,5 @@
     <string name="qb_section_privacy_detail">Screen protection and local history</string>
     <string name="qb_section_about">About QuietBox</string>
     <string name="qb_section_about_detail">Version, source, and updates</string>
+    <string name="qb_close_search">Close search</string>
 </resources>

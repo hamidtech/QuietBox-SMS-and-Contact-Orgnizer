@@ -1,6 +1,7 @@
 package com.example.data.local
 
 import android.content.Context
+import android.content.pm.PackageManager
 import com.example.domain.ChatOptions
 import com.example.domain.SearchMatch
 import com.example.data.updates.FilterCatalog
@@ -21,6 +22,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -140,6 +142,7 @@ class UserPreferencesRepository(private val context: Context) {
         val HOME = stringPreferencesKey("home_page")
         val HOME_CATEGORY = stringPreferencesKey("home_category")
         val LAST_TAB = stringPreferencesKey("last_tab")
+        val WELCOME_COMPLETED = booleanPreferencesKey("welcome_completed")
         val CHIP_PALETTE = stringPreferencesKey("chip_palette")
         val SEARCH_MATCH = stringPreferencesKey("search_match")
         val INBOX_LEFT = stringPreferencesKey("inbox_swipe_left")
@@ -149,6 +152,27 @@ class UserPreferencesRepository(private val context: Context) {
         val CATEGORIES = stringPreferencesKey("sms_categories")
         val SENDER_RULES_VERSION = intPreferencesKey("sms_sender_rules_version")
         val AUTO_PURGE_DAYS = intPreferencesKey("auto_purge_days")
+    }
+
+    val welcomeCompleted: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        // Accounts for existing installs that predate the welcome screen.
+        prefs[Keys.WELCOME_COMPLETED] ?: (prefs[Keys.LAST_TAB] != null || wasAppUpdated)
+    }.catch { error ->
+        if (error is java.io.IOException) emit(true) else throw error
+    }.distinctUntilChanged()
+
+    private val wasAppUpdated: Boolean by lazy {
+        try {
+            @Suppress("DEPRECATION")
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            info.firstInstallTime > 0 && info.lastUpdateTime > info.firstInstallTime
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
+
+    suspend fun completeWelcome() {
+        context.dataStore.edit { prefs -> prefs[Keys.WELCOME_COMPLETED] = true }
     }
 
     val prefsFlow: Flow<FocusAndPrivacyPrefs> = context.dataStore.data.map { prefs ->

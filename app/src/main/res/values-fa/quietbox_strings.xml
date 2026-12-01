@@ -73,4 +73,5 @@
     <string name="focus_subtitle">کاهش مزاحمت‌ها هنگام کار</string>
     <string name="insights_title">آمار استفاده</string>
     <string name="insights_subtitle">بررسی الگوی پیام‌ها در خود گوشی</string>
+    <string name="qb_close_search">بستن جست‌وجو</string>
 </resources>

@@ -1,0 +1,40 @@
+# Receive SMS
+
+**Feature ID** `receive-sms` · **Lifecycle** Baseline plus follow-up preview · [Sequence diagram](../SequenceDiagrams/receive-sms.md)
+
+| Field | Value |
+| --- | --- |
+| Actor | Android device owner using QuietBox |
+| User goal | Receive a text message with consistent state and alerts. |
+| Preconditions | QuietBox holds default SMS role and Android dispatches delivery. |
+| Trigger | SMS_DELIVER broadcast arrives. |
+
+## Main flow
+
+1. Decode and join parts.
+2. Persist provider SMS.
+3. Classify locally and reconcile UI.
+4. Alert if eligible.
+
+## Alternative flows
+
+Confirmed spam may bypass notification; notification permission denial still stores the SMS.
+
+## Failure scenarios
+
+Provider insert failure cannot be reported as a saved message; unsupported MMS remains out of scope.
+
+## Acceptance criteria
+
+1. Message is present once and has correct address.
+2. classification runs before an eligible alert.
+3. System and local read states reconcile.
+
+## Related components and tests
+
+- **Components** SmsIncomingReceiver, QuietBoxRepository, SmsSyncRepository, LocalNotificationHelper.
+- **Tests and scenarios** Emulator synthetic receive; host classification and notification tests. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+
+---
+
+<sub>Made with ❤️ Hamid</sub>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="welcome_conversations_title">Your SMS, in one inbox</string>
+    <string name="welcome_conversations_description">Read and reply to conversations, and keep a separate draft for each recipient.</string>
+    <string name="welcome_cleanup_title">Make space for useful messages</string>
+    <string name="welcome_cleanup_description">Sort messages into categories and review unwanted texts with local spam filters.</string>
+    <string name="welcome_contacts_title">Keep useful contacts close</string>
+    <string name="welcome_contacts_description">Choose the right number for a contact and review old entries before removing them.</string>
+    <string name="welcome_next">Next</string>
+    <string name="welcome_back">Back</string>
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_start">Get started</string>
+    <string name="welcome_page_count">Step %1$d of %2$d</string>
+</resources>

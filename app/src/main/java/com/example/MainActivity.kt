@@ -108,6 +108,7 @@ import com.example.ui.screens.FiltersScreen
 import com.example.ui.screens.FocusScreen
 import com.example.ui.screens.InboxScreen
 import com.example.ui.screens.InsightsScreen
+import com.example.ui.screens.WelcomeGate
 import com.example.ui.theme.QuietBoxTheme
 
 class MainActivity : ComponentActivity() {
@@ -142,7 +143,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             QuietBoxTheme(dark, prefs.appearance.accent, prefs.appearance.font) {
-                QuietBoxAppShell(viewModel = viewModel)
+                WelcomeGate { QuietBoxAppShell(viewModel = viewModel) }
             }
         }
     }
@@ -380,7 +381,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 canRead = smsAccess.canRead,
                                 isDefault = smsAccess.isDefault,
                                 onPermissionResult = viewModel::onSmsPermissionUpdated,
-                                onOpenChat = { viewModel.openSmsDraft(it) },
+                                onOpenChat = { address, spamOnly ->
+                                    if (spamOnly) viewModel.openSpamConversation(address) else viewModel.openSmsDraft(address)
+                                },
+                                onRestoreSpam = viewModel::restoreSpamMessage,
                                 onSettings = { navController.navigate(SettingsRoute) }
                             )
                         }
@@ -388,6 +392,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             val deviceContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
                             val newDraftRecipient by viewModel.newDraftTo.collectAsStateWithLifecycle()
                             val chatLoading by viewModel.conversationLoading.collectAsStateWithLifecycle()
+                            val spamHistoryOnly by viewModel.spamHistoryOnly.collectAsStateWithLifecycle()
+                            val confirmedSpamIds by viewModel.confirmedSpamIds.collectAsStateWithLifecycle()
                             fun closeChat() {
                                 if (navController.currentDestination?.hasRoute<ConversationRoute>() != true) return
                                 if (!navController.popBackStack()) {
@@ -409,7 +415,11 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     onSwitchRecipient = { address -> viewModel.openSmsDraft(address) },
                                     onQuoteTo = { address, quote -> viewModel.openSmsDraft(address, quote) },
                                     onContactsPermission = viewModel::onContactsPermissionUpdated,
-                                    history = conversation.filterNot { it.id in hiddenSmsIds },
+                                    history = conversation.filter {
+                                        it.id !in hiddenSmsIds && (it.isIncoming && it.id in confirmedSpamIds) == spamHistoryOnly
+                                    },
+                                    readOnly = spamHistoryOnly,
+                                    onRestoreSpam = viewModel::restoreSpamMessage,
                                     historyLoading = chatLoading,
                                     contacts = deviceContacts,
                                     sending = sending, error = sendError,
@@ -423,7 +433,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     onRetry = viewModel::retrySms,
                                     onForward = { viewModel.openSmsDraft("", it) },
                                     onReact = viewModel::reactToSms,
-                                    scheduled = scheduled.filter { DeviceSms.numberKey(it.recipient) == DeviceSms.numberKey(recipient) },
+                                    scheduled = if (spamHistoryOnly) emptyList() else scheduled.filter {
+                                        DeviceSms.numberKey(it.recipient) == DeviceSms.numberKey(recipient)
+                                    },
                                     onSchedule = viewModel::scheduleSms,
                                     onCancelScheduled = viewModel::cancelScheduledSms,
                                     onDismiss = ::closeChat

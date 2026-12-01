@@ -63,6 +63,27 @@ interface QuietBoxDao {
     @Query("SELECT EXISTS(SELECT 1 FROM inbox_messages WHERE externalSmsId = :smsId)")
     suspend fun existsByExternalSmsId(smsId: Long): Boolean
 
+    @Query("SELECT * FROM inbox_messages WHERE externalSmsId = :id LIMIT 1")
+    suspend fun findIndexedMessage(id: Long): InboxMessageEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM pending_sms_deletions WHERE externalSmsId = :id)")
+    suspend fun isPendingDeletion(id: Long): Boolean
+
+    @Query("""
+        UPDATE inbox_messages SET priority = :priority, filterReason = :reason, isRead = :read,
+            matchedRuleId = :ruleId, matchedRuleName = :ruleName
+        WHERE externalSmsId = :smsId AND filterReason = :expectedReason
+            AND externalSmsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions)
+    """)
+    suspend fun applyCandidateReview(smsId: Long, expectedReason: String, priority: String, reason: String,
+        read: Boolean, ruleId: Long?, ruleName: String?): Int
+
+    @Query("""
+        DELETE FROM filter_rules WHERE name = :name AND target = :target AND pattern = :pattern AND action = :action
+            AND createdAtMillis = :createdAt AND isEnabled = 1 AND hitCount = 0
+    """)
+    suspend fun removeCandidateRule(name: String, target: String, pattern: String, action: String, createdAt: Long): Int
+
     @Query("SELECT * FROM inbox_messages WHERE id = :id LIMIT 1")
     suspend fun getMessageById(id: Long): InboxMessageEntity?
 
@@ -151,6 +172,9 @@ interface QuietBoxDao {
 
     @Query("SELECT * FROM pending_sms_deletions WHERE batchId = :batch")
     suspend fun getPendingSms(batch: String): List<PendingSmsDeletion>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM pending_sms_deletions WHERE externalSmsId = :smsId)")
+    suspend fun isPendingSmsDeletion(smsId: Long): Boolean
 
     @Query("DELETE FROM pending_sms_deletions WHERE batchId = :batch AND undoUntilMillis > :now")
     suspend fun undoPendingSms(batch: String, now: Long): Int

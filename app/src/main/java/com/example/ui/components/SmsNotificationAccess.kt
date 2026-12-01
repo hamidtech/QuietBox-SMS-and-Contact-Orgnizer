@@ -33,21 +33,26 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
     val context = LocalContext.current
     val notifications = remember(context) { LocalNotificationHelper(context) }
     var available by remember { mutableStateOf(notifications.smsNotificationsAvailable()) }
+    var headsUp by remember { mutableStateOf(notifications.smsHeadsUpAvailable()) }
     var canRequest by remember { mutableStateOf(!notifications.hasNotificationPermission()) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         available = notifications.smsNotificationsAvailable()
+        headsUp = notifications.smsHeadsUpAvailable()
         canRequest = !notifications.hasNotificationPermission()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         available = notifications.smsNotificationsAvailable()
+        headsUp = notifications.smsHeadsUpAvailable()
         canRequest = !notifications.hasNotificationPermission()
     }
     if (available && !showEnabled) return
 
     fun openSettings() {
         val intent = if (Build.VERSION.SDK_INT >= 26) {
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            Intent(if (notifications.hasNotificationPermission()) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
+                else Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, LocalNotificationHelper.CHANNEL_SMS)
         } else {
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
         }
@@ -63,6 +68,10 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
                 style = MaterialTheme.typography.titleSmall)
             if (!available) {
                 Text("See incoming messages and reply from the notification shade.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            if (available && !headsUp) {
+                Text("To show a banner for incoming SMS, open Android settings and enable pop-up alerts for the SMS channel.",
                     style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

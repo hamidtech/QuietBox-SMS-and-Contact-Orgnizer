@@ -21,6 +21,18 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class DataSafetyTest {
     @Test
+    fun selectedRecipientDeterminesReplyCapabilityAndNetworkAddress() {
+        val sms = com.example.data.sms.DeviceSms
+        val storedNumbers = listOf("MCI", "3000", "۰۹۱۲-۳۴۵-۶۷۸۹", "+98 (912) 345 6780")
+        assertEquals(null, sms.replyAddress(storedNumbers[0]))
+        assertEquals(null, sms.replyAddress(storedNumbers[1]))
+        assertEquals("09123456789", sms.replyAddress(storedNumbers[2]))
+        assertEquals("+989123456780", sms.replyAddress(storedNumbers[3]))
+        assertEquals("+989123456789", sms.replyAddress("۰۰۹۸۹۱۲۳۴۵۶۷۸۹"))
+        assertEquals(true, sms.numberKey(storedNumbers[2]) != sms.numberKey(storedNumbers[3]))
+    }
+
+    @Test
     fun multipartPartResultsAreUniqueAndFailureIsTerminal() {
         val one = SmsSendParts(3).record(2, true)
         assertNull(one.record(2, true).record(0, true).terminalType)

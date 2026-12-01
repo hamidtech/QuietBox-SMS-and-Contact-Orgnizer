@@ -32,3 +32,7 @@ The split keeps each message family in exactly one split and rejects exact norma
 | Development stress suite | 6 | 9 | 0 | 16 |
 
 The model misses many indirect pitches and short informal ads. Synthetic results do not estimate real-inbox error rates. Keep real-world SMS out of public commits and GitHub Actions logs.
+
+---
+
+<sub>Made with ❤️ Hamid</sub>

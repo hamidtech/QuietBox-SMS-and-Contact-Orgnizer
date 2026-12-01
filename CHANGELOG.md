@@ -1,0 +1,25 @@
+# Changelog
+
+## 2.6.0 preview (unreleased)
+
+The [working pull request](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/5) carries the next product iteration. See the [feature inventory](Docs/Product/Feature-Inventory.md) for the status of notifications, spam handling, conversation UI, sender details and onboarding.
+
+## 2.5.2 preview
+
+- Added safeguards around bulk contact deletion, multipart send results, per-recipient drafts and Room upgrades.
+- Applied a five-minute recovery window to SMS deletes, improved accessibility and translated core screens into Persian.
+- Moved contact export and reaction processing off the UI thread and scheduled Focus completion for background execution.
+
+[Build and test evidence](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/46375441617)
+
+## 2.3, 2.2 and 2.1 tags
+
+The tags record the development milestones for conversation-first navigation, Persian classification and the Android default SMS role. Their GitHub Release entries were removed by the owner. The tags remain in Git. [Tags and history](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/tags)
+
+## 2.0 release
+
+The first public release distributed the signed Android APK with the inbox, filtering, contact organization and Focus features. [Release](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/tag/v2.0)
+
+---
+
+<sub>Made with ❤️ Hamid</sub>

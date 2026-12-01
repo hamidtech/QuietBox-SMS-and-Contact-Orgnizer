@@ -4,7 +4,8 @@ import com.example.data.local.InboxMessageEntity
 import com.example.data.sms.DeviceSms
 import com.example.data.sms.DeviceSmsMessage
 import com.example.domain.DeviceContact
-import com.example.domain.MessagePriority
+import com.example.domain.CandidateClassification
+import com.example.domain.isConfirmedSpam
 import com.example.domain.CategoryMove
 import com.example.domain.MessageSearch
 import com.example.domain.SearchMatch
@@ -24,7 +25,9 @@ data class ConversationPreview(
     val time: Long,
     val unread: Boolean,
     val unreadCount: Int = 0,
-    val knownContact: Boolean = false
+    val knownContact: Boolean = false,
+    val incomingSmsId: Long? = null,
+    val categoryIds: List<String> = emptyList()
 )
 
 class ConversationIndex private constructor(
@@ -32,6 +35,8 @@ class ConversationIndex private constructor(
     private val categories: Map<String, List<ConversationPreview>>,
     private val threads: Map<String, List<Entry>>
 ) {
+    fun containsThread(key: String): Boolean = threads.containsKey(key)
+
     fun previews(categoryId: String?): List<ConversationPreview> =
         if (categoryId == null) all else categories[categoryId].orEmpty()
 
@@ -44,13 +49,13 @@ class ConversationIndex private constructor(
         return rows.filter { row ->
             coroutine.ensureActive()
             matcher.matches(row.key) || matcher.matches(row.name) ||
-                threads[row.key].orEmpty().any { matcher.matches(it.body) }
+                threads[row.key].orEmpty().any { it.spam == (categoryId == "spam") && matcher.matches(it.body) }
         }
     }
 
     private data class Entry(
         val address: String, val name: String, val body: String, val time: Long,
-        val unread: Boolean, val spam: Boolean
+        val unread: Boolean, val spam: Boolean, val id: Long? = null, val category: String? = null
     )
 
     companion object {
@@ -79,7 +84,9 @@ class ConversationIndex private constructor(
                 threads.getOrPut(key, ::ArrayList).add(entry)
             }
             incoming.forEach {
-                put(Entry(it.senderHandle, it.sender, it.body, it.receivedAtMillis, !it.isRead, it.priority == MessagePriority.SPAM.name))
+                put(Entry(it.senderHandle, it.sender, it.body, it.receivedAtMillis, !it.isRead,
+                    isConfirmedSpam(it.priority, it.filterReason), it.externalSmsId,
+                    CandidateClassification.assignedCategory(it.filterReason)))
             }
             outgoing.forEach { put(Entry(it.address, it.address, it.body, it.dateMillis, false, false)) }
 
@@ -97,21 +104,24 @@ class ConversationIndex private constructor(
                 val contact = byNumber[key]
                 val name = contact?.displayName ?: entries.firstOrNull { it.name.isNotBlank() && it.name != it.address }?.name
                     ?: recent.address.ifBlank { "Unknown sender" }
-                val unreadCount = entries.count { it.unread }
-                fun preview(entry: Entry, count: Int = unreadCount) = ConversationPreview(
+                val unreadCount = entries.count { it.unread && !it.spam }
+                val incomingId = entries.filter { !it.spam && it.id != null }.maxByOrNull { it.time }?.id
+                fun preview(entry: Entry, count: Int, categories: List<String> = emptyList()) = ConversationPreview(
                     key, entry.address, name, contact?.photoUri, entry.body, entry.time, count > 0, count,
-                    knownContact = contact != null
+                    knownContact = contact != null, incomingSmsId = if (entry.spam) entry.id else incomingId,
+                    categoryIds = categories
                 )
-
-                all.add(preview(recent))
                 val matches = mutableMapOf<String, Entry>()
                 val counts = mutableMapOf<String, Int>()
-                entries.forEach { entry ->
+                entries.forEach entryLoop@{ entry ->
                     coroutine.ensureActive()
                     val matched = mutableSetOf<String>()
-                    if (entry.spam) matched.add("spam")
+                    if (entry.spam) {
+                        if ((matches["spam"]?.time ?: Long.MIN_VALUE) < entry.time) matches["spam"] = entry
+                        return@entryLoop
+                    }
                     val move = oneTimeMoves[key]?.takeIf { entry.time <= it.beforeOrAt }?.category
-                    val assigned = (move ?: rules[key] ?: legacyMoves[key])?.takeIf { it in matchers }
+                    val assigned = (entry.category ?: move ?: rules[key] ?: legacyMoves[key])?.takeIf { it in matchers }
                     if (assigned != null) matched.add(assigned)
                     else {
                         matched.addAll(exactMatches.getOrPut(entry.address) {
@@ -130,7 +140,14 @@ class ConversationIndex private constructor(
                         if (entry.unread) counts[id] = (counts[id] ?: 0) + 1
                     }
                 }
-                matches.forEach { (id, entry) -> results.getValue(id).add(preview(entry, counts[id] ?: 0)) }
+                val matchedCategories = matches.keys.filterNot { it == "spam" }
+                entries.filterNot { it.spam }.maxByOrNull { it.time }?.let { normal ->
+                    all.add(preview(normal, unreadCount, matchedCategories))
+                }
+                matches.forEach { (id, entry) ->
+                    val badges = if (id == "spam") listOf(id) else listOf(id) + matchedCategories.filterNot { it == id }
+                    results.getValue(id).add(preview(entry, counts[id] ?: 0, badges))
+                }
             }
             return ConversationIndex(
                 all.sortedByDescending { it.time },
