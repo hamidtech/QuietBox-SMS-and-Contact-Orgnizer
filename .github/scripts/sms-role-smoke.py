@@ -180,8 +180,10 @@ assert send_after[3] < send_before[3] - 80, (send_before, send_after)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 tap_description("Send SMS")
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
-wait_for_node(("Sent", "Delivered"), "content-desc", exact=True)
-x, y = center(wait_for_text("QuietBoxOutboundSmoke", exact=True))
+# The emulator can echo an outgoing SMS into the receiving thread.
+# Open the sent bubble itself instead of the first matching body.
+sent_bubble = wait_for_node(("Sent", "Delivered"), "content-desc", exact=True)
+x, y = center(sent_bubble)
 adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "700")
 tap("Message details", exact=True)
 wait_for_text("Recipient", exact=True)
