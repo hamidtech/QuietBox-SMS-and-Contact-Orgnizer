@@ -9,7 +9,7 @@ internal object SmsTapbacks {
 
     private fun normalized(text: String) = text.replace(directionMarks, "").replace(whitespace, " ").trim()
 
-    private data class Pending(val sms: DeviceSmsMessage, val number: String, val reaction: SmsReaction.Received)
+    private data class Pending(val sms: DeviceSmsMessage, val number: String, val reaction: SmsReaction.Companion.Received)
 
     fun links(history: List<DeviceSmsMessage>, arrivals: Iterable<DeviceSmsMessage> = history): Map<Long, DeviceSmsMessage> {
         val pending = arrivals.filter { it.isIncoming }.mapNotNull { sms ->
