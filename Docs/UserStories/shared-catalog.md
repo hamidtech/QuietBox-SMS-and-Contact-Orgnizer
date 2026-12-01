@@ -35,6 +35,10 @@ Network, malformed catalog or version mismatch leaves working local rules intact
 - **Components** FilterCatalog, SettingsScreen, QuietBoxViewModel, QuietBoxRepository.
 - **Tests and scenarios** Version, preserve and classify regression tests; offline failure scenario. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved update flow continues after leaving the Settings screen. A persistent outcome should report completion or a failure reason, remain reviewable, and be dismissible after confirmation. Navigation must not cancel accepted work.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

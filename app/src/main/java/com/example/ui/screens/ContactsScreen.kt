@@ -125,6 +125,7 @@ fun ContactsScreen(
     onBulkDeleteSelected: (Set<Long>) -> Unit,
     onBlockContactSender: (DeviceContact) -> Unit,
     onOpenSms: (String) -> Unit,
+    onLinkContacts: (DeviceContact, DeviceContact) -> Unit,
     onBuildExportJson: suspend () -> String,
     onExportJsonToUri: (Uri, String, String) -> Unit,
     onSelectStaleThreshold: (StaleInactivityThreshold) -> Unit,
@@ -200,6 +201,14 @@ fun ContactsScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    item {
+                        ContactMergeSuggestions(uiState.allContacts, uiState.hasWritePermission,
+                            onRequestWrite = {
+                                requestOrOpenPermissionSettings(context, Manifest.permission.WRITE_CONTACTS) {
+                                    permissionLauncher.launch(arrayOf(Manifest.permission.WRITE_CONTACTS))
+                                }
+                            }, onLink = onLinkContacts)
+                    }
                     // Header
                     item {
                         Row(

@@ -34,6 +34,10 @@ Unsupported endpoint disables reply; a failed part can never become a successful
 - **Components** SmsComposer, QuietBoxViewModel, DeviceSms, SmsSendResultReceiver, SmsDeliveryReceiver.
 - **Tests and scenarios** Robolectric multipart result; emulator compose; physical carrier and dual-SIM validation pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved compose flow supports permitted contacts and recent SMS suggestions. Users may select one endpoint, send separate copies into individual conversations, or view the individual sends together in a local group. See the [local SMS group story](local-sms-groups.md).
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

@@ -31,6 +31,28 @@ class ContactRepository(private val context: Context) {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
+    suspend fun linkContacts(first: DeviceContact, second: DeviceContact) = withContext(Dispatchers.IO) {
+        check(hasReadContactsPermission() && hasWriteContactsPermission()) { "Allow contact editing to link contacts." }
+        val firstRaw = requireNotNull(first.primaryRawContactId)
+        val secondRaw = requireNotNull(second.primaryRawContactId)
+        require(firstRaw != secondRaw && first.id != second.id)
+        val resolver = context.contentResolver
+        fun belongs(raw: Long, contact: Long) = resolver.query(
+            ContentUris.withAppendedId(ContactsContract.RawContacts.CONTENT_URI, raw),
+            arrayOf(ContactsContract.RawContacts.CONTACT_ID, ContactsContract.RawContacts.DELETED),
+            null, null, null
+        )?.use { it.moveToFirst() && it.getLong(0) == contact && it.getInt(1) == 0 } == true
+        check(belongs(firstRaw, first.id) && belongs(secondRaw, second.id)) { "Contacts changed. Review the suggestion again." }
+        val values = android.content.ContentValues().apply {
+            put(ContactsContract.AggregationExceptions.TYPE, ContactsContract.AggregationExceptions.TYPE_KEEP_TOGETHER)
+            put(ContactsContract.AggregationExceptions.RAW_CONTACT_ID1, firstRaw)
+            put(ContactsContract.AggregationExceptions.RAW_CONTACT_ID2, secondRaw)
+        }
+        check(resolver.update(ContactsContract.AggregationExceptions.CONTENT_URI, values, null, null) > 0) {
+            "Android could not link these contact records."
+        }
+    }
+
     suspend fun loadAllContacts(): List<DeviceContact> = withContext(Dispatchers.IO) {
         if (!hasReadContactsPermission()) return@withContext emptyList()
 

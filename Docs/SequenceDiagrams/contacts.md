@@ -18,6 +18,20 @@ sequenceDiagram
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
 
+## Approved duplicate review
+```mermaid
+sequenceDiagram
+    actor Owner
+    participant UI as Duplicate contact review
+    participant Contacts as Contact records
+    Owner->>UI: Open merge suggestions
+    UI->>Contacts: Compare names, numbers and emails
+    Contacts-->>UI: Return possible matches and account evidence
+    UI-->>Owner: Show records and highlight cross-account cases
+    Owner->>UI: Confirm a reviewed combination or dismiss
+    UI->>Contacts: Apply only the confirmed change
+```
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

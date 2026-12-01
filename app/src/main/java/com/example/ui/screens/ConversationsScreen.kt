@@ -47,7 +47,21 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.MarkEmailUnread
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,9 +93,11 @@ fun ConversationsScreen(
     drafts: Map<String, String>,
     palette: ChipPalette,
     defaultSearch: SearchMatch,
+    iconMenus: Boolean,
     contactsGranted: Boolean,
     onContactsPermission: () -> Unit,
     onCleanup: () -> Unit,
+    onGroups: () -> Unit,
     organization: ConversationOrganization,
     onFlag: (String, ConversationFlag) -> Unit,
     onUnread: (String) -> Unit,
@@ -202,6 +218,9 @@ fun ConversationsScreen(
                         Icon(if (searchOpen) Icons.Default.Close else Icons.Default.Search,
                             contentDescription = stringResource(if (searchOpen) R.string.qb_close_search else R.string.qb_search_inbox))
                     }
+                    IconButton(onClick = onGroups) {
+                        Icon(Icons.Default.Group, contentDescription = "Local SMS groups")
+                    }
                     IconButton(onClick = onCleanup) {
                         Icon(Icons.Default.CleaningServices, contentDescription = stringResource(R.string.qb_cleanup))
                     }
@@ -220,7 +239,7 @@ fun ConversationsScreen(
         }
         SmsNotificationAccess(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         if (searchOpen) Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -331,6 +350,8 @@ fun ConversationsScreen(
                         if (value == SwipeToDismissBoxValue.EndToStart) swipe.value(endToStart)
                         false
                     })
+                    var touch by remember(preview.key) { mutableStateOf(Offset.Zero) }
+                    Box {
                     SwipeToDismissBox(
                         state = state,
                         enableDismissFromStartToEnd = !selecting && !spamView && startToEnd != InboxSwipe.OFF,
@@ -350,7 +371,9 @@ fun ConversationsScreen(
                         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).then(
                             if (selecting) Modifier.toggleable(
                                 value = preview.key in selected, role = Role.Checkbox, onValueChange = { toggle(preview) }
-                            ) else Modifier.combinedClickable(
+                            ) else Modifier.pointerInput(preview.key) {
+                                awaitEachGesture { touch = awaitFirstDown(requireUnconsumed = false).position }
+                            }.combinedClickable(
                                 onClick = { onOpenChat(preview.address, spamView) },
                                 onLongClick = { menuKey = preview.key },
                                 onLongClickLabel = "Conversation options"
@@ -367,7 +390,8 @@ fun ConversationsScreen(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(preview.name, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = MaterialTheme.typography.titleSmall.copy(textDirection = com.example.ui.components.contactTextDirection(preview.name),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Left),
                                     fontWeight = if (preview.unread) FontWeight.Bold else FontWeight.Medium)
                                 if (preview.key in organization.pinned) Icon(Icons.Default.PushPin, "Pinned",
                                     Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
@@ -382,16 +406,21 @@ fun ConversationsScreen(
                                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
                                 color = if (draft.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
                         }
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.align(Alignment.Bottom), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (preview.unread) Badge { Text(preview.unreadCount.toString()) }
                             Text(android.text.format.DateUtils.getRelativeTimeSpanString(
                                 preview.time, maxOf(minute * 60_000, System.currentTimeMillis()), android.text.format.DateUtils.MINUTE_IN_MILLIS
                             ).toString(), style = MaterialTheme.typography.labelSmall)
-                            if (preview.unread) Badge { Text(preview.unreadCount.toString()) }
                         }
                     }
                     }
-                    Box {
-                        DropdownMenu(menuKey == preview.key, onDismissRequest = { menuKey = null }) {
+                    val layoutDirection = LocalLayoutDirection.current
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val offset = with(density) {
+                        DpOffset(touch.x.toDp() * if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 0.dp)
+                    }
+                    DropdownMenu(menuKey == preview.key, onDismissRequest = { menuKey = null },
+                        offset = offset) {
                             val candidateId = preview.incomingSmsId
                             if (spamView) {
                                 if (candidateId != null) DropdownMenuItem(text = { Text("Restore latest spam message") }, onClick = {
@@ -403,40 +432,40 @@ fun ConversationsScreen(
                                     value = menuKey == preview.key && contactsGranted && candidateId != null &&
                                         !preview.knownContact && com.example.data.sms.SpamCandidateWorkflow.isEligible(context, preview.address)
                                 }
-                                if (eligible && contactsGranted && !preview.knownContact && candidateId != null) {
-                                    DropdownMenuItem(text = { Text("Spam candidate") }, onClick = {
-                                        menuKey = null
-                                        context.startActivity(SpamCandidateActivity.intent(context, candidateId, fromNotification = false))
-                                    })
+                                val actions = buildList {
+                                    fun addAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, run: () -> Unit) {
+                                        add(ConversationAction(label, icon) { menuKey = null; run() })
+                                    }
+                                    if (eligible && !preview.knownContact && candidateId != null) {
+                                        addAction("Spam candidate", Icons.Default.Warning) {
+                                            context.startActivity(SpamCandidateActivity.intent(context, candidateId, fromNotification = false))
+                                        }
+                                    }
+                                    addAction(if (preview.key in organization.pinned) "Unpin" else "Pin", Icons.Default.PushPin) {
+                                        onFlag(preview.address, ConversationFlag.PINNED)
+                                    }
+                                    addAction(if (preview.key in organization.muted) "Unmute" else "Mute", Icons.Default.NotificationsOff) {
+                                        onFlag(preview.address, ConversationFlag.MUTED)
+                                    }
+                                    addAction(if (preview.key in organization.archived) "Restore" else "Archive", Icons.Default.Archive) {
+                                        onFlag(preview.address, ConversationFlag.ARCHIVED)
+                                    }
+                                    addAction("Select conversations", Icons.Default.Checklist) { selecting = true; toggle(preview) }
+                                    addAction("Move to category", Icons.Default.Label) { moveAddresses = listOf(preview.address) }
+                                    addAction("Delete…", Icons.Default.Delete) { trashAddresses = listOf(preview.address) }
+                                    if (preview.unread) addAction("Mark read", Icons.Default.Done) { onRead(preview.address) }
+                                    else addAction("Mark unread", Icons.Default.MarkEmailUnread) { onUnread(preview.address) }
                                 }
-                                listOf(
-                                    Triple(ConversationFlag.PINNED, organization.pinned, "Pin" to "Unpin"),
-                                    Triple(ConversationFlag.MUTED, organization.muted, "Mute" to "Unmute"),
-                                    Triple(ConversationFlag.ARCHIVED, organization.archived, "Archive" to "Restore")
-                                ).forEach { (flag, values, labels) ->
-                                    DropdownMenuItem(text = { Text(if (preview.key in values) labels.second else labels.first) }, onClick = {
-                                        menuKey = null
-                                        onFlag(preview.address, flag)
-                                    })
+                                if (iconMenus) {
+                                    Row(Modifier.widthIn(max = 288.dp).horizontalScroll(rememberScrollState())) {
+                                        actions.forEach { action ->
+                                            IconButton(onClick = action.run) { Icon(action.icon, action.label) }
+                                        }
+                                    }
+                                } else actions.forEach { action ->
+                                    DropdownMenuItem(text = { Text(action.label) },
+                                        leadingIcon = { Icon(action.icon, null) }, onClick = action.run)
                                 }
-                                DropdownMenuItem(text = { Text("Select conversations") }, onClick = {
-                                    menuKey = null
-                                    selecting = true
-                                    toggle(preview)
-                                })
-                                DropdownMenuItem(text = { Text("Move to category") }, onClick = {
-                                    menuKey = null; moveAddresses = listOf(preview.address)
-                                })
-                                DropdownMenuItem(text = { Text("Delete…") }, onClick = {
-                                    menuKey = null; trashAddresses = listOf(preview.address)
-                                })
-                                if (preview.unread) DropdownMenuItem(text = { Text("Mark read") }, onClick = {
-                                    menuKey = null; onRead(preview.address)
-                                })
-                                DropdownMenuItem(text = { Text("Mark unread") }, onClick = {
-                                    menuKey = null
-                                    onUnread(preview.address)
-                                })
                             }
                         }
                     }
@@ -510,6 +539,8 @@ fun ConversationsScreen(
 }
 
 private data class ConversationSearch(val index: ConversationIndex?, val category: String?, val query: String, val mode: SearchMatch)
+
+private data class ConversationAction(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val run: () -> Unit)
 
 private fun categoryIcon(id: String) = when (id) {
     "bank" -> Icons.Default.AccountBalance

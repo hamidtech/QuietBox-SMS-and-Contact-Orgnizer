@@ -34,6 +34,10 @@ Android can defer work; missing role, invalid SIM or failed send surfaces a fail
 - **Components** SmsComposer, ScheduleSmsDialog, ScheduledSms, DeviceSms.
 - **Tests and scenarios** Emulator schedule and cancel; real reboot, battery and dual-SIM tests pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved Settings view is a global queue. Each compact result should use a saved contact’s name as its primary text and put the exact destination number beneath it in smaller type. Unknown endpoints use the number alone. Contact resolution should honor the existing permission state. The existing row height and cancellation semantics remain part of acceptance.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

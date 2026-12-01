@@ -8,7 +8,7 @@ Start with the [product story](Product/Product-Story.md) for the reason QuietBox
 | Architecture | [System architecture](Architecture/System-Architecture.md), [data architecture](Architecture/Data-Architecture.md), [architecture decisions](Architecture/ADRs/README.md) |
 | Journeys | [User stories](UserStories/README.md), [sequence diagrams](SequenceDiagrams/README.md) |
 | Development | [Agents](Development/Agents.md), [skills](Development/Skills.md), [workflow and build](Development/Development-Workflow.md), [third-party notices](Development/Third-Party.md) |
-| UX | [Welcome, access setup and planned tutorial](UX/Onboarding.md), [notifications and safe recovery](UX/Notifications-and-Recovery.md) |
+| UX | [Welcome, access setup and planned tutorial](UX/Onboarding.md), [notifications and safe recovery](UX/Notifications-and-Recovery.md), [conversation, cleanup and settings revision](UX/Conversation-and-Cleanup-Revision.md) |
 | QA | [Verified regression baseline](QA/Regression-Baseline.md), [preview acceptance](QA/Preview-Acceptance.md) |
 
 Identifiers in the feature inventory link the product decision, user story and diagram. Dates or version labels are attached only when a corresponding commit, release or test report supports them.

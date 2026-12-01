@@ -103,6 +103,7 @@ fun BlocklistScreen(
             }
         }
         item { TextButton(onClick = onManageSms) { Text("Manage individual SMS") } }
+        item { TextButton(onClick = onOpenSmartRules) { Text("All filter rules") } }
         item { HorizontalDivider() }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -152,7 +153,6 @@ fun BlocklistScreen(
             }
             HorizontalDivider()
         }
-        item { TextButton(onClick = onOpenSmartRules) { Text("All filter rules") } }
     }
 
     if (showAdd) {

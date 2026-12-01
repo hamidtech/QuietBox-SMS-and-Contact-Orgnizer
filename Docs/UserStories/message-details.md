@@ -34,6 +34,10 @@ Unavailable fields have no invented value; no standard SMS read receipt is impli
 - **Components** SmsComposer, DeviceSmsMessage, DeviceSms, SmsDeliveryReceiver.
 - **Tests and scenarios** Status parser and details presentation tests; real carrier delivery validation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved wording should mark sender type as estimated. It describes the format or known classification of the endpoint and does not establish sender identity, trustworthiness or spam status.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

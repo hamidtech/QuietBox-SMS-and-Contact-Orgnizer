@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,7 +49,7 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
     fun openSettings(channel: String) {
         val appSettings = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
         val intent = if (Build.VERSION.SDK_INT >= 26) {
-            Intent(if (canRequest) Settings.ACTION_APP_NOTIFICATION_SETTINGS else Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            Intent(if (canRequest || showEnabled) Settings.ACTION_APP_NOTIFICATION_SETTINGS else Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                 .putExtra(Settings.EXTRA_CHANNEL_ID, channel)
         } else appSettings
@@ -57,6 +58,23 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
         } catch (_: android.content.ActivityNotFoundException) {
             context.startActivity(appSettings)
         }
+    }
+
+    if (showEnabled) {
+        Surface(
+            onClick = { if (canRequest && Build.VERSION.SDK_INT >= 33) request.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else openSettings(LocalNotificationHelper.CHANNEL_SMS) },
+            modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+            color = if (settings.available) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer,
+            contentColor = if (settings.available) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
+        ) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(if (settings.available) "SMS alerts on" else "SMS alerts off", style = MaterialTheme.typography.labelLarge)
+                Text(if (canRequest) "Allow" else "Android settings", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        return
     }
 
     Surface(

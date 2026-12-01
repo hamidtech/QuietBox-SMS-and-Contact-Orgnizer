@@ -153,12 +153,12 @@ class ExampleRobolectricTest {
         val messages = androidx.core.app.NotificationCompat.MessagingStyle
             .extractMessagingStyleFromNotification(first)?.messages.orEmpty()
         assertEquals(listOf("Earlier", "Meet at five", "Checking in"), messages.map { it.text.toString() })
-        assertEquals(listOf("Reply", "Delete latest"), first.actions.map { it.title.toString() })
+        assertEquals(listOf("Reply", "Delete latest", "Read latest"), first.actions.map { it.title.toString() })
         assertEquals("sms_reply", first.actions.first().remoteInputs.single().resultKey)
 
         notifications.showIncomingSms(42, "MCI", "MCI", "Service message", 1235, spamCandidateEligible = true)
         val shortCode = manager.activeNotifications.single { it.tag == "incoming-sms-mci" }.notification
-        assertEquals(listOf("Delete", "Spam candidate"), shortCode.actions.map { it.title.toString() })
+        assertEquals(listOf("Delete", "Spam candidate", "Mark as read"), shortCode.actions.map { it.title.toString() })
         notifications.cancelIncomingSms(43)
         val remaining = manager.activeNotifications.single { it.tag == "incoming-sms-15551234567" }.notification
         assertEquals(listOf("Earlier", "Meet at five"), androidx.core.app.NotificationCompat.MessagingStyle
@@ -180,7 +180,7 @@ class ExampleRobolectricTest {
         assertEquals(LocalNotificationHelper.SmsAlertSettings(true, false, false), helper.smsAlertSettings())
         helper.showIncomingSms(51, "BANK", "BANK", "رمز پویا: ١٢٣٤٥٦", 1234)
         val notice = manager.activeNotifications.single().notification
-        assertEquals(listOf("Copy code 123456", "Delete"), notice.actions.map { it.title.toString() })
+        assertEquals(listOf("Copy code 123456", "Delete", "Mark as read"), notice.actions.map { it.title.toString() })
         assertEquals(Notification.VISIBILITY_PRIVATE, notice.visibility)
         assertEquals("New SMS", notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
         assertEquals(null, notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT))

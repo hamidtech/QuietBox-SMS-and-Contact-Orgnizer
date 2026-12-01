@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import androidx.core.app.Person
+import com.example.data.sms.ACTION_MARK_SMS_READ
 import com.example.data.sms.ACTION_DELETE_SMS
 import com.example.data.sms.ACTION_REPLY_SMS
 import com.example.data.sms.ACTION_COPY_SMS_OTP
@@ -68,6 +69,21 @@ class LocalNotificationHelper(private val context: Context) {
             registerSmsChannel(CHANNEL_SMS, "SMS", "Incoming SMS from conversations.")
             registerSmsChannel(CHANNEL_URGENT, "Urgent Message Alerts",
                 "Local alerts for messages prioritized as urgent by your QuietBox filters.")
+        }
+    }
+
+    fun syncCategoryChannels(categories: List<com.example.domain.SmsCategory>) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val group = "sms_categories"
+        manager.createNotificationChannelGroup(android.app.NotificationChannelGroup(group, "Categories"))
+        categories.forEach { category ->
+            manager.createNotificationChannel(NotificationChannel(categoryChannel(category.id), category.name,
+                NotificationManager.IMPORTANCE_HIGH).apply {
+                this.group = group
+                description = "Incoming SMS categorized as ${category.name}."
+                enableVibration(true)
+            })
         }
     }
 
@@ -154,20 +170,26 @@ class LocalNotificationHelper(private val context: Context) {
 
     fun showIncomingSms(
         id: Long, sender: String, address: String, body: String, date: Long,
-        urgent: Boolean = false, spamCandidateEligible: Boolean = false, alert: Boolean = true
+        urgent: Boolean = false, spamCandidateEligible: Boolean = false, alert: Boolean = true, categoryId: String? = null
     ) {
         synchronized(smsLock) {
             val manager = context.getSystemService(NotificationManager::class.java)
             val tag = smsTag(address)
             val previous = manager.activeNotifications.firstOrNull { it.tag == tag && it.id == 0 }?.notification
-            val stored = notificationEntries(previous)
+            val channel = categoryId?.let(::categoryChannel)
+                ?: if (!alert) existingSmsChannel(previous) ?: CHANNEL_SMS else if (urgent) CHANNEL_URGENT else CHANNEL_SMS
+            val sameChannel = existingSmsChannel(previous) == channel
+            val stored = notificationEntries(previous?.takeIf { sameChannel || Build.VERSION.SDK_INT < 26 })
+            if (previous != null && !sameChannel && Build.VERSION.SDK_INT >= 26) manager.cancel(tag, 0)
+            if (!smsAlertSettings(channel).available) return
             val entries = (stored.filterNot { it.id == id } +
                 SmsEntry(id, sender.take(160), address.take(128), body.take(1_024), date, spamCandidateEligible))
                 .sortedWith(compareBy(SmsEntry::date, SmsEntry::id)).takeLast(MAX_NOTIFICATION_MESSAGES)
-            val channel = existingSmsChannel(previous) ?: if (urgent) CHANNEL_URGENT else CHANNEL_SMS
             postConversation(tag, channel, entries, alert = alert && stored.none { it.id == id })
         }
     }
+
+    private fun categoryChannel(id: String) = "sms_category_$id"
 
     private fun existingSmsChannel(notification: android.app.Notification?): String? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) notification?.channelId else null
@@ -177,6 +199,7 @@ class LocalNotificationHelper(private val context: Context) {
         if (!hasNotificationPermission() || entries.isEmpty()) return
         val latest = entries.last()
         val style = NotificationCompat.MessagingStyle(Person.Builder().setName("You").build())
+            .setConversationTitle(latest.sender.ifBlank { latest.address })
             .setGroupConversation(false)
         entries.forEach { entry ->
             val sender = Person.Builder().setName(entry.sender.ifBlank { "Unknown sender" })
@@ -225,7 +248,7 @@ class LocalNotificationHelper(private val context: Context) {
         ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_DELETE)
             .setAuthenticationRequired(true).setShowsUserInterface(false).build())
 
-        if (latest.candidate) {
+        if (latest.candidate && otp == null && !DeviceSms.canSendTo(latest.address)) {
             val candidate = PendingIntent.getActivity(
                 context, 0, SpamCandidateActivity.intent(context, latest.id, receivedAt = latest.date), PendingIntent.FLAG_IMMUTABLE
             )
@@ -233,6 +256,12 @@ class LocalNotificationHelper(private val context: Context) {
             message.addAction(NotificationCompat.Action.Builder(0, label, candidate)
                 .setAuthenticationRequired(true).setShowsUserInterface(true).build())
         }
+
+        message.addAction(NotificationCompat.Action.Builder(
+            0, if (entries.size > 1) "Read latest" else "Mark as read",
+            smsAction(latest.id, latest.date, ACTION_MARK_SMS_READ)
+        ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+            .setAuthenticationRequired(true).setShowsUserInterface(false).build())
 
         try {
             NotificationManagerCompat.from(context).notify(tag, 0, message.build())

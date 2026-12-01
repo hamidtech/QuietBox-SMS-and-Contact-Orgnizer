@@ -169,6 +169,7 @@ object DeviceSms {
         if (retryOf != null) {
             resolver.delete(uri(retryOf), "${Telephony.Sms.TYPE} = ?", arrayOf(Telephony.Sms.MESSAGE_TYPE_FAILED.toString()))
         }
+        id
     }
 
     suspend fun recoverSendResults(context: Context) = withContext(Dispatchers.IO) {

@@ -1,0 +1,130 @@
+package com.example.ui.components
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.example.data.sms.DeviceSms
+import com.example.data.sms.DeviceSmsMessage
+import com.example.data.sms.LocalGroupSms
+import com.example.domain.DeviceContact
+
+@Composable
+internal fun RecipientPicker(
+    contacts: List<DeviceContact>, recent: List<Pair<String, String>>, initial: List<String>,
+    onPermission: () -> Unit, onDismiss: () -> Unit, onPick: (List<String>) -> Unit
+) {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted = it
+        onPermission()
+    }
+    var query by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf(initial.associateBy(DeviceSms::numberKey)) }
+    val numbers = remember(contacts, recent) {
+        val saved = contacts.flatMap { contact -> contact.phones.map { it to contact.displayName } }
+        val byNumber = saved.filter { DeviceSms.canSendTo(it.first) }.associateBy { DeviceSms.numberKey(it.first) }
+        (recent.map { byNumber[DeviceSms.numberKey(it.first)] ?: it } + saved)
+            .filter { DeviceSms.canSendTo(it.first) }.distinctBy { DeviceSms.numberKey(it.first) }
+    }
+    val extra = query.trim().takeIf(DeviceSms::canSendTo)?.takeIf { manual ->
+        numbers.none { DeviceSms.numberKey(it.first) == DeviceSms.numberKey(manual) }
+    }
+    val matches = numbers.filter { (number, name) -> name.contains(query.trim(), true) || number.contains(query.trim()) }
+    val visible = listOfNotNull(extra?.let { it to "Enter number" }) + matches
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Recipients") },
+        text = {
+            Column {
+                OutlinedTextField(query, { query = it }, label = { Text("Search contacts or enter a number") }, singleLine = true)
+                if (!granted) TextButton(onClick = {
+                    requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
+                        request.launch(Manifest.permission.READ_CONTACTS)
+                    }
+                }) { Text("Allow contacts") }
+                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                    items(visible, key = { DeviceSms.numberKey(it.first) }) { (address, name) ->
+                        val key = DeviceSms.numberKey(address)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(key in selected, onCheckedChange = { checked ->
+                                selected = if (checked) selected + (key to address) else selected - key
+                            })
+                            Column {
+                                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (name != address) Text(address, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onPick(selected.values.toList()) }) { Text("Use ${selected.size} selected") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+internal fun LocalGroupsDialog(
+    timeline: List<LocalGroupSms>, outgoing: List<DeviceSmsMessage>, contacts: List<DeviceContact>,
+    onClose: () -> Unit, onReuse: (List<String>) -> Unit, onOpen: (String) -> Unit
+) {
+    val groups = remember(timeline) {
+        timeline.groupBy { sent -> sent.recipients.map { DeviceSms.numberKey(it.address) }.sorted() }
+    }
+    var key by remember { mutableStateOf<List<String>?>(null) }
+    val thread = groups[key].orEmpty()
+    val messages = remember(outgoing) { outgoing.associateBy { it.id } }
+    fun label(address: String): String = contacts.firstOrNull { contact ->
+        contact.phones.any { DeviceSms.numberKey(it) == DeviceSms.numberKey(address) }
+    }?.displayName ?: address
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(if (key == null) "Local SMS groups" else "Group history") },
+        text = {
+            if (groups.isEmpty()) Text("Send to multiple recipients and keep a local group to see it here.")
+            else LazyColumn(Modifier.heightIn(max = 400.dp)) {
+                if (key == null) items(groups.keys.toList()) { group ->
+                    val addresses = groups.getValue(group).first().recipients
+                    TextButton(onClick = { key = group }) {
+                        Text(addresses.joinToString { label(it.address) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                } else items(thread) { sent ->
+                    Text(sent.body, style = MaterialTheme.typography.bodyMedium)
+                    Text(android.text.format.DateUtils.getRelativeTimeSpanString(sent.timestamp).toString(),
+                        style = MaterialTheme.typography.labelSmall)
+                    sent.recipients.forEach { target ->
+                        val sms = messages[target.smsId]
+                        val status = when {
+                            target.smsId == null || sms?.isFailed == true -> "Not sent"
+                            sms?.isDelivered == true -> "Delivered"
+                            sms?.type == android.provider.Telephony.Sms.MESSAGE_TYPE_SENT -> "Sent"
+                            sms == null -> "Unavailable"
+                            else -> "Queued"
+                        }
+                        TextButton(onClick = { onOpen(target.address) }) { Text("${label(target.address)} · $status") }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        },
+        confirmButton = {
+            if (thread.isNotEmpty()) TextButton(onClick = { onReuse(thread.first().recipients.map { it.address }) }) { Text("New SMS to group") }
+            else TextButton(onClick = onClose) { Text("Done") }
+        },
+        dismissButton = { if (key != null) TextButton(onClick = { key = null }) { Text("Back") } }
+    )
+}

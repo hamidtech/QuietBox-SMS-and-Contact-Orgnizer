@@ -34,6 +34,10 @@ Unsupported settings values choose safe fallback; privilege denial has a visible
 - **Components** SettingsScreen, MessageSettings, QuietBoxViewModel, UserPreferencesRepository.
 - **Tests and scenarios** Emulator Settings and permission checks; appearance/RTL device review. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved revision adds Settings search and Welcome replay. Swipe options clearly identify their Inbox, conversation or cleanup scope. Notification settings use compact, labeled status and a direct Android settings route.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

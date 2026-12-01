@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.input.pointer.pointerInput
@@ -66,6 +67,7 @@ fun InboxScreen(
     uiState: InboxUiState,
     onSelectBucket: (InboxBucket) -> Unit,
     onSearchQueryChange: (String) -> Unit,
+    onSearchTarget: (com.example.ui.CleanupSearch) -> Unit,
     onOpenPrivacy: () -> Unit,
     onSmsPermissionResult: () -> Unit,
     onCompose: (String) -> Unit,
@@ -149,13 +151,20 @@ fun InboxScreen(
         OutlinedTextField(
             value = uiState.filterState.searchQuery,
             onValueChange = onSearchQueryChange,
-            label = { Text("Filter by keyword") },
+            label = { Text("Filter individual SMS") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             trailingIcon = {
                 if (keywordActive) TextButton(onClick = { onSearchQueryChange("") }) { Text("Clear") }
             }
         )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            com.example.ui.CleanupSearch.entries.forEach { target ->
+                FilterChip(selected = uiState.filterState.searchTarget == target,
+                    onClick = { onSearchTarget(target) }, label = { Text(target.label) })
+            }
+        }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {

@@ -8,6 +8,8 @@ See the [feature inventory](../Product/Feature-Inventory.md) for cross-links and
 - [Default SMS app setup](default-sms.md)
 - [Inbox and conversation management](inbox.md)
 - [Send and retry SMS](send-sms.md)
+- [Reply to one message](message-reply.md)
+- [Local SMS groups](local-sms-groups.md)
 - [Receive SMS](receive-sms.md)
 - [Draft management](drafts.md)
 - [Contact management](contacts.md)

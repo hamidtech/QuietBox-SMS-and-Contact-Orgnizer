@@ -83,9 +83,23 @@ class QuietBoxRepository(
         id: Long, sender: String, address: String, body: String, receivedAt: Long, result: FilterEvaluationResult
     ) {
         if (!notificationHelper.hasNotificationPermission()) return
-        if (DeviceSms.numberKey(address) in prefsRepo.organization.first().muted) return
+        val key = DeviceSms.numberKey(address)
+        val organization = prefsRepo.organization.first()
+        if (key in organization.muted) return
         if (!shouldNotifyIncomingSms(result)) return
+        val categories = prefsRepo.categoriesFlow.first()
+        val configured = CandidateClassification.assignedCategory(result.reason)
+            ?: organization.categoryMoves[key]?.takeIf { receivedAt <= it.beforeOrAt }?.category
+            ?: organization.categorySenderRules[key] ?: organization.categoryOverrides[key]
+        val senderKey = normalizedSmsSender(address)
+        val matchers = categories.associate { it.id to com.example.domain.SmsCategoryMatcher(it) }
+        val category = configured?.takeIf(matchers::containsKey)
+            ?: matchers.entries.firstOrNull { it.value.matchesSender(senderKey) }?.key
+            ?: matchers.entries.firstOrNull { it.value.matchesPrefix(senderKey) }?.key
+            ?: matchers.entries.firstOrNull { it.value.matches(address, body) }?.key
+        notificationHelper.syncCategoryChannels(categories)
         notificationHelper.showIncomingSms(id, sender, address, body, receivedAt,
+            categoryId = category,
             urgent = result.priority == MessagePriority.URGENT,
             spamCandidateEligible = SpamCandidateWorkflow.isEligible(context, address))
     }

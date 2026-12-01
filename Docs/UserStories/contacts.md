@@ -34,6 +34,10 @@ Permission denial prompts recovery; hidden selections require explicit inclusion
 - **Components** ContactsScreen, ContactRepository, QuietBoxViewModel.
 - **Tests and scenarios** Data-safety checks and permission smoke; real device account sync pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved duplicate flow suggests records based on normalized phone, email or name, shows matching evidence and account information, and requires review before editing any records. Name-only and cross-account suggestions require particular care.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

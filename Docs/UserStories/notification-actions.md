@@ -35,6 +35,10 @@ Dismiss stale actions when target no longer exists; guard repeated intents; pres
 - **Components** SmsNotificationActionReceiver, LocalNotificationHelper, DeviceSms, PendingSmsDeletes.
 - **Tests and scenarios** Notification target/duplicate tests; device shade and RemoteInput scenarios. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved Mark as read action targets the displayed message precisely and updates read state for the corresponding conversation views.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

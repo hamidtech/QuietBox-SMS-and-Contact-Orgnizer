@@ -34,6 +34,10 @@ Show loading, no conversation or access recovery states as appropriate.
 - **Components** ConversationsScreen, ConversationIndex, QuietBoxViewModel.
 - **Tests and scenarios** Unit indexing and mixed spam/clean tests; emulator Inbox and filter checks. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved design places date and time at the lower edge of each row. The context menu follows the long press and fits the viewport, opening above or below as space allows. Users can choose an icon row or a text list for the same actions.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

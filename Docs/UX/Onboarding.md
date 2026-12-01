@@ -10,6 +10,8 @@ Welcome uses locally bundled assets with RTL, dark-mode and reduced-motion suppo
 
 The Inbox can point the user to Android notification settings when the SMS channel lacks banner-capable importance or vibration. The channel settings can also be opened from QuietBox Notifications settings. [Alert setup](Notifications-and-Recovery.md)
 
+The approved Settings addition lets the owner replay Welcome independently of the first-launch gate. It does not reset completion or request roles or permissions. See the [conversation, cleanup and settings revision](Conversation-and-Cleanup-Revision.md) for the approved flow.
+
 See the [first-launch story](../UserStories/first-launch.md), [access setup](../UserStories/permissions.md) and [tutorial scope](../UserStories/interactive-tutorial.md).
 
 ---

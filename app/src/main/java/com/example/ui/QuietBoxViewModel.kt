@@ -67,9 +67,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+enum class CleanupSearch(val label: String) {
+    ANY("Sender or text"), SENDER("Sender"), TEXT("Message text")
+}
+
 data class InboxFilterState(
     val selectedBucket: InboxBucket? = null,
-    val searchQuery: String = ""
+    val searchQuery: String = "",
+    val searchTarget: CleanupSearch = CleanupSearch.ANY
 )
 
 data class SmsAccess(val canRead: Boolean, val isDefault: Boolean)
@@ -338,8 +343,14 @@ class QuietBoxViewModel(
         val query = PersianSpamModel.normalize(filter.searchQuery.trim())
         val queryFiltered = if (query.isNotEmpty()) {
             bucketFiltered.filter {
-                PersianSpamModel.normalize(it.body).contains(query) ||
-                    PersianSpamModel.normalize(it.sender).contains(query) || it.senderHandle.contains(query)
+                val sender = PersianSpamModel.normalize(it.sender).contains(query) ||
+                    PersianSpamModel.normalize(it.senderHandle).contains(query)
+                val body = PersianSpamModel.normalize(it.body).contains(query)
+                when (filter.searchTarget) {
+                    CleanupSearch.ANY -> sender || body
+                    CleanupSearch.SENDER -> sender
+                    CleanupSearch.TEXT -> body
+                }
             }
         } else {
             bucketFiltered
@@ -755,6 +766,62 @@ class QuietBoxViewModel(
         }
     }
 
+    private val groupsStore = com.example.data.sms.LocalSmsGroups(application)
+    private val _groupTimeline = MutableStateFlow<List<com.example.data.sms.LocalGroupSms>>(emptyList())
+    val groupTimeline = _groupTimeline.asStateFlow()
+
+    fun refreshGroups() {
+        viewModelScope.launch {
+            try {
+                _groupTimeline.value = groupsStore.read()
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _snackbarMessages.emit("Could not load local SMS groups.")
+            }
+        }
+    }
+
+    fun sendGroup(recipients: List<String>, body: String, line: Int?, keepThread: Boolean, onQueued: (Set<String>) -> Unit) {
+        if (_sending.value || body.isBlank()) return
+        val targets = recipients.map(String::trim).distinctBy(DeviceSms::numberKey)
+        if (targets.size < 2 || targets.any { !DeviceSms.canSendTo(it) }) return
+        _sending.value = true
+        _sendError.value = null
+        val generation = draftGeneration
+        viewModelScope.launch {
+            try {
+                val app = getApplication<Application>()
+                val results = targets.map { address ->
+                    val id = try {
+                        DeviceSms.send(app, address, body, subscriptionId = line)
+                    } catch (error: RuntimeException) {
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        null
+                    }
+                    com.example.data.sms.GroupSmsTarget(address, id)
+                }
+                val queued = results.filter { it.smsId != null }.mapTo(mutableSetOf()) { DeviceSms.numberKey(it.address) }
+                if (generation == draftGeneration && queued.isNotEmpty()) {
+                    if (queued.size == targets.size && body == _initialSmsBody.value) {
+                        _initialSmsBody.value = ""
+                        storeDraft(openDraftKey, "")
+                        editNewDraftRecipient("")
+                    }
+                    onQueued(queued)
+                }
+                if (queued.size != targets.size) _sendError.value = "${queued.size} of ${targets.size} SMS queued. Review unsuccessful recipients before retrying."
+                if (keepThread) {
+                    _groupTimeline.value = groupsStore.append(com.example.data.sms.LocalGroupSms(results, body, System.currentTimeMillis()))
+                }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _snackbarMessages.emit(error.message ?: "Could not complete group send.")
+            } finally {
+                _sending.value = false
+            }
+        }
+    }
+
     fun sendSms(recipient: String, body: String, line: Int?, onQueued: () -> Unit) {
         if (_sending.value) return
         val submittedGeneration = draftGeneration
@@ -883,10 +950,8 @@ class QuietBoxViewModel(
         }
     }
 
-    suspend fun countOldCodes(): Int = oldCodes().size
-
-    suspend fun trashOldCodes(): Int {
-        val rows = oldCodes()
+    suspend fun trashOldCodes(selected: Set<Long>): Int {
+        val rows = oldCodes().filter { it.id in selected }
         if (rows.isEmpty()) return 0
         val app = getApplication<Application>()
         check(DeviceSms.isDefault(app)) { "Set QuietBox as your default SMS app first." }
@@ -905,7 +970,7 @@ class QuietBoxViewModel(
         return count
     }
 
-    private suspend fun oldCodes() = withContext(Dispatchers.Default) {
+    suspend fun oldCodes() = withContext(Dispatchers.Default) {
         val cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1_000
         val keep = prefsRepo.organization.first().starred
         repository.activeMessages.first().filter {
@@ -915,13 +980,6 @@ class QuietBoxViewModel(
     }
 
     val installedCatalog = prefsRepo.filterCatalog.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-
-    suspend fun applyCatalog(catalog: com.example.data.updates.FilterCatalog, packages: Set<String>, preserve: Boolean, reapply: Boolean) {
-        withContext(Dispatchers.Default) {
-            val selected = catalog.selecting(packages, prefsRepo.filterCatalog.first(), prefsRepo.starterCategories)
-            repository.installCatalog(selected, preserve, reapply)
-        }
-    }
 
     fun setChatOptions(options: com.example.domain.ChatOptions) {
         viewModelScope.launch { prefsRepo.setChatOptions(options) }
@@ -959,6 +1017,10 @@ class QuietBoxViewModel(
 
     fun selectBucket(bucket: InboxBucket) {
         _filterState.value = _filterState.value.copy(selectedBucket = bucket)
+    }
+
+    fun setCleanupSearch(target: CleanupSearch) {
+        _filterState.value = _filterState.value.copy(searchTarget = target)
     }
 
     fun updateSearchQuery(query: String) {
@@ -1154,6 +1216,19 @@ class QuietBoxViewModel(
     }
 
     // Contacts Cleaner & Manager actions
+    fun linkContacts(first: DeviceContact, second: DeviceContact) {
+        viewModelScope.launch {
+            try {
+                contactRepository.linkContacts(first, second)
+                refreshContacts()
+                _snackbarMessages.emit("Contact records linked.")
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _snackbarMessages.emit(error.message ?: "Could not link contact records.")
+            }
+        }
+    }
+
     val contactsAccess = _contactsPermissionVersion.map { contactRepository.hasReadContactsPermission() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, contactRepository.hasReadContactsPermission())
 

@@ -12,6 +12,8 @@ Download `QuietBox.apk` from [GitHub Releases](https://github.com/hamidtech/Quie
 
 ## Project status
 
+The 2.7.0 preview adds quoted replies, configurable chat backgrounds, local SMS groups, notification categories, and more precise cleanup and contact tools. See the [conversation and cleanup guide](Docs/UX/Conversation-and-Cleanup-Revision.md).
+
 The current development work is in [preview/chat-composer](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/5). [Product documentation](Docs/README.md) covers features, onboarding, architecture and testing. The [changelog](CHANGELOG.md) separates public releases from preview work.
 
 QuietBox uses a [proprietary license](LICENSE). [Third-party components](Docs/Development/Third-Party.md) retain their upstream terms.

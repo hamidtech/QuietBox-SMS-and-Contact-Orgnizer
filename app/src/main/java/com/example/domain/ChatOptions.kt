@@ -13,11 +13,25 @@ enum class ReactionFormat(val label: String) {
 }
 
 @Serializable
+enum class ChatWallpaper(val label: String) {
+    NONE("None"), DOODLES("Doodles"), GRADIENT("Gradient"), PHOTO("Photo")
+}
+
+@Serializable
+enum class ChatBubbleTone(val label: String) {
+    THEME("Theme"), SAGE("Sage"), SKY("Sky"), LILAC("Lilac")
+}
+
+@Serializable
 data class ChatOptions(
     val reaction: SmsReaction = SmsReaction.LOVE,
     val gesture: ReactionGesture = ReactionGesture.DOUBLE_TAP,
     val format: ReactionFormat = ReactionFormat.EMOJI,
     val pageMotion: Boolean = true,
     val messageMotion: Boolean = true,
-    val reactionMotion: Boolean = true
+    val reactionMotion: Boolean = true,
+    val wallpaper: ChatWallpaper = ChatWallpaper.NONE,
+    val wallpaperUri: String? = null,
+    val bubbleTone: ChatBubbleTone = ChatBubbleTone.THEME,
+    val iconMenus: Boolean = true
 )

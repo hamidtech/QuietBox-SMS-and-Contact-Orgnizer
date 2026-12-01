@@ -34,6 +34,10 @@ Missing animation or reduced motion shows an accessible illustration; denied rol
 - **Components** WelcomeScreen, MainActivity, persisted onboarding state.
 - **Tests and scenarios** Fresh install, skip, completion, restart and update scenarios. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved Settings entry replays Welcome without changing first-launch completion or triggering the separate tutorial.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

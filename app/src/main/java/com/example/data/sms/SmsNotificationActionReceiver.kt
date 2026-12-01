@@ -23,6 +23,7 @@ import java.util.UUID
 
 internal const val ACTION_REPLY_SMS = "com.example.quietbox.REPLY_SMS"
 internal const val ACTION_DELETE_SMS = "com.example.quietbox.DELETE_SMS"
+internal const val ACTION_MARK_SMS_READ = "com.example.quietbox.MARK_SMS_READ"
 internal const val ACTION_COPY_SMS_OTP = "com.example.quietbox.COPY_SMS_OTP"
 internal const val ACTION_UNDO_NOTIFICATION_DELETE = "com.example.quietbox.UNDO_NOTIFICATION_DELETE"
 internal const val ACTION_UNDO_SPAM = "com.example.quietbox.UNDO_SPAM"
@@ -32,7 +33,7 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         if (action !in setOf(ACTION_REPLY_SMS, ACTION_DELETE_SMS, ACTION_COPY_SMS_OTP,
-                ACTION_UNDO_NOTIFICATION_DELETE, ACTION_UNDO_SPAM)
+                ACTION_UNDO_NOTIFICATION_DELETE, ACTION_UNDO_SPAM, ACTION_MARK_SMS_READ)
         ) return
 
         val app = context.applicationContext
@@ -85,6 +86,12 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                         DeviceSms.send(app, sms.address, reply, subscriptionId = sms.subscriptionId, reportFailure = true)
                         if (SmsSyncRepository(app).markDeviceSmsRead(id)) dao.markDeviceSmsRead(id)
                         alerts.showQueuedReply(id, sms.address)
+                    }
+                    ACTION_MARK_SMS_READ -> {
+                        if (SmsSyncRepository(app).markDeviceSmsRead(id)) {
+                            dao.markDeviceSmsRead(id)
+                            alerts.cancelIncomingSms(id)
+                        } else alerts.showSmsNotice("Could not mark SMS as read", "Open the conversation to try again.")
                     }
                     ACTION_DELETE_SMS -> {
                         val batch = UUID.randomUUID().toString()

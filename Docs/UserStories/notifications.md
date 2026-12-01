@@ -35,6 +35,10 @@ Permission denial, DND, channel muting or lock-screen privacy restrict presentat
 - **Components** LocalNotificationHelper, SmsIncomingReceiver, QuietBoxRepository.
 - **Tests and scenarios** Host notification construction and channel defaults; emulator alerts; device heads-up, vibration and lock-screen validation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved category mapping uses stable Android channel identities and English display names that follow QuietBox categories. Assign a message to one channel by category priority when matches overlap. The expanded shade should preserve sender and message content when Android privacy settings permit it.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

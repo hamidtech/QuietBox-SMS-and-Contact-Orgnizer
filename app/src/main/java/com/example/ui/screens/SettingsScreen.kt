@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.FocusAndPrivacyPrefs
 import com.example.data.local.Accent
 import com.example.data.local.AppFont
@@ -63,7 +64,8 @@ enum class SettingsSection(val title: Int, val detail: Int) {
 }
 
 @Composable
-fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit) {
+fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcome: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
     SettingsPage(
         stringResource(R.string.qb_settings), onBack,
         footer = {
@@ -74,9 +76,30 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit) {
             )
         }
     ) {
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text("Search settings") })
+        var matched = false
         SettingsSection.entries.forEach { section ->
-            SettingsLink(stringResource(section.title), stringResource(section.detail)) { onOpen(section) }
+            val title = stringResource(section.title)
+            val subtitle = stringResource(section.detail)
+            val keywords = when (section) {
+                SettingsSection.CONVERSATIONS -> "reply quote reaction chat wallpaper"
+                SettingsSection.APPEARANCE -> "color background wallpaper theme"
+                SettingsSection.NOTIFICATIONS -> "banner heads-up vibration mark read popup"
+                SettingsSection.TRASH -> "otp verification restore undo delete"
+                SettingsSection.INBOX, SettingsSection.CLEANUP -> "swipe search inbox bulk filter sender"
+                else -> ""
+            }
+            if (listOf(title, subtitle, keywords).any { it.contains(query.trim(), ignoreCase = true) }) {
+                matched = true
+                SettingsLink(title, subtitle) { onOpen(section) }
+            }
         }
+        if ("welcome onboarding introduction راهنما شروع".contains(query.trim(), ignoreCase = true)) {
+            matched = true
+            SettingsLink("Replay welcome") { onWelcome() }
+        }
+        if (!matched) Text("No matching settings", style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -199,7 +222,14 @@ fun PrivacySettings(redact: Boolean, onToggle: (Boolean) -> Unit, onWipe: () -> 
 }
 
 @Composable
-fun ScheduledSettings(items: List<ScheduledSms>, onCancel: (String) -> Unit) {
+fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.domain.DeviceContact>, onCancel: (String) -> Unit) {
+    val byNumber = remember(contacts) {
+        buildMap {
+            contacts.sortedByDescending { it.isStarred }.forEach { contact ->
+                contact.phones.forEach { putIfAbsent(com.example.data.sms.DeviceSms.numberKey(it), contact.displayName) }
+            }
+        }
+    }
     val context = LocalContext.current
     var exact by remember { mutableStateOf(SmsSchedule.exactAvailable(context)) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -216,7 +246,16 @@ fun ScheduledSettings(items: List<ScheduledSms>, onCancel: (String) -> Unit) {
         val status = scheduledSmsLabel(item, DateFormat.getDateFormat(context).format(date), DateFormat.getTimeFormat(context).format(date))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(item.recipient, style = MaterialTheme.typography.titleMedium)
+                val contactName = byNumber[com.example.data.sms.DeviceSms.numberKey(item.recipient)]
+                Text(contactName?.takeIf(String::isNotBlank) ?: item.recipient, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = if (contactName.isNullOrBlank()) MaterialTheme.typography.titleMedium
+                        else MaterialTheme.typography.titleSmall.copy(lineHeight = 15.sp))
+                if (!contactName.isNullOrBlank()) Text(
+                    android.text.BidiFormatter.getInstance().unicodeWrap(item.recipient), maxLines = 1,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 9.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Text(item.body, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(status, style = MaterialTheme.typography.bodySmall)
             }

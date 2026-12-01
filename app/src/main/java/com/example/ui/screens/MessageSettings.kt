@@ -22,10 +22,13 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
+    com.example.ui.components.ChatWallpaperSettings(options, update)
+    SettingToggle("Conversation menu icons", "Show common actions in an icon row when you hold a conversation.",
+        options.iconMenus) { update(options.copy(iconMenus = it)) }
     SettingChoice("Quick reaction", options.reaction, SmsReaction.compatible, { "${it.emoji} ${it.label}" }) {
         update(options.copy(reaction = it))
     }
-    SettingChoice("Reaction gesture", options.gesture, ReactionGesture.entries, ReactionGesture::label) {
+    SettingChoice("Reaction gesture", options.gesture, ReactionGesture.entries.filterNot { it == ReactionGesture.LONG_PRESS }, ReactionGesture::label) {
         update(options.copy(gesture = it))
     }
     Text("QuietBox attaches supported quoted SMS reactions to the original message when it can identify it.",
@@ -72,51 +75,31 @@ fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
 }
 
 @Composable
-fun FilterUpdateSettings(installed: FilterCatalog?, apply: suspend (FilterCatalog, Set<String>, Boolean, Boolean) -> Unit) {
+fun FilterUpdateSettings(installed: FilterCatalog?, working: Boolean, workRevision: String?) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var downloaded by remember { mutableStateOf<FilterCatalog?>(null) }
     var preserve by remember { mutableStateOf(true) }
     var reapply by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf(true) }
-    var working by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf<String?>(null) }
     var packages by remember { mutableStateOf(emptySet<String>()) }
-    val scope = rememberCoroutineScope()
-
+    val worker = com.example.data.updates.CatalogUpdateWorker
+    LaunchedEffect(workRevision, working) {
+        if (!working) {
+            val catalog = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { worker.readPreview(context) }
+            if (catalog != downloaded) {
+                downloaded = catalog
+                packages = catalog?.packages.orEmpty().filter { it.id != "text-rules" }.map { it.id }.toSet()
+            }
+        }
+    }
     Text("Installed catalog: ${installed?.version ?: "Bundled defaults"}", style = MaterialTheme.typography.bodySmall)
     SettingToggle("Keep my changes", "Preserve your edited rules and categories.", preserve) { preserve = it }
     SettingToggle("Preview before applying", "Review the downloaded rules and sender lists.", preview) { preview = it }
     SettingToggle("Reclassify existing messages", "Apply the new filters to old SMS and keep your manual spam labels.", reapply) { reapply = it }
-    fun run(operation: suspend () -> Unit) {
-        scope.launch {
-            working = true
-            notice = null
-            try {
-                operation()
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                notice = error.message ?: "Could not update filters."
-            } finally {
-                working = false
-            }
-        }
+    Button(enabled = !working, onClick = { worker.enqueue(context, false, preview, emptySet(), preserve, reapply) }) {
+        Text("Refresh from GitHub")
     }
-    Button(enabled = !working, onClick = {
-        val shouldPreview = preview
-        val keep = preserve
-        val scan = reapply
-        run {
-            val catalog = FilterCatalog.download()
-            if (shouldPreview || catalog.packages.isNotEmpty()) {
-                packages = catalog.packages.filter { it.id != "text-rules" }.map { it.id }.toSet()
-                downloaded = catalog
-            } else {
-                apply(catalog, emptySet(), keep, scan)
-                notice = "Catalog ${catalog.version} applied."
-            }
-        }
-    }) { Text("Refresh from GitHub") }
     if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-    notice?.let { Text(it) }
 
     downloaded?.let { catalog ->
         HorizontalDivider()
@@ -136,15 +119,12 @@ fun FilterUpdateSettings(installed: FilterCatalog?, apply: suspend (FilterCatalo
         if (before != after) Text("Allowed senders: +${(after - before).size} / −${(before - after).size}", style = MaterialTheme.typography.bodySmall)
         if (ruleChanges.isEmpty() && categoryChanges.isEmpty() && before == after) Text("No changes to the installed catalog.")
         Button(enabled = !working && (catalog.packages.isEmpty() || packages.isNotEmpty()), onClick = {
-            val keep = preserve
-            val scan = reapply
-            run {
-                apply(catalog, packages, keep, scan)
-                notice = "Catalog ${catalog.version} applied."
-                downloaded = null
-            }
+            worker.enqueue(context, true, preview, packages, preserve, reapply)
         }) { Text("Apply catalog") }
-        TextButton(onClick = { downloaded = null }) { Text("Dismiss preview") }
+        TextButton(enabled = !working, onClick = {
+            worker.clearPreview(context)
+            downloaded = null
+        }) { Text("Dismiss preview") }
     }
 }
 
@@ -165,11 +145,13 @@ fun TrashSettings(
     pending: List<PendingSmsDeletion>,
     now: Long,
     restore: (String) -> Unit,
-    countCodes: suspend () -> Int,
-    trashCodes: suspend () -> Int
+    scanCodes: suspend () -> List<com.example.data.local.InboxMessageEntity>,
+    trashCodes: suspend (Set<Long>) -> Int
 ) {
     val scope = rememberCoroutineScope()
-    var candidates by remember { mutableStateOf<Int?>(null) }
+    var candidates by remember { mutableStateOf<List<com.example.data.local.InboxMessageEntity>?>(null) }
+    var grouped by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(emptySet<Long>()) }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     Text("Deleted messages", style = MaterialTheme.typography.titleMedium)
@@ -191,21 +173,58 @@ fun TrashSettings(
     Button(enabled = !busy, onClick = {
         scope.launch {
             busy = true
-            try { candidates = countCodes() } finally { busy = false }
+            try {
+                candidates = scanCodes()
+                selected = emptySet()
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                result = error.message ?: "Could not scan messages."
+            } finally { busy = false }
         }
     }) { Text("Scan old codes") }
-    val count = candidates
-    if (count != null) AlertDialog(
+    val rows = candidates
+    if (rows != null) AlertDialog(
         onDismissRequest = { candidates = null },
-        title = { Text("$count old verification messages") },
-        text = { Text("Move the matching messages to Trash for up to 30 days?") },
+        title = { Text("${rows.size} old verification messages") },
+        text = {
+            Column {
+                SettingToggle("Group by sender", "Select matching codes by sender.", grouped) { grouped = it }
+                TextButton(onClick = { selected = if (selected.size == rows.size) emptySet() else rows.map { it.id }.toSet() }) {
+                    Text(if (selected.size == rows.size) "Clear selection" else "Select all")
+                }
+                val groups = if (grouped) rows.groupBy { it.senderHandle }.values.toList() else rows.map(::listOf)
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                    items(groups.size) { index ->
+                        val group = groups[index]
+                        val ids = group.map { it.id }.toSet()
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TriStateCheckbox(
+                                state = when {
+                                    selected.containsAll(ids) -> androidx.compose.ui.state.ToggleableState.On
+                                    ids.any(selected::contains) -> androidx.compose.ui.state.ToggleableState.Indeterminate
+                                    else -> androidx.compose.ui.state.ToggleableState.Off
+                                },
+                                onClick = { selected = if (selected.containsAll(ids)) selected - ids else selected + ids }
+                            )
+                            Column {
+                                Text(group.first().senderHandle)
+                                Text(if (grouped) "${group.size} code messages" else group.first().body,
+                                    style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                            }
+                        }
+                    }
+                }
+                if (rows.isNotEmpty()) Text("Selected messages can be restored from Trash for five minutes.")
+            }
+        },
         confirmButton = {
-            TextButton(enabled = count > 0, onClick = {
+            TextButton(enabled = selected.isNotEmpty(), onClick = {
+                val requested = selected
                 candidates = null
                 scope.launch {
                     busy = true
                     try {
-                        result = "Moved ${trashCodes()} SMS to Trash."
+                        result = "Moved ${trashCodes(requested)} SMS to Trash."
                     } catch (error: Exception) {
                         if (error is CancellationException) throw error
                         result = error.message ?: "Could not move messages."

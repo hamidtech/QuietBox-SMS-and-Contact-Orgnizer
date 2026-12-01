@@ -34,6 +34,10 @@ Invalid expressions get an error rather than disappearing; no-match differs from
 - **Components** ConversationsScreen, SmsComposer, MessageSearch, ConversationIndex.
 - **Tests and scenarios** Unit matcher and runtime invalid-regex checks; emulator category/search navigation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved layout aligns the field and action controls in Inbox and conversation search and adds a Settings search entry. Search results in Settings identify and open the relevant section.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

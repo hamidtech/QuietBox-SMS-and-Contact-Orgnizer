@@ -116,7 +116,7 @@ fun WelcomeGate(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
+internal fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
     val features = WelcomeFeature.entries
     val pager = rememberPagerState { features.size }
     val scope = rememberCoroutineScope()

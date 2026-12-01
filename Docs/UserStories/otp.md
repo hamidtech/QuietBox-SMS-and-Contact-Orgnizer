@@ -34,6 +34,10 @@ Amounts, account numbers and arbitrary digits must not produce a fake OTP; lock-
 - **Components** LocalNotificationHelper, SmsNotificationActionReceiver, verification-code detection.
 - **Tests and scenarios** OTP extraction and allow/deny examples; physical clipboard and lock-screen checks. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Approved follow-up
+
+The approved cleanup flow lists verification messages after scanning and allows selecting individual messages or grouping by sender. Deletion is restricted to the matching verification message records in any selected sender group.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

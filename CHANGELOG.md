@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.0 preview
+
+- Added quoted replies, day dividers, short dates, chat wallpapers, bubble colors, and separate reaction controls.
+- Added contact and recent-recipient selection and optional local history for multi-recipient SMS.
+- Added notification categories and read actions, contact-link suggestions, sender or text cleanup, and sender-grouped verification-code review.
+- Added searchable Settings, a Welcome replay, background catalog updates, and compact contact labels in Scheduled Messages.
+
+[Scenario coverage](Docs/QA/Preview-Acceptance.md)
+
 ## 2.6.1 preview
 
 - Enabled vibration for newly registered SMS and urgent notification channels. The Inbox and notification settings surface a shortcut for reviewing banner and vibration preferences on the existing SMS channel. [Notification setup](Docs/UX/Notifications-and-Recovery.md)
