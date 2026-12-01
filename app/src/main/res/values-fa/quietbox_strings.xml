@@ -1,6 +1,6 @@
 <resources>
     <string name="qb_settings">تنظیمات</string>
-    <string name="qb_messages">پیام‌ها</string>
+
     <string name="qb_cleanup">پاک‌سازی</string>
     <string name="qb_search_inbox">جست‌وجوی گفتگوها</string>
     <string name="qb_bad_regex">عبارت منظم نامعتبر است</string>
@@ -55,24 +55,7 @@
     <string name="nav_focus">تمرکز</string>
     <string name="nav_insights">آمار</string>
     <string name="app_name">QuietBox</string>
-    <string name="nav_blocklist">فهرست مسدود</string>
-    <string name="nav_filters">فیلترها</string>
-    <string name="inbox_title">QuietBox</string>
-    <string name="inbox_subtitle">مدیریت محلی پیامک‌های گوشی</string>
-    <string name="action_capture_message">وارد کردن</string>
-    <string name="action_search">جست‌وجوی پیام‌ها</string>
-    <string name="action_privacy_shield">وضعیت حریم خصوصی</string>
-    <string name="empty_inbox_title">صندوق ورودی خالی است</string>
-    <string name="empty_inbox_subtitle">دسترسی پیامک را فعال کن تا QuietBox پیامک‌های گوشی را مستقیم بخواند و دسته‌بندی کند.</string>
-    <string name="empty_filtered_title">پیامی در این نما نیست</string>
-    <string name="empty_filtered_subtitle">پیام‌های منطبق با این فیلتر اینجا نشان داده می‌شوند.</string>
-    <string name="filters_title">فیلترهای هوشمند</string>
-    <string name="filters_subtitle">اولویت‌بندی اعلان‌های فوری و حذف مزاحمت</string>
-    <string name="action_add_rule">قاعدهٔ تازه</string>
-    <string name="focus_title">حالت تمرکز</string>
-    <string name="focus_subtitle">کاهش مزاحمت‌ها هنگام کار</string>
-    <string name="insights_title">آمار استفاده</string>
-    <string name="insights_subtitle">بررسی الگوی پیام‌ها در خود گوشی</string>
+
     <string name="qb_close_search">بستن جست‌وجو</string>
     <string name="qb_sms_alerts">اعلان پیامک</string>
     <string name="qb_sms_alert_turn_on">اعلان پیامک را روشن کن</string>

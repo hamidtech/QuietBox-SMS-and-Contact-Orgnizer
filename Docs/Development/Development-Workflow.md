@@ -12,6 +12,8 @@ gradle :app:lintRelease :app:assembleRelease :app:assembleDebug
 python3 .github/scripts/validate-docs.py
 ```
 
+The release build uses R8 for code and resource optimization. The emulator smoke test installs that release build using the ephemeral Android debug key from the CI runner. Keep the Android application ID and signing certificate stable across updates and preserve component names referenced by pending alarms and WorkManager jobs.
+
 Only configure release signing in a private environment. The build accepts `KEYSTORE_PATH`, `STORE_PASSWORD` and `KEY_PASSWORD`; the alias is `upload`. Keep the keystore, passwords and device data outside repository files and CI logs.
 
 ## Definition of done

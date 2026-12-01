@@ -31,7 +31,7 @@ Missing dialer or nonnumeric sender disables the handoff with appropriate feedba
 
 ## Related components and tests
 
-- **Components** ContactsScreen, Dialer, PlatformIntents.
+- **Components** ContactsScreen and the Android dialer handoff.
 - **Tests and scenarios** Intent and endpoint review; physical dialer handoff smoke. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---

@@ -87,9 +87,6 @@ interface QuietBoxDao {
     @Query("SELECT * FROM inbox_messages WHERE id = :id LIMIT 1")
     suspend fun getMessageById(id: Long): InboxMessageEntity?
 
-    @Update
-    suspend fun updateMessage(message: InboxMessageEntity)
-
     @Query("UPDATE inbox_messages SET priority = :priority, filterReason = :reason WHERE id = :id")
     suspend fun updateMessagePriority(id: Long, priority: String, reason: String)
 
@@ -144,16 +141,6 @@ interface QuietBoxDao {
     @Transaction
     suspend fun categorizeSmsMessages(ids: List<Long>, priority: String, reason: String): Int =
         ids.chunked(500).sumOf { categorizeSmsByIds(it, priority, reason) }
-
-    @Query("""
-        SELECT id FROM inbox_messages
-        WHERE priority IN ('BLOCKED', 'SPAM') AND receivedAtMillis < :cutoffMillis
-    """)
-    suspend fun oldFilteredMessageIds(cutoffMillis: Long): List<Long>
-
-    @Transaction
-    suspend fun purgeOldFilteredMessages(cutoffMillis: Long): Int =
-        deleteSmsMessages(oldFilteredMessageIds(cutoffMillis))
 
     @Query("DELETE FROM dismissed_sms")
     suspend fun deleteDismissedSmsIds()

@@ -1,6 +1,9 @@
 """Exercise Android's SMS role with synthetic messages on the CI emulator."""
+import os
+from pathlib import Path
 import re
 import subprocess
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
@@ -84,7 +87,21 @@ def tap_inbox_chip(value, direction):
     raise AssertionError(f"Inbox chip not found: {value}")
 
 
-adb("install", "app/build/outputs/apk/debug/app-debug.apk")
+def install_release():
+    release = Path("app/build/outputs/apk/release/app-release-unsigned.apk")
+    sdk = Path(os.environ["ANDROID_HOME"])
+    signers = sorted(sdk.glob("build-tools/*/apksigner"), key=lambda path: path.parent.name)
+    keystore = Path.home() / ".android" / "debug.keystore"
+    with tempfile.TemporaryDirectory(prefix="quietbox-smoke-") as directory:
+        signed = Path(directory) / "QuietBox-smoke.apk"
+        subprocess.run([
+            str(signers[-1]), "sign", "--ks", str(keystore), "--ks-key-alias", "androiddebugkey",
+            "--ks-pass", "pass:android", "--out", str(signed), str(release),
+        ], check=True)
+        adb("install", str(signed))
+
+
+install_release()
 adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 wait_for_text("Your SMS, in one inbox", exact=True)

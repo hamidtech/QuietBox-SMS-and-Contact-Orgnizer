@@ -12,11 +12,12 @@ import org.junit.runner.RunWith
  * See [testing documentation](http://d.android.com/tools/testing).
  */
 @RunWith(AndroidJUnit4::class)
-class ExampleInstrumentedTest {
+class AppIdentityTest {
   @Test
   fun useAppContext() {
     // Context of the app under test.
     val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-    assertEquals(BuildConfig.APPLICATION_ID, appContext.packageName)
+    assertEquals("com.aistudio.quietbox.mvtqrw", appContext.packageName)
+    assertEquals("QuietBox", appContext.applicationInfo.loadLabel(appContext.packageManager).toString())
   }
 }

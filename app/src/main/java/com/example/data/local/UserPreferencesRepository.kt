@@ -541,8 +541,4 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setFont(font: AppFont) {
         context.dataStore.edit { it[Keys.FONT] = font.name }
     }
-
-    suspend fun setAutoPurgeDays(days: Int) {
-        context.dataStore.edit { it[Keys.AUTO_PURGE_DAYS] = days }
-    }
 }

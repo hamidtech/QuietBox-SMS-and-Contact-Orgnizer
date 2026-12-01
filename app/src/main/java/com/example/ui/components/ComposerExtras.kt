@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
+import com.example.data.updates.QuietBoxUpdates
 import com.example.domain.DeviceContact
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -187,7 +188,8 @@ private fun MapPointPicker(onDismiss: () -> Unit, onPick: (String) -> Unit) {
             settings.javaScriptEnabled = true
             settings.allowContentAccess = false
             settings.allowFileAccess = false
-            settings.userAgentString = "${settings.userAgentString} QuietBox/2.5 (https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer)"
+            val version = QuietBoxUpdates(context).installedVersion
+            settings.userAgentString = "${settings.userAgentString} QuietBox/$version (${QuietBoxUpdates.REPOSITORY})"
             loadUrl("file:///android_asset/location_picker.html")
         }
     }

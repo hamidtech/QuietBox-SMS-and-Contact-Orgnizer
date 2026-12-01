@@ -6,7 +6,7 @@
 sequenceDiagram
     actor User
     participant UI as QuietBox contact UI
-    participant Intent as PlatformIntents
+    participant Intent as Android dial intent
     participant OS as Android dialer
     User->>UI: Choose call action
     UI->>Intent: Pass exact known number

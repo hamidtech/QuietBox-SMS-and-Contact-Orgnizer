@@ -1,6 +1,6 @@
 {
   "name": "QuietBox",
-  "description": "Local-first SMS & message triage, keyword and sender blocklist, contact cleaner & stale cleanup with JSON export, focus shield, and messaging habit analytics.",
+  "description": "An Android SMS and contacts organizer with on-device Persian spam detection, sender and keyword filters, scheduled SMS, contact cleanup, and local backups.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
