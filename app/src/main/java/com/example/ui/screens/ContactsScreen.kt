@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -513,25 +514,8 @@ fun ContactsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                OutlinedTextField(
-                                    value = uiState.searchQuery,
-                                    onValueChange = onSearchQueryChange,
-                                    label = { Text("Search contacts", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    textStyle = MaterialTheme.typography.bodyMedium,
-                                    shape = MaterialTheme.shapes.large,
-                                    singleLine = true,
-                                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                                    trailingIcon = {
-                                        if (uiState.searchQuery.isNotEmpty()) {
-                                            IconButton(onClick = { onSearchQueryChange("") }) {
-                                                Icon(Icons.Filled.Close, contentDescription = "Clear search")
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("contacts_search_input")
-                                )
+                                QuietBoxSearch(uiState.searchQuery, onSearchQueryChange, "Search contacts",
+                                    Modifier.weight(1f).testTag("contacts_search_input"))
 
                                 IconButton(
                                     onClick = {

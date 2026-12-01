@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SimCard
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddReaction
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -174,6 +175,11 @@ fun SmsComposer(
     val matcher = remember(search, searchMode) { MessageSearch(search, searchMode) }
     val clipboard = LocalClipboardManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    androidx.activity.compose.BackHandler(enabled = searchOpen) {
+        searchOpen = false
+        search = ""
+        keyboard?.hide()
+    }
     val filtering = search.isNotBlank() || starredOnly
     val filterRequest = remember(messages, matcher, starredOnly, starred) { Any() }
     val matches by produceState<Pair<Any, List<DeviceSmsMessage>>?>(null, filterRequest) {
@@ -189,6 +195,27 @@ fun SmsComposer(
     val filtered = matches?.takeIf { it.first === filterRequest }?.second
     val displayed = if (filtering) filtered.orEmpty() else messages
     val visibleScheduled = if (filtering || readOnly) emptyList() else scheduled
+    val showMessageAddress = remember(messages) {
+        messages.asSequence().map { DeviceSms.numberKey(it.address) }.distinct().take(2).count() > 1
+    }
+    var jumpTarget by remember(initialRecipient) { mutableStateOf<Long?>(null) }
+    var highlighted by remember(initialRecipient) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(jumpTarget, displayed, visibleScheduled.size) {
+        val target = jumpTarget ?: return@LaunchedEffect
+        val index = displayed.indexOfFirst { it.id == target }
+        if (index >= 0) {
+            val position = index + visibleScheduled.size
+            if (options.messageMotion) list.animateScrollToItem(position) else list.scrollToItem(position)
+            jumpTarget = null
+            highlighted = target
+        }
+    }
+    LaunchedEffect(highlighted) {
+        if (highlighted != null) {
+            kotlinx.coroutines.delay(1_500)
+            highlighted = null
+        }
+    }
     val scope = rememberCoroutineScope()
     val dates = DateFormat.getDateFormat(context)
     val times = DateFormat.getTimeFormat(context)
@@ -328,15 +355,6 @@ fun SmsComposer(
                     }
                 }, modifier = Modifier.padding(horizontal = 12.dp)) { Text("First unread") }
             }
-            if (searchOpen) Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(search, { search = it }, Modifier.weight(1f),
-                    label = { Text(stringResource(R.string.qb_search_chat)) }, singleLine = true, isError = !matcher.valid,
-                    supportingText = if (!matcher.valid) {{ Text(stringResource(R.string.qb_bad_regex)) }} else null)
-                SearchModeMenu(searchMode) { searchMode = it }
-            }
             HorizontalDivider(color = colors.outlineVariant)
             if (initialRecipient.isBlank()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -423,17 +441,22 @@ fun SmsComposer(
                         message, stamp, like, options, lines,
                         reply = reply,
                         onJumpToReply = target?.let { original ->
-                            displayed.indexOfFirst { it.id == original.id }.takeIf { it >= 0 }?.let { position ->
-                                { scope.launch { list.animateScrollToItem(position + visibleScheduled.size) }; Unit }
+                            {
+                                search = ""
+                                searchOpen = false
+                                starredOnly = false
+                                keyboard?.hide()
+                                jumpTarget = original.id
                             }
                         },
+                        highlighted = highlighted == message.id,
                         modifier = if (options.messageMotion) Modifier.animateItem(
                             fadeInSpec = tween(150), fadeOutSpec = tween(130), placementSpec = null
                         ) else Modifier,
                         isStarred = message.id in starred,
                         onStar = { onStar(message.id) },
                         onDelete = { onDelete(message) },
-                        showAddress = contact?.phones.orEmpty().size > 1,
+                        showAddress = showMessageAddress,
                         onRetry = if (message.isFailed && !sending && !readOnly) ({ selected -> onRetry(message, selected) }) else null,
                         onForward = { onForward(message.body) },
                         onQuote = if (readOnly || !DeviceSms.canSendTo(message.address) || message.body.isBlank()) null else ({
@@ -450,17 +473,32 @@ fun SmsComposer(
                             context.startActivity(SpamCandidateActivity.intent(context, message.id, fromNotification = false))
                         }) else null,
                         onReact = if (!readOnly && !sending && like == null && message.isIncoming &&
-                            message.body.isNotBlank() && DeviceSms.canSendTo(message.address)
+                            message.body.isNotBlank() && SmsReaction.parseQuoted(message.body) == null && DeviceSms.canSendTo(message.address)
                         ) ({ reaction -> onReact(message, reaction, line) }) else null
                     )
                 }
             }
+            if (searchOpen) Row(
+                Modifier.fillMaxWidth().padding(horizontal = QuietBoxControls.inset, vertical = QuietBoxControls.gap),
+                horizontalArrangement = Arrangement.spacedBy(QuietBoxControls.gap),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val searchFocus = remember { FocusRequester() }
+                QuietBoxSearch(search, { search = it }, stringResource(R.string.qb_search_chat),
+                    Modifier.weight(1f), error = if (!matcher.valid) stringResource(R.string.qb_bad_regex) else null,
+                    focusRequester = searchFocus)
+                SearchModeMenu(searchMode) { searchMode = it }
+                IconButton(onClick = { searchOpen = false; search = ""; keyboard?.hide() }) {
+                    Icon(Icons.Default.Close, "Close search")
+                }
+                LaunchedEffect(Unit) { searchFocus.requestFocus() }
+            }
             if (error != null) {
                 Text(error, Modifier.padding(horizontal = 16.dp), color = colors.error, style = MaterialTheme.typography.bodySmall)
             }
-            if (readOnly) {
+            if (!searchOpen && readOnly) {
                 Text("Spam messages", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
-            } else if (canReply) {
+            } else if (!searchOpen && canReply) {
                 Box(Modifier.padding(horizontal = 12.dp)) {
                     AssistChip(
                         onClick = {
@@ -477,80 +515,80 @@ fun SmsComposer(
                         }
                     }
                 }
-                if (replyDraft != null) {
-                    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                        shape = MaterialTheme.shapes.medium, color = colors.secondaryContainer) {
-                        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(replyDraft.excerpt, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            IconButton(onClick = { onBodyChange(draftText) }) {
-                                Icon(Icons.Default.Close, "Remove reply quote")
-                            }
-                        }
+                if (replyDraft != null) ReplyQuoteCard(
+                    replyDraft.excerpt, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    onRemove = { onBodyChange(draftText) }
+                )
+                ComposerExtras(
+                    contacts = contacts,
+                    onContactsPermission = onContactsPermission,
+                    onSchedule = { if (canSend && !isGroup) pickSchedule = true },
+                    canSchedule = canSend && !isGroup,
+                    onInsert = { value ->
+                        val merged = listOf(draftText.trimEnd(), value).filter(String::isNotBlank).joinToString("\n")
+                        onBodyChange(replyDraft?.let { SmsReply.prefix(it.excerpt) + merged } ?: merged)
                     }
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom
-                ) {
-                    ComposerExtras(
-                        contacts = contacts,
-                        onContactsPermission = onContactsPermission,
-                        onSchedule = { if (canSend && !isGroup) pickSchedule = true },
-                        onInsert = { value -> onBodyChange(listOf(body.trimEnd(), value).filter(String::isNotBlank).joinToString("\n")) }
-                    )
-                    TextField(
-                        draftText, { value -> onBodyChange(replyDraft?.let { SmsReply.prefix(it.excerpt) + value } ?: value) },
-                        Modifier.weight(1f).focusRequester(focus),
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Start
-                        ),
-                        label = { Text(stringResource(R.string.qb_message)) },
-                        supportingText = if (body.isBlank()) null else {
-                            { Text("${smsLength[2]} remaining · ${smsLength[0]} SMS", style = MaterialTheme.typography.labelSmall) }
-                        },
-                        maxLines = 4, shape = RoundedCornerShape(24.dp),
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = colors.surfaceContainerHigh,
-                            unfocusedContainerColor = colors.surfaceContainerHigh,
-                            disabledContainerColor = colors.surfaceContainerHigh,
-                            focusedIndicatorColor = colors.primary,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent
-                        )
-                    )
-                    Box(Modifier.padding(bottom = 4.dp)) {
-                        Surface(
-                            modifier = Modifier.size(48.dp).combinedClickable(
-                                enabled = canSend,
-                                onClickLabel = "Send SMS",
-                                onLongClickLabel = if (isGroup) null else "Schedule SMS",
-                                onClick = {
-                                    val sentBody = body
-                                    if (isGroup) confirmGroup = true
-                                    else onSend(recipient, sentBody, line) {
-                                        keyboard?.hide()
-                                        list.requestScrollToItem(0)
-                                    }
-                                },
-                                onLongClick = if (isGroup) null else ({ showSchedule = true })
+                ) { toggleExtras ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(QuietBoxControls.gap), verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { keyboard?.hide(); toggleExtras() }) {
+                            Icon(Icons.Default.Add, "Add to message")
+                        }
+                        TextField(
+                            draftText, { value -> onBodyChange(replyDraft?.let { SmsReply.prefix(it.excerpt) + value } ?: value) },
+                            Modifier.weight(1f).focusRequester(focus),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Start
                             ),
-                            shape = CircleShape,
-                            color = if (canSend) colors.primary else colors.surfaceContainerHigh,
-                            contentColor = if (canSend) colors.onPrimary else colors.onSurfaceVariant
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send SMS")
+                            label = { Text(stringResource(R.string.qb_message)) },
+                            maxLines = 4, shape = RoundedCornerShape(24.dp),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = colors.surfaceContainerHigh,
+                                unfocusedContainerColor = colors.surfaceContainerHigh,
+                                disabledContainerColor = colors.surfaceContainerHigh,
+                                focusedIndicatorColor = colors.primary,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent
+                            )
+                        )
+                        Box {
+                            Surface(
+                                modifier = Modifier.size(QuietBoxControls.touch).combinedClickable(
+                                    enabled = canSend,
+                                    onClickLabel = "Send SMS",
+                                    onLongClickLabel = if (isGroup) null else "Schedule SMS",
+                                    onClick = {
+                                        val sentBody = body
+                                        if (isGroup) confirmGroup = true
+                                        else onSend(recipient, sentBody, line) {
+                                            keyboard?.hide()
+                                            list.requestScrollToItem(0)
+                                        }
+                                    },
+                                    onLongClick = if (isGroup) null else ({ showSchedule = true })
+                                ),
+                                shape = CircleShape,
+                                color = if (canSend) colors.primary else colors.surfaceContainerHigh,
+                                contentColor = if (canSend) colors.onPrimary else colors.onSurfaceVariant
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send SMS")
+                                }
                             }
-                        }
-                        PopupScheduleButton(showSchedule, colors, onDismiss = { showSchedule = false }) {
-                            showSchedule = false
-                            pickSchedule = true
+                            PopupScheduleButton(showSchedule, colors, onDismiss = { showSchedule = false }) {
+                                showSchedule = false
+                                pickSchedule = true
+                            }
                         }
                     }
                 }
-            } else {
+                if (body.isNotBlank()) Text("${smsLength[2]} remaining · ${smsLength[0]} SMS",
+                    Modifier.padding(start = 68.dp, bottom = 4.dp), style = MaterialTheme.typography.labelSmall)
+            } else if (!searchOpen) {
                 Text("This sender cannot receive replies.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -563,29 +601,9 @@ internal fun indexChatReactions(
 ): Pair<List<DeviceSmsMessage>, Map<Long?, DeviceSmsMessage>> {
     val incomingIds = history.asSequence().filter { it.isIncoming }.map { it.id }.toSet()
     val reactions = history.filter { !it.isFailed && it.reactionTo in incomingIds }.associateBy { it.id }.toMutableMap()
-    val quoted = history.asSequence().filter { it.isIncoming }.mapNotNull { message ->
-        SmsReaction.parseQuoted(message.body)?.let { Triple(message, DeviceSms.numberKey(message.address), it) }
-    }.toList()
-    val formats = quoted.groupBy({ it.second }, { it.third.reaction }).mapValues { it.value.distinct() }
-    val exactKeys = quoted.map { it.second to it.third.quote }.toSet()
-    val formattedKeys = quoted.map { it.second to it.first.body.trim() }.toSet()
-    val exact = mutableMapOf<Pair<String, String>, MutableList<DeviceSmsMessage>>()
-    val formatted = mutableMapOf<Pair<String, String>, MutableList<DeviceSmsMessage>>()
-    history.filter { !it.isIncoming && !it.isFailed && it.reactionTo == null }.forEach { sent ->
-        val address = DeviceSms.numberKey(sent.address)
-        val exactKey = address to sent.body.trim()
-        if (exactKey in exactKeys) exact.getOrPut(exactKey, ::mutableListOf).add(sent)
-        formats[address].orEmpty().forEach { reaction ->
-            val formattedKey = address to reaction.toSms(sent.body)
-            if (formattedKey in formattedKeys) formatted.getOrPut(formattedKey, ::mutableListOf).add(sent)
-        }
-    }
-    quoted.forEach { (incoming, address, parsed) ->
-        val sent = (exact[address to parsed.quote].orEmpty().asSequence() +
-            formatted[address to incoming.body.trim()].orEmpty().asSequence())
-            .filter { it.dateMillis <= incoming.dateMillis }
-            .distinctBy { it.id }.take(2).toList().singleOrNull() ?: return@forEach
-        reactions[incoming.id] = incoming.copy(reactionTo = sent.id)
+    val incomingLinks = com.example.data.sms.SmsTapbacks.links(history)
+    history.forEach { incoming ->
+        incomingLinks[incoming.id]?.let { reactions[incoming.id] = incoming.copy(reactionTo = it.id) }
     }
     val latest = reactions.values.sortedByDescending { it.dateMillis }.distinctBy { it.reactionTo }.associateBy { it.reactionTo }
     return history.filterNot { it.id in reactions } to latest
@@ -600,6 +618,7 @@ private fun MessageBubble(
     lines: List<DeviceSms.Line>,
     reply: SmsReply.Quote?,
     onJumpToReply: (() -> Unit)?,
+    highlighted: Boolean,
     modifier: Modifier,
     isStarred: Boolean,
     onStar: () -> Unit,
@@ -625,7 +644,7 @@ private fun MessageBubble(
     }
     var showMenu by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
-    if (showDetails) SmsMessageDetails(message, lines, status) { showDetails = false }
+    if (showDetails) SmsMessageDetails(message, like, lines, status) { showDetails = false }
     var showLines by remember { mutableStateOf(false) }
     val currentReaction by rememberUpdatedState(onReact)
     val currentReply by rememberUpdatedState(onQuote)
@@ -675,7 +694,11 @@ private fun MessageBubble(
                     bottomEnd = if (incoming) 18.dp else 5.dp
                 ),
                 color = animatedColor,
-                border = if (message.isFailed) BorderStroke(1.dp, colors.error.copy(alpha = .50f)) else null,
+                border = when {
+                    highlighted -> BorderStroke(2.dp, colors.primary)
+                    message.isFailed -> BorderStroke(1.dp, colors.error.copy(alpha = .50f))
+                    else -> null
+                },
                 contentColor = when {
                     message.isFailed -> colors.onErrorContainer
                     incoming -> colors.onSurface
@@ -684,12 +707,7 @@ private fun MessageBubble(
             ) {
                 Column(Modifier.padding(horizontal = 13.dp, vertical = 9.dp)) {
                     if (reply != null) {
-                        Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = .82f),
-                            shape = MaterialTheme.shapes.small,
-                            modifier = if (onJumpToReply == null) Modifier else Modifier.clickable(onClick = onJumpToReply)) {
-                            Text(reply.excerpt, Modifier.padding(6.dp), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
-                        }
+                        ReplyQuoteCard(reply.excerpt, onJump = onJumpToReply)
                         Spacer(Modifier.height(4.dp))
                     }
                     Text(reply?.message ?: message.body,
@@ -735,31 +753,31 @@ private fun MessageBubble(
                 }
                 if (incoming) MessageQuickActions(onQuote, onReact)
             }
+            AnimatedVisibility(
+                visible = like != null,
+                enter = if (options.reactionMotion) fadeIn(tween(150)) + scaleIn(tween(170), initialScale = .85f) else EnterTransition.None,
+                exit = if (options.reactionMotion) fadeOut(tween(120)) else ExitTransition.None
+            ) {
+                if (like == null) return@AnimatedVisibility
+                val (emoji, reactionLabel) = SmsReaction.preview(like.body) ?: return@AnimatedVisibility
+                val label = when {
+                    like.isIncoming -> "${reactionLabel} received"
+                    like.isDelivered -> "${reactionLabel} delivered"
+                    like.type == Telephony.Sms.MESSAGE_TYPE_SENT -> "${reactionLabel} sent"
+                    else -> "Sending reaction"
+                }
+                Surface(shape = CircleShape, color = colors.secondaryContainer) {
+                    Text(
+                        emoji, Modifier.padding(horizontal = 6.dp, vertical = 1.dp).semantics {
+                            contentDescription = label
+                        }, style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
             Row(
                 Modifier.padding(start = 3.dp, end = 3.dp, top = 3.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
             ) {
-                AnimatedVisibility(
-                    visible = like != null,
-                    enter = if (options.reactionMotion) fadeIn(tween(150)) + scaleIn(tween(170), initialScale = .85f) else EnterTransition.None,
-                    exit = if (options.reactionMotion) fadeOut(tween(120)) else ExitTransition.None
-                ) {
-                    if (like == null) return@AnimatedVisibility
-                    val reaction = SmsReaction.fromSms(like.body)
-                    val label = when {
-                        like.isIncoming -> "${reaction.label} received"
-                        like.isDelivered -> "${reaction.label} delivered"
-                        like.type == Telephony.Sms.MESSAGE_TYPE_SENT -> "${reaction.label} sent"
-                        else -> "Sending reaction"
-                    }
-                    Surface(shape = CircleShape, color = colors.secondaryContainer) {
-                        Text(
-                            reaction.emoji, Modifier.padding(horizontal = 6.dp, vertical = 1.dp).semantics {
-                                contentDescription = label
-                            }, style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                }
                 Text(
                     if (showAddress) "${message.address} · $time" else time,
                     style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant
@@ -837,7 +855,7 @@ private fun PopupScheduleButton(
 
 
 @Composable
-private fun SmsMessageDetails(message: DeviceSmsMessage, lines: List<DeviceSms.Line>, status: String, onClose: () -> Unit) {
+private fun SmsMessageDetails(message: DeviceSmsMessage, reaction: DeviceSmsMessage?, lines: List<DeviceSms.Line>, status: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val unavailable = "Not available"
     val date = DateFormat.getDateFormat(context)
@@ -861,7 +879,12 @@ private fun SmsMessageDetails(message: DeviceSmsMessage, lines: List<DeviceSms.L
     }
     AlertDialog(onDismissRequest = onClose, title = { Text("Message details") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            rows.forEach { (label, value) ->
+            val emoji = reaction?.let { SmsReaction.preview(it.body)?.first }
+            val reactionTime = if (reaction?.isIncoming == true) reaction.dateMillis else reaction?.sentAtMillis
+            val reactionRows = emoji?.let {
+                listOf("Reaction" to it, (if (reaction?.isIncoming == true) "Reaction received" else "Reaction sent") to format(reactionTime))
+            }.orEmpty()
+            (rows + reactionRows).forEach { (label, value) ->
                 Column {
                     Text(label, style = MaterialTheme.typography.labelMedium)
                     Text(android.text.BidiFormatter.getInstance().unicodeWrap(value), style = MaterialTheme.typography.bodyMedium)

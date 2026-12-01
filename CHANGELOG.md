@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.1 preview
+
+- Added a shared oval search field, bottom chat search, inline attachment cards and reply cards that jump to a resolved original.
+- Added contextual Inbox read/unread swipe feedback, Tapback emoji notifications and reaction timestamps in Message details. QuietBox accepts compatible incoming custom iPhone Tapbacks and sends the six classic choices and 🎀 with the full original quote.
+
+[Shared controls and conversation actions](Docs/UX/Shared-Controls-and-Conversation-Actions.md) · [Scenario coverage](Docs/QA/Preview-Acceptance.md)
+
 ## 2.7.0 preview
 
 - Added quoted replies via a message action or optional swipe, day dividers, short dates, chat wallpapers, bubble colors, and a separate reaction picker. QuietBox can open the original message when its excerpt matches a single earlier message in the conversation.

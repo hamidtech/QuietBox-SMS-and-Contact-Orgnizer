@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.data.local.ChipPalette
@@ -69,6 +70,8 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
     SettingsPage(
         stringResource(R.string.qb_settings), onBack,
         footer = {
+            QuietBoxSearch(query, { query = it }, "Search settings",
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
             Text(
                 "With love ❤️ Hamid",
                 Modifier.padding(vertical = 12.dp),
@@ -76,11 +79,6 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
             )
         }
     ) {
-        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Search settings") },
-            trailingIcon = {
-                if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("Clear") }
-            })
         var matched = false
         SettingsSection.entries.forEach { section ->
             val title = stringResource(section.title)
@@ -127,7 +125,7 @@ fun SettingsPage(
             content = content
         )
         if (footer != null) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { footer() }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { footer() }
         }
     }
 }

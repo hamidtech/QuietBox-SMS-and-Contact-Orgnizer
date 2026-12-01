@@ -36,7 +36,7 @@ Invalid expressions get an error rather than disappearing; no-match differs from
 
 ## 2.7.0 preview
 
-The preview aligns the field and action controls in Inbox and conversation search and adds a Settings search entry. Search results in Settings identify and open the relevant section.
+Inbox and conversation search support a shared query field and scoped results. Settings search results open the relevant section. See the [shared-control guide](../UX/Shared-Controls-and-Conversation-Actions.md) for search placement and the available actions.
 
 ---
 

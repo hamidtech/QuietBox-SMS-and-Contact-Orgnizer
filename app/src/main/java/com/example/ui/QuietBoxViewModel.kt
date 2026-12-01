@@ -673,7 +673,7 @@ class QuietBoxViewModel(
         val address = _draftRecipient.value ?: return
         val history = _conversation.value
         if (_sending.value || !message.isIncoming || message.body.isBlank() ||
-            !DeviceSms.canSendTo(message.address) || history.none { it.id == message.id } ||
+            SmsReaction.parseQuoted(message.body) != null || !DeviceSms.canSendTo(message.address) || history.none { it.id == message.id } ||
             history.any { it.reactionTo == message.id && !it.isFailed }
         ) return
 
@@ -904,10 +904,17 @@ class QuietBoxViewModel(
 
     fun markConversationUnread(address: String) {
         viewModelScope.launch {
-            val newest = smsSyncRepository.loadConversation(address).firstOrNull {
-                it.isIncoming && it.id !in confirmedSpamIds.value
-            } ?: return@launch
-            if (smsSyncRepository.markDeviceSmsRead(newest.id, read = false)) smsDao.markDeviceSmsUnread(newest.id)
+            try {
+                val hidden = pendingDeletes.value.map { it.externalSmsId }.toSet() + confirmedSpamIds.value
+                val newest = smsSyncRepository.loadConversation(address).firstOrNull {
+                    it.isIncoming && it.id !in hidden
+                } ?: return@launch
+                if (newest.isRead && smsSyncRepository.markDeviceSmsRead(newest.id, read = false)) {
+                    smsDao.markDeviceSmsUnread(newest.id)
+                }
+            } catch (_: SecurityException) {
+                _snackbarMessages.emit("Set QuietBox as your default SMS app first.")
+            }
         }
     }
 
@@ -928,17 +935,10 @@ class QuietBoxViewModel(
         }
     }
 
-    private suspend fun threadFor(address: String): List<DeviceSmsMessage> {
-        val key = DeviceSms.numberKey(address)
-        val contact = deviceContacts.value.filter { it.phones.any { phone -> DeviceSms.numberKey(phone) == key } }
-            .maxWithOrNull(compareBy<DeviceContact> { it.isStarred }.thenBy { it.photoUri != null })
-        return smsSyncRepository.loadConversation(address, contact?.phones.orEmpty())
-    }
-
     fun markConversationRead(address: String) {
         viewModelScope.launch {
             try {
-                threadFor(address).filter { it.isIncoming && !it.isRead && it.id !in confirmedSpamIds.value }.forEach { message ->
+                smsSyncRepository.loadConversation(address).filter { it.isIncoming && !it.isRead && it.id !in confirmedSpamIds.value }.forEach { message ->
                     if (smsSyncRepository.markDeviceSmsRead(message.id)) {
                         smsDao.markDeviceSmsRead(message.id)
                         notificationHelper.cancelIncomingSms(message.id)

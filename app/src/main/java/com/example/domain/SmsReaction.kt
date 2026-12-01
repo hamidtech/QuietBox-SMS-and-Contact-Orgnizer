@@ -8,11 +8,14 @@ enum class SmsReaction(val emoji: String, val label: String, private val prefix:
     EMPHASIS("‼️", "Emphasis", "Emphasized"),
     QUESTION("❓", "Question", "Questioned"),
     LAUGH("😂", "Laugh", "Laughed at"),
+    BOW("🎀", "Bow", "Reacted 🎀 to"),
     SURPRISE("😮", "Surprise", "Reacted with 😮 to"),
     SAD("😢", "Sad", "Reacted with 😢 to"),
     APPROVE("👏", "Applause", "Reacted with 👏 to");
 
-    fun toSms(body: String): String {
+    fun toSms(body: String): String = "$prefix “$body”"
+
+    internal fun legacySms(body: String): String {
         val text = body.trim()
         val limit = 67 - prefix.length - 3
         val quote = if (text.length > limit) {
@@ -23,25 +26,41 @@ enum class SmsReaction(val emoji: String, val label: String, private val prefix:
     }
 
     companion object {
-        val compatible = listOf(LOVE, LIKE, DISLIKE, LAUGH, EMPHASIS, QUESTION)
+        private val classic = listOf(LOVE, LIKE, DISLIKE, LAUGH, EMPHASIS, QUESTION)
+        val compatible = classic + BOW
 
-        data class Received(val reaction: SmsReaction, val quote: String)
+        data class Received(val emoji: String, val label: String, val quote: String)
+
+        private val custom = Regex("""^Reacted(?: with)? (.+?) to (.+)$""", RegexOption.DOT_MATCHES_ALL)
 
         fun parseQuoted(body: String): Received? {
             val value = body.trim()
-            for (reaction in compatible) {
+            for (reaction in classic) {
                 val prefix = reaction.prefix + " "
                 if (!value.startsWith(prefix)) continue
-                val quote = value.removePrefix(prefix)
-                if (quote.length < 2) continue
-                if ((quote.first() == '“' && quote.last() == '”') ||
-                    (quote.first() == '"' && quote.last() == '"')) {
-                    return Received(reaction, quote.substring(1, quote.lastIndex))
-                }
+                return unquote(value.removePrefix(prefix))?.let { Received(reaction.emoji, reaction.label, it) }
             }
-            return null
+            val match = custom.matchEntire(value) ?: return null
+            val emoji = match.groupValues[1]
+            // Emoji sequences can include joiners, variation selectors, and keycap marks.
+            if (emoji.length > 32 || !emoji.codePoints().anyMatch {
+                    Character.getType(it) == Character.OTHER_SYMBOL.toInt() || it == 0x20e3
+                } || emoji.any { it.isWhitespace() || it.isLetter() }) return null
+            return unquote(match.groupValues[2])?.let {
+                Received(emoji, entries.firstOrNull { choice -> choice.emoji == emoji }?.label ?: "Reaction $emoji", it)
+            }
         }
 
-        fun fromSms(body: String): SmsReaction = parseQuoted(body)?.reaction ?: entries.firstOrNull { body == it.emoji || body.startsWith("${it.prefix} “") } ?: LIKE
+        private fun unquote(value: String): String? {
+            if (value.length < 3) return null
+            val closes = when (value.first()) { '“' -> '”'; '"' -> '"'; else -> return null }
+            return value.takeIf { it.last() == closes }?.substring(1, value.lastIndex)?.takeIf(String::isNotBlank)
+        }
+
+        fun preview(body: String): Pair<String, String>? =
+            parseQuoted(body)?.let { it.emoji to it.label }
+                ?: entries.firstOrNull { body.trim() == it.emoji }?.let { it.emoji to it.label }
+
+        fun fromSms(body: String): SmsReaction = entries.firstOrNull { it.emoji == parseQuoted(body)?.emoji } ?: entries.firstOrNull { body == it.emoji || body.startsWith("${it.prefix} “") } ?: LIKE
     }
 }

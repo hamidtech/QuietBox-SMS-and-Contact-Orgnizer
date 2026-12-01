@@ -14,13 +14,13 @@ sequenceDiagram
     Chat->>SMS: Submit one SMS with quote
     SMS->>Receiver: Deliver text and quote
     alt QuietBox finds a unique matching earlier excerpt
-        Receiver->>Receiver: Enable opening the original
+        Receiver->>Receiver: Open and highlight the original on tap
     else No unique match or another SMS app
         Receiver->>Receiver: Keep the readable quote
     end
 ```
 
-QuietBox checks earlier messages for the same endpoint. A quote links to the matching original when it is visible in the current view.
+QuietBox checks earlier messages for the same endpoint. Tapping a linked card can clear current chat filters to reach the original.
 
 ---
 

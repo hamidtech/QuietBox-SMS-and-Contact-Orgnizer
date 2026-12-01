@@ -17,7 +17,7 @@
 
 ## Alternative flows
 
-Schedule for later; select an available SIM; retry a failed send.
+Schedule for later, select an available SIM, or retry a failed send. Share contacts or location links through the [composer attachment panel](../UX/Shared-Controls-and-Conversation-Actions.md#composer-attachments).
 
 ## Failure scenarios
 

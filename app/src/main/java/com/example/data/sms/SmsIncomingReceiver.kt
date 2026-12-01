@@ -70,7 +70,15 @@ class SmsIncomingReceiver : BroadcastReceiver() {
                 val id = ContentUris.parseId(saved)
                 repo.ingestMessage(senderName, sender, "", body, MessagePlatform.GOOGLE_MESSAGES,
                     now, externalSmsId = id, isRead = read, evaluated = classification)
-                repo.notifyIncomingSms(id, senderName, sender, body, now, classification)
+                val reaction = com.example.domain.SmsReaction.parseQuoted(body)
+                val emoji = reaction?.takeIf {
+                    withTimeoutOrNull(1_250) {
+                        val history = sync.loadConversation(sender)
+                        val incoming = DeviceSmsMessage(id, body, now, Telephony.Sms.MESSAGE_TYPE_INBOX, sender, read)
+                        SmsTapbacks.links(history, listOf(incoming))[id]
+                    } != null
+                }?.emoji
+                repo.notifyIncomingSms(id, senderName, sender, body, now, classification, reactionEmoji = emoji)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 alerts.showSmsNotice("Incoming SMS processing did not finish", "Open QuietBox to check your messages.")

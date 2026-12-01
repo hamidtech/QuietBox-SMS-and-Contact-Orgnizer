@@ -350,7 +350,7 @@ class ExampleRobolectricTest {
     @Test
     fun `SMS reactions retain their selection and bound long emoji quotes`() {
         SmsReaction.entries.forEach { reaction ->
-            val body = reaction.toSms("سلام 👋".repeat(30))
+            val body = reaction.legacySms("سلام 👋".repeat(30))
             assertTrue(body.length <= 70)
             assertEquals(reaction, SmsReaction.fromSms(body))
             assertTrue(body.endsWith("…”"))

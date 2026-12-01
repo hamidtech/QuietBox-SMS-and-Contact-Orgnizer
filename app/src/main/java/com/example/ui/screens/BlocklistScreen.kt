@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxSearch
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -115,10 +116,7 @@ fun BlocklistScreen(
             }
         }
         item {
-            OutlinedTextField(
-                query, { query = it; selected = emptySet() }, Modifier.fillMaxWidth(),
-                label = { Text("Search rules") }, singleLine = true
-            )
+            QuietBoxSearch(query, { query = it; selected = emptySet() }, "Search rules", Modifier.fillMaxWidth())
         }
         if (selected.isNotEmpty()) {
             item {

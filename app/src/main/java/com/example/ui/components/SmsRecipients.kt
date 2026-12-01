@@ -53,7 +53,7 @@ internal fun RecipientPicker(
         title = { Text("Recipients") },
         text = {
             Column {
-                OutlinedTextField(query, { query = it }, label = { Text("Search contacts or enter a number") }, singleLine = true)
+                QuietBoxSearch(query, { query = it }, "Search contacts or enter a number", Modifier.fillMaxWidth())
                 if (!granted) TextButton(onClick = {
                     requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
                         request.launch(Manifest.permission.READ_CONTACTS)

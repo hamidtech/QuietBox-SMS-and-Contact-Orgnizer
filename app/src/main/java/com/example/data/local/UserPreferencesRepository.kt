@@ -73,7 +73,7 @@ enum class ChipPalette(val label: String) {
 
 @Serializable
 enum class InboxSwipe(val label: String) {
-    OFF("Off"), TRASH("Choose messages to delete"), READ("Mark read")
+    OFF("Off"), TRASH("Choose messages to delete"), READ("Toggle read/unread")
 }
 
 @Serializable

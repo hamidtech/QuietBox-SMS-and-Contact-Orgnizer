@@ -87,7 +87,7 @@ class DataSafetyTest {
     @Test
     fun ambiguousReactionsStayVisibleAndUniqueLongQuotesAreAttached() {
         val body = "A message with a long body that is long enough for the quoted reaction to be clipped"
-        val quote = com.example.domain.SmsReaction.LOVE.toSms(body)
+        val quote = com.example.domain.SmsReaction.LOVE.legacySms(body)
         val number = "15551234567"
         val sent = com.example.data.sms.DeviceSmsMessage(1, body, 5,
             Telephony.Sms.MESSAGE_TYPE_SENT, number, true)
@@ -99,6 +99,25 @@ class DataSafetyTest {
         val duplicate = sent.copy(id = 2, dateMillis = 7)
         assertEquals(listOf(3L, 2L, 1L),
             com.example.ui.components.indexChatReactions(listOf(received, duplicate, sent)).first.map { it.id })
+    }
+
+    @Test
+    fun iosTapbacksPreserveCustomEmojiAndMatchMultilineReplies() {
+        val body = "> سلام\nپاسخ به سلام\n\nیک خط دیگر"
+        val address = "15551234567"
+        val sent = com.example.data.sms.DeviceSmsMessage(1, body, 5,
+            Telephony.Sms.MESSAGE_TYPE_SENT, address, true)
+        val received = sent.copy(id = 4, body = "Reacted 🎀 to “$body”", dateMillis = 10,
+            type = Telephony.Sms.MESSAGE_TYPE_INBOX)
+        val unrelated = sent.copy(id = 2, address = "15559876543")
+        val nested = received.copy(id = 6, body = "Loved “${received.body}”", dateMillis = 15)
+        val links = com.example.data.sms.SmsTapbacks.links(listOf(nested, received, unrelated, sent))
+        assertEquals(mapOf(4L to sent), links)
+        assertEquals("🎀", com.example.domain.SmsReaction.preview(received.body)?.first)
+        assertEquals("Liked “$body”", com.example.domain.SmsReaction.LIKE.toSms(body))
+        assertEquals("Reacted 🎀 to “$body”", com.example.domain.SmsReaction.BOW.toSms(body))
+        assertEquals(emptyMap<Long, com.example.data.sms.DeviceSmsMessage>(),
+            com.example.data.sms.SmsTapbacks.links(listOf(received, sent, sent.copy(id = 3))))
     }
 
     @Test

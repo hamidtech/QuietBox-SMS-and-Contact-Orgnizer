@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import android.Manifest
@@ -70,6 +71,8 @@ import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -250,11 +253,9 @@ fun ConversationsScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                search, { search = it }, Modifier.weight(1f).focusRequester(searchFocus), label = { Text(stringResource(R.string.qb_search_inbox)) },
-                singleLine = true, isError = invalidSearch,
-                supportingText = if (invalidSearch) {{ Text(stringResource(R.string.qb_bad_regex)) }} else null
-            )
+            QuietBoxSearch(search, { search = it }, stringResource(R.string.qb_search_inbox), Modifier.weight(1f),
+                error = if (invalidSearch) stringResource(R.string.qb_bad_regex) else null,
+                focusRequester = searchFocus)
             SearchModeMenu(mode) { mode = it }
             LaunchedEffect(Unit) { searchFocus.requestFocus() }
         }
@@ -348,7 +349,7 @@ fun ConversationsScreen(
                     val swipe = rememberUpdatedState<(InboxSwipe) -> Unit> { action ->
                         when (action) {
                             InboxSwipe.TRASH -> trashAddresses = listOf(preview.address)
-                            InboxSwipe.READ -> onRead(preview.address)
+                            InboxSwipe.READ -> if (preview.unread) onRead(preview.address) else onUnread(preview.address)
                             InboxSwipe.OFF -> Unit
                         }
                     }
@@ -361,16 +362,27 @@ fun ConversationsScreen(
                     Box {
                     SwipeToDismissBox(
                         state = state,
-                        enableDismissFromStartToEnd = !selecting && !spamView && startToEnd != InboxSwipe.OFF,
-                        enableDismissFromEndToStart = !selecting && !spamView && endToStart != InboxSwipe.OFF,
+                        enableDismissFromStartToEnd = !selecting && !spamView && startToEnd != InboxSwipe.OFF && (startToEnd != InboxSwipe.READ || preview.incomingSmsId != null),
+                        enableDismissFromEndToStart = !selecting && !spamView && endToStart != InboxSwipe.OFF && (endToStart != InboxSwipe.READ || preview.incomingSmsId != null),
                         backgroundContent = {
                             val leading = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
                             val action = if (leading) startToEnd else endToStart
-                            Box(Modifier.fillMaxSize().background(if (action == InboxSwipe.TRASH)
-                                MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer)
+                            val colors = MaterialTheme.colorScheme
+                            val (tile, ink) = when {
+                                action == InboxSwipe.TRASH -> colors.errorContainer to colors.onErrorContainer
+                                action == InboxSwipe.READ && !preview.unread -> colors.tertiaryContainer to colors.onTertiaryContainer
+                                else -> colors.secondaryContainer to colors.onSecondaryContainer
+                            }
+                            Box(Modifier.fillMaxSize().background(tile)
                                 .padding(horizontal = 20.dp),
                                 contentAlignment = if (leading) Alignment.CenterStart else Alignment.CenterEnd) {
-                                Text(action.label)
+                                if (action == InboxSwipe.READ) Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(if (preview.unread) Icons.Default.Done else Icons.Default.MarkEmailUnread, null, tint = ink)
+                                    Text(if (preview.unread) "Mark as read" else "Mark as unread", color = ink)
+                                } else if (action != InboxSwipe.OFF) Text(action.label, color = ink)
                             }
                         }
                     ) {
@@ -414,7 +426,11 @@ fun ConversationsScreen(
                                 color = if (draft.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
                         }
                         Column(Modifier.align(Alignment.Bottom), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (preview.unread) Badge { Text(preview.unreadCount.toString()) }
+                            if (preview.unread) Badge(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.semantics { contentDescription = "${preview.unreadCount} unread messages" }
+                            ) { Text(preview.unreadCount.toString()) }
                             Text(android.text.format.DateUtils.getRelativeTimeSpanString(
                                 preview.time, maxOf(minute * 60_000, System.currentTimeMillis()), android.text.format.DateUtils.MINUTE_IN_MILLIS
                             ).toString(), style = MaterialTheme.typography.labelSmall)

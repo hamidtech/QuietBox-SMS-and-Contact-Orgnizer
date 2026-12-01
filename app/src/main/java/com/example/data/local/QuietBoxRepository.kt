@@ -80,7 +80,7 @@ class QuietBoxRepository(
         evaluateSms(sender, address, "", body, MessagePlatform.GOOGLE_MESSAGES, receivedAt, prefsRepo.prefsFlow.first())
 
     suspend fun notifyIncomingSms(
-        id: Long, sender: String, address: String, body: String, receivedAt: Long, result: FilterEvaluationResult
+        id: Long, sender: String, address: String, body: String, receivedAt: Long, result: FilterEvaluationResult, reactionEmoji: String? = null
     ) {
         if (!notificationHelper.hasNotificationPermission()) return
         val key = DeviceSms.numberKey(address)
@@ -98,10 +98,10 @@ class QuietBoxRepository(
             ?: matchers.entries.firstOrNull { it.value.matchesPrefix(senderKey) }?.key
             ?: matchers.entries.firstOrNull { it.value.matches(address, body) }?.key
         notificationHelper.syncCategoryChannels(categories)
-        notificationHelper.showIncomingSms(id, sender, address, body, receivedAt,
+        notificationHelper.showIncomingSms(id, sender, address, reactionEmoji ?: body, receivedAt,
             categoryId = category,
             urgent = result.priority == MessagePriority.URGENT,
-            spamCandidateEligible = SpamCandidateWorkflow.isEligible(context, address))
+            spamCandidateEligible = reactionEmoji == null && SpamCandidateWorkflow.isEligible(context, address))
     }
 
     private data class FilterSnapshot(

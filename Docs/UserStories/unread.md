@@ -17,7 +17,7 @@
 
 ## Alternative flows
 
-Mark unread from long-press; use supported notification action.
+Mark unread from long press or use the supported notification action. The contextual Inbox swipe is described in the [shared-controls guide](../UX/Shared-Controls-and-Conversation-Actions.md#inbox-swipe).
 
 ## Failure scenarios
 

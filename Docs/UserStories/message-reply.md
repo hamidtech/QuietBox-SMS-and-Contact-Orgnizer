@@ -13,11 +13,11 @@
 
 1. Select the original message and show a short quote in the composer.
 2. Send an ordinary SMS with the new text and a readable excerpt of up to 48 characters.
-3. Show a link when a single earlier message matches the excerpt at the same endpoint and the message is visible in the current view.
+3. Show an interactive quote when a single earlier message matches at the same endpoint. Tap the card to clear active chat filters, scroll to the original and briefly highlight it.
 
 ## Alternative flows
 
-Dismiss the quote before sending. SMS apps without QuietBox show the readable quote as text.
+Dismiss the quote before sending. SMS apps without QuietBox show the readable quote as text. See [shared conversation controls](../UX/Shared-Controls-and-Conversation-Actions.md#quoted-replies) for card and navigation behavior.
 
 ## Failure scenarios
 

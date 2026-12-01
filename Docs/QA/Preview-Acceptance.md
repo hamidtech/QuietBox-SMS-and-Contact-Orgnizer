@@ -27,6 +27,17 @@ Use synthetic SMS and disposable contacts on an emulator or test phone. The base
 | Persistent filter update | Leaving and reopening the screen does not interrupt accepted work. Successful completion and failure with a reason both have a dismissible in-app result. Check alerts on the separate Filter catalog updates channel when permission is granted. | Planned worker, navigation and process recreation checks. |
 | Duplicate contact review | Name-only suggestions need review, and identical normalized numbers or emails show their evidence. Confirming a pair with Contacts edit access publishes an Android link that preserves the underlying source accounts. Test cancel, permission denial and stale records. | Planned matching and on-device address-book review. |
 
+## Shared controls and conversation interaction checks
+
+| Scenario | Expected result | Verification target |
+| --- | --- | --- |
+| Search variants | Open, type, clear and close search in Inbox, chat and other updated surfaces. The chat dock respects navigation bars and remains visible above the keyboard. Closing chat search restores the composer and its draft. | Manual Android check in gesture and button navigation, portrait and landscape, with the screen reader. |
+| Shared control visual states | Named variants use Material theme colors and consistent touch areas. The composer’s plus and Send buttons align to the text field center. Controls remain usable in dark and light themes, LTR and RTL, and at enlarged font scale. | Screenshots and Android accessibility review at 320dp, with LTR and RTL locales. |
+| Quoted reply | The compose quote card presents the original excerpt without the SMS marker. Tapping the resolved sent reply clears filters, jumps to the original and highlights it. An absent or ambiguous original preserves readable text. | Host matching fixtures and emulator checks for missing originals, identical excerpts, RTL, and plain SMS on the other endpoint. |
+| iPhone Tapback and notifications | Send a classic reaction and 🎀 from QuietBox and receive classic and custom iPhone reactions against a Persian multiline message and a message containing another quote. Verify an ambiguous target and unsupported format remain ordinary messages. Check that the shade shows the correct reaction emoji, and Message details shows the reaction time. | Host fixture coverage and paired Android/iPhone verification. Record carrier, iOS version and language. |
+| Contextual Inbox swipe | With contextual read/unread assigned, swipe unread and read conversations in both layout directions. Check a saved contact with two numbers, pending deletions and confirmed spam. Confirm the Android SMS Provider flag, the Unread counter, unread badge and swipe feedback agree after restart. | Emulator provider and interaction checks. |
+| Inline attachments | Expand and close the composer panel beneath the plus/entry/Send row without losing the draft. Exercise contact sharing and both location paths, including permission denial and cancellation. Inspect the resulting SMS text and segment count. | Emulator for permission navigation and draft state; physical device for live location. |
+
 The emulator cannot establish carrier delivery times, dual-SIM routing, aggressive OEM battery policy, DND behavior across vendor skins, or physical-device accessibility. Keep these as independent checks.
 
 ---

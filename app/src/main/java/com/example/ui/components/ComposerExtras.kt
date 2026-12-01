@@ -15,13 +15,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -49,7 +56,9 @@ fun ComposerExtras(
     contacts: List<DeviceContact>,
     onContactsPermission: () -> Unit,
     onSchedule: () -> Unit,
-    onInsert: (String) -> Unit
+    canSchedule: Boolean,
+    onInsert: (String) -> Unit,
+    composer: @Composable (() -> Unit) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -80,24 +89,32 @@ fun ComposerExtras(
         if (allowed) { onContactsPermission(); showContacts = true }
         else notice = "Contacts access was not granted. You can change permissions in QuietBox App info."
     }
-    IconButton(onClick = { panel = true }) { Icon(Icons.Default.Add, contentDescription = "Add to message") }
-    if (panel) ModalBottomSheet(onDismissRequest = { panel = false }) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
-            Text("Add to message", style = MaterialTheme.typography.titleLarge)
-            SettingsAction("Current location", enabled = !finding) {
-                val permissions = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
-                if (permissions.any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) addCurrentLocation()
-                else requestOrOpenPermissionSettings(context, Manifest.permission.ACCESS_COARSE_LOCATION) { locationPermission.launch(permissions) }
+    BackHandler(enabled = panel && !showContacts && !showMap) { panel = false }
+    composer { panel = !panel }
+    if (panel) Column(Modifier.fillMaxWidth().padding(bottom = QuietBoxControls.gap)) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = QuietBoxControls.inset),
+            horizontalArrangement = Arrangement.spacedBy(QuietBoxControls.gap)
+        ) {
+            item {
+                AttachmentAction("Current location", Icons.Default.LocationOn, enabled = !finding) {
+                    val permissions = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                    if (permissions.any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) addCurrentLocation()
+                    else requestOrOpenPermissionSettings(context, Manifest.permission.ACCESS_COARSE_LOCATION) { locationPermission.launch(permissions) }
+                }
             }
-            SettingsAction("Choose on map") { panel = false; showMap = true }
-            SettingsAction("Contact details") {
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) showContacts = true
-                else requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) { contactPermission.launch(Manifest.permission.READ_CONTACTS) }
+            item { AttachmentAction("Choose on map", Icons.Default.Map) { panel = false; showMap = true } }
+            item {
+                AttachmentAction("Contact details", Icons.Default.Contacts) {
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) showContacts = true
+                    else requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) { contactPermission.launch(Manifest.permission.READ_CONTACTS) }
+                }
             }
-            SettingsAction("Schedule SMS") { panel = false; onSchedule() }
-            if (finding) LinearProgressIndicator(Modifier.fillMaxWidth())
-            notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            item { AttachmentAction("Schedule SMS", Icons.Default.Schedule, enabled = canSchedule) { panel = false; onSchedule() } }
         }
+        if (finding) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = QuietBoxControls.inset))
+        notice?.let { Text(it, Modifier.padding(horizontal = QuietBoxControls.inset, vertical = 4.dp),
+            style = MaterialTheme.typography.bodySmall) }
     }
     if (showMap) MapPointPicker(onDismiss = { showMap = false }) {
         onInsert(it)
@@ -111,8 +128,17 @@ fun ComposerExtras(
 }
 
 @Composable
-private fun SettingsAction(title: String, enabled: Boolean = true, action: () -> Unit) {
-    TextButton(onClick = action, enabled = enabled) { Text(title) }
+private fun AttachmentAction(title: String, icon: ImageVector, enabled: Boolean = true, action: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick = action, enabled = enabled, shape = MaterialTheme.shapes.medium,
+        color = colors.surfaceContainerHigh, contentColor = colors.onSurface) {
+        Row(Modifier.heightIn(min = QuietBoxControls.touch).padding(horizontal = 12.dp, vertical = QuietBoxControls.gap),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuietBoxControls.gap)) {
+            val color = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = .38f)
+            Icon(icon, null, Modifier.size(20.dp), tint = color)
+            Text(title, color = color, style = MaterialTheme.typography.labelMedium)
+        }
+    }
 }
 
 @Composable
@@ -127,7 +153,7 @@ private fun ContactTextPicker(contacts: List<DeviceContact>, onDismiss: () -> Un
         title = { Text(contact?.displayName ?: "Choose a contact") },
         text = {
             Column {
-                if (contact == null) OutlinedTextField(query, { query = it }, label = { Text("Search contacts") }, singleLine = true)
+                if (contact == null) QuietBoxSearch(query, { query = it }, "Search contacts", Modifier.fillMaxWidth())
                 LazyColumn(Modifier.heightIn(max = 300.dp)) {
                     if (contact == null) items(contacts.filter { it.displayName.contains(query, true) }, key = { it.id }) {
                         TextButton(onClick = { choice = it; selected = setOf(it.displayName) }) { Text(it.displayName) }
