@@ -1,6 +1,6 @@
 # Contact management
 
-[User story](../UserStories/contacts.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/contacts.md) · **Lifecycle** Updated in 2.7.0 preview
 
 ```mermaid
 sequenceDiagram
@@ -18,7 +18,8 @@ sequenceDiagram
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
 
-## Approved duplicate review
+## Review and link duplicate contacts
+
 ```mermaid
 sequenceDiagram
     actor Owner
@@ -27,9 +28,9 @@ sequenceDiagram
     Owner->>UI: Open merge suggestions
     UI->>Contacts: Compare names, numbers and emails
     Contacts-->>UI: Return possible matches and account evidence
-    UI-->>Owner: Show records and highlight cross-account cases
-    Owner->>UI: Confirm a reviewed combination or dismiss
-    UI->>Contacts: Apply only the confirmed change
+    UI-->>Owner: Show records and source accounts
+    Owner->>UI: Confirm linking or dismiss
+    UI->>Contacts: Revalidate and link the two raw records
 ```
 
 ---

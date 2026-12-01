@@ -10,12 +10,12 @@
 | Keep welcome separate from training | Introduction and hands-on feature discovery serve different goals. | The Welcome can ship independently. Interactive Tutorial requires explicit approval and separate state. |
 | Treat carrier indicators as evidence | SMS submission and carrier delivery have different meanings. | No read receipt is inferred. The UI displays only dates and subscription fields available to the application. |
 | Consult numbering allocations when available | National and international forms can represent the same Iranian number. | Prefix denotes the initial allocation; portability can change the current operator. |
-| Model grouped sending as a local view over individual SMS | A multi-recipient compose needs a single place to review the outgoing text and results. | Each phone number gets its own SMS; recipients have independent threads and replies. |
-| Use an interoperable quote for replies | A reply should remain understandable in an ordinary SMS app. | QuietBox links a reply to its predecessor only when it can identify the original unambiguously. |
-| Require review before merging contact suggestions | A shared name can represent unrelated people, and records can be owned by different accounts. | Show evidence and account ownership. Cross-account choices require the user’s decision. |
-| Resolve one notification channel per incoming SMS | Several classification rules can match the same message. | Category priority determines the one channel used. Android remains responsible for whether the channel alerts. |
+| Model grouped sending as a local view over individual SMS | A multi-recipient compose needs a single place to review the outgoing text and results. | Each phone number gets its own SMS. The local group can show status per endpoint, while incoming replies remain in independent conversations. |
+| Use an interoperable quote for replies | A reply should remain understandable in an ordinary SMS app. | QuietBox can link a reply to a unique earlier message excerpt in the displayed conversation. |
+| Require review before merging contact suggestions | A shared name can represent unrelated people, and records can be owned by different accounts. | Show evidence and source accounts. Require confirmation and Contacts edit access before Android links the records, preserving their accounts. |
+| Resolve one notification channel per incoming SMS | Several classification rules can match the same message. | The first valid explicit, sender, prefix or other category rule determines which channel Android uses. Android controls channel alerts. |
 
-The owner approved the [conversation, cleanup and settings revision](../UX/Conversation-and-Cleanup-Revision.md). Its acceptance criteria describe the intended behavior and may include work still in progress.
+The owner approved the [conversation, cleanup and settings revision](../UX/Conversation-and-Cleanup-Revision.md). Its acceptance criteria identify device and interaction checks for the working preview.
 
 Scope comes from documented behavior, explicit requirements and the [decision log](../Architecture/ADRs/README.md). Where an early rationale is absent, the [story](Product-Story.md) treats it as an interpretation of available evidence.
 

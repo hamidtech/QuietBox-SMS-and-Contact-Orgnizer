@@ -1,6 +1,6 @@
 # Reply to one message
 
-[User story](../UserStories/message-reply.md) · **Lifecycle** Approved follow-up; verification pending
+[User story](../UserStories/message-reply.md) · **Lifecycle** New in 2.7.0 preview
 
 ```mermaid
 sequenceDiagram
@@ -13,14 +13,14 @@ sequenceDiagram
     Owner->>Chat: Send reply
     Chat->>SMS: Submit one SMS with quote
     SMS->>Receiver: Deliver text and quote
-    alt QuietBox finds one unambiguous original
+    alt QuietBox finds a unique matching earlier excerpt
         Receiver->>Receiver: Enable opening the original
     else No unique match or another SMS app
         Receiver->>Receiver: Keep the readable quote
     end
 ```
 
-This diagram describes the approved interaction and interoperability requirement.
+QuietBox checks earlier messages for the same endpoint. A quote links to the matching original when it is visible in the current view.
 
 ---
 

@@ -1,6 +1,6 @@
 # Message Cleanup
 
-[User story](../UserStories/cleanup.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/cleanup.md) · **Lifecycle** Updated in 2.7.0 preview
 
 ```mermaid
 sequenceDiagram

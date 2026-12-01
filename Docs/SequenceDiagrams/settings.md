@@ -1,6 +1,6 @@
 # Settings and privacy
 
-[User story](../UserStories/settings.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/settings.md) · **Lifecycle** Updated in 2.7.0 preview
 
 ```mermaid
 sequenceDiagram

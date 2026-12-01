@@ -1,6 +1,6 @@
 # Draft management
 
-[User story](../UserStories/drafts.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/drafts.md) · **Lifecycle** Updated in 2.7.0 preview
 
 ```mermaid
 sequenceDiagram

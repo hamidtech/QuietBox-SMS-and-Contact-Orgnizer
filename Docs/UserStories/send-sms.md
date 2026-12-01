@@ -1,6 +1,6 @@
 # Send and retry SMS
 
-**Feature ID** `send-sms` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/send-sms.md)
+**Feature ID** `send-sms` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/send-sms.md)
 
 | Field | Value |
 | --- | --- |
@@ -34,9 +34,9 @@ Unsupported endpoint disables reply; a failed part can never become a successful
 - **Components** SmsComposer, QuietBoxViewModel, DeviceSms, SmsSendResultReceiver, SmsDeliveryReceiver.
 - **Tests and scenarios** Robolectric multipart result; emulator compose; physical carrier and dual-SIM validation pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## Approved follow-up
+## 2.7.0 preview
 
-The approved compose flow supports permitted contacts and recent SMS suggestions. Users may select one endpoint, send separate copies into individual conversations, or view the individual sends together in a local group. See the [local SMS group story](local-sms-groups.md).
+New message supports permitted contacts and recent SMS suggestions. Users may select one endpoint, send separate copies into individual conversations, or view the individual sends together in a local group. See the [local SMS group story](local-sms-groups.md).
 
 ---
 

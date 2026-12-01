@@ -39,14 +39,16 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
     val notifications = remember(context) { LocalNotificationHelper(context) }
     var settings by remember(notifications) { mutableStateOf(notifications.smsAlertSettings()) }
     var canRequest by remember(notifications) { mutableStateOf(!notifications.hasNotificationPermission()) }
+    val manager = remember(context) { androidx.core.app.NotificationManagerCompat.from(context) }
+    var appAlertsEnabled by remember(manager) { mutableStateOf(manager.areNotificationsEnabled()) }
     fun refresh() {
         settings = notifications.smsAlertSettings()
         canRequest = !notifications.hasNotificationPermission()
+        appAlertsEnabled = !canRequest && manager.areNotificationsEnabled()
     }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh() }
     val incomplete = !settings.bannerSetting || !settings.vibrationSetting
-    val appAlertsEnabled = !canRequest && androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
     if (settings.available && !incomplete && !showEnabled) return
 
     fun openSettings(channel: String) {
@@ -66,8 +68,7 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
     if (showEnabled) {
         val dark = MaterialTheme.colorScheme.surface.luminance() < .4f
         Surface(
-            onClick = { if (canRequest && Build.VERSION.SDK_INT >= 33) request.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else openSettings(LocalNotificationHelper.CHANNEL_SMS) },
+            onClick = { openSettings(LocalNotificationHelper.CHANNEL_SMS) },
             modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
             color = if (appAlertsEnabled) {
                 if (dark) Color(0xff233d30) else Color(0xffd9f1e2)
@@ -79,7 +80,7 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
             Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(if (appAlertsEnabled) "Notifications allowed" else "Notifications blocked", style = MaterialTheme.typography.labelLarge)
-                Text(if (canRequest) "Allow" else "Android settings", style = MaterialTheme.typography.labelMedium)
+                Text("Android settings", style = MaterialTheme.typography.labelMedium)
             }
         }
         return

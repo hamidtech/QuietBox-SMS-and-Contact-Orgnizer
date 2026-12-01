@@ -2,10 +2,10 @@
 
 ## 2.7.0 preview
 
-- Added quoted replies, day dividers, short dates, chat wallpapers, bubble colors, and separate reaction controls.
-- Added contact and recent-recipient selection and optional local history for multi-recipient SMS.
-- Added notification categories and read actions, contact-link suggestions, sender or text cleanup, and sender-grouped verification-code review.
-- Added searchable Settings, a Welcome replay, background catalog updates, and compact contact labels in Scheduled Messages.
+- Added quoted replies via a message action or optional swipe, day dividers, short dates, chat wallpapers, bubble colors, and a separate reaction picker. QuietBox can open the original message when its excerpt matches a single earlier message in the conversation.
+- Added contact and recent-recipient selection, group drafts, and optional local group history with status per recipient. Each destination receives an individual SMS.
+- Added Android category channels, a latest-message read action in the shade, and Spam candidate in the Inbox conversation menu. Added reviewed Android contact linking, sender or text cleanup, and sender-grouped verification-code review.
+- Added searchable Settings, Welcome replay, a dedicated status channel for background catalog updates, and compact contact names and numbers in Scheduled Messages.
 
 [Scenario coverage](Docs/QA/Preview-Acceptance.md)
 

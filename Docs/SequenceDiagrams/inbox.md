@@ -1,6 +1,6 @@
 # Inbox and conversation management
 
-[User story](../UserStories/inbox.md) · **Lifecycle** Baseline plus follow-up preview
+[User story](../UserStories/inbox.md) · **Lifecycle** Updated in 2.7.0 preview
 
 ```mermaid
 sequenceDiagram

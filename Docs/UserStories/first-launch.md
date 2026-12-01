@@ -1,6 +1,6 @@
 # First launch and Welcome
 
-**Feature ID** `first-launch` · **Lifecycle** Follow-up preview · [Sequence diagram](../SequenceDiagrams/first-launch.md)
+**Feature ID** `first-launch` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/first-launch.md)
 
 | Field | Value |
 | --- | --- |
@@ -34,9 +34,9 @@ Missing animation or reduced motion shows an accessible illustration; denied rol
 - **Components** WelcomeScreen, MainActivity, persisted onboarding state.
 - **Tests and scenarios** Fresh install, skip, completion, restart and update scenarios. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## Approved follow-up
+## 2.7.0 preview
 
-The approved Settings entry replays Welcome without changing first-launch completion or triggering the separate tutorial.
+The Settings entry replays Welcome without changing first-launch completion or triggering the separate tutorial.
 
 ---
 

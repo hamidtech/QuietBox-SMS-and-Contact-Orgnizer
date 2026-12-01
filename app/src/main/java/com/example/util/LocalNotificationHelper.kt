@@ -230,7 +230,7 @@ class LocalNotificationHelper(private val context: Context) {
             .setAllowSystemGeneratedContextualActions(false)
             .setOnlyAlertOnce(!alert)
             .addExtras(Bundle().apply { putParcelableArrayList(SMS_ENTRIES, ArrayList(entries.map(SmsEntry::toBundle))) })
-        if (!alert && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) message.setSilent(true)
+        if (!alert) message.setSilent(true)
         if (alert && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             message.setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
         }

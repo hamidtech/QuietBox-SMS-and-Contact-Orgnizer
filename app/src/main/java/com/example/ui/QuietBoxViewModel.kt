@@ -1559,6 +1559,13 @@ class QuietBoxViewModel(
     fun wipeAllLocalData() {
         viewModelScope.launch {
             repository.wipeAllLocalData()
+            try {
+                groupsStore.clear()
+                _groupTimeline.value = emptyList()
+            } catch (error: IllegalStateException) {
+                _snackbarMessages.emit(error.message ?: "Could not clear local SMS group history.")
+                return@launch
+            }
             smsChanges.trySend(Unit)
             _snackbarMessages.emit("QuietBox message labels and session history cleared")
         }

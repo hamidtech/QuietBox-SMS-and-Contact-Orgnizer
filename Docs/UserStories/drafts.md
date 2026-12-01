@@ -1,6 +1,6 @@
 # Draft management
 
-**Feature ID** `drafts` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/drafts.md)
+**Feature ID** `drafts` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/drafts.md)
 
 | Field | Value |
 | --- | --- |
@@ -13,7 +13,7 @@
 
 1. Bind text to destination.
 2. Persist while editing.
-3. Restore the relevant draft on returning.
+3. Restore the relevant draft on returning. In New message, restore the selected group destinations with the message text.
 
 ## Alternative flows
 
@@ -27,7 +27,7 @@ Process death or navigation must not transfer a draft to a different address.
 
 1. Restart restores the intended text.
 2. Switching contact numbers retains independent drafts.
-3. successful queueing clears only submitted text.
+3. Successful queueing clears only submitted text. A group draft with a partial queue failure retains its text and known failed destinations, removing queued endpoints.
 
 ## Related components and tests
 

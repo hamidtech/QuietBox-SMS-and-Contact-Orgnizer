@@ -1,6 +1,6 @@
 # Grouped conversation notifications
 
-**Feature ID** `notifications` · **Lifecycle** Follow-up preview · [Sequence diagram](../SequenceDiagrams/notifications.md)
+**Feature ID** `notifications` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/notifications.md)
 
 | Field | Value |
 | --- | --- |
@@ -12,7 +12,7 @@
 ## Main flow
 
 1. Build notification for normalized endpoint.
-2. Append eligible messages in chronological order.
+2. Append eligible messages in chronological order while the endpoint still uses the same channel.
 3. Post using Android's MessagingStyle.
 
 ## Alternative flows
@@ -35,9 +35,9 @@ Permission denial, DND, channel muting or lock-screen privacy restrict presentat
 - **Components** LocalNotificationHelper, SmsIncomingReceiver, QuietBoxRepository.
 - **Tests and scenarios** Host notification construction and channel defaults; emulator alerts; device heads-up, vibration and lock-screen validation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## Approved follow-up
+## 2.7.0 preview
 
-The approved category mapping uses stable Android channel identities and English display names that follow QuietBox categories. Assign a message to one channel by category priority when matches overlap. The expanded shade should preserve sender and message content when Android privacy settings permit it.
+On Android 8 and later, **Categories** in Android notification settings contains a channel for each QuietBox category. Each channel uses its category’s name. An explicit assignment wins, followed by sender, prefix and other matching rules in order. The message uses one channel, including the fallback SMS or urgent channel when it has no category match. If a new SMS changes the channel for its endpoint, QuietBox replaces the preceding alert with the new channel. The expanded notification uses the sender and text, subject to Android privacy controls.
 
 ---
 

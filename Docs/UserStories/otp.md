@@ -1,6 +1,6 @@
 # Verification codes and copy
 
-**Feature ID** `otp` · **Lifecycle** Follow-up preview · [Sequence diagram](../SequenceDiagrams/otp.md)
+**Feature ID** `otp` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/otp.md)
 
 | Field | Value |
 | --- | --- |
@@ -34,9 +34,9 @@ Amounts, account numbers and arbitrary digits must not produce a fake OTP; lock-
 - **Components** LocalNotificationHelper, SmsNotificationActionReceiver, verification-code detection.
 - **Tests and scenarios** OTP extraction and allow/deny examples; physical clipboard and lock-screen checks. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## Approved follow-up
+## 2.7.0 preview
 
-The approved cleanup flow lists verification messages after scanning and allows selecting individual messages or grouping by sender. Deletion is restricted to the matching verification message records in any selected sender group.
+Verification cleanup lists verification messages after scanning and allows selecting individual messages or grouping by sender. Deletion is restricted to the matching verification message records in any selected sender group.
 
 ---
 

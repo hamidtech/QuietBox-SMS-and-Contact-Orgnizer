@@ -1,6 +1,6 @@
 # Message details and delivery information
 
-**Feature ID** `message-details` · **Lifecycle** Follow-up preview · [Sequence diagram](../SequenceDiagrams/message-details.md)
+**Feature ID** `message-details` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/message-details.md)
 
 | Field | Value |
 | --- | --- |
@@ -34,9 +34,9 @@ Unavailable fields have no invented value; no standard SMS read receipt is impli
 - **Components** SmsComposer, DeviceSmsMessage, DeviceSms, SmsDeliveryReceiver.
 - **Tests and scenarios** Status parser and details presentation tests; real carrier delivery validation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## Approved follow-up
+## 2.7.0 preview
 
-The approved wording should mark sender type as estimated. It describes the format or known classification of the endpoint and does not establish sender identity, trustworthiness or spam status.
+**Sender type (estimated)** describes the format or known classification of the SMS address, such as a mobile number or short code. It supplies context about the text number without determining whether a message is spam.
 
 ---
 

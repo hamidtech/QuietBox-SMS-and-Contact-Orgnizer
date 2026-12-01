@@ -2,6 +2,12 @@
 
 The previous [2.5.2 preview CI](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/46375441617) passed 32 host tests and the Android API 36 emulator smoke suite. Lint recorded zero errors and 79 warnings. That run predates the current work packages.
 
+## 2.7.0 preview evidence
+
+Initial preview commit `7ad88fd` passed build, host tests and lint. Its emulator smoke test failed while exercising a notification action. The [run for commit `3bca617`](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/46596305512) passed build, host tests and lint. Its API 36 emulator smoke result is pending. The commit corrects the failing notification path and extends the smoke checks.
+
+## Regression coverage
+
 | Coverage | Evidence |
 | --- | --- |
 | SMS role, receive, compose, permissions, Inbox actions and the basic navigation smoke | [Emulator script](../../.github/scripts/sms-role-smoke.py) |

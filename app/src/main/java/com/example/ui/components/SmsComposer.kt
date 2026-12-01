@@ -624,7 +624,6 @@ private fun MessageBubble(
         else -> ""
     }
     var showMenu by remember { mutableStateOf(false) }
-    var showReactions by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
     if (showDetails) SmsMessageDetails(message, lines, status) { showDetails = false }
     var showLines by remember { mutableStateOf(false) }
@@ -662,12 +661,14 @@ private fun MessageBubble(
     val animatedColor by animateColorAsState(targetColor, tween(if (options.messageMotion) 180 else 0), label = "Message status")
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = if (incoming) Alignment.TopStart else Alignment.TopEnd) {
         Column(
-            Modifier.widthIn(max = minOf(maxWidth * .86f, 560.dp)),
+            Modifier.widthIn(max = minOf(maxWidth, 620.dp)),
             horizontalAlignment = if (incoming) Alignment.Start else Alignment.End
         ) {
-            Box {
-                Surface(
-                modifier = actions,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!incoming) MessageQuickActions(onQuote, onReact)
+                Box(Modifier.weight(1f, fill = false)) {
+                    Surface(
+                        modifier = actions,
                 shape = RoundedCornerShape(
                     topStart = 18.dp, topEnd = 18.dp,
                     bottomStart = if (incoming) 5.dp else 18.dp,
@@ -730,7 +731,9 @@ private fun MessageBubble(
                     DropdownMenuItem(text = { Text("Move to trash", color = colors.error) }, onClick = { showMenu = false; onDelete() })
                     HorizontalDivider()
                     DropdownMenuItem(text = { Text("Message details") }, onClick = { showMenu = false; showDetails = true })
+                    }
                 }
+                if (incoming) MessageQuickActions(onQuote, onReact)
             }
             Row(
                 Modifier.padding(start = 3.dp, end = 3.dp, top = 3.dp),
@@ -773,24 +776,27 @@ private fun MessageBubble(
                     "" -> Unit
                     else -> Text(status, style = MaterialTheme.typography.labelSmall)
                 }
-                if (onQuote != null) {
-                    IconButton(onClick = onQuote) {
-                        Icon(Icons.AutoMirrored.Filled.Reply, "Reply", Modifier.size(18.dp))
-                    }
-                }
-                if (onReact != null) Box {
-                    IconButton(onClick = { showReactions = true }) {
-                        Icon(Icons.Default.AddReaction, "Choose reaction", Modifier.size(18.dp))
-                    }
-                    DropdownMenu(showReactions, onDismissRequest = { showReactions = false }) {
-                        Row(Modifier.horizontalScroll(rememberScrollState())) {
-                            SmsReaction.compatible.forEach { reaction ->
-                                IconButton(onClick = { showReactions = false; onReact(reaction) },
-                                    modifier = Modifier.semantics { contentDescription = reaction.label }) {
-                                    Text(reaction.emoji)
-                                }
-                            }
-                        }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageQuickActions(onQuote: (() -> Unit)?, onReact: ((SmsReaction) -> Unit)?) {
+    if (onQuote != null) IconButton(onClick = onQuote) {
+        Icon(Icons.AutoMirrored.Filled.Reply, "Reply", Modifier.size(18.dp))
+    }
+    if (onReact != null) Box {
+        var expanded by remember { mutableStateOf(false) }
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Default.AddReaction, "Choose reaction", Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                SmsReaction.compatible.forEach { reaction ->
+                    IconButton(onClick = { expanded = false; onReact(reaction) },
+                        modifier = Modifier.semantics { contentDescription = reaction.label }) {
+                        Text(reaction.emoji)
                     }
                 }
             }

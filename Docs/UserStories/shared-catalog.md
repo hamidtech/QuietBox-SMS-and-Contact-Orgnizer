@@ -1,6 +1,6 @@
 # Shared filter catalog
 
-**Feature ID** `shared-catalog` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/shared-catalog.md)
+**Feature ID** `shared-catalog` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/shared-catalog.md)
 
 | Field | Value |
 | --- | --- |
@@ -35,9 +35,9 @@ Network, malformed catalog or version mismatch leaves working local rules intact
 - **Components** FilterCatalog, SettingsScreen, QuietBoxViewModel, QuietBoxRepository.
 - **Tests and scenarios** Version, preserve and classify regression tests; offline failure scenario. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## Approved follow-up
+## 2.7.0 preview
 
-The approved update flow continues after leaving the Settings screen. A persistent outcome should report completion or a failure reason, remain reviewable, and be dismissible after confirmation. Navigation must not cancel accepted work.
+WorkManager runs each accepted refresh or apply operation after you leave Settings. The app stores the preview for review and reports the outcome or failure reason. Android shows it on a separate **Filter catalog updates** channel when allowed. QuietBox also displays the result in an **OK** dialog.
 
 ---
 

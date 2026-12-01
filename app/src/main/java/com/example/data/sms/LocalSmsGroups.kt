@@ -16,6 +16,10 @@ data class LocalGroupSms(val recipients: List<GroupSmsTarget>, val timestamp: Lo
 class LocalSmsGroups(context: Context) {
     private val prefs = context.getSharedPreferences("local-sms-groups", Context.MODE_PRIVATE)
 
+    suspend fun clear() = withContext(Dispatchers.IO) {
+        check(prefs.edit().remove("timeline").commit()) { "Could not clear local SMS group history." }
+    }
+
     suspend fun read(): List<LocalGroupSms> = withContext(Dispatchers.IO) {
         prefs.getString("timeline", null)?.let { Json.decodeFromString<List<LocalGroupSms>>(it) }.orEmpty()
     }

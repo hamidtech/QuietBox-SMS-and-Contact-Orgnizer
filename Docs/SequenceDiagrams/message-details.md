@@ -1,6 +1,6 @@
 # Message details and delivery information
 
-[User story](../UserStories/message-details.md) · **Lifecycle** Follow-up preview
+[User story](../UserStories/message-details.md) · **Lifecycle** Updated in 2.7.0 preview
 
 ```mermaid
 sequenceDiagram

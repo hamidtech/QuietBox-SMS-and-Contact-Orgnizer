@@ -1,6 +1,6 @@
 # Local SMS groups
 
-**Feature ID** `local-sms-groups` · **Lifecycle** Approved follow-up; verification pending · [Sequence diagram](../SequenceDiagrams/local-sms-groups.md)
+**Feature ID** `local-sms-groups` · **Lifecycle** New in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/local-sms-groups.md)
 
 | Field | Value |
 | --- | --- |
@@ -14,7 +14,7 @@
 1. Find recipients through permitted contacts, recent SMS endpoints or entered numbers.
 2. Select the exact destination for each recipient and review the distinct endpoints.
 3. Submit the message as individual SMS operations.
-4. Show the batch and per-recipient outcomes in a local group view.
+4. If local history is selected, show the batch with a provider-backed status for each endpoint: Queued, Sent, Delivered, Not sent or Unavailable.
 
 ## Alternative flows
 
@@ -22,13 +22,13 @@ Send a single SMS, or choose separate conversations instead of viewing the batch
 
 ## Failure scenarios
 
-A send to one endpoint may fail independently of others. The batch displays individual outcomes and preserves successful SMS records.
+A send to one endpoint may fail independently of others. Preserve successful SMS records. The composer keeps known failures to queue in the draft with the original text and removes submitted endpoints. Review the recipient’s own conversation whenever Android has a send record.
 
 ## Acceptance criteria
 
 1. Each selected endpoint receives an independent SMS.
 2. A partially failed batch leaves clear recipient-level status.
-3. The local group does not imply a carrier group or shared participant list.
+3. The local group keeps separate Android SMS records on this device. A recipient sees an individual SMS and replies privately.
 
 ## Related components and tests
 

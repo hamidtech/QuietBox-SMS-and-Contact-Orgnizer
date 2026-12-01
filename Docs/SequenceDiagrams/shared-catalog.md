@@ -1,6 +1,6 @@
 # Shared filter catalog
 
-[User story](../UserStories/shared-catalog.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/shared-catalog.md) · **Lifecycle** Updated in 2.7.0 preview
 
 ```mermaid
 sequenceDiagram
@@ -18,23 +18,25 @@ sequenceDiagram
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
 
-## Approved background continuation
+## Continue a filter update in the background
+
 ```mermaid
 sequenceDiagram
     actor Owner
     participant UI as Filter updates
-    participant Job as Background update and result
+    participant Job as WorkManager
     participant Data as Catalog data
     Owner->>UI: Accept the update
     UI->>Job: Persist and enqueue accepted work
     Owner->>UI: Leave the page
     Job->>Data: Continue the accepted update
     alt Work succeeds
-        Job-->>Owner: Show completed update
+        Job-->>Owner: Report completed refresh or apply
     else Work fails
         Job-->>Owner: Show failure reason
     end
-    Owner->>Job: Acknowledge result
+    Job-->>UI: Store outcome for the result dialog
+    Owner->>UI: Acknowledge with OK
 ```
 
 ---

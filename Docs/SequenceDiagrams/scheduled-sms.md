@@ -1,6 +1,6 @@
 # Scheduled SMS
 
-[User story](../UserStories/scheduled-sms.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/scheduled-sms.md) · **Lifecycle** Updated in 2.7.0 preview
 
 ```mermaid
 sequenceDiagram

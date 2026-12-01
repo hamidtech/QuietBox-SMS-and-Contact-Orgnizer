@@ -1,6 +1,6 @@
 # Settings and privacy
 
-**Feature ID** `settings` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/settings.md)
+**Feature ID** `settings` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/settings.md)
 
 | Field | Value |
 | --- | --- |
@@ -34,9 +34,9 @@ Unsupported settings values choose safe fallback; privilege denial has a visible
 - **Components** SettingsScreen, MessageSettings, QuietBoxViewModel, UserPreferencesRepository.
 - **Tests and scenarios** Emulator Settings and permission checks; appearance/RTL device review. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## Approved follow-up
+## 2.7.0 preview
 
-The approved revision adds Settings search and Welcome replay. Swipe options clearly identify their Inbox, conversation or cleanup scope. Notification settings use compact, labeled status and a direct Android settings route.
+Settings search opens matching destinations and Welcome can be replayed. Swipe controls identify their scope: choose left and right actions for Inbox conversations or Cleanup messages, or toggle reply swiping for either direction inside a conversation. Notification settings use a compact, labeled status and link to Android settings.
 
 ---
 

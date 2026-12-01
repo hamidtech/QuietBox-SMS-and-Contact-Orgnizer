@@ -1,19 +1,19 @@
 # Reply to one message
 
-**Feature ID** `message-reply` · **Lifecycle** Approved follow-up; verification pending · [Sequence diagram](../SequenceDiagrams/message-reply.md)
+**Feature ID** `message-reply` · **Lifecycle** New in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/message-reply.md)
 
 | Field | Value |
 | --- | --- |
 | Actor | Android device owner using QuietBox |
 | User goal | Connect a reply to the message it answers. |
 | Preconditions | The conversation can send SMS to the current endpoint. |
-| Trigger | Tap the message’s reply action or swipe the message in the configured reply direction. |
+| Trigger | Tap the message’s reply action or swipe either way when “Swipe to reply in chat” is enabled in Message settings. |
 
 ## Main flow
 
 1. Select the original message and show a short quote in the composer.
-2. Send an ordinary SMS with the new text and the quote.
-3. Show a link to the original when the receiving QuietBox instance can match it unambiguously.
+2. Send an ordinary SMS with the new text and a readable excerpt of up to 48 characters.
+3. Show a link when a single earlier message matches the excerpt at the same endpoint and the message is visible in the current view.
 
 ## Alternative flows
 
@@ -32,7 +32,7 @@ The original may be missing, deleted or repeated in the conversation. Show the q
 ## Related components and tests
 
 - **Components** Conversation message actions, composer, SMS send and received message display.
-- **Test targets** Unambiguous match, duplicate bodies, deleted source, ordinary SMS rendering and RTL swipe direction. See [preview acceptance](../QA/Preview-Acceptance.md).
+- **Test targets** Unambiguous match, duplicate bodies, deleted source, ordinary SMS rendering, both swipe directions and disabling swipe. See [preview acceptance](../QA/Preview-Acceptance.md).
 
 ---
 

@@ -1,6 +1,6 @@
 # Inbox and chat search
 
-[User story](../UserStories/search.md) · **Lifecycle** Baseline plus follow-up preview
+[User story](../UserStories/search.md) · **Lifecycle** Updated in 2.7.0 preview
 
 ```mermaid
 sequenceDiagram
