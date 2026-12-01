@@ -1,6 +1,6 @@
-# Preview acceptance
+# Acceptance scenarios
 
-Use synthetic SMS and disposable contacts on an emulator or test phone. The baseline was QuietBox 2.5.2 on API 36. Record the tested commit, Android version, device or emulator, locale, SMS app role, and notification settings alongside any result.
+Use synthetic SMS and disposable contacts on an emulator or test phone. Record the tested commit, Android version, device or emulator, locale, SMS app role, and notification settings alongside any result.
 
 | Scenario | Expected result | Verification |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Use synthetic SMS and disposable contacts on an emulator or test phone. The base
 | Scheduled SMS in Settings | The known contact’s name sits above the smaller exact number, within the current row height. An unknown recipient uses the number as its main label. The global list can display items from different conversations. | Planned compact-layout checks for saved, unknown and multi-number contacts. |
 | Context actions and scoped settings | A long press opens the menu near the touch location. The menu fits near both viewport edges. Icon and text presentations have the same available actions. Settings search finds relevant destinations and labels each swipe scope. | Planned manual and accessibility verification. |
 | Category channels and mark read | One category channel is selected for each alert, including overlapping categories. Mark as read updates only the latest targeted SMS. Expanded alerts show the sender and text when permitted. Where Android shows only three actions, test Spam candidate from the Inbox conversation menu. | Planned host routing and intent checks plus physical Android channel and lock-screen verification. |
-| OTP and cleanup scope | After grouping OTP by sender, an unrelated ordinary SMS from that sender survives. Cleanup can filter by sender and body, and offers one discoverable path per operation. | Planned host data selection and manual review tests. |
+| OTP and cleanup scope | After grouping OTP by sender, an unrelated ordinary SMS from that sender survives. Cleanup shows distinct review and rule sections. Filter by sender and body, then verify enabling requires an explicit switch or bulk action, generated rule IDs stay out of the list, and cancelling deletion preserves rules. | Planned host data selection and manual review tests. |
 | Persistent filter update | Leaving and reopening the screen does not interrupt accepted work. Successful completion and failure with a reason both have a dismissible in-app result. Check alerts on the separate Filter catalog updates channel when permission is granted. | Planned worker, navigation and process recreation checks. |
 | Duplicate contact review | Name-only suggestions need review, and identical normalized numbers or emails show their evidence. Confirming a pair with Contacts edit access publishes an Android link that preserves the underlying source accounts. Test cancel, permission denial and stale records. | Planned matching and on-device address-book review. |
 

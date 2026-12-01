@@ -1,6 +1,6 @@
 # Local SMS groups
 
-[User story](../UserStories/local-sms-groups.md) · **Lifecycle** New in 2.7.0 preview
+[User story](../UserStories/local-sms-groups.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

@@ -12,11 +12,13 @@ Download `QuietBox.apk` from [GitHub Releases](https://github.com/hamidtech/Quie
 
 ## Project status
 
-The 2.7.1 preview adds shared search controls, improved reply navigation, inline attachments, contextual read/unread swipes, and Tapback improvements. [Preview controls and compatibility](Docs/UX/Shared-Controls-and-Conversation-Actions.md)
+The 2.8.0 release focuses on a compact SMS composer and a clearer Cleanup workspace. [Changelog](CHANGELOG.md)
 
-The current development work is in [preview/chat-composer](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/5). [Product documentation](Docs/README.md) covers features, onboarding, architecture and testing. The [changelog](CHANGELOG.md) separates public releases from preview work.
+[Product documentation](Docs/README.md) covers features, onboarding, architecture and testing.
 
 QuietBox uses a [proprietary license](LICENSE). [Third-party components](Docs/Development/Third-Party.md) retain their upstream terms.
+
+[Internet access and data flow](Docs/Architecture/Internet-Access.md) explains when QuietBox connects, which services it contacts, and what information is sent.
 
 ---
 

@@ -1,6 +1,6 @@
 # Category management
 
-**Feature ID** `categories` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/categories.md)
+**Feature ID** `categories` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/categories.md)
 
 | Field | Value |
 | --- | --- |

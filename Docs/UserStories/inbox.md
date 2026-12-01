@@ -1,6 +1,6 @@
 # Inbox and conversation management
 
-**Feature ID** `inbox` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/inbox.md)
+**Feature ID** `inbox` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/inbox.md)
 
 | Field | Value |
 | --- | --- |
@@ -34,7 +34,7 @@ Show loading, no conversation or access recovery states as appropriate.
 - **Components** ConversationsScreen, ConversationIndex, QuietBoxViewModel.
 - **Tests and scenarios** Unit indexing and mixed spam/clean tests; emulator Inbox and filter checks. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## 2.7.0 preview
+## Current behavior
 
 Inbox places date and time at the lower edge of each row. The context menu follows the long press and fits the viewport, opening above or below as space allows. Users can choose an icon row or a text list for the same actions.
 

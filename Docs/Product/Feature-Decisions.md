@@ -15,7 +15,7 @@
 | Require review before merging contact suggestions | A shared name can represent unrelated people, and records can be owned by different accounts. | Show evidence and source accounts. Require confirmation and Contacts edit access before Android links the records, preserving their accounts. |
 | Resolve one notification channel per incoming SMS | Several classification rules can match the same message. | The first valid explicit, sender, prefix or other category rule determines which channel Android uses. Android controls channel alerts. |
 
-The owner approved the [conversation, cleanup and settings revision](../UX/Conversation-and-Cleanup-Revision.md). Its acceptance criteria identify device and interaction checks for the working preview.
+The owner approved the [conversation, cleanup and settings revision](../UX/Conversation-and-Cleanup-Revision.md). Its acceptance criteria identify device and interaction checks for the current implementation.
 
 Scope comes from documented behavior, explicit requirements and the [decision log](../Architecture/ADRs/README.md). Where an early rationale is absent, the [story](Product-Story.md) treats it as an interpretation of available evidence.
 

@@ -1,6 +1,6 @@
 # Permission management
 
-**Feature ID** `permissions` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/permissions.md)
+**Feature ID** `permissions` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/permissions.md)
 
 | Field | Value |
 | --- | --- |

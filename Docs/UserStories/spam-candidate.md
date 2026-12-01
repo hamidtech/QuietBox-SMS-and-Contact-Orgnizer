@@ -1,6 +1,6 @@
 # Spam Candidate review
 
-**Feature ID** `spam-candidate` · **Lifecycle** Follow-up preview · [Sequence diagram](../SequenceDiagrams/spam-candidate.md)
+**Feature ID** `spam-candidate` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/spam-candidate.md)
 
 | Field | Value |
 | --- | --- |

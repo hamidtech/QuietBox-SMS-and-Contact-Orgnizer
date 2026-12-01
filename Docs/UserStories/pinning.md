@@ -1,6 +1,6 @@
 # Pinning and conversation preferences
 
-**Feature ID** `pinning` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/pinning.md)
+**Feature ID** `pinning` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/pinning.md)
 
 | Field | Value |
 | --- | --- |

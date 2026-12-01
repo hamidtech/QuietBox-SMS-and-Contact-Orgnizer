@@ -1,6 +1,6 @@
 # Spam Candidate review
 
-[User story](../UserStories/spam-candidate.md) · **Lifecycle** Follow-up preview
+[User story](../UserStories/spam-candidate.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

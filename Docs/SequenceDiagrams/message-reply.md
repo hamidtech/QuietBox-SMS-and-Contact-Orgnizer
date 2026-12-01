@@ -1,6 +1,6 @@
 # Reply to one message
 
-[User story](../UserStories/message-reply.md) · **Lifecycle** New in 2.7.0 preview
+[User story](../UserStories/message-reply.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

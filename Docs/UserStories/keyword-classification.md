@@ -1,6 +1,6 @@
 # Keyword-based classification
 
-**Feature ID** `keyword-classification` · **Lifecycle** Implemented plus candidate review changes · [Sequence diagram](../SequenceDiagrams/keyword-classification.md)
+**Feature ID** `keyword-classification` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/keyword-classification.md)
 
 | Field | Value |
 | --- | --- |

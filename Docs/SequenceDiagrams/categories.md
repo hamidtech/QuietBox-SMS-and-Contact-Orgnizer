@@ -1,6 +1,6 @@
 # Category management
 
-[User story](../UserStories/categories.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/categories.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

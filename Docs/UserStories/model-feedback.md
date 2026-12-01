@@ -1,6 +1,6 @@
 # User feedback and learning
 
-**Feature ID** `model-feedback` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/model-feedback.md)
+**Feature ID** `model-feedback` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/model-feedback.md)
 
 | Field | Value |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Unread management
 
-**Feature ID** `unread` · **Lifecycle** Implemented plus Inbox spam changes · [Sequence diagram](../SequenceDiagrams/unread.md)
+**Feature ID** `unread` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/unread.md)
 
 | Field | Value |
 | --- | --- |

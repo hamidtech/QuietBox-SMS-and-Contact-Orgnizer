@@ -1,6 +1,6 @@
 # Default SMS app setup
 
-[User story](../UserStories/default-sms.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/default-sms.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

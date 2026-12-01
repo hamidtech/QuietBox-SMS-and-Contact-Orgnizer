@@ -1,6 +1,6 @@
 # Pinning and conversation preferences
 
-[User story](../UserStories/pinning.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/pinning.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

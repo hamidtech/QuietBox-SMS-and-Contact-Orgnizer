@@ -1,6 +1,6 @@
 # Iranian operator allocation and sender type
 
-**Feature ID** `operator-identification` · **Lifecycle** Follow-up preview · [Sequence diagram](../SequenceDiagrams/operator-identification.md)
+**Feature ID** `operator-identification` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/operator-identification.md)
 
 | Field | Value |
 | --- | --- |

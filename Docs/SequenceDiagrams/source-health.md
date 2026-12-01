@@ -1,6 +1,6 @@
 # Source Health Dashboard
 
-[User story](../UserStories/source-health.md) · **Lifecycle** Baseline plus follow-up preview
+[User story](../UserStories/source-health.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

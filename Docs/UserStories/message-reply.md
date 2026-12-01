@@ -1,6 +1,6 @@
 # Reply to one message
 
-**Feature ID** `message-reply` · **Lifecycle** New in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/message-reply.md)
+**Feature ID** `message-reply` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/message-reply.md)
 
 | Field | Value |
 | --- | --- |
@@ -32,7 +32,7 @@ The original may be missing, deleted or repeated in the conversation. Show the q
 ## Related components and tests
 
 - **Components** Conversation message actions, composer, SMS send and received message display.
-- **Test targets** Unambiguous match, duplicate bodies, deleted source, ordinary SMS rendering, both swipe directions and disabling swipe. See [preview acceptance](../QA/Preview-Acceptance.md).
+- **Test targets** Unambiguous match, duplicate bodies, deleted source, ordinary SMS rendering, both swipe directions and disabling swipe. See [acceptance scenarios](../QA/Preview-Acceptance.md).
 
 ---
 

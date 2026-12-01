@@ -1,6 +1,6 @@
 # Scheduled SMS
 
-**Feature ID** `scheduled-sms` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/scheduled-sms.md)
+**Feature ID** `scheduled-sms` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/scheduled-sms.md)
 
 | Field | Value |
 | --- | --- |
@@ -34,7 +34,7 @@ Android can defer work; missing role, invalid SIM or failed send surfaces a fail
 - **Components** SmsComposer, ScheduleSmsDialog, ScheduledSms, DeviceSms.
 - **Tests and scenarios** Emulator schedule and cancel; real reboot, battery and dual-SIM tests pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## 2.7.0 preview
+## Current behavior
 
 Settings shows a global queue across all conversations. A compact row puts the saved contact name above the exact destination in smaller type when contact information is available. Unknown endpoints use the number alone. The chat only shows pending SMS for its own destination. Verify compact sizing and text scale on a device.
 

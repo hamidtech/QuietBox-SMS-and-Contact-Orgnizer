@@ -11,6 +11,7 @@
     <string name="qb_all">همه</string>
     <string name="qb_contacts">مخاطبین</string>
     <string name="qb_non_contacts">شماره‌های ذخیره‌نشده</string>
+    <string name="qb_write_sms">پیامک بنویسید</string>
     <string name="qb_message">پیام</string>
     <string name="qb_number">شماره تلفن</string>
     <string name="qb_search_chat">جست‌وجو در این گفتگو</string>

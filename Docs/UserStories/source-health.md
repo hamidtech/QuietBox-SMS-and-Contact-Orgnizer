@@ -1,6 +1,6 @@
 # Source Health Dashboard
 
-**Feature ID** `source-health` · **Lifecycle** Baseline plus follow-up preview · [Sequence diagram](../SequenceDiagrams/source-health.md)
+**Feature ID** `source-health` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/source-health.md)
 
 | Field | Value |
 | --- | --- |

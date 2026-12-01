@@ -1,6 +1,6 @@
 # Local backup and restore
 
-[User story](../UserStories/backup-restore.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/backup-restore.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

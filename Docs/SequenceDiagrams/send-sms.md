@@ -1,6 +1,6 @@
 # Send and retry SMS
 
-[User story](../UserStories/send-sms.md) · **Lifecycle** Updated in 2.7.0 preview
+[User story](../UserStories/send-sms.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

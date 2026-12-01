@@ -1,6 +1,6 @@
 # Calls and dialer handoff
 
-**Feature ID** `calls` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/calls.md)
+**Feature ID** `calls` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/calls.md)
 
 | Field | Value |
 | --- | --- |

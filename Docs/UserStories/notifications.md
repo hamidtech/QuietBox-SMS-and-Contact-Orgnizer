@@ -1,6 +1,6 @@
 # Grouped conversation notifications
 
-**Feature ID** `notifications` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/notifications.md)
+**Feature ID** `notifications` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/notifications.md)
 
 | Field | Value |
 | --- | --- |
@@ -35,7 +35,7 @@ Permission denial, DND, channel muting or lock-screen privacy restrict presentat
 - **Components** LocalNotificationHelper, SmsIncomingReceiver, QuietBoxRepository.
 - **Tests and scenarios** Host notification construction and channel defaults; emulator alerts; device heads-up, vibration and lock-screen validation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## 2.7.0 preview
+## Current behavior
 
 On Android 8 and later, **Categories** in Android notification settings contains a channel for each QuietBox category. Each channel uses its category’s name. An explicit assignment wins, followed by sender, prefix and other matching rules in order. The message uses one channel, including the fallback SMS or urgent channel when it has no category match. If a new SMS changes the channel for its endpoint, QuietBox replaces the preceding alert with the new channel. The expanded notification uses the sender and text, subject to Android privacy controls. See the [Tapback behavior](../UX/Shared-Controls-and-Conversation-Actions.md#iphone-tapback-over-sms) for supported reactions.
 

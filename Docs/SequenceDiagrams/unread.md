@@ -1,6 +1,6 @@
 # Unread management
 
-[User story](../UserStories/unread.md) · **Lifecycle** Implemented plus Inbox spam changes
+[User story](../UserStories/unread.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

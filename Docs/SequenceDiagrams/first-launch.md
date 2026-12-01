@@ -1,6 +1,6 @@
 # First launch and Welcome
 
-[User story](../UserStories/first-launch.md) · **Lifecycle** Updated in 2.7.0 preview
+[User story](../UserStories/first-launch.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

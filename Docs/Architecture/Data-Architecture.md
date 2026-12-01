@@ -11,7 +11,7 @@
 
 Deletions and classification coordinate Room and provider IDs. When the provider and an app record can disagree, identify the authority explicitly and reconcile before reporting a completed operation. Notifications use Android platform controls and may be redacted by system policy. Never include real user records in exported debug fixtures, GitHub logs or product documentation.
 
-See the [local backup flow](../UserStories/backup-restore.md) and the independent [model documentation](../../training/persian_sms/README.md).
+See the [local backup flow](../UserStories/backup-restore.md), the [Internet access disclosure](Internet-Access.md), and the [model documentation](../../training/persian_sms/README.md).
 
 ---
 

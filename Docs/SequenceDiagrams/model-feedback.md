@@ -1,6 +1,6 @@
 # User feedback and learning
 
-[User story](../UserStories/model-feedback.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/model-feedback.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

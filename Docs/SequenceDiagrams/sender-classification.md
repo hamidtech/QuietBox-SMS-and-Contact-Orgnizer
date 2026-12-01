@@ -1,6 +1,6 @@
 # Sender-based classification
 
-[User story](../UserStories/sender-classification.md) · **Lifecycle** Implemented plus candidate review changes
+[User story](../UserStories/sender-classification.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

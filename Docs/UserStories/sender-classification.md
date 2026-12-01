@@ -1,6 +1,6 @@
 # Sender-based classification
 
-**Feature ID** `sender-classification` · **Lifecycle** Implemented plus candidate review changes · [Sequence diagram](../SequenceDiagrams/sender-classification.md)
+**Feature ID** `sender-classification` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/sender-classification.md)
 
 | Field | Value |
 | --- | --- |

@@ -1,7 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -18,6 +18,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,11 +49,7 @@ internal fun QuietBoxSearch(
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface, textDirection = TextDirection.Content),
             cursorBrush = SolidColor(colors.primary),
             decorationBox = { field ->
-                Surface(
-                    shape = CircleShape,
-                    color = if (error == null) colors.surfaceContainerHigh else colors.errorContainer,
-                    contentColor = if (error == null) colors.onSurface else colors.onErrorContainer
-                ) {
+                QuietBoxInputSurface(hasError = error != null) {
                     Row(Modifier.fillMaxWidth().heightIn(min = QuietBoxControls.touch).padding(start = QuietBoxControls.inset),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuietBoxControls.gap)) {
                         Icon(Icons.Default.Search, null, Modifier.size(20.dp))
@@ -69,6 +66,50 @@ internal fun QuietBoxSearch(
         error?.let { Text(it, Modifier.padding(start = QuietBoxControls.inset, top = 4.dp),
             style = MaterialTheme.typography.labelSmall, color = colors.error) }
     }
+}
+
+@Composable
+private fun QuietBoxInputSurface(hasError: Boolean = false, content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = if (hasError) colors.errorContainer else colors.surfaceContainerHigh,
+        contentColor = if (hasError) colors.onErrorContainer else colors.onSurface,
+        content = content
+    )
+}
+
+@Composable
+internal fun QuietBoxMessageInput(
+    body: String,
+    onBodyChange: (String) -> Unit,
+    hint: String,
+    accessibilityLabel: String,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content)
+    BasicTextField(
+        value = body,
+        onValueChange = onBodyChange,
+        modifier = modifier.semantics { contentDescription = accessibilityLabel },
+        maxLines = 4,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        textStyle = typography.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        decorationBox = { field ->
+            QuietBoxInputSurface {
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = QuietBoxControls.touch)
+                        .padding(horizontal = QuietBoxControls.inset, vertical = QuietBoxControls.gap),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (body.isEmpty()) Text(hint, color = colors.onSurfaceVariant, style = typography)
+                    field()
+                }
+            }
+        }
+    )
 }
 
 @Composable

@@ -8,8 +8,8 @@ QuietBox is a single Android app module. [MainActivity](../../app/src/main/java/
 | ViewModel and domain | Compose state, normalized addresses, search and conversation indexing, sender categories, rules, Persian model and draft routing. |
 | Android providers | SMS Provider holds messages and read/SIM state. Contacts Provider holds the device address book. SmsManager and delivery callbacks supply send and delivery outcomes. |
 | QuietBox persistence | Room holds the local SMS index, rules, feedback, Focus and operation metadata. DataStore holds preferences, categories and per-destination drafts. |
-| Background delivery | Android broadcasts deliver SMS and send results. WorkManager handles persistent cleanup and Focus work; configured exact alarms can support scheduled SMS where Android allows them. |
-| User-triggered I/O | Settings can export/import a local JSON backup, fetch the shared rule catalog or check GitHub Releases. The updater verifies the candidate APK before opening the Android installer. |
+| Background delivery | Android broadcasts deliver SMS and send results. WorkManager handles persistent cleanup, Focus and requested catalog refreshes; configured exact alarms can support scheduled SMS where Android allows them. |
+| User-triggered I/O | Settings can export/import a local JSON backup, fetch the shared rule catalog or check GitHub Releases. The updater verifies the candidate APK before opening the Android installer. The optional map picker fetches tile imagery. [Internet access and data sent](Internet-Access.md) |
 
 Incoming messages enter in [SmsIncomingReceiver](../../app/src/main/java/com/example/data/sms/SmsIncomingReceiver.kt). [QuietBoxRepository](../../app/src/main/java/com/example/data/local/QuietBoxRepository.kt) evaluates rules and the local model. [LocalNotificationHelper](../../app/src/main/java/com/example/util/LocalNotificationHelper.kt) prepares notifications for Android. [SmsSyncRepository](../../app/src/main/java/com/example/data/sms/SmsSyncRepository.kt) reconciles provider and index content, including system read changes.
 

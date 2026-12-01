@@ -11,6 +11,7 @@
     <string name="qb_all">All</string>
     <string name="qb_contacts">Contacts</string>
     <string name="qb_non_contacts">Non-Contacts</string>
+    <string name="qb_write_sms">Write an SMS</string>
     <string name="qb_message">Message</string>
     <string name="qb_number">Phone number</string>
     <string name="qb_search_chat">Search this conversation</string>

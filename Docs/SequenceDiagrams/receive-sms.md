@@ -1,6 +1,6 @@
 # Receive SMS
 
-[User story](../UserStories/receive-sms.md) · **Lifecycle** Baseline plus follow-up preview
+[User story](../UserStories/receive-sms.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

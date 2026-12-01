@@ -1,6 +1,6 @@
 # Persian promotional SMS model
 
-[User story](../UserStories/persian-model.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/persian-model.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

@@ -1,6 +1,6 @@
 # Keyword-based classification
 
-[User story](../UserStories/keyword-classification.md) · **Lifecycle** Implemented plus candidate review changes
+[User story](../UserStories/keyword-classification.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

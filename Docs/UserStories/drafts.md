@@ -1,6 +1,6 @@
 # Draft management
 
-**Feature ID** `drafts` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/drafts.md)
+**Feature ID** `drafts` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/drafts.md)
 
 | Field | Value |
 | --- | --- |

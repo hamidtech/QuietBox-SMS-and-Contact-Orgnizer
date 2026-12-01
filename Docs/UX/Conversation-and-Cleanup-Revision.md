@@ -1,8 +1,8 @@
 # Conversation, cleanup and settings revision
 
-The owner approved this scope for QuietBox 2.7.0. These controls are available in the working preview. See the [feature inventory](../Product/Feature-Inventory.md) for release status and [preview acceptance](../QA/Preview-Acceptance.md) for test evidence.
+This revision describes QuietBox’s conversation, cleanup and settings controls. See the [feature inventory](../Product/Feature-Inventory.md) for implementation status and [QA evidence](../QA/Regression-Baseline.md) for verified results.
 
-| Request | Surface | Preview behavior |
+| Request | Surface | Behavior |
 | --- | --- | --- |
 | 1, 6 | Conversation header | Align the avatar and name, then put a known operator in parentheses after the saved name. Leave an unsaved number as the title. An operator can identify a saved endpoint in the number picker only when that contact has a single number for the operator. With repeated or unknown operators, show exact phone numbers. |
 | 2 | Reply to one SMS | Offer Reply through a message action and by swiping either direction when **Swipe to reply in chat** is enabled. Send a readable text quote of up to 48 characters. QuietBox links to an earlier message only when its excerpt uniquely matches in the displayed conversation. |
@@ -10,7 +10,7 @@ The owner approved this scope for QuietBox 2.7.0. These controls are available i
 | 5 | Chat appearance | Offer adjustable background and bubble colors, with original wallpapers inspired by the general style of established messaging apps. Preserve the current appearance as the no-background option. |
 | 7 | Search | Improve input and adjacent-control spacing and alignment in conversations and Inbox. Add search for Settings items with access to the matching destination. |
 | 8 | Welcome replay | Offer replay in Settings without requiring the first-launch permission flow again. Welcome and the research-only interactive tutorial remain separate product flows. |
-| 9, 17 | Cleanup and Blocking | Restore task-oriented filtering by sender or message body in Cleanup. Review matching messages before applying a category or deletion. Give Cleanup and Blocking separate responsibilities and remove duplicate routes where appropriate. |
+| 9, 17 | Cleanup and Blocking | Open **Review messages** for Spam inbox, the Persian spam scan or search by sender and body. Review selected results before changing priority or staging deletion. **Blocklist** manages future incoming SMS, with separate switches and confirmation before rule deletion. |
 | 10 | Inbox chronology | Place the row's date and time at the lower edge instead of centering them alongside content. |
 | 11 | Recipient selection | Search permitted contacts, suggest recent SMS recipients and allow single or multiple selection. Offer individual sending or a local group history. Each endpoint receives its own SMS, and inbound replies stay in individual conversations. Group drafts retain selected destinations. Submitted destinations are removed from a partial draft, which retains the text and known queue failures for another attempt. The local group lists status by endpoint. |
 | 12 | Android notification channels | Android 8 and later shows the English **Categories** group and channels named after QuietBox categories, including user-defined names. Each alert uses one channel. An explicit category assignment takes precedence, then the first sender match, prefix match or other category rule in that order. Channel switches affect alerts while leaving inbox contents intact. |
@@ -32,6 +32,17 @@ The owner approved this scope for QuietBox 2.7.0. These controls are available i
 - Test notification channel selection with overlapping categories, before and after changing Android preferences, and with the device locked and unlocked. Verify Spam candidate remains reachable from Inbox when the shade displays three earlier actions.
 - Check group draft restoration and partial failure against Android’s SMS Provider. Verify the exact endpoint, queue failure or provider status for each recipient and the surviving draft destinations.
 - Exercise every additional visual state at normal and enlarged text sizes in LTR and RTL. Confirm reply and long-press options remain accessible without a gesture.
+
+## Reference apps and release check
+
+| Reference | Expected interaction | QuietBox 2.8.0 |
+| --- | --- | --- |
+| [Google Messages spam review](https://support.google.com/messages/answer/9061432?hl=en) | Review spam in a recognizable destination with a recovery path. | Cleanup separates Spam inbox from the scan for likely spam and names each task. |
+| [Samsung Messages blocking](https://www.samsung.com/us/support/answer/ANS10002869/) | Make the blocklist findable and distinguish general management from a conversation action. | Incoming rules have explicit switches and details. The user confirms deletion. |
+| [Android touch targets](https://developer.android.com/guide/topics/ui/accessibility/apps) | Use meaningful labels and touch targets of at least 48 dp. | The composer and search share the input surface and control size. Cleanup uses Material list rows and action controls. |
+
+The comparisons are based on documented behavior. The Android release check exercises the installed APK. Font scaling, TalkBack, physical-screen rendering and carrier behavior require separate verification. Cleanup changes priority for selected SMS. Direct assignment from those results to custom Inbox categories remains a product gap.
+
 
 ---
 

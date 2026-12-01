@@ -1,6 +1,6 @@
 # Notification reply, delete, mark as read and spam review
 
-**Feature ID** `notification-actions` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/notification-actions.md)
+**Feature ID** `notification-actions` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/notification-actions.md)
 
 | Field | Value |
 | --- | --- |
@@ -35,7 +35,7 @@ Dismiss stale actions when target no longer exists; guard repeated intents; pres
 - **Components** SmsNotificationActionReceiver, LocalNotificationHelper, DeviceSms, PendingSmsDeletes.
 - **Tests and scenarios** Notification target/duplicate tests; device shade and RemoteInput scenarios. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## 2.7.0 preview
+## Current behavior
 
 The shade labels the read action **Read latest** when it contains multiple messages. The action affects only that latest SMS and refreshes the remaining alert entries. Android may show only three actions. When Reply or Copy code, Delete and Mark as read occupy those slots, use **Spam candidate** from the Inbox conversation’s long-press menu for an eligible sender.
 

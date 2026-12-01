@@ -1,6 +1,6 @@
 # Persian promotional SMS model
 
-**Feature ID** `persian-model` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/persian-model.md)
+**Feature ID** `persian-model` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/persian-model.md)
 
 | Field | Value |
 | --- | --- |

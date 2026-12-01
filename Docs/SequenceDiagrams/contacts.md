@@ -1,6 +1,6 @@
 # Contact management
 
-[User story](../UserStories/contacts.md) · **Lifecycle** Updated in 2.7.0 preview
+[User story](../UserStories/contacts.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

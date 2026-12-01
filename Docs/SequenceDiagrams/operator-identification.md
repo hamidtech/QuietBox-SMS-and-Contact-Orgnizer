@@ -1,6 +1,6 @@
 # Iranian operator allocation and sender type
 
-[User story](../UserStories/operator-identification.md) · **Lifecycle** Follow-up preview
+[User story](../UserStories/operator-identification.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

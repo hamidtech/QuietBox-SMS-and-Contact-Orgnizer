@@ -1,6 +1,6 @@
 # Permission management
 
-[User story](../UserStories/permissions.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/permissions.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

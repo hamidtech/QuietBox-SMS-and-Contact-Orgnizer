@@ -1,6 +1,6 @@
 # Default SMS app setup
 
-**Feature ID** `default-sms` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/default-sms.md)
+**Feature ID** `default-sms` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/default-sms.md)
 
 | Field | Value |
 | --- | --- |

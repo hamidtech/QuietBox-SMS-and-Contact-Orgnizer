@@ -1,6 +1,6 @@
 # Calls and dialer handoff
 
-[User story](../UserStories/calls.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/calls.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

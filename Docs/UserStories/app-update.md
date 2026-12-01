@@ -1,6 +1,6 @@
 # Application update
 
-**Feature ID** `app-update` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/app-update.md)
+**Feature ID** `app-update` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/app-update.md)
 
 | Field | Value |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Local backup and restore
 
-**Feature ID** `backup-restore` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/backup-restore.md)
+**Feature ID** `backup-restore` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/backup-restore.md)
 
 | Field | Value |
 | --- | --- |

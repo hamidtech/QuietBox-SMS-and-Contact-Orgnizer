@@ -1,6 +1,6 @@
 # Spam detection and alert suppression
 
-[User story](../UserStories/spam-detection.md) · **Lifecycle** Follow-up preview
+[User story](../UserStories/spam-detection.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

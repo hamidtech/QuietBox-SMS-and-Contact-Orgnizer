@@ -1,6 +1,6 @@
 # Undo and recovery
 
-**Feature ID** `undo` · **Lifecycle** Baseline plus five-second notification preview · [Sequence diagram](../SequenceDiagrams/undo.md)
+**Feature ID** `undo` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/undo.md)
 
 | Field | Value |
 | --- | --- |

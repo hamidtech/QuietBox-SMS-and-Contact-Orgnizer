@@ -6,6 +6,10 @@ The previous [2.5.2 preview CI](https://github.com/hamidtech/QuietBox-SMS-and-Co
 
 Initial preview commit `7ad88fd` passed build, host tests and lint. Its emulator smoke test failed while exercising a notification action. The [run for commit `3bca617`](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/46596305512) passed build, host tests and lint. The API 36 emulator verified notifications and continued into Settings, where the one-direction test helper missed Local backup. The follow-up navigation helper searches in both directions.
 
+## 2.7.1 optimized preview
+
+[Android CI, optimized 2.7.1 build](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/46633108908).
+
 ## Regression coverage
 
 | Coverage | Evidence |

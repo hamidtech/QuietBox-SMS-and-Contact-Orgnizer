@@ -1,6 +1,6 @@
 # Spam detection and alert suppression
 
-**Feature ID** `spam-detection` · **Lifecycle** Follow-up preview · [Sequence diagram](../SequenceDiagrams/spam-detection.md)
+**Feature ID** `spam-detection` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/spam-detection.md)
 
 | Field | Value |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Notification reply, delete, mark as read and spam review
 
-[User story](../UserStories/notification-actions.md) · **Lifecycle** Updated in 2.7.0 preview
+[User story](../UserStories/notification-actions.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

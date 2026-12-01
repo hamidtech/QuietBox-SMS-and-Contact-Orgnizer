@@ -1,10 +1,10 @@
 # Shared controls and conversation actions
 
-The 2.7.1 preview uses shared search and composer controls with Material theme roles. It also adds reaction previews and read-state swipe behavior. Check the [acceptance scenarios](../QA/Preview-Acceptance.md) for pending device and accessibility verification.
+QuietBox uses shared search and composer controls with Material theme roles. Conversations support reaction previews and contextual read-state swipes. Check the [acceptance scenarios](../QA/Preview-Acceptance.md) for pending device and accessibility verification.
 
 ## Search and action controls
 
-QuietBoxSearch uses a compact oval query field with a search icon, clear action and inline error message. Chat can dock search at the bottom in place of the composer while the results remain above it. Message searches expose the match mode and a close action. The same field appears in Inbox, Cleanup, Settings, Contacts, blocking rules and the recipient and contact pickers. Each screen supplies its own scope.
+QuietBoxSearch and QuietBoxMessageInput share QuietBoxInputSurface, a rounded Material surface. Search uses a compact oval query field with a search icon, clear action and inline error message. Chat can dock search at the bottom in place of the composer while the results remain above it. Message searches expose the match mode and a close action. The same field appears in Inbox, Cleanup, Settings, Contacts, blocking rules and the recipient and contact pickers. Each screen supplies its own scope.
 
 QuietBoxControls defines a 48 dp touch baseline, a 16 dp shared inset and an 8 dp gap. Search uses the surface container high role, with an error container variant and a visible error label for invalid queries. ReplyQuoteCard uses the secondary container and has static, dismissible and jump variants. The inline attachment cards use the same spacing and surface roles, with an enabled or disabled state. Control labels support TalkBack, and label alignment and text direction follow the layout and content. Check system bar insets, keyboard clearance and large text on-device.
 
@@ -24,7 +24,7 @@ Assign **Toggle read/unread** to either Inbox swipe direction in Settings. Swipi
 
 ## Composer attachments
 
-Press **Add to message** next to the entry field to open the panel beneath the composer row. The plus and Send buttons align with the center of the field. The panel offers Current location, Choose on map, Contact details and Schedule SMS. Contact details lets you select fields, and location and selected contact details enter the draft as SMS text. The segment counter reflects the draft. Current location requests permission when needed. Schedule SMS is available for a valid single-recipient draft.
+Press **Add to message** next to the entry field to open the panel beneath the composer row. The oval message input shows the SMS placeholder when empty and can grow to four lines. The plus and Send buttons align with the center of the field. The panel offers Current location, Choose on map, Contact details and Schedule SMS. Contact details lets you select fields, and location and selected contact details enter the draft as SMS text. The segment counter reflects the draft. Current location requests permission when needed. Schedule SMS is available for a valid single-recipient draft.
 
 ---
 

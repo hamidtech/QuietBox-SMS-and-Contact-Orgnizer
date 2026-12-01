@@ -4,7 +4,7 @@
 
 ## QuietBox constraints
 
-The preview branch uses Kotlin, Jetpack Compose and Material 3, a typed Navigation Compose graph in `MainActivity.kt`, and Preferences DataStore in `UserPreferencesRepository.kt`. The app supports Android API 24 and above and already declares RTL support. Inbox and chat can only demonstrate SMS-dependent controls after the user grants the relevant access and, where required, selects QuietBox as the default SMS app. The tour must respect the existing setup and work without an account or network connection.
+QuietBox uses Kotlin, Jetpack Compose and Material 3, a typed Navigation Compose graph in `MainActivity.kt`, and Preferences DataStore in `UserPreferencesRepository.kt`. The app supports Android API 24 and above and already declares RTL support. Inbox and chat can only demonstrate SMS-dependent controls after the user grants the relevant access and, where required, selects QuietBox as the default SMS app. The tour must respect the existing setup and work without an account or network connection.
 
 A spotlight draws attention to a control. A coach mark explains it. A guided walkthrough adds step order, eligibility, exit and replay. These are different capabilities; even a good renderer leaves ownership of the walkthrough state and navigation in QuietBox.
 

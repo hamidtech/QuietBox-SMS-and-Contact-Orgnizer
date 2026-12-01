@@ -1,6 +1,6 @@
 # Application update
 
-[User story](../UserStories/app-update.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/app-update.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

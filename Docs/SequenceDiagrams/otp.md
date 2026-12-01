@@ -1,6 +1,6 @@
 # Verification codes and copy
 
-[User story](../UserStories/otp.md) · **Lifecycle** Updated in 2.7.0 preview
+[User story](../UserStories/otp.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

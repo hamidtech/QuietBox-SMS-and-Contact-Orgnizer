@@ -1,6 +1,6 @@
 # Undo and recovery
 
-[User story](../UserStories/undo.md) · **Lifecycle** Baseline plus five-second notification preview
+[User story](../UserStories/undo.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

@@ -19,7 +19,7 @@ These lenses describe observed decisions and visible priorities. They are not un
 | UI/UX reviewer | Simplify Inbox hierarchy, retain touch and keyboard access, and keep Persian and right-to-left behavior intentional. |
 | End user | See the exact recipient and result, undo an accidental action, and recover an existing draft, rule or setting. |
 
-The next iteration addresses incoming alert quality and the path from suspicion to a confirmed spam rule. A separate decision gates implementation of the guided tutorial. The [feature inventory](Feature-Inventory.md) records what has shipped in the preview and what is still planned.
+Incoming alerts support category controls and scoped message actions. Spam Candidate review lets users confirm a sender or keyword rule. The guided tutorial remains a research proposal. The [feature inventory](Feature-Inventory.md) records implementation status.
 
 ---
 

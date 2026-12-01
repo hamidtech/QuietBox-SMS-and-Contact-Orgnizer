@@ -1,6 +1,6 @@
 # Multiple contact numbers
 
-[User story](../UserStories/multiple-numbers.md) · **Lifecycle** Updated in 2.7.0 preview
+[User story](../UserStories/multiple-numbers.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

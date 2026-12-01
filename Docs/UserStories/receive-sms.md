@@ -1,6 +1,6 @@
 # Receive SMS
 
-**Feature ID** `receive-sms` · **Lifecycle** Baseline plus follow-up preview · [Sequence diagram](../SequenceDiagrams/receive-sms.md)
+**Feature ID** `receive-sms` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/receive-sms.md)
 
 | Field | Value |
 | --- | --- |

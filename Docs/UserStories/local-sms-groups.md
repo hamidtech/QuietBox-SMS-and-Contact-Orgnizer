@@ -1,6 +1,6 @@
 # Local SMS groups
 
-**Feature ID** `local-sms-groups` · **Lifecycle** New in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/local-sms-groups.md)
+**Feature ID** `local-sms-groups` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/local-sms-groups.md)
 
 | Field | Value |
 | --- | --- |
@@ -33,7 +33,7 @@ A send to one endpoint may fail independently of others. Preserve successful SMS
 ## Related components and tests
 
 - **Components** New message recipient selection, local batch view, DeviceSms and Android SMS Provider.
-- **Test targets** Two numbers on one contact, recent suggestions, permission denial, and one failed recipient with another successful recipient. See [preview acceptance](../QA/Preview-Acceptance.md).
+- **Test targets** Two numbers on one contact, recent suggestions, permission denial, and one failed recipient with another successful recipient. See [acceptance scenarios](../QA/Preview-Acceptance.md).
 
 ---
 

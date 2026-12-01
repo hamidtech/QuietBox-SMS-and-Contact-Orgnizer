@@ -1,6 +1,6 @@
 # Shared filter catalog
 
-[User story](../UserStories/shared-catalog.md) · **Lifecycle** Updated in 2.7.0 preview
+[User story](../UserStories/shared-catalog.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

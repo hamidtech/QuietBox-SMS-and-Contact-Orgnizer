@@ -1,6 +1,6 @@
 # Grouped conversation notifications
 
-[User story](../UserStories/notifications.md) · **Lifecycle** Updated in 2.7.0 preview
+[User story](../UserStories/notifications.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

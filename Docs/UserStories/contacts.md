@@ -1,6 +1,6 @@
 # Contact management
 
-**Feature ID** `contacts` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/contacts.md)
+**Feature ID** `contacts` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/contacts.md)
 
 | Field | Value |
 | --- | --- |
@@ -34,7 +34,7 @@ Permission denial prompts recovery; hidden selections require explicit inclusion
 - **Components** ContactsScreen, ContactRepository, QuietBoxViewModel.
 - **Tests and scenarios** Data-safety checks and permission smoke; real device account sync pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## 2.7.0 preview
+## Current behavior
 
 In Contact Cleaner, open **Review duplicate contacts**. Suggestions compare normalized names, numbers and emails. Review both records, the reason for the suggestion and each source account. **Link contacts** requires Contacts edit access and asks Android to aggregate the reviewed raw records while preserving both source accounts. QuietBox rechecks that the source records still exist before requesting the link.
 

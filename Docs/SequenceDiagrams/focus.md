@@ -1,6 +1,6 @@
 # Focus and Insights
 
-[User story](../UserStories/focus.md) · **Lifecycle** Implemented in baseline
+[User story](../UserStories/focus.md) · **Lifecycle** Implemented
 
 ```mermaid
 sequenceDiagram

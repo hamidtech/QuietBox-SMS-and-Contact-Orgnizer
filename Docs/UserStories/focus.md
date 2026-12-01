@@ -1,6 +1,6 @@
 # Focus and Insights
 
-**Feature ID** `focus` · **Lifecycle** Implemented in baseline · [Sequence diagram](../SequenceDiagrams/focus.md)
+**Feature ID** `focus` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/focus.md)
 
 | Field | Value |
 | --- | --- |

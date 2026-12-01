@@ -68,9 +68,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.sms.DeviceSms
@@ -536,24 +534,11 @@ fun SmsComposer(
                         IconButton(onClick = { keyboard?.hide(); toggleExtras() }) {
                             Icon(Icons.Default.Add, "Add to message")
                         }
-                        TextField(
+                        QuietBoxMessageInput(
                             draftText, { value -> onBodyChange(replyDraft?.let { SmsReply.prefix(it.excerpt) + value } ?: value) },
-                            Modifier.weight(1f).focusRequester(focus),
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                textDirection = androidx.compose.ui.text.style.TextDirection.Content,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Start
-                            ),
-                            label = { Text(stringResource(R.string.qb_message)) },
-                            maxLines = 4, shape = RoundedCornerShape(24.dp),
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = colors.surfaceContainerHigh,
-                                unfocusedContainerColor = colors.surfaceContainerHigh,
-                                disabledContainerColor = colors.surfaceContainerHigh,
-                                focusedIndicatorColor = colors.primary,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                disabledIndicatorColor = Color.Transparent
-                            )
+                            hint = stringResource(R.string.qb_write_sms),
+                            accessibilityLabel = stringResource(R.string.qb_message),
+                            modifier = Modifier.weight(1f).focusRequester(focus)
                         )
                         Box {
                             Surface(

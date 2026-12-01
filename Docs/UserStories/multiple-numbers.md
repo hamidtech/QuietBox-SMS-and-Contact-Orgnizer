@@ -1,6 +1,6 @@
 # Multiple contact numbers
 
-**Feature ID** `multiple-numbers` · **Lifecycle** Updated in 2.7.0 preview · [Sequence diagram](../SequenceDiagrams/multiple-numbers.md)
+**Feature ID** `multiple-numbers` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/multiple-numbers.md)
 
 | Field | Value |
 | --- | --- |
@@ -33,7 +33,7 @@ A short code or sender ID may not accept replies; number switch must not carry d
 - **Components** SmsComposer, QuietBoxViewModel, DeviceSms, ContactRepository.
 - **Tests and scenarios** Recipient regression and two-number draft tests; physical delivery pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
-## 2.7.0 preview
+## Current behavior
 
 The header pairs the avatar with the saved name, followed by the original operator when it is known. Unsaved numbers remain number-only titles. The picker can show an operator-only label when it identifies exactly one endpoint for that contact. Repeated and unknown operators need the underlying phone number.
 
