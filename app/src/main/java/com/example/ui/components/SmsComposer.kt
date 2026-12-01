@@ -421,7 +421,10 @@ fun SmsComposer(
                                 onLongClickLabel = "Schedule SMS",
                                 onClick = {
                                     val sentBody = body
-                                    onSend(recipient, sentBody, line) {}
+                                    onSend(recipient, sentBody, line) {
+                                        keyboard?.hide()
+                                        list.requestScrollToItem(0)
+                                    }
                                 },
                                 onLongClick = { showSchedule = true }
                             ),
@@ -525,6 +528,7 @@ private fun MessageBubble(
             } else null
         )
     }.semantics {
+        if (status == "Sent" || status == "Delivered") contentDescription = status
         customActions = listOf(CustomAccessibilityAction("Message options") { showMenu = true; true })
     }
     val targetColor = when {
@@ -641,7 +645,7 @@ private fun MessageBubble(
                     }
                     "Sent", "Delivered" -> Icon(
                         if (message.isDelivered) Icons.Default.DoneAll else Icons.Default.Check,
-                        status, Modifier.size(16.dp), tint = colors.primary
+                        null, Modifier.size(16.dp), tint = colors.primary
                     )
                     "" -> Unit
                     else -> Text(status, style = MaterialTheme.typography.labelSmall)
