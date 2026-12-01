@@ -1,10 +1,22 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxSearch
+import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.R
 import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +31,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -86,6 +99,13 @@ import com.example.domain.DeviceContact
 import com.example.domain.StaleInactivityThreshold
 import com.example.ui.ContactsUiState
 import com.example.ui.components.StaleCleanupSheet
+import com.example.ui.components.openContactEditor
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import com.example.ui.components.requestOrOpenPermissionSettings
 import com.example.ui.theme.LocalQuietBoxColors
 import com.example.util.PlatformIntents
 
@@ -102,28 +122,32 @@ fun ContactsScreen(
     onSelectAllVisible: () -> Unit,
     onSelectSourceIssueBulk: (String, ContactIssueFilter) -> Unit,
     onClearSelection: () -> Unit,
-    onUpdateSingleContact: (DeviceContact, String, String, String, String) -> Unit,
     onBulkEditSelected: (phonePrefix: String, organization: String, fallbackEmailDomain: String) -> Unit,
-    onBulkDeleteSelected: () -> Unit,
+    onBulkDeleteSelected: (Set<Long>) -> Unit,
     onBlockContactSender: (DeviceContact) -> Unit,
     onOpenSms: (String) -> Unit,
-    onBuildExportJson: () -> String,
+    onLinkContacts: (DeviceContact, DeviceContact) -> Unit,
+    onBuildExportJson: suspend () -> String,
     onExportJsonToUri: (Uri, String, String) -> Unit,
     onSelectStaleThreshold: (StaleInactivityThreshold) -> Unit,
     onToggleStaleChecklistItem: (Long) -> Unit,
     onSelectHighConfidenceStale: () -> Unit,
     onSelectAllStale: () -> Unit,
     onClearStaleSelection: () -> Unit,
-    onBuildStaleBackupJson: () -> String,
+    onBuildStaleBackupJson: suspend () -> String,
     onExecuteOneClickCleanup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val ext = LocalQuietBoxColors.current
 
-    var editingContact by remember { mutableStateOf<DeviceContact?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onRefresh() }
+    var sourceHealthExpanded by rememberSaveable { mutableStateOf(false) }
     var showBulkEditSheet by remember { mutableStateOf(false) }
-    var showBulkDeleteConfirm by remember { mutableStateOf(false) }
+    var deleteReview by remember { mutableStateOf<List<DeviceContact>?>(null) }
+    val visibleIds = remember(uiState.visibleContacts) { uiState.visibleContacts.map { it.id }.toSet() }
+    val allVisibleSelected = visibleIds.isNotEmpty() && uiState.selectedContactIds.containsAll(visibleIds)
     var showStaleCleanupSheet by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -135,7 +159,7 @@ fun ContactsScreen(
     val exportJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
-        if (uri != null) {
+        if (uri != null) scope.launch {
             onExportJsonToUri(
                 uri,
                 onBuildExportJson(),
@@ -154,15 +178,12 @@ fun ContactsScreen(
                 .padding(bottom = innerPadding.calculateBottomPadding()),
             contentAlignment = Alignment.TopCenter
         ) {
-            if (!uiState.hasReadPermission) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
                 ContactsPermissionOnboarding(
                     onRequestPermission = {
-                        permissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.READ_CONTACTS,
-                                Manifest.permission.WRITE_CONTACTS
-                            )
-                        )
+                        requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
+                            permissionLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+                        }
                     },
                     modifier = Modifier
                         .fillMaxSize()
@@ -181,6 +202,14 @@ fun ContactsScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    item {
+                        ContactMergeSuggestions(uiState.allContacts, uiState.hasWritePermission,
+                            onRequestWrite = {
+                                requestOrOpenPermissionSettings(context, Manifest.permission.WRITE_CONTACTS) {
+                                    permissionLauncher.launch(arrayOf(Manifest.permission.WRITE_CONTACTS))
+                                }
+                            }, onLink = onLinkContacts)
+                    }
                     // Header
                     item {
                         Row(
@@ -200,6 +229,9 @@ fun ContactsScreen(
                                 )
                             }
                             Row {
+                                IconButton(onClick = { openContactEditor(context, null, "") }) {
+                                    Icon(Icons.Filled.PersonAdd, "Add contact")
+                                }
                                 IconButton(
                                     onClick = {
                                         exportJsonLauncher.launch("quietbox_contacts.json")
@@ -213,11 +245,11 @@ fun ContactsScreen(
                                 }
                                 IconButton(
                                     onClick = {
-                                        PlatformIntents.shareSummaryText(
-                                            context = context,
-                                            title = "QuietBox Contacts JSON",
-                                            text = onBuildExportJson()
-                                        )
+                                        scope.launch {
+                                            if (!PlatformIntents.shareJsonFile(context, "QuietBox Contacts JSON", onBuildExportJson())) {
+                                                android.widget.Toast.makeText(context, "Could not share contacts.", android.widget.Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
                                     },
                                     modifier = Modifier.testTag("share_contacts_json_button")
                                 ) {
@@ -260,12 +292,9 @@ fun ContactsScreen(
                                     )
                                     TextButton(
                                         onClick = {
-                                            permissionLauncher.launch(
-                                                arrayOf(
-                                                    Manifest.permission.READ_CONTACTS,
-                                                    Manifest.permission.WRITE_CONTACTS
-                                                )
-                                            )
+                                            requestOrOpenPermissionSettings(context, Manifest.permission.WRITE_CONTACTS) {
+                                                permissionLauncher.launch(arrayOf(Manifest.permission.WRITE_CONTACTS))
+                                            }
                                         }
                                     ) { Text("Grant") }
                                 }
@@ -393,23 +422,38 @@ fun ContactsScreen(
                                     modifier = Modifier.padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
+                                    val summary = uiState.dashboard
+                                    val hasIssues = summary.incompleteCount > 0 || summary.duplicateCount > 0
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth().semantics {
+                                            stateDescription = if (sourceHealthExpanded) "Expanded" else "Collapsed"
+                                        }.clickable(role = Role.Button) { sourceHealthExpanded = !sourceHealthExpanded }
+                                            .heightIn(min = 48.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = "Sources Health Dashboard",
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
-                                        if (uiState.selectedSourceKey != null) {
-                                            TextButton(onClick = { onSelectSource(null) }) {
-                                                Text("Show All")
-                                            }
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Source health", style = MaterialTheme.typography.titleMedium)
+                                            Text(
+                                                "${summary.sourceBreakdowns.size} sources · ${summary.totalContacts} contacts",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                if (hasIssues) "${summary.incompleteCount} incomplete · ${summary.duplicateCount} possible duplicates"
+                                                else "No incomplete or duplicate contacts found",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (hasIssues) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
                                         }
+                                        Icon(if (sourceHealthExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                            contentDescription = null)
+                                    }
+                                    if (sourceHealthExpanded && uiState.selectedSourceKey != null) {
+                                        TextButton(onClick = { onSelectSource(null) }) { Text("Show all sources") }
                                     }
 
-                                    uiState.dashboard.sourceBreakdowns.forEach { breakdown ->
+                                    if (sourceHealthExpanded) uiState.dashboard.sourceBreakdowns.forEach { breakdown ->
                                         SourceBreakdownRow(
                                             breakdown = breakdown,
                                             isSelected = uiState.selectedSourceKey == breakdown.sourceKey,
@@ -470,28 +514,12 @@ fun ContactsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                OutlinedTextField(
-                                    value = uiState.searchQuery,
-                                    onValueChange = onSearchQueryChange,
-                                    placeholder = { Text("Search name, phone, email, org...") },
-                                    singleLine = true,
-                                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                                    trailingIcon = {
-                                        if (uiState.searchQuery.isNotEmpty()) {
-                                            IconButton(onClick = { onSearchQueryChange("") }) {
-                                                Icon(Icons.Filled.Close, contentDescription = "Clear search")
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("contacts_search_input")
-                                )
+                                QuietBoxSearch(uiState.searchQuery, onSearchQueryChange, "Search contacts",
+                                    Modifier.weight(1f).testTag("contacts_search_input"))
 
                                 IconButton(
                                     onClick = {
-                                        if (uiState.selectedContactIds.isNotEmpty() &&
-                                            uiState.selectedContactIds.size == uiState.visibleContacts.size
+                                        if (allVisibleSelected
                                         ) {
                                             onClearSelection()
                                         } else {
@@ -501,8 +529,7 @@ fun ContactsScreen(
                                     modifier = Modifier.testTag("contacts_select_all_button")
                                 ) {
                                     Icon(
-                                        imageVector = if (uiState.selectedContactIds.isNotEmpty() &&
-                                            uiState.selectedContactIds.size == uiState.visibleContacts.size
+                                        imageVector = if (allVisibleSelected
                                         ) {
                                             Icons.Filled.CheckBox
                                         } else {
@@ -574,7 +601,7 @@ fun ContactsScreen(
                                             Text("Export JSON")
                                         }
                                         Button(
-                                            onClick = { showBulkDeleteConfirm = true },
+                                            onClick = { deleteReview = uiState.allContacts.filter { it.id in uiState.selectedContactIds } },
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = MaterialTheme.colorScheme.error
                                             ),
@@ -642,7 +669,7 @@ fun ContactsScreen(
                                 contact = contact,
                                 isSelected = isSelected,
                                 onToggleSelect = { onToggleSelect(contact.id) },
-                                onEdit = { editingContact = contact },
+                                onEdit = { openContactEditor(context, contact, "") },
                                 onBlockSender = { onBlockContactSender(contact) },
                                 onOpenSms = onOpenSms
                             )
@@ -651,17 +678,6 @@ fun ContactsScreen(
                 }
             }
         }
-    }
-
-    editingContact?.let { target ->
-        SingleContactEditSheet(
-            contact = target,
-            onDismiss = { editingContact = null },
-            onSave = { name, phone, email, org ->
-                onUpdateSingleContact(target, name, phone, email, org)
-                editingContact = null
-            }
-        )
     }
 
     if (showBulkEditSheet) {
@@ -692,29 +708,46 @@ fun ContactsScreen(
         )
     }
 
-    if (showBulkDeleteConfirm) {
+    deleteReview?.let { contacts ->
+        val hidden = contacts.filterNot { it.id in visibleIds }
+        var includeHidden by remember(contacts) { mutableStateOf(false) }
+        val confirmed = contacts.filter { includeHidden || it.id in visibleIds }
         AlertDialog(
-            onDismissRequest = { showBulkDeleteConfirm = false },
-            title = { Text("Remove ${uiState.selectedContactIds.size} contact(s)?") },
+            onDismissRequest = { deleteReview = null },
+            title = { Text(stringResource(R.string.qb_review_contacts)) },
             text = {
-                Text("This permanently deletes the selected contacts from your device address book. Consider exporting a JSON backup first.")
+                Column {
+                    Text("${contacts.size - hidden.size} visible · ${hidden.size} hidden by filters")
+                    if (hidden.isNotEmpty()) {
+                        Row(
+                            Modifier.toggleable(value = includeHidden, role = Role.Checkbox, onValueChange = { includeHidden = it }),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(checked = includeHidden, onCheckedChange = null)
+                            Text(stringResource(R.string.qb_include_hidden))
+                        }
+                    }
+                    LazyColumn(Modifier.heightIn(max = 240.dp)) {
+                        items(confirmed, key = { it.id }) { contact ->
+                            Column(Modifier.padding(vertical = 6.dp)) {
+                                Text(contact.displayName)
+                                Text(contact.sourceDisplayLabel, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
             },
             confirmButton = {
                 TextButton(
+                    enabled = confirmed.isNotEmpty(),
                     onClick = {
-                        showBulkDeleteConfirm = false
-                        onBulkDeleteSelected()
+                        deleteReview = null
+                        onBulkDeleteSelected(confirmed.map { it.id }.toSet())
                     },
                     modifier = Modifier.testTag("confirm_bulk_delete_contacts")
-                ) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
-                }
+                ) { Text("Permanently remove ${confirmed.size}", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = {
-                TextButton(onClick = { showBulkDeleteConfirm = false }) {
-                    Text("Cancel")
-                }
-            }
+            dismissButton = { TextButton(onClick = { deleteReview = null }) { Text("Cancel") } }
         )
     }
 }
@@ -907,14 +940,13 @@ private fun ContactCleanerCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).toggleable(
+                        value = isSelected, role = Role.Checkbox, onValueChange = { onToggleSelect() }
+                    ),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Checkbox(
-                        checked = isSelected,
-                        onCheckedChange = { onToggleSelect() }
-                    )
+                    Checkbox(checked = isSelected, onCheckedChange = null)
                     Box(
                         modifier = Modifier
                             .size(36.dp)
@@ -1037,81 +1069,6 @@ private fun ContactCleanerCard(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SingleContactEditSheet(
-    contact: DeviceContact,
-    onDismiss: () -> Unit,
-    onSave: (name: String, phone: String, email: String, org: String) -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var name by remember(contact) {
-        mutableStateOf(if (contact.displayName == "(Unnamed Contact)") "" else contact.displayName)
-    }
-    var phone by remember(contact) { mutableStateOf(contact.phones.firstOrNull().orEmpty()) }
-    var email by remember(contact) { mutableStateOf(contact.emails.firstOrNull().orEmpty()) }
-    var org by remember(contact) { mutableStateOf(contact.organization) }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("Edit Contact", style = MaterialTheme.typography.headlineSmall)
-            Text(
-                text = "Source: ${contact.sourceDisplayLabel}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Display Name") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = { Text("Primary Phone") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Primary Email") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = org,
-                onValueChange = { org = it },
-                label = { Text("Company / Organization") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Button(
-                onClick = { onSave(name, phone, email, org) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Text("Save Contact Changes")
             }
         }
     }

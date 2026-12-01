@@ -1,6 +1,9 @@
 """Exercise Android's SMS role with synthetic messages on the CI emulator."""
+import os
+from pathlib import Path
 import re
 import subprocess
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
@@ -11,55 +14,142 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], text=True).strip()
 
 
-def wait_for_text(value, present=True, exact=False):
+def ui_root():
+    adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
+    return ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
+
+
+def wait_for_node(value, attribute, present=True, exact=False):
+    values = value if isinstance(value, tuple) else (value,)
     for _ in range(20):
-        adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
-        root = ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
+        root = ui_root()
         matches = (
             node for node in root.iter("node")
-            if node.get("text", "") == value or (not exact and value in node.get("text", ""))
+            if any(node.get(attribute, "") == target or (not exact and target in node.get(attribute, ""))
+                   for target in values)
         )
         match = next(matches, None)
         if (match is not None) == present:
             return match
         time.sleep(1)
-    labels = [node.get("text") for node in root.iter("node") if node.get("text")]
+    labels = [(node.get("text"), node.get("content-desc")) for node in root.iter("node")
+              if node.get("text") or node.get("content-desc")]
     raise AssertionError(f"Expected {value!r} to be {'visible' if present else 'absent'}. Screen labels: {labels}")
+
+
+def wait_for_text(value, present=True, exact=False):
+    return wait_for_node(value, "text", present=present, exact=exact)
+
+
+def description(value):
+    return wait_for_node(value, "content-desc", exact=True)
 
 
 def tap(value, exact=False):
     tap_node(wait_for_text(value, exact=exact))
 
 
+def bounds(node):
+    return tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+
+
+def center(node):
+    left, top, right, bottom = bounds(node)
+    return (left + right) // 2, (top + bottom) // 2
+
+
 def tap_node(node):
-    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
-    adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+    x, y = center(node)
+    adb("shell", "input", "tap", str(x), str(y))
 
 
 def tap_description(value):
-    adb("shell", "uiautomator", "dump", "/sdcard/quietbox-ui.xml")
-    root = ET.fromstring(adb("shell", "cat", "/sdcard/quietbox-ui.xml"))
-    tap_node(next(node for node in root.iter("node") if node.get("content-desc") == value))
+    tap_node(description(value))
 
 
-adb("install", "app/build/outputs/apk/debug/app-debug.apk")
+def tap_inbox_chip(value, direction):
+    for _ in range(5):
+        root = ui_root()
+        node = next((node for node in root.iter("node") if node.get("text") == value), None)
+        if node is not None:
+            tap_node(node)
+            return
+        horizontal = next((node for node in root.iter("node")
+                           if node.get("scrollable") == "true"
+                           and (lambda b: b[2] - b[0] > 2 * (b[3] - b[1]))(bounds(node))), None)
+        if horizontal is None:
+            raise AssertionError("Inbox chip strip is not scrollable")
+        left, top, right, bottom = bounds(horizontal)
+        midpoint = (left + right) // 2
+        start, end = (right - 20, midpoint - 20) if direction == "forward" else (left + 20, midpoint + 20)
+        y = (top + bottom) // 2
+        adb("shell", "input", "swipe", str(start), str(y), str(end), str(y), "400")
+    raise AssertionError(f"Inbox chip not found: {value}")
+
+
+def install_release():
+    release = Path("app/build/outputs/apk/release/app-release-unsigned.apk")
+    sdk = Path(os.environ["ANDROID_HOME"])
+    signers = sorted(sdk.glob("build-tools/*/apksigner"), key=lambda path: path.parent.name)
+    keystore = Path.home() / ".android" / "debug.keystore"
+    with tempfile.TemporaryDirectory(prefix="quietbox-smoke-") as directory:
+        signed = Path(directory) / "QuietBox-smoke.apk"
+        subprocess.run([
+            str(signers[-1]), "sign", "--ks", str(keystore), "--ks-key-alias", "androiddebugkey",
+            "--ks-pass", "pass:android", "--out", str(signed), str(release),
+        ], check=True)
+        adb("install", str(signed))
+
+
+install_release()
+adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+wait_for_text("Your SMS, in one inbox", exact=True)
+tap("Next", exact=True)
+wait_for_text("Make space for useful messages", exact=True)
+tap("Back", exact=True)
+wait_for_text("Your SMS, in one inbox", exact=True)
+tap("Skip", exact=True)
+wait_for_text("Set as default SMS app", exact=True)
+adb("shell", "am", "force-stop", PACKAGE)
+adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+wait_for_text("Set as default SMS app", exact=True)
+wait_for_text("Your SMS, in one inbox", present=False, exact=True)
+
+# Exercise completion on a second clean install state, then continue into SMS setup.
+adb("shell", "pm", "clear", PACKAGE)
+adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
+adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+wait_for_text("Your SMS, in one inbox", exact=True)
+tap("Next", exact=True)
+wait_for_text("Make space for useful messages", exact=True)
+tap("Next", exact=True)
+wait_for_text("Keep useful contacts close", exact=True)
+tap("Get started", exact=True)
 wait_for_text("Set as default SMS app", exact=True)
 tap("Next", exact=True)
 wait_for_text("Open QuietBox App info", exact=True)
 adb("shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.SMS", PACKAGE)
+adb("shell", "pm", "grant", PACKAGE, "android.permission.READ_CONTACTS")
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 wait_for_text("No conversations yet")
 adb("shell", "input", "keyevent", "KEYCODE_HOME")
-launcher = wait_for_text("QuietBox", exact=True)
 adb("emu", "sms", "send", "15551234567", "QuietBoxSmoke")
-tap_node(launcher)
-wait_for_text("Messages", exact=True)
+for _ in range(15):
+    notifications = adb("shell", "dumpsys", "notification", "--noredact")
+    if all(value in notifications for value in ("incoming-sms-15551234567", "QuietBoxSmoke", "Spam candidate", "Reply", "Mark as read")):
+        break
+    time.sleep(1)
+else:
+    raise AssertionError("QuietBox did not post an actionable notification for a regular incoming SMS")
+adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+wait_for_text("QuietBox", exact=True)
 tap("QuietBoxSmoke")
 wait_for_text("15551234567", exact=True)
-wait_for_text("Message", exact=True)
+description("Message")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
-tap("Cleanup", exact=True)
+tap_description("Cleanup")
+wait_for_text("Review messages", exact=True)
 tap("Manage individual SMS", exact=True)
 tap("QuietBoxSmoke")
 tap("Delete", exact=True)
@@ -69,7 +159,7 @@ wait_for_text("QuietBoxSmoke", present=False)
 adb("shell", "am", "force-stop", PACKAGE)
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 wait_for_text("No conversations yet")
-tap("Cleanup", exact=True)
+tap_description("Cleanup")
 wait_for_text("Pending deletions")
 tap("Undo", exact=True)
 tap("Inbox", exact=True)
@@ -78,8 +168,15 @@ adb("emu", "sms", "send", "15551234567", "SecondQuietBoxSmoke")
 tap("SecondQuietBoxSmoke")
 wait_for_text("QuietBoxSmoke", exact=True)
 wait_for_text("SecondQuietBoxSmoke", exact=True)
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
-tap("Cleanup", exact=True)
+tap_description("Reply")
+wait_for_text("Reply to message", exact=True)
+wait_for_text(("QuietBoxSmoke", "SecondQuietBoxSmoke"), exact=True)
+tap_description("Remove reply quote")
+tap_description("Add to message")
+wait_for_text("Current location", exact=True)
+tap_description("Add to message")
+tap_description("Back")
+tap_description("Cleanup")
 tap("Manage individual SMS", exact=True)
 original = wait_for_text("SecondQuietBoxSmoke")
 left, top, right, bottom = map(int, re.findall(r"\d+", original.get("bounds", "")))
@@ -92,20 +189,197 @@ tap("SecondQuietBoxSmoke")
 wait_for_text("1 selected", exact=True)
 tap("Done", exact=True)
 adb("shell", "am", "start", "-W", "-a", "android.intent.action.SENDTO", "-d", "smsto:15551234567")
-wait_for_text("15551234567", exact=True)
-tap("Message", exact=True)
+x, y = center(wait_for_text("SecondQuietBoxSmoke", exact=True))
+# Compose ignores a second tap before its double-tap minimum interval.
+adb("shell", f"cmd input tap {x} {y}; sleep 0.10; cmd input tap {x} {y}")
+wait_for_node(("Love sent", "Love delivered"), "content-desc", exact=True)
+
+header_before = bounds(wait_for_text("15551234567", exact=True))
+send_before = bounds(description("Send SMS"))
+tap_description("Message")
 adb("shell", "input", "text", "QuietBoxOutboundSmoke")
+header_after = bounds(wait_for_text("15551234567", exact=True))
+send_after = bounds(description("Send SMS"))
+assert abs(header_before[1] - header_after[1]) <= 4, (header_before, header_after)
+assert send_after[3] < send_before[3] - 80, (send_before, send_after)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
-tap("Send SMS", exact=True)
+tap_description("Send SMS")
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
-wait_for_text("Sent ·")
+# The emulator can echo an outgoing SMS into the receiving thread.
+# Open the sent bubble itself instead of the first matching body.
+sent_bubble = wait_for_node(("Sent", "Delivered"), "content-desc", exact=True)
+x, y = center(sent_bubble)
+adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "700")
+tap("Message details", exact=True)
+wait_for_text("Recipient", exact=True)
+wait_for_text("Delivery report received", exact=True)
+tap("Close", exact=True)
+tap_description("Message")
+adb("shell", "input", "text", "QuietBoxScheduledSmoke")
+x, y = center(description("Send SMS"))
+adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "700")
+tap_description("Schedule SMS")
+tap("OK", exact=True)
+tap("OK", exact=True)
+wait_for_text("Scheduled ·")
+tap("Cancel", exact=True)
+wait_for_text("QuietBoxScheduledSmoke", present=False)
 tap_description("Back")
 tap("Inbox", exact=True)
-wait_for_text("Messages", exact=True)
+wait_for_text("QuietBox", exact=True)
+tap_inbox_chip("Iranian banks", "forward")
+wait_for_text("No matching conversations", exact=True)
+tap_inbox_chip("All", "backward")
+wait_for_text("QuietBoxOutboundSmoke", exact=True)
+adb("emu", "sms", "send", "30009417", "QuietBoxBankSenderSmoke")
+wait_for_text("QuietBoxBankSenderSmoke", exact=True)
+tap_inbox_chip("Iranian banks", "forward")
+wait_for_text("QuietBoxBankSenderSmoke", exact=True)
+wait_for_text("QuietBoxOutboundSmoke", present=False)
+tap_inbox_chip("All", "backward")
+wait_for_text("QuietBoxOutboundSmoke", exact=True)
+# A single visible row is selected using its actual Inbox affordance.
+x, y = center(wait_for_text("QuietBoxOutboundSmoke", exact=True))
+adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "700")
+tap_description("Select conversations")
+wait_for_text("1 selected", exact=True)
+tap("Delete", exact=True)
+wait_for_text("Move latest messages to Trash", exact=True)
+tap("Cancel", exact=True)
+tap("Done", exact=True)
 tap_description("Settings")
 wait_for_text("Settings", exact=True)
-screen_width, screen_height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
-adb("shell", "input", "swipe", str(screen_width // 2), str(screen_height * 4 // 5),
-    str(screen_width // 2), str(screen_height // 3), "400")
-wait_for_text("About QuietBox", exact=True)
-print("Android accepted the SMS role, delivered incoming SMS, persisted pending deletion and restored it with Undo, opened SENDTO, and sent an SMS on the emulator.")
+tap("Search settings", exact=True)
+adb("shell", "input", "text", "welcome")
+tap("Replay welcome", exact=True)
+wait_for_text("Your SMS, in one inbox", exact=True)
+tap("Skip", exact=True)
+tap("Clear", exact=True)
+
+def tap_settings_item(label):
+    wait_for_text("Settings", exact=True)
+    for scroll_forward in (True, False):
+        last_visible = None
+        for _ in range(8):
+            root = ui_root()
+            for node in root.iter("node"):
+                if node.get("text") == label and node.get("enabled") == "true":
+                    left, top, right, bottom = bounds(node)
+                    if bottom - top >= 16 and right > left:
+                        tap_node(node)
+                        return
+            scrollable = next((node for node in root.iter("node") if node.get("scrollable") == "true"), None)
+            if scrollable is None:
+                raise AssertionError(f"No scrollable Settings content while looking for {label!r}")
+            visible = tuple((node.get("text"), node.get("bounds")) for node in scrollable.iter("node")
+                            if node.get("text"))
+            if visible == last_visible:
+                break
+            last_visible = visible
+            left, top, right, bottom = bounds(scrollable)
+            x = str((left + right) // 2)
+            near_top, near_bottom = top + (bottom - top) // 4, top + (bottom - top) * 4 // 5
+            start, end = (near_bottom, near_top) if scroll_forward else (near_top, near_bottom)
+            adb("shell", "input", "swipe", x, str(start), x, str(end), "420")
+    raise AssertionError(f"Settings item {label!r} was not reachable; visible rows: {last_visible}")
+
+
+tap_settings_item("Appearance")
+tap("Theme", exact=True)
+tap("Dark", exact=True)
+wait_for_text("Appearance preview", exact=True)
+tap_description("Back")
+tap_settings_item("Message categories")
+wait_for_text("Add category", exact=True)
+wait_for_text("Iranian banks", exact=True)
+tap_description("Back")
+tap_settings_item("Cleanup & blocking")
+tap("Open Cleanup", exact=True)
+tap("All filter rules", exact=True)
+tap_description("Back")
+tap_description("Back")
+wait_for_text("Cleanup & blocking", exact=True)
+tap_description("Back")
+for page, label in (
+    ("Local backup", "Create local backup"),
+    ("Inbox & startup", "Start screen"),
+    ("Chat & reactions", "Chat background"),
+    ("Filter updates", "Refresh from GitHub"),
+    ("Trash & verification codes", "Scan old codes"),
+    ("Scheduled messages", "No scheduled messages"),
+):
+    tap_settings_item(page)
+    wait_for_text(label, exact=True)
+    tap_description("Back")
+
+
+
+for page, label in (
+    ("Notifications", "QuietBox alerts"),
+    ("Privacy", "Hide screen contents"),
+):
+    tap_settings_item(page)
+    wait_for_text(label, exact=True)
+    tap_description("Back")
+tap_settings_item("Focus & contacts")
+tap("Focus Shield", exact=True)
+wait_for_text("Focus Shield", exact=True)
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+wait_for_text("Focus & contacts", exact=True)
+tap("Contacts", exact=True)
+wait_for_text(("Enable Local Contacts Access", "Contact Cleaner"), exact=True)
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+wait_for_text("Focus & contacts", exact=True)
+tap_description("Back")
+wait_for_text("With love ❤️ Hamid", exact=True)
+tap_settings_item("About QuietBox")
+wait_for_text("Check for updates", exact=True)
+tap_description("Back")
+tap_description("Back")
+tap("Insights", exact=True)
+wait_for_text("Habit Insights", exact=True)
+tap("Inbox", exact=True)
+wait_for_text("QuietBox", exact=True)
+tap("QuietBoxOutboundSmoke", exact=True)
+tap_description("Message")
+adb("shell", "input", "text", "QuietBoxDraftSmoke")
+wait_for_text("QuietBoxDraftSmoke", exact=True)
+tap_description("Back")
+wait_for_text("QuietBox", exact=True)
+adb("shell", "am", "force-stop", PACKAGE)
+adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+tap("Draft · QuietBoxDraftSmoke", exact=True)
+wait_for_text("QuietBoxDraftSmoke", exact=True)
+tap_description("Back")
+wait_for_text("QuietBox", exact=True)
+tap_description("Settings")
+tap_settings_item("Local backup")
+tap("Create local backup", exact=True)
+wait_for_text("Backup ready.", exact=True)
+wait_for_text("Share backup", exact=True)
+wait_for_text("Import backup", exact=True)
+
+# Reopening the app after the OS grants Contacts should not show permission onboarding.
+adb("shell", "pm", "grant", PACKAGE, "android.permission.READ_CONTACTS")
+adb("shell", "am", "force-stop", PACKAGE)
+adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+wait_for_text("QuietBox", exact=True)
+tap_description("Settings")
+tap_settings_item("Focus & contacts")
+tap("Contacts", exact=True)
+wait_for_text("Contact Cleaner", exact=True)
+wait_for_text("Enable Local Contacts Access", present=False)
+print("Verified the incoming SMS notification with Focus alerts disabled. Verified SMS role, receive, send, delete/undo, the IME layout, selectable reactions, scheduled draft/cancel, category chips, delivery ticks, draft restoration, backup creation, and Settings navigation.")
+
+# Multiple SMS from one source must update the same MessagingStyle conversation notification.
+adb("shell", "input", "keyevent", "KEYCODE_HOME")
+adb("emu", "sms", "send", "15557654321", "QuietBox grouped first")
+adb("emu", "sms", "send", "15557654321", "QuietBox grouped second")
+for _ in range(15):
+    notification_dump = adb("shell", "dumpsys", "notification", "--noredact")
+    if all(value in notification_dump for value in ("incoming-sms-15557654321", "QuietBox grouped first",
+                                                     "QuietBox grouped second", "android.messages")):
+        break
+    time.sleep(1)
+else:
+    raise AssertionError("QuietBox did not update the grouped SMS notification")

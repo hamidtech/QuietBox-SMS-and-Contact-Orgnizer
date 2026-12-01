@@ -1,11 +1,24 @@
 package com.example
 
+import android.Manifest
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
+import com.example.util.LocalNotificationHelper
+import org.robolectric.Shadows.shadowOf
 import androidx.room.Room
 import com.example.data.local.InboxMessageEntity
 import com.example.data.local.PendingSmsDeletion
+import com.example.domain.SearchMatch
 import com.example.domain.PersianSpamModel
+import com.example.domain.CategoryColor
+import com.example.domain.SmsCategory
+import com.example.domain.SmsCategoryMatcher
 import com.example.domain.SmsDirectory
+import com.example.domain.SmsReaction
+import com.example.ui.ConversationIndex
+import org.junit.Assert.assertSame
 import com.example.domain.SmsSourceCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -32,6 +45,226 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ExampleRobolectricTest {
+
+    @Test
+    fun `local backup round trips settings without exporting drafts`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = com.example.data.local.UserPreferencesRepository(context)
+        val backupStore = com.example.data.local.LocalBackup(context)
+        preferences.setThemeMode(com.example.data.local.ThemeMode.DARK)
+        preferences.saveDraft("12345", "Draft text should stay on this phone")
+        val file = backupStore.create()
+        try {
+            assertTrue(!file.readText().contains("Draft text should stay on this phone"))
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
+            val backup = backupStore.read(uri)
+            assertEquals(com.example.data.local.ThemeMode.DARK, backup.settings.appearance.mode)
+            val localRule = com.example.data.local.FilterRuleEntity(
+                name = "Local only", target = RuleTarget.KEYWORD.name, pattern = "local-only-pattern", action = RuleAction.MARK_SPAM.name
+            )
+            val dao = QuietBoxDatabase.getInstance(context).quietBoxDao()
+            dao.insertRule(localRule)
+            preferences.setThemeMode(com.example.data.local.ThemeMode.LIGHT)
+            backupStore.restore(backup)
+            assertEquals(com.example.data.local.ThemeMode.DARK, preferences.prefsFlow.first().appearance.mode)
+            assertEquals("Draft text should stay on this phone", preferences.getDraftForChat("12345", "12345"))
+            assertTrue(dao.getAllFilterRulesOnce().any { it.name == localRule.name })
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun `inbox search handles Persian words, exact queries, and invalid patterns`() {
+        assertTrue(com.example.domain.MessageSearch("بانك", SearchMatch.CONTAINS).matches("پیام بانک ملی"))
+        assertTrue(com.example.domain.MessageSearch("ملی بانک", SearchMatch.ALL_WORDS).matches("بانک ملی"))
+        assertEquals(false, com.example.domain.MessageSearch("بانک", SearchMatch.EXACT).matches("بانک ملی"))
+        assertTrue(com.example.domain.MessageSearch("[۰-۹]{6}", SearchMatch.REGEX).matches("رمز ۱۲۳۴۵۶"))
+        assertEquals(false, com.example.domain.MessageSearch("(", SearchMatch.REGEX).valid)
+    }
+
+    @Test
+    fun `read reconciliation updates unread conversation counts without reimporting messages`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val old = InboxMessageEntity(
+                sender = "Bank", senderHandle = "12345", platform = MessagePlatform.GOOGLE_MESSAGES.name,
+                subject = "", body = "One", priority = MessagePriority.NORMAL.name,
+                matchedRuleId = null, matchedRuleName = null, filterReason = "", externalSmsId = 12L,
+                isRead = false
+            )
+            dao.insertMessage(old)
+            dao.insertMessage(old.copy(body = "Two", externalSmsId = 13L, isRead = true))
+            assertEquals(listOf(13L), dao.getReadSmsIds())
+            dao.reconcileSmsRead(listOf(12L), listOf(13L))
+            assertEquals(listOf(12L), dao.getReadSmsIds())
+            val index = ConversationIndex.build(dao.observeActiveMessages().first(), emptyList(), emptyList(), emptyList())
+            assertEquals(1, index.previews(null).single().unreadCount)
+            dao.reconcileSmsRead(listOf(13L), emptyList())
+            val readIndex = ConversationIndex.build(dao.observeActiveMessages().first(), emptyList(), emptyList(), emptyList())
+            assertEquals(0, readIndex.previews(null).single().unreadCount)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun `moving previous messages does not categorize future SMS unless a sender rule is set`() = runBlocking {
+        val first = InboxMessageEntity(
+            sender = "12345", senderHandle = "12345", platform = MessagePlatform.GOOGLE_MESSAGES.name,
+            subject = "", body = "Before", priority = MessagePriority.NORMAL.name, receivedAtMillis = 100,
+            matchedRuleId = null, matchedRuleName = null, filterReason = "", externalSmsId = 12L
+        )
+        val messages = listOf(first, first.copy(body = "After", receivedAtMillis = 200, externalSmsId = 13L))
+        val category = SmsCategory("moved", "Moved", CategoryColor.BLUE, emptyList(), emptyList())
+        val moved = ConversationIndex.build(messages, emptyList(), emptyList(), listOf(category),
+            oneTimeMoves = mapOf("12345" to com.example.domain.CategoryMove(category.id, 150)))
+        assertEquals("Before", moved.previews(category.id).single().body)
+        val ruled = ConversationIndex.build(messages, emptyList(), emptyList(), listOf(category),
+            rules = mapOf("12345" to category.id))
+        assertEquals("After", ruled.previews(category.id).single().body)
+    }
+
+    @Test
+    fun `delivery status is only shown on sent messages and emoji reactions still resolve`() {
+        val status = android.provider.Telephony.Sms.STATUS_COMPLETE
+        val original = com.example.data.sms.DeviceSmsMessage(1, "Hello", 1,
+            android.provider.Telephony.Sms.MESSAGE_TYPE_SENT, "12345", true)
+        assertEquals(false, original.isDelivered)
+        assertEquals(true, original.copy(status = status).isDelivered)
+        assertEquals(false, original.copy(type = android.provider.Telephony.Sms.MESSAGE_TYPE_FAILED, status = status).isDelivered)
+        assertEquals(SmsReaction.LOVE, SmsReaction.fromSms("❤️"))
+        assertEquals("123456", com.example.domain.VerificationCode.find("کد تایید شما: ۱۲۳۴۵۶"))
+        assertEquals(null, com.example.domain.VerificationCode.find("شناسه واریز ۱۲۳۴۵۶"))
+    }
+
+    @Test
+    fun `incoming SMS keeps one conversation and targets only the latest message`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = LocalNotificationHelper(app)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        notifications.showIncomingSms(41, "Hamid", "15551234567", "Meet at five", 1234)
+        notifications.showIncomingSms(43, "Hamid", "15551234567", "Checking in", 1236)
+        notifications.showIncomingSms(40, "Hamid", "15551234567", "Earlier", 1233)
+        val first = manager.activeNotifications.single().notification
+        val messages = androidx.core.app.NotificationCompat.MessagingStyle
+            .extractMessagingStyleFromNotification(first)?.messages.orEmpty()
+        assertEquals(listOf("Earlier", "Meet at five", "Checking in"), messages.map { it.text.toString() })
+        assertEquals(listOf("Reply", "Delete latest", "Read latest"), first.actions.map { it.title.toString() })
+        assertEquals("sms_reply", first.actions.first().remoteInputs.single().resultKey)
+
+        notifications.showIncomingSms(42, "MCI", "MCI", "Service message", 1235, spamCandidateEligible = true)
+        val shortCode = manager.activeNotifications.single { it.tag == "incoming-sms-mci" }.notification
+        assertEquals(listOf("Delete", "Mark as read", "Spam candidate"), shortCode.actions.map { it.title.toString() })
+        notifications.cancelIncomingSms(43)
+        val remaining = manager.activeNotifications.single { it.tag == "incoming-sms-15551234567" }.notification
+        assertEquals(listOf("Earlier", "Meet at five"), androidx.core.app.NotificationCompat.MessagingStyle
+            .extractMessagingStyleFromNotification(remaining)?.messages.orEmpty().map { it.text.toString() })
+    }
+
+    @Test
+    fun `OTP action is private and preserves the old SMS channel choice`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel(
+            LocalNotificationHelper.CHANNEL_SMS, "SMS", NotificationManager.IMPORTANCE_DEFAULT
+        ).apply { enableVibration(false) })
+        val helper = LocalNotificationHelper(app)
+        val legacy = manager.getNotificationChannel(LocalNotificationHelper.CHANNEL_SMS)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, legacy.importance)
+        assertEquals(false, legacy.shouldVibrate())
+        assertEquals(LocalNotificationHelper.SmsAlertSettings(true, false, false), helper.smsAlertSettings())
+        helper.showIncomingSms(51, "BANK", "BANK", "رمز پویا: ١٢٣٤٥٦", 1234)
+        val notice = manager.activeNotifications.single().notification
+        assertEquals(listOf("Copy code 123456", "Delete", "Mark as read"), notice.actions.map { it.title.toString() })
+        assertEquals(Notification.VISIBILITY_PRIVATE, notice.visibility)
+        assertEquals("New SMS", notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+        assertEquals(null, notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT))
+        assertEquals("004321", com.example.domain.VerificationCode.find("004321 is your verification code"))
+        assertEquals("004321", com.example.domain.VerificationCode.find("کد تایید شما: ۰۰۴۳۲۱"))
+        assertEquals(null, com.example.domain.VerificationCode.find("Verification code fee: 123456"))
+        assertEquals(null, com.example.domain.VerificationCode.find("OTP: 12000 تومان"))
+        assertEquals(null, com.example.domain.VerificationCode.find("رمز پویا 1234-5678"))
+        assertEquals(null, com.example.domain.VerificationCode.find("OTP: 1234. OTP: 5678"))
+    }
+
+    @Test
+    fun `fresh SMS channel is high but denied notification permission posts nothing`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val helper = LocalNotificationHelper(app)
+        for (id in listOf(LocalNotificationHelper.CHANNEL_SMS, LocalNotificationHelper.CHANNEL_URGENT)) {
+            val channel = manager.getNotificationChannel(id)
+            assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
+            assertTrue(channel.shouldVibrate())
+        }
+        helper.showIncomingSms(71, "Test", "15551234567", "Never posted", 1234)
+        assertTrue(manager.activeNotifications.isEmpty())
+    }
+
+    @Test
+    fun `quick notification delete has a separate five second deadline and exact target`() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val database = Room.inMemoryDatabaseBuilder(app, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val window = com.example.data.sms.PendingSmsDeletes.NOTIFICATION_WINDOW_MILLIS
+            assertEquals(5_000L, window)
+            val target = PendingSmsDeletion(51, "notice", "15551234567", 1, 1234 + window)
+            val other = PendingSmsDeletion(52, "other", "15551234567", 2, 1234 + 300_000)
+            dao.insertPendingSms(listOf(target, other))
+            assertEquals(listOf(-1L), dao.insertPendingSms(listOf(target.copy(batchId = "duplicate"))))
+            assertEquals(0, dao.undoPendingSms("notice", 1234 + window))
+            assertEquals(1, dao.undoPendingSms("notice", 1234 + window - 1))
+            assertEquals(listOf(other), dao.getAllPendingSms())
+            LocalNotificationHelper(app).showNotificationDeleteUndo("notice", target.address, System.currentTimeMillis() + window)
+            val result = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
+            assertEquals("Message deleted", result.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+            assertEquals(listOf("Undo"), result.actions.map { it.title.toString() })
+            assertTrue(result.timeoutAfter in 1L..window)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun `notification suppression applies to confirmed rules and not model suspects`() {
+        fun allowed(priority: MessagePriority, reason: String) = com.example.data.local.shouldNotifyIncomingSms(
+            com.example.domain.FilterEvaluationResult(priority, null, null, reason, false)
+        )
+        assertEquals(true, allowed(MessagePriority.NORMAL, "Message"))
+        assertEquals(true, allowed(MessagePriority.SPAM, PersianSpamModel.FLAG_REASON))
+        assertEquals(false, allowed(MessagePriority.SPAM, "Confirmed sender rule"))
+        assertEquals(false, allowed(MessagePriority.BLOCKED, "Focus shield"))
+    }
+
+    @Test
+    fun `notification spam candidate survives the regular inbox import without training the model`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val sms = InboxMessageEntity(
+                sender = "Shop", senderHandle = "12345", platform = MessagePlatform.GOOGLE_MESSAGES.name,
+                subject = "", body = "test", priority = MessagePriority.NORMAL.name,
+                matchedRuleId = null, matchedRuleName = null, filterReason = "", externalSmsId = 42
+            )
+            dao.keepSpamCandidate(sms)
+            assertEquals(false, dao.insertSmsIfMissing(sms))
+            val candidate = dao.observeActiveMessages().first().single()
+            assertEquals(MessagePriority.SPAM.name, candidate.priority)
+            assertEquals("Spam candidate from notification", candidate.filterReason)
+            assertTrue(dao.getSpamFeedback().isEmpty())
+        } finally {
+            database.close()
+        }
+    }
 
     @Test
     fun `pending deletes hide indexed SMS and enforce the undo deadline`() = runBlocking {
@@ -62,9 +295,66 @@ class ExampleRobolectricTest {
         assertEquals(false, spamModel.isSpam("بانک ملی ایران رمز پویا ۱۲۳۴۵۶", emptyList()))
         assertTrue(spamModel.isSpam("جشنواره فروش عینک آفتابی با تخفیف ۴۰ درصد برای خرید اول", emptyList()))
         val directory = SmsDirectory.get(context)
-        assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", directory.identify("۱۰۰۰۶۴۱۴۰", "مانده حساب"))
-        assertEquals(SmsSourceCategory.STORE to "دیجی‌کالا", directory.identify("", "سفارش دیجی‌کالا ثبت شد"))
-        assertEquals(SmsSourceCategory.SERVICE to "ایرانسل", directory.identify("IRANCELL", "بسته اینترنت"))
+        assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", directory.identify("۱۰۰۰۶۴۱۴۰"))
+        assertEquals(SmsSourceCategory.STORE to "دیجی‌کالا", directory.identify("300061930007"))
+        assertEquals(SmsSourceCategory.OPERATOR to "ایرانسل", directory.identify("IRANCELL"))
+    }
+
+    @Test
+    fun `default and custom categories match exact senders and Persian phrases`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val categories = SmsDirectory.get(context).defaultCategories()
+        assertEquals(listOf("bank", "operator", "store", "service", "official", "promotions", "bulk"), categories.map { it.id })
+        assertTrue(SmsCategoryMatcher(categories.first()).matches("۱۰۰۰۶۴۱۴۰", "مانده حساب"))
+        assertTrue(SmsCategoryMatcher(categories[1]).matches("IRANCELL", "بسته اینترنت"))
+        assertEquals(false, SmsCategoryMatcher(categories[1]).matches("unused", "بستهٔ ايرانسل"))
+        assertEquals(false, SmsCategoryMatcher(categories[0]).matches("15551234567", "بانک ملی ایران"))
+        assertEquals(null, SmsDirectory.get(context).identify("15551234567"))
+        assertEquals(SmsSourceCategory.BANK to "بانک ملی ایران", SmsDirectory.get(context).identify("۳۰۰۰۹۴۱۷"))
+        assertTrue(SmsCategoryMatcher(categories[2]).matches("300061930007", "سفارش"))
+        val custom = SmsCategory("local", "Local", CategoryColor.BLUE, listOf("شهروند"), listOf("+989121234567"))
+        val matcher = SmsCategoryMatcher(custom)
+        assertTrue(matcher.matches("00989121234567", "متن"))
+        assertTrue(matcher.matches("989121234567", "متن"))
+        assertEquals(false, matcher.matches("9121234567", "شهروندی"))
+    }
+
+    @Test
+    fun `conversation index reuses sender filtered previews across repeated switches`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val template = InboxMessageEntity(
+            sender = "Generic", senderHandle = "12345", platform = MessagePlatform.GOOGLE_MESSAGES.name,
+            subject = "", body = "بانک ملی ایران", priority = MessagePriority.NORMAL.name,
+            matchedRuleId = null, matchedRuleName = null, filterReason = ""
+        )
+        val unrelated = List(12_000) { i ->
+            template.copy(senderHandle = "1555%07d".format(java.util.Locale.ROOT, i), receivedAtMillis = i.toLong())
+        }
+        val bank = template.copy(senderHandle = "30009417", body = "مانده حساب", receivedAtMillis = 12_000)
+        val operator = template.copy(senderHandle = "IRANCELL", body = "Data", receivedAtMillis = 12_001)
+        val index = ConversationIndex.build(
+            unrelated + bank + operator, emptyList(), emptyList(), SmsDirectory.get(context).defaultCategories()
+        )
+        val bankRows = index.previews("bank")
+        assertEquals(listOf(bank.senderHandle), bankRows.map { it.address })
+        assertEquals(listOf(operator.senderHandle), index.previews("operator").map { it.address })
+        assertEquals(12_002, index.previews(null).size)
+        repeat(200) {
+            assertSame(bankRows, index.previews("bank"))
+            assertEquals(1, index.previews("operator").size)
+        }
+        assertEquals(bankRows, index.search("bank", "مانده"))
+        assertTrue(index.search("bank", "ملی").isEmpty())
+    }
+
+    @Test
+    fun `SMS reactions retain their selection and bound long emoji quotes`() {
+        SmsReaction.entries.forEach { reaction ->
+            val body = reaction.legacySms("سلام 👋".repeat(30))
+            assertTrue(body.length <= 70)
+            assertEquals(reaction, SmsReaction.fromSms(body))
+            assertTrue(body.endsWith("…”"))
+        }
     }
 
     @Test
@@ -146,8 +436,14 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `truecaller scoped rule blocks spam telemarketer`() {
-        val rules = QuietBoxDatabase.defaultStarterRules
+    fun `legacy platform scoped rule still matches its saved platform`() {
+        val rules = listOf(FilterRuleEntity(
+            name = "Saved caller filter",
+            target = RuleTarget.KEYWORD.name,
+            pattern = "spam likely",
+            platformScope = MessagePlatform.TRUECALLER.name,
+            action = RuleAction.BLOCK_DROP.name
+        ))
         val result = FilterEngine.evaluate(
             sender = "Truecaller Alert",
             senderHandle = "+18005559999",
@@ -190,17 +486,6 @@ class ExampleRobolectricTest {
             focusDistractionKeywords = emptySet()
         )
         assertEquals(MessagePriority.BLOCKED, result.priority)
-    }
-
-    @Test
-    fun `share payload parser detects truecaller and phone number`() {
-        val parsed = FilterEngine.parseSharedPayload(
-            subject = null,
-            text = "Truecaller Caller ID\nFrom: +1 555 234 9988\nIdentified as Spam Likely"
-        )
-        assertEquals(MessagePlatform.TRUECALLER, parsed.platformHint)
-        assertEquals("+1 555 234 9988", parsed.sender)
-        assertTrue(parsed.body.contains("Spam Likely"))
     }
 
     @Test

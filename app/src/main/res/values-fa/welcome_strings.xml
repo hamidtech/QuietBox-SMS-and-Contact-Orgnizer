@@ -1,0 +1,13 @@
+<resources>
+    <string name="welcome_conversations_title">همهٔ پیامک‌ها در یک صندوق ورودی</string>
+    <string name="welcome_conversations_description">گفتگوها را بخوانید، پاسخ دهید و برای هر شماره پیش‌نویس جداگانه نگه دارید.</string>
+    <string name="welcome_cleanup_title">پیام‌های مهم را راحت‌تر پیدا کنید</string>
+    <string name="welcome_cleanup_description">پیام‌ها را دسته‌بندی کنید و با فیلترهای محلی، پیامک‌های ناخواسته را بررسی کنید.</string>
+    <string name="welcome_contacts_title">مخاطبین مهم را دم دست نگه دارید</string>
+    <string name="welcome_contacts_description">شمارهٔ مناسب مخاطب را انتخاب کنید و پیش از حذف مخاطبین قدیمی، آن‌ها را بررسی کنید.</string>
+    <string name="welcome_next">بعدی</string>
+    <string name="welcome_back">قبلی</string>
+    <string name="welcome_skip">رد کردن</string>
+    <string name="welcome_start">شروع کنید</string>
+    <string name="welcome_page_count">مرحلهٔ %1$d از %2$d</string>
+</resources>

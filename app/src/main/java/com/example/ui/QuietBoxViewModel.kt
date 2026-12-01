@@ -10,6 +10,12 @@ import com.example.data.sms.DeviceSmsMessage
 import com.example.data.sms.PendingSmsDeletes
 import com.example.data.local.PendingSmsDeletion
 import com.example.data.local.SwipeDelete
+import com.example.data.local.Accent
+import com.example.data.local.AppFont
+import com.example.data.local.ThemeMode
+import com.example.data.sms.SmsSchedule
+import com.example.domain.SmsCategory
+import com.example.domain.SmsReaction
 import com.example.domain.PersianSpamModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -52,13 +58,26 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+enum class CleanupSearch(val label: String) {
+    ANY("Sender or text"), SENDER("Sender"), TEXT("Message text")
+}
+
 data class InboxFilterState(
     val selectedBucket: InboxBucket? = null,
-    val searchQuery: String = ""
+    val searchQuery: String = "",
+    val searchTarget: CleanupSearch = CleanupSearch.ANY
 )
+
+data class SmsAccess(val canRead: Boolean, val isDefault: Boolean)
 
 data class InboxUiState(
     val visibleMessages: List<InboxMessageEntity> = emptyList(),
@@ -87,7 +106,10 @@ data class ContactsUiState(
     val staleCheckedIds: Set<Long> = emptySet()
 )
 
-class QuietBoxViewModel(application: Application) : AndroidViewModel(application) {
+class QuietBoxViewModel(
+    application: Application,
+    private val savedState: androidx.lifecycle.SavedStateHandle
+) : AndroidViewModel(application) {
 
     private val database = QuietBoxDatabase.getInstance(application)
     private val prefsRepo = UserPreferencesRepository(application)
@@ -112,16 +134,15 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     private val _nowMillis = MutableStateFlow(System.currentTimeMillis())
     val clock = _nowMillis.asStateFlow()
+    val inboxClock = clock.map { it / 60_000 }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, System.currentTimeMillis() / 60_000)
 
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
 
-    val conversationInbox = repository.activeMessages.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
-    )
-
     // Contacts Cleaner State
     private val _allContacts = MutableStateFlow<List<DeviceContact>>(emptyList())
+    val deviceContacts = _allContacts.asStateFlow()
     private val _contactsLoading = MutableStateFlow(false)
     private val _contactIssueFilter = MutableStateFlow(ContactIssueFilter.ALL)
     private val _contactSourceKey = MutableStateFlow<String?>(null)
@@ -134,6 +155,12 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     // Direct SMS Sync State
     private val _smsPermissionVersion = MutableStateFlow(0)
+    private fun readSmsAccess() = SmsAccess(
+        canRead = smsSyncRepository.hasReadSmsPermission(),
+        isDefault = DeviceSms.isDefault(getApplication<Application>())
+    )
+    val smsAccess = _smsPermissionVersion.map { readSmsAccess() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, readSmsAccess())
     private val _isSyncingSms = MutableStateFlow(false)
     private val _smsActivityByPhone = MutableStateFlow<Map<String, Long>>(emptyMap())
 
@@ -236,13 +263,13 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         val resolvedChecked = if (checkedOverride != null) {
             checkedOverride.intersect(suggestionIds)
         } else {
-            report.suggestions.filter { it.isHighConfidence }.map { it.contact.id }.toSet()
+            emptySet()
         }
         base.copy(
             staleReport = report,
             staleCheckedIds = resolvedChecked
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = ContactsUiState(
@@ -250,6 +277,9 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             hasWritePermission = contactRepository.hasWriteContactsPermission()
         )
     )
+
+    val startupPrefs = repository.prefsFlow.map<FocusAndPrivacyPrefs, FocusAndPrivacyPrefs?> { it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val prefs: StateFlow<FocusAndPrivacyPrefs> = repository.prefsFlow.stateIn(
         scope = viewModelScope,
@@ -313,8 +343,14 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         val query = PersianSpamModel.normalize(filter.searchQuery.trim())
         val queryFiltered = if (query.isNotEmpty()) {
             bucketFiltered.filter {
-                PersianSpamModel.normalize(it.body).contains(query) ||
-                    PersianSpamModel.normalize(it.sender).contains(query) || it.senderHandle.contains(query)
+                val sender = PersianSpamModel.normalize(it.sender).contains(query) ||
+                    PersianSpamModel.normalize(it.senderHandle).contains(query)
+                val body = PersianSpamModel.normalize(it.body).contains(query)
+                when (filter.searchTarget) {
+                    CleanupSearch.ANY -> sender || body
+                    CleanupSearch.SENDER -> sender
+                    CleanupSearch.TEXT -> body
+                }
             }
         } else {
             bucketFiltered
@@ -327,7 +363,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         )
 
         InboxUiState(visibleMessages = sorted, bucketCounts = counts, filterState = filter)
-    }
+    }.flowOn(Dispatchers.Default)
 
     val inboxUiState: StateFlow<InboxUiState> = combine(
         inboxCoreFlow,
@@ -362,19 +398,28 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     private var observingSms = false
     private val _draftRecipient = MutableStateFlow<String?>(null)
     val draftRecipient = _draftRecipient.asStateFlow()
+    private val _conversationLoading = MutableStateFlow(false)
+    val conversationLoading = _conversationLoading.asStateFlow()
     private val _initialSmsBody = MutableStateFlow("")
     val initialSmsBody = _initialSmsBody.asStateFlow()
     private val _outgoing = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
     val outgoing = _outgoing.asStateFlow()
     private val _conversation = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
     val conversation = _conversation.asStateFlow()
+    private val _firstUnread = MutableStateFlow<Long?>(null)
+    val firstUnread = _firstUnread.asStateFlow()
     private val _sending = MutableStateFlow(false)
     val sending = _sending.asStateFlow()
     private val _sendError = MutableStateFlow<String?>(null)
     val sendError = _sendError.asStateFlow()
 
     init {
-        viewModelScope.launch { PendingSmsDeletes.recover(getApplication<Application>()) }
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            PendingSmsDeletes.recover(app)
+            repository.recoverFocusSession()
+            withContext(Dispatchers.IO) { SmsSchedule.restore(app) }
+        }
         viewModelScope.launch {
             repository.ensureStarterRulesSeeded()
             if (contactRepository.hasReadContactsPermission()) {
@@ -383,6 +428,8 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch {
             for (change in smsChanges) {
+                delay(150)
+                smsChanges.tryReceive()
                 refreshDeviceSms()
                 _draftRecipient.value?.takeIf(String::isNotBlank)?.let { loadConversation(it) }
                 loadOutgoing()
@@ -392,11 +439,6 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
             while (true) {
                 val now = System.currentTimeMillis()
                 _nowMillis.value = now
-                val currentPrefs = prefs.value
-                if (currentPrefs.focusEndTimeMillis in 1..now) {
-                    repository.finishFocusSession(completedNaturally = true)
-                    _snackbarMessages.emit("Focus Shield completed! Review deflected distractions in Insights.")
-                }
                 delay(1000L)
             }
         }
@@ -427,6 +469,7 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         _isSyncingSms.value = true
         try {
             repository.ensureStarterRulesSeeded()
+            DeviceSms.recoverSendResults(getApplication<Application>())
             smsSyncRepository.syncInboxSms(repository)
             _smsActivityByPhone.value = smsSyncRepository.loadLastSmsTimestampByPhone()
         } catch (_: SecurityException) {
@@ -436,12 +479,143 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private var bodyChanged = false
+    private var recipientChanged = false
+    private val _newDraftTo = MutableStateFlow("")
+    val newDraftTo = _newDraftTo.asStateFlow()
+    private val _groupDraftRecipients = MutableStateFlow<List<String>>(emptyList())
+    val groupDraftRecipients = _groupDraftRecipients.asStateFlow()
+    private var draftGeneration = 0
+
+    private fun draftKey(address: String): String = DeviceSms.numberKey(address).ifBlank { "new" }
+
+    private var openDraftKey = "new"
+    private var temporaryDraft = false
+    private val _spamHistoryOnly = MutableStateFlow(false)
+    val spamHistoryOnly = _spamHistoryOnly.asStateFlow()
+    val confirmedSpamIds = repository.allMessages.map { messages ->
+        messages.mapNotNull { message ->
+            message.externalSmsId.takeIf { com.example.domain.isConfirmedSpam(message.priority, message.filterReason) }
+        }.toSet()
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    fun restoreSmsDraft() {
+        if (_draftRecipient.value != null) return
+        val recipient = savedState.get<String>("draft_recipient") ?: return
+        openDraft(recipient, "", savedState.get<Boolean>("temporary_draft") == true,
+            spamOnly = savedState.get<Boolean>("spam_history") == true)
+    }
+
     fun openSmsDraft(recipient: String = "", body: String = "") {
+        openDraft(recipient, body, temporary = body.isNotBlank())
+    }
+
+    fun openSpamConversation(recipient: String) = openDraft(recipient, "", temporary = false, spamOnly = true)
+
+    private fun openDraft(recipient: String, body: String, temporary: Boolean, spamOnly: Boolean = false) {
+        _spamHistoryOnly.value = spamOnly
+        savedState["spam_history"] = spamOnly
+        val generation = ++draftGeneration
+        val key = if (temporary) "handoff" else draftKey(recipient)
+        temporaryDraft = temporary
+        openDraftKey = key
+        savedState["draft_recipient"] = recipient
+        savedState["temporary_draft"] = temporary
+        bodyChanged = body.isNotEmpty()
+        recipientChanged = body.isNotEmpty()
+        _newDraftTo.value = ""
+        _groupDraftRecipients.value = emptyList()
+        _firstUnread.value = null
         _initialSmsBody.value = body
+        _conversationLoading.value = recipient.isNotBlank()
         _conversation.value = emptyList()
         _sendError.value = null
         _draftRecipient.value = recipient
-        if (recipient.isNotBlank()) viewModelScope.launch { loadConversation(recipient) }
+        viewModelScope.launch {
+            if (spamOnly) {
+                if (generation == draftGeneration) loadConversation(recipient)
+                return@launch
+            }
+            if (body.isEmpty()) {
+                val stored = try {
+                    if (temporary) prefsRepo.getDraftForChat(key, "") else prefsRepo.getDraftForChat(key, recipient)
+                } catch (_: java.io.IOException) { "" }
+                if (generation == draftGeneration && !bodyChanged) _initialSmsBody.value = stored
+                if (recipient.isBlank()) {
+                    val address = if (temporary) savedState.get<String>("handoff_to").orEmpty() else
+                        try { prefsRepo.getNewDraftRecipient() } catch (_: java.io.IOException) { "" }
+                    val group = if (temporary) savedState.get<ArrayList<String>>("handoff_group").orEmpty()
+                        else try { prefsRepo.getGroupDraftRecipients() } catch (_: java.io.IOException) { emptyList() }
+                    if (generation == draftGeneration && !recipientChanged) {
+                        _newDraftTo.value = address
+                        _groupDraftRecipients.value = group
+                    }
+                }
+            } else {
+                savedState.remove<String>("handoff_to")
+                savedState.remove<ArrayList<String>>("handoff_group")
+                storeDraft(key, body)
+            }
+            if (recipient.isNotBlank() && generation == draftGeneration) loadConversation(recipient)
+        }
+    }
+
+    fun editSmsDraft(body: String) {
+        if (_draftRecipient.value == null) return
+        bodyChanged = true
+        _initialSmsBody.value = body
+        val key = openDraftKey
+        viewModelScope.launch { storeDraft(key, body) }
+    }
+
+    fun editNewDraftRecipient(address: String) {
+        if (_draftRecipient.value != "") return
+        recipientChanged = true
+        _newDraftTo.value = address
+        _groupDraftRecipients.value = emptyList()
+        if (temporaryDraft) {
+            savedState["handoff_to"] = address
+            savedState.remove<ArrayList<String>>("handoff_group")
+        }
+        else viewModelScope.launch { storeNewDraftRecipient(address) }
+    }
+
+    fun editGroupDraftRecipients(addresses: List<String>) {
+        if (_draftRecipient.value != "" || _sending.value) return
+        recipientChanged = true
+        _newDraftTo.value = addresses.singleOrNull().orEmpty()
+        _groupDraftRecipients.value = addresses.takeIf { it.size > 1 }.orEmpty()
+        if (temporaryDraft) saveHandoffRecipients(addresses)
+        else viewModelScope.launch {
+            try { prefsRepo.saveGroupDraftRecipients(addresses) }
+            catch (_: java.io.IOException) { _snackbarMessages.emit("Could not save the group recipients.") }
+        }
+    }
+
+    private fun saveHandoffRecipients(addresses: List<String>) {
+        savedState["handoff_to"] = addresses.singleOrNull().orEmpty()
+        savedState["handoff_group"] = ArrayList(addresses.takeIf { it.size > 1 }.orEmpty())
+    }
+
+    private suspend fun storeNewDraftRecipient(address: String) {
+        try { prefsRepo.saveNewDraftRecipient(address) }
+        catch (_: java.io.IOException) { _snackbarMessages.emit("Could not save the draft recipient.") }
+    }
+
+    fun setHome(page: com.example.data.local.HomePage) {
+        viewModelScope.launch { prefsRepo.setHome(page) }
+    }
+
+    fun setHomeCategory(id: String) {
+        viewModelScope.launch { prefsRepo.setHomeCategory(id) }
+    }
+
+    fun rememberLastTab(tab: String) {
+        viewModelScope.launch { prefsRepo.rememberLastTab(tab) }
+    }
+
+    fun setInboxSwipe(left: Boolean, action: com.example.data.local.InboxSwipe) {
+        viewModelScope.launch { prefsRepo.setInboxSwipe(left, action) }
     }
 
     private suspend fun loadOutgoing() {
@@ -454,41 +628,423 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun closeSmsDraft() {
+        draftGeneration++
+        if (temporaryDraft) viewModelScope.launch { storeDraft("handoff", "") }
+        temporaryDraft = false
+        savedState.remove<String>("draft_recipient")
+        savedState.remove<Boolean>("temporary_draft")
+        savedState.remove<String>("handoff_to")
+        savedState.remove<ArrayList<String>>("handoff_group")
+        savedState.remove<Boolean>("spam_history")
+        _spamHistoryOnly.value = false
         _draftRecipient.value = null
+        _conversationLoading.value = false
         _conversation.value = emptyList()
     }
 
     private suspend fun loadConversation(address: String) {
         try {
-            val messages = smsSyncRepository.loadConversation(address)
+            val number = DeviceSms.numberKey(address)
+            val contact = deviceContacts.value.filter { item -> item.phones.any { DeviceSms.numberKey(it) == number } }
+                .maxWithOrNull(compareBy<DeviceContact> { it.isStarred }.thenBy { it.photoUri != null })
+            val messages = smsSyncRepository.loadConversation(address,
+                if (_spamHistoryOnly.value) emptyList() else contact?.phones.orEmpty())
             if (_draftRecipient.value == address) {
+                val spam = confirmedSpamIds.value
+                if (_firstUnread.value == null && !_spamHistoryOnly.value) {
+                    _firstUnread.value = messages.lastOrNull { it.isIncoming && !it.isRead && it.id !in spam }?.id
+                }
                 _conversation.value = messages
-                messages.filter { !it.isRead && it.type == Telephony.Sms.MESSAGE_TYPE_INBOX }.forEach { message ->
-                    if (smsSyncRepository.markDeviceSmsRead(message.id)) smsDao.markDeviceSmsRead(message.id)
+                messages.filter { !it.isRead && it.isIncoming && (it.id in spam) == _spamHistoryOnly.value }.forEach { message ->
+                    if (smsSyncRepository.markDeviceSmsRead(message.id)) {
+                        smsDao.markDeviceSmsRead(message.id)
+                        notificationHelper.cancelIncomingSms(message.id)
+                    }
                 }
             }
         } catch (_: SecurityException) {
             _smsPermissionVersion.value += 1
+        } finally {
+            if (_draftRecipient.value == address) _conversationLoading.value = false
         }
     }
 
-    fun sendSms(recipient: String, body: String, onQueued: () -> Unit) {
-        if (_sending.value) return
+    fun reactToSms(message: DeviceSmsMessage, reaction: SmsReaction, line: Int?) {
+        val address = _draftRecipient.value ?: return
+        val history = _conversation.value
+        if (_sending.value || !message.isIncoming || message.body.isBlank() ||
+            SmsReaction.parseQuoted(message.body) != null || !DeviceSms.canSendTo(message.address) || history.none { it.id == message.id } ||
+            history.any { it.reactionTo == message.id && !it.isFailed }
+        ) return
+
         _sending.value = true
         _sendError.value = null
         viewModelScope.launch {
             try {
-                DeviceSms.send(getApplication<Application>(), recipient.trim(), body)
-                _initialSmsBody.value = ""
-                _draftRecipient.value = recipient.trim()
-                onQueued()
-                loadConversation(recipient.trim())
+                val content = reaction.toSms(message.body)
+                DeviceSms.send(getApplication<Application>(), message.address, content, reactionTo = message.id,
+                    subscriptionId = line ?: message.subscriptionId)
+            } catch (_: RuntimeException) {
+                _sendError.value = "Reaction could not be sent. Check your SIM or try again."
+            } finally {
+                try {
+                    loadConversation(address)
+                } finally {
+                    _sending.value = false
+                }
+            }
+        }
+    }
+
+    val categories = prefsRepo.categoriesFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private data class CategoryAssignments(
+        val legacy: Map<String, String>,
+        val oneTime: Map<String, com.example.domain.CategoryMove>,
+        val rules: Map<String, String>
+    )
+
+    private val categoryAssignments = prefsRepo.organization.map {
+        CategoryAssignments(it.categoryOverrides, it.categoryMoves, it.categorySenderRules)
+    }.distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val conversationIndex = combine(repository.activeMessages, outgoing, deviceContacts, categories, pendingDeletes) {
+            incoming, sent, contacts, filters, pending ->
+        val hidden = pending.map { it.externalSmsId }.toSet()
+        ConversationInputs(incoming, if (hidden.isEmpty()) sent else sent.filterNot { it.id in hidden }, contacts, filters)
+    }.combine(categoryAssignments) { inputs, assignments -> inputs to assignments }
+        .mapLatest { (inputs, assignments) ->
+            val (incoming, sent, contacts, filters) = inputs
+            ConversationIndex.build(incoming, sent, contacts, filters, assignments.legacy,
+                assignments.oneTime, assignments.rules)
+        }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
+
+    private data class ConversationInputs(
+        val incoming: List<InboxMessageEntity>,
+        val outgoing: List<DeviceSmsMessage>,
+        val contacts: List<DeviceContact>,
+        val categories: List<SmsCategory>
+    )
+
+    val scheduled = SmsSchedule.observe(application).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { prefsRepo.setThemeMode(mode) } }
+    fun setAccent(accent: Accent) { viewModelScope.launch { prefsRepo.setAccent(accent) } }
+    fun setAppFont(font: AppFont) { viewModelScope.launch { prefsRepo.setFont(font) } }
+    fun saveCategory(category: SmsCategory) { viewModelScope.launch { prefsRepo.saveCategory(category) } }
+    fun removeCategory(id: String) { viewModelScope.launch { prefsRepo.removeCategory(id) } }
+    fun restoreCategories() { viewModelScope.launch { prefsRepo.restoreCategories() } }
+
+    fun scheduleSms(recipient: String, body: String, time: Long, line: Int?, onScheduled: () -> Unit) {
+        if (_sending.value) return
+        val submittedGeneration = draftGeneration
+        _sending.value = true
+        _sendError.value = null
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    SmsSchedule.schedule(getApplication<Application>(), recipient.trim(), body, time, line)
+                }
+                if (submittedGeneration == draftGeneration) {
+                    finishCompose(recipient, body)
+                    onScheduled()
+                    loadConversation(recipient.trim())
+                }
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _sendError.value = error.message ?: "Could not schedule this SMS."
+            } finally {
+                _sending.value = false
+            }
+        }
+    }
+
+    private suspend fun finishCompose(recipient: String, submitted: String) {
+        val key = openDraftKey
+        if (_initialSmsBody.value == submitted) {
+            _initialSmsBody.value = ""
+            storeDraft(key, "")
+        }
+        if (_draftRecipient.value == "") {
+            _newDraftTo.value = ""
+            if (temporaryDraft) {
+                savedState.remove<String>("handoff_to")
+                savedState.remove<ArrayList<String>>("handoff_group")
+            } else {
+                storeNewDraftRecipient("")
+                openDraftKey = draftKey(recipient)
+                val remaining = _initialSmsBody.value
+                if (remaining.isNotBlank()) storeDraft(openDraftKey, remaining)
+            }
+            savedState["draft_recipient"] = recipient.trim()
+            _draftRecipient.value = recipient.trim()
+        }
+    }
+
+    private suspend fun storeDraft(key: String, body: String) {
+        try { prefsRepo.saveDraft(key, body) }
+        catch (_: java.io.IOException) { _snackbarMessages.emit("Could not save the draft on this phone.") }
+    }
+
+    fun cancelScheduledSms(id: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                SmsSchedule.cancel(getApplication<Application>(), id)
+            } catch (_: IllegalStateException) {
+                _snackbarMessages.emit("Could not remove the scheduled SMS.")
+            }
+        }
+    }
+
+    private val groupsStore = com.example.data.sms.LocalSmsGroups(application)
+    private val _groupTimeline = MutableStateFlow<List<com.example.data.sms.LocalGroupSms>>(emptyList())
+    val groupTimeline = _groupTimeline.asStateFlow()
+
+    fun refreshGroups() {
+        viewModelScope.launch {
+            try {
+                _groupTimeline.value = groupsStore.read()
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _snackbarMessages.emit("Could not load local SMS groups.")
+            }
+        }
+    }
+
+    fun sendGroup(recipients: List<String>, body: String, line: Int?, keepThread: Boolean, onQueued: (Set<String>) -> Unit) {
+        if (_sending.value || body.isBlank()) return
+        val targets = recipients.map(String::trim).distinctBy(DeviceSms::numberKey)
+        if (targets.size < 2 || targets.any { !DeviceSms.canSendTo(it) }) return
+        _sending.value = true
+        _sendError.value = null
+        val generation = draftGeneration
+        viewModelScope.launch {
+            try {
+                val app = getApplication<Application>()
+                val remaining = targets.toMutableList()
+                val temporary = temporaryDraft
+                suspend fun checkpoint() {
+                    if (generation != draftGeneration) return
+                    if (temporary) saveHandoffRecipients(remaining)
+                    else prefsRepo.saveGroupDraftRecipients(remaining)
+                    _newDraftTo.value = remaining.singleOrNull().orEmpty()
+                    _groupDraftRecipients.value = remaining.toList().takeIf { it.size > 1 }.orEmpty()
+                }
+                val results = targets.map { address ->
+                    remaining.remove(address)
+                    // Save the pending destinations first to avoid retrying an uncertain submission after restart.
+                    checkpoint()
+                    val id = try {
+                        DeviceSms.send(app, address, body, subscriptionId = line)
+                    } catch (error: RuntimeException) {
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        remaining.add(address)
+                        null
+                    }
+                    com.example.data.sms.GroupSmsTarget(address, id)
+                }
+                checkpoint()
+                val queued = results.filter { it.smsId != null }.mapTo(mutableSetOf()) { DeviceSms.numberKey(it.address) }
+                if (generation == draftGeneration && queued.isNotEmpty()) {
+                    if (queued.size == targets.size && body == _initialSmsBody.value) {
+                        _initialSmsBody.value = ""
+                        storeDraft(openDraftKey, "")
+                    }
+                    onQueued(queued)
+                }
+                if (queued.size != targets.size) _sendError.value = "${queued.size} of ${targets.size} SMS queued. Review unsuccessful recipients before retrying."
+                if (keepThread) {
+                    _groupTimeline.value = groupsStore.append(com.example.data.sms.LocalGroupSms(results, System.currentTimeMillis()))
+                }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _snackbarMessages.emit(error.message ?: "Could not complete group send.")
+            } finally {
+                _sending.value = false
+            }
+        }
+    }
+
+    fun sendSms(recipient: String, body: String, line: Int?, onQueued: () -> Unit) {
+        if (_sending.value) return
+        val submittedGeneration = draftGeneration
+        _sending.value = true
+        _sendError.value = null
+        viewModelScope.launch {
+            try {
+                DeviceSms.send(getApplication<Application>(), recipient.trim(), body, subscriptionId = line)
+                if (submittedGeneration == draftGeneration) {
+                    finishCompose(recipient, body)
+                    onQueued()
+                    loadConversation(recipient.trim())
+                }
             } catch (error: IllegalArgumentException) {
                 _sendError.value = error.message
             } catch (_: RuntimeException) {
                 _sendError.value = "SMS could not be queued. Check the default SMS app and SIM."
             } finally {
                 _sending.value = false
+            }
+        }
+    }
+
+    val organization = prefsRepo.organization.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5000), com.example.domain.ConversationOrganization()
+    )
+
+    fun toggleConversation(address: String, flag: com.example.domain.ConversationFlag) {
+        viewModelScope.launch { prefsRepo.toggleConversation(DeviceSms.numberKey(address), flag) }
+    }
+
+    fun toggleStar(id: Long) {
+        viewModelScope.launch { prefsRepo.toggleStar(id) }
+    }
+
+    fun markConversationUnread(address: String) {
+        viewModelScope.launch {
+            try {
+                val hidden = pendingDeletes.value.map { it.externalSmsId }.toSet() + confirmedSpamIds.value
+                val newest = smsSyncRepository.loadConversation(address).firstOrNull {
+                    it.isIncoming && it.id !in hidden
+                } ?: return@launch
+                if (newest.isRead && smsSyncRepository.markDeviceSmsRead(newest.id, read = false)) {
+                    smsDao.markDeviceSmsUnread(newest.id)
+                }
+            } catch (_: SecurityException) {
+                _snackbarMessages.emit("Set QuietBox as your default SMS app first.")
+            }
+        }
+    }
+
+    val inboxDrafts = prefsRepo.inboxDrafts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    fun setChipPalette(value: com.example.data.local.ChipPalette) {
+        viewModelScope.launch { prefsRepo.setChipPalette(value) }
+    }
+
+    fun setSearchMatch(value: com.example.domain.SearchMatch) {
+        viewModelScope.launch { prefsRepo.setSearchMatch(value) }
+    }
+
+    fun moveConversations(addresses: List<String>, category: String?, asRule: Boolean) {
+        viewModelScope.launch {
+            val keys = addresses.map(DeviceSms::numberKey).filter(String::isNotBlank).toSet()
+            prefsRepo.moveConversations(keys, category, asRule, System.currentTimeMillis())
+        }
+    }
+
+    fun markConversationRead(address: String) {
+        viewModelScope.launch {
+            try {
+                smsSyncRepository.loadConversation(address).filter { it.isIncoming && !it.isRead && it.id !in confirmedSpamIds.value }.forEach { message ->
+                    if (smsSyncRepository.markDeviceSmsRead(message.id)) {
+                        smsDao.markDeviceSmsRead(message.id)
+                        notificationHelper.cancelIncomingSms(message.id)
+                    }
+                }
+            } catch (_: SecurityException) {
+                _snackbarMessages.emit("Set QuietBox as your default SMS app first.")
+            }
+        }
+    }
+
+    fun deleteConversations(addresses: List<String>, all: Boolean) {
+        viewModelScope.launch {
+            try {
+                val hidden = pendingDeletes.value.map { it.externalSmsId }.toSet() + confirmedSpamIds.value
+                val messages = addresses.flatMap { address ->
+                    val thread = smsSyncRepository.loadConversation(address).filterNot { it.id in hidden }
+                    if (all) thread else thread.take(1)
+                }
+                stageTrash(messages.distinctBy { it.id })
+            } catch (_: SecurityException) {
+                _snackbarMessages.emit("Set QuietBox as your default SMS app first.")
+            }
+        }
+    }
+
+    fun restoreSpamMessage(id: Long) {
+        viewModelScope.launch {
+            val restored = try {
+                com.example.data.sms.SpamCandidateWorkflow.restoreMessage(getApplication<Application>(), id)
+            } catch (_: SecurityException) { false }
+            _snackbarMessages.emit(if (restored) "Message restored to Inbox." else "Could not restore this message.")
+        }
+    }
+
+    fun stageDeviceDelete(message: DeviceSmsMessage) {
+        viewModelScope.launch { stageTrash(listOf(message)) }
+    }
+
+    private suspend fun stageTrash(messages: List<DeviceSmsMessage>) {
+        val app = getApplication<Application>()
+        if (messages.isEmpty() || !DeviceSms.isDefault(app)) return
+        val batch = UUID.randomUUID().toString()
+        val deadline = System.currentTimeMillis() + PendingSmsDeletes.WINDOW_MILLIS
+        val rows = messages.map { PendingSmsDeletion(it.id, batch, it.address, it.dateMillis, deadline) }
+        if (smsDao.insertPendingSms(rows).none { it != -1L }) return
+        try {
+            PendingSmsDeletes.schedule(app, batch, deadline)
+            _deleteNotice.value = batch
+        } catch (error: RuntimeException) {
+            smsDao.clearPendingSms(batch)
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            _snackbarMessages.emit("Could not schedule deletion.")
+        }
+    }
+
+    suspend fun trashOldCodes(selected: Set<Long>): Int {
+        val rows = oldCodes().filter { it.id in selected }
+        if (rows.isEmpty()) return 0
+        val app = getApplication<Application>()
+        check(DeviceSms.isDefault(app)) { "Set QuietBox as your default SMS app first." }
+        val batch = UUID.randomUUID().toString()
+        val deadline = System.currentTimeMillis() + PendingSmsDeletes.WINDOW_MILLIS
+        val deletions = rows.mapNotNull { sms ->
+            sms.externalSmsId?.let { PendingSmsDeletion(it, batch, sms.senderHandle, sms.receivedAtMillis, deadline) }
+        }
+        val count = smsDao.insertPendingSms(deletions).count { it != -1L }
+        try {
+            if (count > 0) PendingSmsDeletes.schedule(app, batch, deadline)
+        } catch (error: RuntimeException) {
+            smsDao.clearPendingSms(batch)
+            throw error
+        }
+        return count
+    }
+
+    suspend fun oldCodes() = withContext(Dispatchers.Default) {
+        val cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1_000
+        val keep = prefsRepo.organization.first().starred
+        repository.activeMessages.first().filter {
+            it.isRead && it.receivedAtMillis < cutoff && it.externalSmsId?.let { id -> id !in keep } == true &&
+                com.example.domain.VerificationCode.find(it.body) != null
+        }
+    }
+
+    val installedCatalog = prefsRepo.filterCatalog.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun setChatOptions(options: com.example.domain.ChatOptions) {
+        viewModelScope.launch { prefsRepo.setChatOptions(options) }
+    }
+
+    fun retrySms(message: DeviceSmsMessage, line: Int?) {
+        val address = _draftRecipient.value ?: return
+        if (_sending.value || _conversation.value.none { it.id == message.id && it.isFailed }) return
+        _sending.value = true
+        _sendError.value = null
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            try {
+                DeviceSms.send(app, message.address, message.body, message.reactionTo,
+                    subscriptionId = line ?: message.subscriptionId, retryOf = message.id)
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _sendError.value = "Retry failed. Check the conversation before sending again."
+            } finally {
+                try { loadConversation(address) } finally { _sending.value = false }
             }
         }
     }
@@ -506,6 +1062,10 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun selectBucket(bucket: InboxBucket) {
         _filterState.value = _filterState.value.copy(selectedBucket = bucket)
+    }
+
+    fun setCleanupSearch(target: CleanupSearch) {
+        _filterState.value = _filterState.value.copy(searchTarget = target)
     }
 
     fun updateSearchQuery(query: String) {
@@ -602,6 +1162,10 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         action: RuleAction
     ) {
         viewModelScope.launch {
+            if (isRegex && !com.example.domain.FilterEngine.supportsRuleRegex(pattern)) {
+                _snackbarMessages.emit("Unsupported regular expression. Edit the rule or use plain text.")
+                return@launch
+            }
             repository.saveRule(
                 FilterRuleEntity(
                     name = name.trim(),
@@ -629,8 +1193,8 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         if (cleanedPattern.isEmpty()) return
         val resolvedName = label.trim().ifEmpty {
             when (target) {
-                RuleTarget.KEYWORD -> "Block keyword: ${cleanedPattern.take(24)}"
-                RuleTarget.SENDER -> "Block sender: ${cleanedPattern.take(24)}"
+                RuleTarget.KEYWORD, RuleTarget.KEYWORDS_ALL -> "Block keyword: ${cleanedPattern.take(24)}"
+                RuleTarget.SENDER, RuleTarget.EXACT_SENDER -> "Block sender: ${cleanedPattern.take(24)}"
                 RuleTarget.PLATFORM -> "Block ${platformScope?.shortLabel ?: cleanedPattern}"
             }
         }
@@ -697,19 +1261,42 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     }
 
     // Contacts Cleaner & Manager actions
-    fun onContactsPermissionUpdated() {
-        _contactsPermissionVersion.value += 1
-        if (contactRepository.hasReadContactsPermission()) {
-            refreshContacts()
+    fun linkContacts(first: DeviceContact, second: DeviceContact) {
+        viewModelScope.launch {
+            try {
+                contactRepository.linkContacts(first, second)
+                refreshContacts()
+                _snackbarMessages.emit("Contact records linked.")
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _snackbarMessages.emit(error.message ?: "Could not link contact records.")
+            }
         }
     }
 
+    val contactsAccess = _contactsPermissionVersion.map { contactRepository.hasReadContactsPermission() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, contactRepository.hasReadContactsPermission())
+
+    fun onContactsPermissionUpdated() {
+        _contactsPermissionVersion.value += 1
+        val granted = contactRepository.hasReadContactsPermission()
+        if (!granted) _allContacts.value = emptyList()
+        else refreshContacts()
+    }
+
     fun refreshContacts() {
+        if (_contactsLoading.value || !contactRepository.hasReadContactsPermission()) return
         viewModelScope.launch {
             _contactsLoading.value = true
             _contactsPermissionVersion.value += 1
-            _allContacts.value = contactRepository.loadAllContacts()
-            _contactsLoading.value = false
+            try {
+                _allContacts.value = contactRepository.loadAllContacts()
+                _draftRecipient.value?.takeIf(String::isNotBlank)?.let { loadConversation(it) }
+            } catch (_: SecurityException) {
+                _allContacts.value = emptyList()
+            } finally {
+                _contactsLoading.value = false
+            }
         }
     }
 
@@ -810,14 +1397,14 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun bulkDeleteSelectedContacts() {
-        val ids = contactsUiState.value.selectedContactIds
+    fun bulkDeleteSelectedContacts(confirmed: Set<Long>) {
+        val ids = confirmed.intersect(contactsUiState.value.selectedContactIds)
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val result = contactRepository.bulkDeleteContacts(ids)
-            result.onSuccess { count ->
+            result.onSuccess { outcome ->
                 _selectedContactIds.value = emptySet()
-                _snackbarMessages.emit("Removed $count contact(s) from device")
+                _snackbarMessages.emit("Removed ${outcome.removed} contacts · ${outcome.remaining} not removed")
                 refreshContacts()
             }.onFailure { err ->
                 _snackbarMessages.emit("Bulk delete failed: ${err.message}")
@@ -837,14 +1424,14 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         )
     }
 
-    fun buildContactsJsonExport(): String {
+    suspend fun buildContactsJsonExport(): String = withContext(Dispatchers.Default) {
         val state = contactsUiState.value
         val toExport = if (state.selectedContactIds.isNotEmpty()) {
             state.allContacts.filter { it.id in state.selectedContactIds }
         } else {
             state.visibleContacts
         }
-        return QuietBoxJsonExporter.exportContacts(toExport)
+        QuietBoxJsonExporter.exportContacts(toExport)
     }
 
     fun writeJsonToUri(uri: Uri, jsonContent: String, successLabel: String) {
@@ -893,12 +1480,12 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         _staleCheckedIdsOverride.value = emptySet()
     }
 
-    fun buildStaleCleanupJsonExport(): String {
+    suspend fun buildStaleCleanupJsonExport(): String = withContext(Dispatchers.Default) {
         val state = contactsUiState.value
         val toBackup = state.staleReport.suggestions
             .filter { it.contact.id in state.staleCheckedIds }
             .map { it.contact }
-        return QuietBoxJsonExporter.exportContacts(toBackup)
+        QuietBoxJsonExporter.exportContacts(toBackup)
     }
 
     fun executeOneClickStaleCleanup() {
@@ -906,9 +1493,9 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val result = contactRepository.bulkDeleteContacts(ids)
-            result.onSuccess { count ->
+            result.onSuccess { outcome ->
                 _staleCheckedIdsOverride.value = emptySet()
-                _snackbarMessages.emit("One-Click Cleanup removed $count stale contact(s)")
+                _snackbarMessages.emit("Removed ${outcome.removed} contacts · ${outcome.remaining} not removed")
                 refreshContacts()
             }.onFailure { err ->
                 _snackbarMessages.emit("Cleanup failed: ${err.message}")
@@ -972,6 +1559,13 @@ class QuietBoxViewModel(application: Application) : AndroidViewModel(application
     fun wipeAllLocalData() {
         viewModelScope.launch {
             repository.wipeAllLocalData()
+            try {
+                groupsStore.clear()
+                _groupTimeline.value = emptyList()
+            } catch (error: IllegalStateException) {
+                _snackbarMessages.emit(error.message ?: "Could not clear local SMS group history.")
+                return@launch
+            }
             smsChanges.trySend(Unit)
             _snackbarMessages.emit("QuietBox message labels and session history cleared")
         }

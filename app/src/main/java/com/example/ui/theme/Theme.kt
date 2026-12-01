@@ -11,6 +11,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.FontFamily
+import com.example.data.local.Accent
+import com.example.data.local.AppFont
 import androidx.compose.ui.unit.dp
 
 @Immutable
@@ -119,15 +123,31 @@ private val QuietBoxShapes = Shapes(
 @Composable
 fun QuietBoxTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    accent: Accent = Accent.FOREST,
+    font: AppFont = AppFont.QUIETBOX,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val base = if (darkTheme) DarkColorScheme else LightColorScheme
+    val accentColor = Color(if (darkTheme) accent.dark else accent.light)
+    val colorScheme = if (accent == Accent.FOREST) base else base.copy(
+        primary = accentColor,
+        onPrimary = if (darkTheme) Color(0xFF17191D) else Color.White,
+        primaryContainer = lerp(base.surface, accentColor, if (darkTheme) .24f else .15f),
+        onPrimaryContainer = if (darkTheme) Color(0xFFF4F5F8) else Color(0xFF191B20),
+        surfaceTint = accentColor
+    )
+    val typography = when (font) {
+        AppFont.QUIETBOX -> QuietBoxTypography
+        AppFont.SYSTEM -> QuietBoxTypography.withFont(FontFamily.SansSerif)
+        AppFont.SERIF -> QuietBoxTypography.withFont(FontFamily.Serif)
+        AppFont.MONOSPACE -> QuietBoxTypography.withFont(FontFamily.Monospace)
+    }
     val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
 
     CompositionLocalProvider(LocalQuietBoxColors provides extendedColors) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = QuietBoxTypography,
+            typography = typography,
             shapes = QuietBoxShapes,
             content = content
         )

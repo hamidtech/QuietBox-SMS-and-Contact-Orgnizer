@@ -31,6 +31,28 @@ class ContactRepository(private val context: Context) {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
+    suspend fun linkContacts(first: DeviceContact, second: DeviceContact) = withContext(Dispatchers.IO) {
+        check(hasReadContactsPermission() && hasWriteContactsPermission()) { "Allow contact editing to link contacts." }
+        val firstRaw = requireNotNull(first.primaryRawContactId)
+        val secondRaw = requireNotNull(second.primaryRawContactId)
+        require(firstRaw != secondRaw && first.id != second.id)
+        val resolver = context.contentResolver
+        fun belongs(raw: Long, contact: Long) = resolver.query(
+            ContentUris.withAppendedId(ContactsContract.RawContacts.CONTENT_URI, raw),
+            arrayOf(ContactsContract.RawContacts.CONTACT_ID, ContactsContract.RawContacts.DELETED),
+            null, null, null
+        )?.use { it.moveToFirst() && it.getLong(0) == contact && it.getInt(1) == 0 } == true
+        check(belongs(firstRaw, first.id) && belongs(secondRaw, second.id)) { "Contacts changed. Review the suggestion again." }
+        val values = android.content.ContentValues().apply {
+            put(ContactsContract.AggregationExceptions.TYPE, ContactsContract.AggregationExceptions.TYPE_KEEP_TOGETHER)
+            put(ContactsContract.AggregationExceptions.RAW_CONTACT_ID1, firstRaw)
+            put(ContactsContract.AggregationExceptions.RAW_CONTACT_ID2, secondRaw)
+        }
+        check(resolver.update(ContactsContract.AggregationExceptions.CONTENT_URI, values, null, null) > 0) {
+            "Android could not link these contact records."
+        }
+    }
+
     suspend fun loadAllContacts(): List<DeviceContact> = withContext(Dispatchers.IO) {
         if (!hasReadContactsPermission()) return@withContext emptyList()
 
@@ -149,6 +171,7 @@ class ContactRepository(private val context: Context) {
             arrayOf(
                 ContactsContract.Contacts._ID,
                 ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
+                ContactsContract.Contacts.PHOTO_THUMBNAIL_URI,
                 ContactsContract.Contacts.STARRED,
                 ContactsContract.Contacts.LAST_TIME_CONTACTED,
                 ContactsContract.Contacts.TIMES_CONTACTED,
@@ -189,7 +212,8 @@ class ContactRepository(private val context: Context) {
                         isStarred = isStarred,
                         lastTimeContactedMillis = lastContacted,
                         timesContacted = timesContacted,
-                        lastUpdatedMillis = lastUpdated
+                        lastUpdatedMillis = lastUpdated,
+                        photoUri = cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.Contacts.PHOTO_THUMBNAIL_URI))
                     )
                 )
             }
@@ -433,24 +457,28 @@ class ContactRepository(private val context: Context) {
         }
     }
 
-    suspend fun bulkDeleteContacts(contactIds: Set<Long>): Result<Int> = withContext(Dispatchers.IO) {
+    data class ContactDeletion(val removed: Int, val remaining: Int)
+
+    suspend fun bulkDeleteContacts(contactIds: Set<Long>): Result<ContactDeletion> = withContext(Dispatchers.IO) {
         if (!hasWriteContactsPermission()) {
             return@withContext Result.failure(SecurityException("WRITE_CONTACTS permission required"))
         }
-        return@withContext runCatching {
-            var deleted = 0
-            val chunks = contactIds.toList().chunked(40)
-            for (chunk in chunks) {
-                val ops = ArrayList<ContentProviderOperation>()
-                for (id in chunk) {
-                    val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id)
-                    ops.add(ContentProviderOperation.newDelete(uri).build())
-                    deleted++
-                }
-                context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+        var deleted = 0
+        for (chunk in contactIds.chunked(40)) {
+            val operations = ArrayList(chunk.map { id ->
+                val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id)
+                ContentProviderOperation.newDelete(uri).build()
+            })
+            try {
+                deleted += context.contentResolver.applyBatch(ContactsContract.AUTHORITY, operations)
+                    .count { (it.count ?: 0) > 0 }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                if (deleted == 0) return@withContext Result.failure(error)
+                break
             }
-            deleted
         }
+        Result.success(ContactDeletion(deleted, contactIds.size - deleted))
     }
 
     suspend fun writeJsonToUri(uri: Uri, jsonContent: String): Result<Unit> = withContext(Dispatchers.IO) {

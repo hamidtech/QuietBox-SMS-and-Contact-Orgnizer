@@ -1,0 +1,43 @@
+# Settings and privacy
+
+**Feature ID** `settings` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/settings.md)
+
+| Field | Value |
+| --- | --- |
+| Actor | Android device owner using QuietBox |
+| User goal | Control app appearance, action defaults and privacy. |
+| Preconditions | The app is accessible even when optional permissions are denied. |
+| Trigger | Open Settings or follow a feature shortcut. |
+
+## Main flow
+
+1. Choose appearance, gestures, alerts, classifications or privacy.
+2. Preview where available.
+3. Persist the selection.
+
+## Alternative flows
+
+Reset a category or local state with explicit confirmation; access Android permission settings.
+
+## Failure scenarios
+
+Unsupported settings values choose safe fallback; privilege denial has a visible recovery path.
+
+## Acceptance criteria
+
+1. Preferences survive restart.
+2. Changing a preference only affects its declared scope.
+3. RTL and scaled text remain readable.
+
+## Related components and tests
+
+- **Components** SettingsScreen, MessageSettings, QuietBoxViewModel, UserPreferencesRepository.
+- **Tests and scenarios** Emulator Settings and permission checks; appearance/RTL device review. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+
+## Current behavior
+
+Settings search opens matching destinations and Welcome can be replayed. Swipe controls identify their scope: choose left and right actions for Inbox conversations or Cleanup messages, or toggle reply swiping for either direction inside a conversation. Notification settings use a compact, labeled status and link to Android settings.
+
+---
+
+<sub>Made with ❤️ Hamid</sub>

@@ -1,9 +1,13 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxSearch
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,7 +20,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.ManageSearch
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Checkbox
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,11 +55,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.FilterRuleEntity
 import com.example.data.local.PendingSmsDeletion
+import com.example.domain.CandidateClassification
+import com.example.domain.FilterEngine
 import com.example.domain.MessagePlatform
+import com.example.ui.components.QuietBoxControls
 import com.example.domain.RuleAction
 import com.example.domain.RuleTarget
 import com.example.ui.components.PendingDeletionRow
@@ -50,6 +73,7 @@ import com.example.ui.components.PendingDeletionRow
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BlocklistScreen(
+    onBack: () -> Unit,
     rules: List<FilterRuleEntity>,
     onAddBlocklistEntry: (RuleTarget, String, String, Boolean, MessagePlatform?, RuleAction) -> Unit,
     onToggleRule: (FilterRuleEntity, Boolean) -> Unit,
@@ -69,10 +93,18 @@ fun BlocklistScreen(
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var detailRuleId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pendingRuleDelete by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    fun clearSelection() {
+        selected = emptySet()
+        selecting = false
+    }
+    BackHandler(enabled = selecting) { clearSelection() }
     val blockRules = remember(rules, query) {
         rules.filter {
             it.action in listOf(RuleAction.BLOCK_DROP.name, RuleAction.MARK_SPAM.name) &&
-                (it.name.contains(query.trim(), true) || it.pattern.contains(query.trim(), true))
+                (displayBlockRuleName(it).contains(query.trim(), true) || it.pattern.contains(query.trim(), true))
         }
     }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -80,73 +112,153 @@ fun BlocklistScreen(
     }
 
     LazyColumn(
-        Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = QuietBoxControls.inset, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(QuietBoxControls.gap)
     ) {
-        item { Text("Cleanup", style = MaterialTheme.typography.headlineSmall) }
         item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onShowSpam) { Text("Spam inbox") }
-                TextButton(onClick = onReviewSpam) { Text("Scan for Persian spam") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { if (selecting) clearSelection() else onBack() },
+                    modifier = Modifier.size(QuietBoxControls.touch)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                }
+                Text("Cleanup", style = MaterialTheme.typography.headlineSmall)
             }
         }
         if (pending.isNotEmpty()) {
             item { Text("Pending deletions", style = MaterialTheme.typography.titleMedium) }
-            items(pending.groupBy { it.batchId }.values.toList(), key = { it.first().batchId }) { batch ->
+            items(pending.groupBy { it.batchId }.values.toList(), key = { "pending-${it.first().batchId}" }) { batch ->
                 PendingDeletionRow(batch, now, onUndo)
             }
         }
-        item { TextButton(onClick = onManageSms) { Text("Manage individual SMS") } }
-        item { HorizontalDivider() }
         item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Blocklist", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text("Review messages", Modifier.padding(top = 8.dp, bottom = 4.dp),
+                style = MaterialTheme.typography.titleMedium)
+            Card(shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                CleanupDestination("Spam inbox", "Read or restore messages already marked as spam.", Icons.Default.Inbox, onShowSpam)
+                HorizontalDivider(Modifier.padding(horizontal = QuietBoxControls.inset))
+                CleanupDestination("Scan for Persian spam", "Find likely promotional SMS for review.", Icons.Default.ManageSearch, onReviewSpam)
+                HorizontalDivider(Modifier.padding(horizontal = QuietBoxControls.inset))
+                CleanupDestination("Manage individual SMS", "Filter by sender or text and choose what to change.", Icons.Default.Checklist, onManageSms)
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(QuietBoxControls.gap)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Blocklist", style = MaterialTheme.typography.titleMedium)
+                    Text("Rules for incoming SMS", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Button(onClick = { showAdd = true }) { Text("Add rule") }
-                IconButton(onClick = { export.launch("quietbox_blocklist.json") }) {
+                IconButton(onClick = { export.launch("quietbox_blocklist.json") },
+                    modifier = Modifier.size(QuietBoxControls.touch)) {
                     Icon(Icons.Filled.FileDownload, contentDescription = "Export blocklist")
                 }
             }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onOpenSmartRules) {
+                    Icon(Icons.Default.FilterAlt, null, Modifier.size(18.dp))
+                    Text("All filter rules", Modifier.padding(start = QuietBoxControls.gap))
+                }
+                if (!selecting && blockRules.isNotEmpty()) TextButton(onClick = { selecting = true }) { Text("Select rules") }
+            }
         }
-        item {
-            OutlinedTextField(
-                query, { query = it; selected = emptySet() }, Modifier.fillMaxWidth(),
-                label = { Text("Search rules") }, singleLine = true
-            )
+        if (blockRules.isNotEmpty() || query.isNotBlank()) item {
+            QuietBoxSearch(query, { query = it; clearSelection() }, "Search rules", Modifier.fillMaxWidth())
         }
-        if (selected.isNotEmpty()) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${selected.size} selected")
-                    TextButton(onClick = { onBulkSetEnabled(selected, true); selected = emptySet() }) { Text("Enable") }
-                    TextButton(onClick = { onBulkSetEnabled(selected, false); selected = emptySet() }) { Text("Disable") }
-                    TextButton(onClick = { onBulkDelete(selected); selected = emptySet() }) { Text("Delete") }
+        if (selecting) item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${selected.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                TextButton(enabled = selected.isNotEmpty(), onClick = {
+                    onBulkSetEnabled(selected, true)
+                    clearSelection()
+                }) { Text("Enable") }
+                TextButton(enabled = selected.isNotEmpty(), onClick = {
+                    onBulkSetEnabled(selected, false)
+                    clearSelection()
+                }) { Text("Disable") }
+                IconButton(enabled = selected.isNotEmpty(), onClick = { pendingRuleDelete = selected }) {
+                    Icon(Icons.Default.DeleteOutline, "Delete selected rules")
                 }
             }
         }
-        if (blockRules.isEmpty()) item { Text("No matching rules.") }
+        if (blockRules.isEmpty()) item {
+            Text(if (query.isBlank()) "Add a rule to filter by sender or keyword." else "No rules match this search.",
+                Modifier.padding(vertical = QuietBoxControls.gap), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         items(blockRules, key = { it.id }) { rule ->
+            val title = displayBlockRuleName(rule)
             val checked = rule.id in selected
             val toggleSelection = { selected = if (checked) selected - rule.id else selected + rule.id }
-            Row(
-                Modifier.fillMaxWidth()
-                    .combinedClickable(onClick = {
-                        if (selected.isEmpty()) onToggleRule(rule, !rule.isEnabled) else toggleSelection()
-                    }, onLongClick = toggleSelection)
-                    .padding(vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(if (checked) "✓ ${rule.name}" else rule.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(rule.pattern, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
-                }
-                Switch(rule.isEnabled, onCheckedChange = { onToggleRule(rule, it) })
-                IconButton(onClick = { onDeleteRule(rule); selected = selected - rule.id }) {
-                    Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete rule ${rule.name}")
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                        .combinedClickable(
+                            onClick = { if (selecting) toggleSelection() else detailRuleId = rule.id },
+                            onLongClickLabel = "Select rules",
+                            onLongClick = { selecting = true; toggleSelection() }
+                        )
+                        .padding(start = QuietBoxControls.inset, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (selecting) Checkbox(checked, onCheckedChange = { toggleSelection() })
+                    Column(Modifier.weight(1f).padding(end = QuietBoxControls.gap)) {
+                        Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyLarge)
+                        Text(rule.pattern, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (rule.action == RuleAction.BLOCK_DROP.name) "Block matching SMS" else "Move matches to spam",
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                    if (!selecting) {
+                        Switch(rule.isEnabled, onCheckedChange = { onToggleRule(rule, it) },
+                            modifier = Modifier.semantics { contentDescription = "Enable rule $title" })
+                        IconButton(onClick = { pendingRuleDelete = setOf(rule.id) }) {
+                            Icon(Icons.Default.DeleteOutline, "Delete rule $title")
+                        }
+                    }
                 }
             }
-            HorizontalDivider()
         }
-        item { TextButton(onClick = onOpenSmartRules) { Text("All filter rules") } }
+    }
+
+    rules.firstOrNull { it.id == detailRuleId }?.let { rule ->
+        AlertDialog(
+            onDismissRequest = { detailRuleId = null },
+            title = { Text(displayBlockRuleName(rule)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(QuietBoxControls.gap)) {
+                    Text("Match", style = MaterialTheme.typography.labelLarge)
+                    Text(rule.pattern)
+                    Text(if (rule.action == RuleAction.BLOCK_DROP.name) "Block matching SMS" else "Move matches to spam")
+                    Text(if (rule.isEnabled) "Rule enabled" else "Rule disabled",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = { TextButton(onClick = { detailRuleId = null }) { Text("Done") } }
+        )
+    }
+
+    if (pendingRuleDelete.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { pendingRuleDelete = emptySet() },
+            title = { Text(if (pendingRuleDelete.size == 1) "Delete rule?" else "Delete selected rules?") },
+            text = { Text("Deleted rules stop filtering future messages.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val ids = pendingRuleDelete
+                    if (ids.size == 1) rules.firstOrNull { it.id in ids }?.let(onDeleteRule)
+                    else onBulkDelete(ids)
+                    pendingRuleDelete = emptySet()
+                    clearSelection()
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRuleDelete = emptySet() }) { Text("Cancel") } }
+        )
     }
 
     if (showAdd) {
@@ -177,7 +289,9 @@ fun BlocklistScreen(
                     Text("Regular expression", Modifier.weight(1f))
                     Switch(regex, onCheckedChange = { regex = it })
                 }
-                val valid = pattern.isNotBlank() && (!regex || runCatching { Regex(pattern) }.isSuccess)
+                val invalidRegex = regex && pattern.isNotBlank() && !FilterEngine.supportsRuleRegex(pattern.trim())
+                if (invalidRegex) Text("Enter a supported regular expression.", color = MaterialTheme.colorScheme.error)
+                val valid = pattern.isNotBlank() && !invalidRegex
                 Button(
                     onClick = {
                         onAddBlocklistEntry(target, pattern, name, regex, null, action)
@@ -187,5 +301,21 @@ fun BlocklistScreen(
                 ) { Text("Save rule") }
             }
         }
+    }
+}
+
+private fun displayBlockRuleName(rule: FilterRuleEntity): String =
+    if (rule.name.startsWith("${CandidateClassification.RULE_PREFIX} [")) "Spam review rule" else rule.name
+
+@Composable
+private fun CleanupDestination(title: String, detail: String, icon: ImageVector, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        ListItem(
+            headlineContent = { Text(title) },
+            supportingContent = { Text(detail) },
+            leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
+            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        )
     }
 }

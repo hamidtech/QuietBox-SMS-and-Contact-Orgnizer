@@ -1,46 +1,25 @@
 # QuietBox
 
-QuietBox is an Android app for organizing SMS and managing device contacts. It runs locally with Kotlin, Jetpack Compose, Room, and DataStore.
+QuietBox is a local-first Android SMS and contact organizer built with Kotlin and Jetpack Compose. It brings conversations, Persian spam triage and contact cleanup into one app.
 
-[Download the latest APK](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest) · [Release notes and changelog](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/tag/v2.3)
-
-## Features
-
-- **Inbox** — Set QuietBox as the default SMS app to receive and store text SMS on the phone. Read and reply to conversations, compose SMS, and review sent or failed messages. The Messages tab shows a conversation list with contact names and previews. Open a conversation for its full history and reply box. Use the message action on a contact to choose one of their numbers.
-- **Cleanup** — Search and select specific messages, categorize or delete in bulk, or use a configurable swipe gesture. Manage pending deletions and Persian starter rules alongside your blocklist.
-- **Persian spam detection** — An offline Naive Bayes model labels likely ads and adjusts to Spam and Clean feedback stored on the device.
-- **Focus** — Start a timed focus session, hold eligible messages for a digest, and allow urgent rules through.
-- **Contacts** — Search, edit, export selected contacts as JSON, and review cleanup candidates. Bulk removal deletes the selected contacts from the device address book.
-- **Insights** — Review message and filtering activity, with separate counts for Iranian banks, service providers and stores.
-
-The Android SMS database is the source of truth. Confirmed deletion permanently removes selected SMS from the phone. Categories, filters and Focus are QuietBox features. QuietBox uses the default SMS SIM and supports text SMS only. MMS attachments, MMS group messages, and RCS are unsupported.
-
-## Inbox and cleanup
-
-Choose the swipe direction in **Settings → Messages**. Go to **Cleanup → Manage individual SMS** and long-press a message to enter selection mode, or use **Select all** after searching. Deletion moves selected messages to **Cleanup → Pending deletions** for five minutes. The inline Undo bar is visible for five seconds. Android can defer final deletion until background work runs.
-
-The optional Persian spam model runs offline. Categorize a message as **Spam** or **Clean** to provide feedback. **Cleanup → Scan for Persian spam** checks previously indexed messages. The model only labels messages. [Training data, results, and reproducible job](training/persian_sms/README.md)
-
-Insights groups SMS by Iranian bank, service provider, and retailer. The [Central Bank directory](https://www.cbi.ir/BanksInstitutions/BankInstitute.aspx) and [2026 bank roster](https://irangaah.ir/blog/iranian-banks-list) inform the bundled list, including aliases for historical lenders. Sender and body matches are hints and do not verify sender identity. Some organizations have no known SMS alias.
+- Read, reply to and organize text messages with local search, categories, drafts and scheduled sending.
+- Review likely Persian spam, sender rules, verification codes and pending deletions.
+- Manage contacts, protect focus time and export QuietBox settings and rules as a local backup.
 
 ## Install
 
-1. Download **QuietBox.apk** from [GitHub Releases](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest). QuietBox requires Android 7.0 (API 24) or later. The APK uses the same release signing key as v2.2.
-2. Open QuietBox and select **Set as default SMS app**, then confirm in Android.
-3. If Android 13 or later blocks SMS access after sideloading, follow the in-app guide. **Open QuietBox App info** takes you to the app settings. If Android offers **Allow restricted settings** in its menu, allow it and return to QuietBox to retry.
+Download `QuietBox.apk` from [GitHub Releases](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest). QuietBox requires Android 7.0 (API 24) or later. On first launch, follow the in-app instructions to grant the default SMS role. Allow Contacts access to see saved names and manage your address book. When QuietBox holds the default SMS role, picture and group MMS are unavailable. RCS is outside the app's scope.
 
-QuietBox supports SMS. Use an MMS- or RCS-capable app if you need those formats.
+## Project status
 
-## Check for updates
+The 2.8.0 release focuses on a compact SMS composer and a clearer Cleanup workspace. [Changelog](CHANGELOG.md)
 
-Open **Settings → About QuietBox → Check for updates**. QuietBox checks the public GitHub release when you tap the button. If an update is available, download it in the app. QuietBox verifies the APK checksum, package, version and signing certificate before opening Android’s installer. Your SMS and model feedback stay on your device.
+[Product documentation](Docs/README.md) covers features, onboarding, architecture and testing.
 
-## Develop
+QuietBox uses a [proprietary license](LICENSE). [Third-party components](Docs/Development/Third-Party.md) retain their upstream terms.
 
-Open the project in Android Studio or use JDK 25 and the Gradle version pinned in `gradle/wrapper/gradle-wrapper.properties`. Install Android SDK Platform 37.2 and Build Tools 36.0.0. To run the same checks as [Android CI](.github/workflows/android-ci.yml):
+[Internet access and data flow](Docs/Architecture/Internet-Access.md) explains when QuietBox connects, which services it contacts, and what information is sent.
 
-```sh
-gradle :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
-```
+---
 
-For a local signed release, provide `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` through your environment. The signing alias is `upload`. Keep the release keystore and passwords private.
+<sub>Made with ❤️ Hamid</sub>

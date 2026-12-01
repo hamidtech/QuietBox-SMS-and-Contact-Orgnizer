@@ -5,6 +5,7 @@ import android.provider.Telephony
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -17,14 +18,15 @@ import kotlinx.coroutines.withContext
 
 object PendingSmsDeletes {
     const val WINDOW_MILLIS = 5 * 60_000L
+    const val NOTIFICATION_WINDOW_MILLIS = 5_000L
     private const val BATCH = "batch"
 
-    fun schedule(context: Context, batch: String, deadline: Long) {
+    fun schedule(context: Context, batch: String, deadline: Long): Operation {
         val request = OneTimeWorkRequestBuilder<DeleteSmsWorker>()
             .setInitialDelay((deadline - System.currentTimeMillis()).coerceAtLeast(0), TimeUnit.MILLISECONDS)
             .setInputData(workDataOf(BATCH to batch))
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork("delete-sms-$batch", ExistingWorkPolicy.KEEP, request)
+        return WorkManager.getInstance(context).enqueueUniqueWork("delete-sms-$batch", ExistingWorkPolicy.KEEP, request)
     }
 
     suspend fun recover(context: Context) {
@@ -54,6 +56,7 @@ object PendingSmsDeletes {
                 removed.map(PendingSmsDeletion::externalSmsId).chunked(400)
                     .forEach { dao.deleteIndexedSms(it) }
                 dao.clearPendingSms(batch)
+                LocalNotificationHelper(context).clearNotificationDeleteFeedback(batch)
                 Result.success()
             } catch (exception: RuntimeException) {
                 if (exception is kotlinx.coroutines.CancellationException) throw exception

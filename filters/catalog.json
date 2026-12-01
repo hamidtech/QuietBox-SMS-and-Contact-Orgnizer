@@ -1,0 +1,333 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "name": "Persian sale offers",
+      "target": "KEYWORD",
+      "pattern": "فروش ویژه, حراج استثنایی, پیشنهاد ویژه خرید, جشنواره تخفیف",
+      "action": "MARK_SPAM"
+    },
+    {
+      "name": "Persian promo codes",
+      "target": "KEYWORD",
+      "pattern": "کد تخفیف اختصاصی, فرصت خرید با تخفیف, تخفیف تا پایان امشب",
+      "action": "MARK_SPAM"
+    },
+    {
+      "name": "Urgent Deadlines & Alerts",
+      "target": "KEYWORD",
+      "pattern": "urgent, deadline, emergency, asap, action required",
+      "action": "PRIORITIZE_URGENT"
+    },
+    {
+      "name": "Promotional & Sale Noise",
+      "target": "KEYWORD",
+      "pattern": "unsubscribe, limited time offer, flash sale, % off, promo code",
+      "action": "MARK_SPAM"
+    },
+    {
+      "name": "OTP & Verification Digest",
+      "target": "KEYWORD",
+      "pattern": "verification code, one-time password, otp",
+      "action": "MUTE_DIGEST"
+    }
+  ],
+  "categories": [
+    {
+      "id": "bank",
+      "name": "Iranian banks",
+      "color": "BLUE",
+      "keywords": [],
+      "senders": [
+        "banksepah",
+        "sepahbank",
+        "bankmelli",
+        "bmi",
+        "100064140",
+        "700717",
+        "30009417",
+        "keshavarzibank",
+        "bankkeshavarzi",
+        "3000940",
+        "bankmaskan",
+        "maskanbank",
+        "bim",
+        "sanatomadan",
+        "edbi",
+        "postbank",
+        "ttbank",
+        "btt724",
+        "bsi",
+        "bankssaderat",
+        "banksaderat",
+        "bankrefah",
+        "refahbank",
+        "tejaratbank",
+        "banktejarat",
+        "500097300",
+        "bankmellat",
+        "mellatbank",
+        "sinabank",
+        "banksina",
+        "karafarinbank",
+        "bankkarafarin",
+        "samanbank",
+        "sb24",
+        "0999920000",
+        "20000",
+        "enbank",
+        "eghtesadnovin",
+        "parsianbank",
+        "bankparsian",
+        "pasargadbank",
+        "bpi",
+        "sarmayebank",
+        "banksarmaye",
+        "300058",
+        "3000581",
+        "30005804",
+        "7007058",
+        "7007583",
+        "7007584",
+        "shahrbank",
+        "bankshahr",
+        "daybank",
+        "day24",
+        "tourismbank",
+        "izbank",
+        "iranzaminbank",
+        "middleeastbank",
+        "qmb",
+        "qmehr724",
+        "rqbank",
+        "resalatbank",
+        "ivbb",
+        "eihbank",
+        "standardchartered",
+        "futurebank",
+        "melalbank",
+        "ayandehbank",
+        "ansarbank",
+        "ghavaminbank",
+        "hekmatbank",
+        "mehreghtesad",
+        "kosarbank",
+        "noorbank",
+        "caspian"
+      ]
+    },
+    {
+      "id": "operator",
+      "name": "Mobile operators",
+      "color": "GREEN",
+      "keywords": [],
+      "senders": [
+        "mci",
+        "hamrahaval",
+        "anarestan",
+        "همراه اول",
+        "انارستان",
+        "irancell",
+        "mtnirancell",
+        "ایرانسل",
+        "rightel",
+        "رایتل",
+        "shatelmobile",
+        "شاتل موبایل",
+        "samantel",
+        "سامانتل",
+        "aptel",
+        "آپتل",
+        "taliya",
+        "talia",
+        "تالیا"
+      ]
+    },
+    {
+      "id": "store",
+      "name": "Stores & marketplaces",
+      "color": "PURPLE",
+      "keywords": [],
+      "senders": [
+        "digikala",
+        "دیجی کالا",
+        "300061930007",
+        "3000619300",
+        "1000619300",
+        "300061930002",
+        "snappfood",
+        "torob",
+        "basalam",
+        "divar",
+        "khanoumi",
+        "okala",
+        "اکالا",
+        "okcs",
+        "hyperstar",
+        "snappmarket",
+        "refahstore",
+        "shahrvandstore",
+        "digistyle",
+        "دیجی استایل",
+        "snappshop",
+        "اسنپ شاپ",
+        "technolife",
+        "تکنولایف",
+        "banimode",
+        "بانی مد",
+        "emalls",
+        "ایمالز",
+        "canbo",
+        "جانبو",
+        "dailymarket",
+        "دیلی مارکت",
+        "hyperfamili",
+        "hyperfamily",
+        "هایپرفامیلی",
+        "haftstores",
+        "فروشگاه هفت",
+        "minoomart",
+        "مینومارت",
+        "gandomstore",
+        "فروشگاه گندم",
+        "wallmarket",
+        "وال مارکت",
+        "vivan",
+        "فروشگاه ویوان",
+        "1000012",
+        "1000013",
+        "1000014",
+        "1000020",
+        "50003101"
+      ]
+    },
+    {
+      "id": "service",
+      "name": "Service providers",
+      "color": "ROSE",
+      "keywords": [],
+      "senders": [
+        "tci",
+        "tavanir",
+        "nigc",
+        "abfa",
+        "postir",
+        "iranpost",
+        "tipax",
+        "snapp",
+        "tapsi",
+        "shatel",
+        "asiatech",
+        "adliran"
+      ]
+    },
+    {
+      "id": "official",
+      "name": "Official services",
+      "color": "BLUE",
+      "senders": [
+        "ADLIRAN",
+        "MALIAT",
+        "IRAN POST"
+      ]
+    },
+    {
+      "id": "promotions",
+      "name": "Promotions",
+      "color": "AMBER",
+      "senders": [
+        "7007584",
+        "30005804"
+      ]
+    },
+    {
+      "id": "bulk",
+      "name": "Bulk / unknown",
+      "color": "ROSE",
+      "senderPrefixes": [
+        "1000",
+        "2000",
+        "3000",
+        "50001",
+        "50002",
+        "50004",
+        "50009",
+        "7007",
+        "9000",
+        "998",
+        "9999",
+        "217000",
+        "267000",
+        "4040"
+      ]
+    }
+  ],
+  "allowedSenders": [],
+  "packages": [
+    {
+      "id": "bank",
+      "name": "Iranian banks",
+      "categories": [
+        "bank"
+      ]
+    },
+    {
+      "id": "operator",
+      "name": "Mobile operators",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "id": "store",
+      "name": "Stores & marketplaces",
+      "categories": [
+        "store"
+      ]
+    },
+    {
+      "id": "service",
+      "name": "Service providers",
+      "categories": [
+        "service"
+      ]
+    },
+    {
+      "id": "official",
+      "name": "Official services",
+      "categories": [
+        "official"
+      ]
+    },
+    {
+      "id": "promotions",
+      "name": "Promotions",
+      "categories": [
+        "promotions"
+      ]
+    },
+    {
+      "id": "bulk",
+      "name": "Bulk / unknown",
+      "categories": [
+        "bulk"
+      ]
+    },
+    {
+      "id": "text-rules",
+      "name": "Optional starter text rules",
+      "rules": [
+        "Persian sale offers",
+        "Persian promo codes",
+        "Urgent Deadlines & Alerts",
+        "Promotional & Sale Noise",
+        "OTP & Verification Digest"
+      ]
+    },
+    {
+      "id": "allow-list",
+      "name": "Allowed senders",
+      "allowList": true
+    }
+  ]
+}

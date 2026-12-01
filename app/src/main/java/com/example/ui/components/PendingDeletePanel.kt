@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import com.example.data.local.PendingSmsDeletion
@@ -27,19 +33,23 @@ fun DeleteUndoNotice(
     onDismiss: (String) -> Unit
 ) {
     var progress by remember(batch) { mutableFloatStateOf(1f) }
-    LaunchedEffect(batch) {
+    val accessibility = LocalAccessibilityManager.current
+    val timeout = accessibility?.calculateRecommendedTimeoutMillis(5_000, containsIcons = true,
+        containsText = true, containsControls = true)?.coerceIn(5_000, 300_000) ?: 5_000
+    LaunchedEffect(batch, timeout) {
         repeat(50) {
-            delay(100)
+            delay(timeout / 50)
             progress = 1f - (it + 1) / 50f
         }
         onDismiss(batch)
     }
     Snackbar(
-        action = { TextButton(onClick = { onUndo(batch) }) { Text("Undo") } }
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        action = { TextButton(onClick = { onUndo(batch) }) { Text(stringResource(R.string.qb_undo)) } }
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            Text("SMS moved to Pending deletions")
+            Text(stringResource(R.string.qb_moved_pending))
         }
     }
 }
@@ -54,6 +64,6 @@ fun PendingDeletionRow(rows: List<PendingSmsDeletion>, now: Long, onUndo: (Strin
             else "${rows.size} SMS · Waiting for Android to finish deletion",
             Modifier.weight(1f)
         )
-        TextButton(onClick = { onUndo(item.batchId) }, enabled = seconds > 0) { Text("Undo") }
+        TextButton(onClick = { onUndo(item.batchId) }, enabled = seconds > 0) { Text(stringResource(R.string.qb_undo)) }
     }
 }

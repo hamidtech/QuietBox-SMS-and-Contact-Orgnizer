@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -77,9 +79,9 @@ fun SmsAccessGuide(isDefault: Boolean, onSetDefault: (Intent) -> Unit, onAllowSm
                     }) { Text("Open QuietBox App info") }
                 }
                 val role = DeviceSms.roleIntent(context)
-                if (isDefault) Button(onClick = onAllowSms) { Text("Allow SMS access") }
-                else Button(onClick = { role?.let(onSetDefault) }, enabled = role != null) { Text("Set as default SMS app") }
-                Text("Text SMS only. MMS and RCS are unsupported.", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                if (isDefault) Button(onClick = onAllowSms) { Text(stringResource(R.string.qb_grant_sms)) }
+                else Button(onClick = { role?.let(onSetDefault) }, enabled = role != null) { Text(stringResource(R.string.qb_set_default)) }
+                Text(stringResource(R.string.qb_sms_only), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
         }
     }

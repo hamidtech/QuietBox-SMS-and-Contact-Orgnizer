@@ -1,6 +1,17 @@
 package com.example.data.local
 
 import android.content.Context
+import android.content.pm.PackageManager
+import com.example.domain.ChatOptions
+import com.example.domain.SearchMatch
+import com.example.data.updates.FilterCatalog
+import com.example.domain.ConversationOrganization
+import com.example.domain.ConversationFlag
+import com.example.domain.toggle
+import com.example.domain.SmsCategory
+import com.example.domain.SmsDirectory
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.Serializable
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -11,15 +22,71 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.onStart
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "quietbox_prefs")
 
+@Serializable
 enum class SwipeDelete(val label: String) {
     OFF("Off"), LEFT("Swipe left"), RIGHT("Swipe right"), BOTH("Both directions")
 }
 
+@Serializable
+enum class ThemeMode(val label: String) {
+    SYSTEM("System"), LIGHT("Light"), DARK("Dark")
+}
+
+@Serializable
+enum class Accent(val label: String, val light: Long, val dark: Long) {
+    FOREST("Forest", 0xFF17634B, 0xFF9DD8C0),
+    OCEAN("Ocean", 0xFF245EA5, 0xFFA9C9FF),
+    VIOLET("Violet", 0xFF684D99, 0xFFD3BDF8),
+    ROSE("Rose", 0xFF923F5D, 0xFFFFB1C8),
+    AMBER("Amber", 0xFF805318, 0xFFFFCB85)
+}
+
+@Serializable
+enum class AppFont(val label: String) {
+    QUIETBOX("QuietBox"), SYSTEM("System"), SERIF("Serif"), MONOSPACE("Monospace")
+}
+
+@Serializable
+data class Appearance(
+    val mode: ThemeMode = ThemeMode.SYSTEM,
+    val accent: Accent = Accent.FOREST,
+    val font: AppFont = AppFont.QUIETBOX
+)
+
+@Serializable
+enum class HomePage(val label: String) {
+    MESSAGES("Messages"), UNREAD("Unread messages"), CATEGORY("Selected category"), CONTACTS("Contacts"), CALLS("Calls"), LAST("Last tab")
+}
+
+@Serializable
+enum class ChipPalette(val label: String) {
+    SIMPLE("Simple colors"), PASTEL("Pastel"), NEON("Neon"), MONO("Monochrome")
+}
+
+@Serializable
+enum class InboxSwipe(val label: String) {
+    OFF("Off"), TRASH("Choose messages to delete"), READ("Toggle read/unread")
+}
+
+@Serializable
 data class FocusAndPrivacyPrefs(
+    val appearance: Appearance = Appearance(),
+    val home: HomePage = HomePage.MESSAGES,
+    val homeCategory: String? = null,
+    val lastTab: String? = null,
+    val chipPalette: ChipPalette = ChipPalette.SIMPLE,
+    val searchMatch: SearchMatch = SearchMatch.CONTAINS,
+    val inboxLeft: InboxSwipe = InboxSwipe.TRASH,
+    val inboxRight: InboxSwipe = InboxSwipe.READ,
+    val chat: ChatOptions = ChatOptions(),
     val focusEndTimeMillis: Long = 0L,
     val focusStartedAtMillis: Long = 0L,
     val focusLabel: String = "Deep Work",
@@ -66,11 +133,64 @@ class UserPreferencesRepository(private val context: Context) {
         val LOCAL_ALERTS_ENABLED = booleanPreferencesKey("local_alerts_enabled")
         val SWIPE_DELETE = stringPreferencesKey("swipe_delete")
         val PERSIAN_SPAM = booleanPreferencesKey("persian_spam")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val ACCENT = stringPreferencesKey("accent")
+        val FONT = stringPreferencesKey("font")
+        val CHAT = stringPreferencesKey("chat_options")
+        val DRAFTS = stringPreferencesKey("conversation_drafts")
+        val GROUP_DRAFT_TO = stringPreferencesKey("new_draft_group_recipients")
+        val NEW_DRAFT_TO = stringPreferencesKey("new_draft_recipient")
+        val HOME = stringPreferencesKey("home_page")
+        val HOME_CATEGORY = stringPreferencesKey("home_category")
+        val LAST_TAB = stringPreferencesKey("last_tab")
+        val WELCOME_COMPLETED = booleanPreferencesKey("welcome_completed")
+        val CHIP_PALETTE = stringPreferencesKey("chip_palette")
+        val SEARCH_MATCH = stringPreferencesKey("search_match")
+        val INBOX_LEFT = stringPreferencesKey("inbox_swipe_left")
+        val INBOX_RIGHT = stringPreferencesKey("inbox_swipe_right")
+        val ORGANIZATION = stringPreferencesKey("conversation_organization")
+        val FILTER_CATALOG = stringPreferencesKey("filter_catalog")
+        val CATEGORIES = stringPreferencesKey("sms_categories")
+        val SENDER_RULES_VERSION = intPreferencesKey("sms_sender_rules_version")
         val AUTO_PURGE_DAYS = intPreferencesKey("auto_purge_days")
+    }
+
+    val welcomeCompleted: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        // Accounts for existing installs that predate the welcome screen.
+        prefs[Keys.WELCOME_COMPLETED] ?: (prefs[Keys.LAST_TAB] != null || wasAppUpdated)
+    }.catch { error ->
+        if (error is java.io.IOException) emit(true) else throw error
+    }.distinctUntilChanged()
+
+    private val wasAppUpdated: Boolean by lazy {
+        try {
+            @Suppress("DEPRECATION")
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            info.firstInstallTime > 0 && info.lastUpdateTime > info.firstInstallTime
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
+
+    suspend fun completeWelcome() {
+        context.dataStore.edit { prefs -> prefs[Keys.WELCOME_COMPLETED] = true }
     }
 
     val prefsFlow: Flow<FocusAndPrivacyPrefs> = context.dataStore.data.map { prefs ->
         FocusAndPrivacyPrefs(
+            homeCategory = prefs[Keys.HOME_CATEGORY],
+            lastTab = prefs[Keys.LAST_TAB],
+            home = HomePage.entries.firstOrNull { it.name == prefs[Keys.HOME] } ?: HomePage.MESSAGES,
+            chipPalette = ChipPalette.entries.firstOrNull { it.name == prefs[Keys.CHIP_PALETTE] } ?: ChipPalette.SIMPLE,
+            searchMatch = SearchMatch.entries.firstOrNull { it.name == prefs[Keys.SEARCH_MATCH] } ?: SearchMatch.CONTAINS,
+            inboxLeft = InboxSwipe.entries.firstOrNull { it.name == prefs[Keys.INBOX_LEFT] } ?: InboxSwipe.TRASH,
+            inboxRight = InboxSwipe.entries.firstOrNull { it.name == prefs[Keys.INBOX_RIGHT] } ?: InboxSwipe.READ,
+            chat = prefs[Keys.CHAT]?.let { runCatching { Json.decodeFromString<ChatOptions>(it) }.getOrNull() } ?: ChatOptions(),
+            appearance = Appearance(
+                ThemeMode.entries.firstOrNull { it.name == prefs[Keys.THEME_MODE] } ?: ThemeMode.SYSTEM,
+                Accent.entries.firstOrNull { it.name == prefs[Keys.ACCENT] } ?: Accent.FOREST,
+                AppFont.entries.firstOrNull { it.name == prefs[Keys.FONT] } ?: AppFont.QUIETBOX
+            ),
             focusEndTimeMillis = prefs[Keys.FOCUS_END_TIME] ?: 0L,
             focusStartedAtMillis = prefs[Keys.FOCUS_STARTED_AT] ?: 0L,
             focusLabel = prefs[Keys.FOCUS_LABEL] ?: "Deep Work",
@@ -89,6 +209,86 @@ class UserPreferencesRepository(private val context: Context) {
             swipeDelete = SwipeDelete.entries.firstOrNull { it.name == prefs[Keys.SWIPE_DELETE] } ?: SwipeDelete.OFF,
             persianSpamEnabled = prefs[Keys.PERSIAN_SPAM] ?: true
         )
+    }
+
+    val starterCategories by lazy { SmsDirectory.get(context).defaultCategories() }
+
+    val categoriesFlow: Flow<List<SmsCategory>> = context.dataStore.data
+        .onStart { migrateSenderRules() }
+        .map { it[Keys.CATEGORIES] to it[Keys.FILTER_CATALOG] }
+        .distinctUntilChanged()
+        .map { (custom, catalog) -> readCategories(custom, catalog) }
+
+    private suspend fun migrateSenderRules() {
+        context.dataStore.edit { prefs ->
+            if ((prefs[Keys.SENDER_RULES_VERSION] ?: 0) >= 1) return@edit
+            if (prefs[Keys.CATEGORIES] != null) {
+                val defaults = starterCategories.associateBy { it.id }
+                val updated = readCategories(prefs).map { category ->
+                    if (!category.senderOnly) return@map category
+                    val newNumbers = defaults[category.id]?.senders.orEmpty()
+                        .filter { sender -> sender.all(Char::isDigit) && sender != "100064140" }
+                    category.copy(keywords = emptyList(), senders = (category.senders + newNumbers).distinct())
+                }
+                prefs[Keys.CATEGORIES] = Json.encodeToString(updated)
+            }
+            prefs[Keys.SENDER_RULES_VERSION] = 1
+        }
+    }
+
+    private fun readCategories(prefs: Preferences) = readCategories(prefs[Keys.CATEGORIES], prefs[Keys.FILTER_CATALOG])
+
+    private fun readCategories(custom: String?, catalog: String?): List<SmsCategory> =
+        custom?.let { encoded ->
+            runCatching { Json.decodeFromString<List<SmsCategory>>(encoded) }.getOrNull()
+        } ?: (decodeCatalog(catalog)?.categories ?: starterCategories)
+
+    private fun catalogFrom(prefs: Preferences) = decodeCatalog(prefs[Keys.FILTER_CATALOG])
+
+    private fun decodeCatalog(encoded: String?): FilterCatalog? = encoded?.let {
+        runCatching { Json.decodeFromString<FilterCatalog>(it) }.getOrNull()
+    }
+
+    val filterCatalog = context.dataStore.data.map { it[Keys.FILTER_CATALOG] }.distinctUntilChanged().map(::decodeCatalog)
+
+    suspend fun installCatalog(catalog: FilterCatalog, preserve: Boolean) {
+        context.dataStore.edit { prefs ->
+            val previous = catalogFrom(prefs)
+            require(catalog.version >= (previous?.version ?: 0)) { "An older catalog cannot replace your current rules." }
+            if (preserve && prefs[Keys.CATEGORIES] != null) {
+                val current = readCategories(prefs).associateBy { it.id }
+                val baseline = (previous?.categories ?: starterCategories).associateBy { it.id }
+                val remote = catalog.categories.associateBy { it.id }
+                val ids = remote.keys + current.keys
+                val merged = ids.mapNotNull { id ->
+                    val local = current[id]
+                    val old = baseline[id]
+                    if (local != old) local else remote[id]
+                }
+                prefs[Keys.CATEGORIES] = Json.encodeToString(merged)
+            } else prefs.remove(Keys.CATEGORIES)
+            prefs[Keys.FILTER_CATALOG] = Json.encodeToString(catalog)
+        }
+    }
+
+    suspend fun saveCategory(category: SmsCategory) {
+        context.dataStore.edit { prefs ->
+            val current = readCategories(prefs)
+            val updated = if (current.any { it.id == category.id }) {
+                current.map { if (it.id == category.id) category else it }
+            } else current + category
+            prefs[Keys.CATEGORIES] = Json.encodeToString(updated)
+        }
+    }
+
+    suspend fun removeCategory(id: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.CATEGORIES] = Json.encodeToString(readCategories(prefs).filterNot { it.id == id })
+        }
+    }
+
+    suspend fun restoreCategories() {
+        context.dataStore.edit { it.remove(Keys.CATEGORIES) }
     }
 
     suspend fun startFocusSession(label: String, durationMinutes: Int) {
@@ -153,7 +353,192 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[Keys.PERSIAN_SPAM] = enabled }
     }
 
-    suspend fun setAutoPurgeDays(days: Int) {
-        context.dataStore.edit { it[Keys.AUTO_PURGE_DAYS] = days }
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setAccent(accent: Accent) {
+        context.dataStore.edit { it[Keys.ACCENT] = accent.name }
+    }
+
+    val organization = context.dataStore.data.map { organizationFrom(it) }.distinctUntilChanged()
+
+    private fun organizationFrom(prefs: Preferences) = prefs[Keys.ORGANIZATION]?.let {
+        runCatching { Json.decodeFromString<ConversationOrganization>(it) }.getOrNull()
+    } ?: ConversationOrganization()
+
+    suspend fun toggleConversation(key: String, flag: ConversationFlag) {
+        context.dataStore.edit { prefs ->
+            val current = organizationFrom(prefs)
+            val updated = when (flag) {
+                ConversationFlag.PINNED -> current.copy(pinned = current.pinned.toggle(key))
+                ConversationFlag.MUTED -> current.copy(muted = current.muted.toggle(key))
+                ConversationFlag.ARCHIVED -> current.copy(archived = current.archived.toggle(key))
+            }
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(updated)
+        }
+    }
+
+    suspend fun moveConversations(addresses: Set<String>, category: String?, asRule: Boolean, now: Long) {
+        context.dataStore.edit { prefs ->
+            val current = organizationFrom(prefs)
+            val updated = when {
+                category == null -> current.copy(
+                    categoryOverrides = current.categoryOverrides - addresses,
+                    categoryMoves = current.categoryMoves - addresses,
+                    categorySenderRules = current.categorySenderRules - addresses
+                )
+                asRule -> current.copy(
+                    categoryOverrides = current.categoryOverrides - addresses,
+                    categoryMoves = current.categoryMoves - addresses,
+                    categorySenderRules = current.categorySenderRules + addresses.associateWith { category }
+                )
+                else -> current.copy(
+                    categoryOverrides = current.categoryOverrides - addresses,
+                    categoryMoves = current.categoryMoves + addresses.associateWith {
+                        com.example.domain.CategoryMove(category, now)
+                    }
+                )
+            }
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(updated)
+        }
+    }
+
+    suspend fun toggleStar(id: Long) {
+        context.dataStore.edit { prefs ->
+            val current = organizationFrom(prefs)
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(current.copy(starred = current.starred.toggle(id)))
+        }
+    }
+
+    private fun drafts(prefs: Preferences): Map<String, String> = prefs[Keys.DRAFTS]?.let {
+        runCatching { Json.decodeFromString<Map<String, String>>(it) }.getOrNull()
+    }.orEmpty()
+
+    suspend fun getDraftForChat(key: String, address: String): String {
+        val snapshot = context.dataStore.data.first()
+        val stored = drafts(snapshot)[key].orEmpty()
+        val newTo = snapshot[Keys.NEW_DRAFT_TO].orEmpty()
+        val number = com.example.data.sms.DeviceSms.numberKey(address)
+        if (stored.isNotBlank() || number.isBlank() || number != com.example.data.sms.DeviceSms.numberKey(newTo)) return stored
+
+        var body = ""
+        context.dataStore.edit { prefs ->
+            val current = drafts(prefs)
+            if (com.example.data.sms.DeviceSms.numberKey(prefs[Keys.NEW_DRAFT_TO].orEmpty()) == number) {
+                body = current[key] ?: current["new"].orEmpty()
+                if (body.isNotBlank()) {
+                    prefs[Keys.DRAFTS] = Json.encodeToString(current - "new" + (key to body))
+                    prefs.remove(Keys.NEW_DRAFT_TO)
+                }
+            }
+        }
+        return body
+    }
+
+    suspend fun getNewDraftRecipient(): String = context.dataStore.data.first()[Keys.NEW_DRAFT_TO].orEmpty()
+
+    suspend fun saveNewDraftRecipient(address: String) {
+        context.dataStore.edit {
+            if (address.isBlank()) it.remove(Keys.NEW_DRAFT_TO)
+            else it[Keys.NEW_DRAFT_TO] = address
+            it.remove(Keys.GROUP_DRAFT_TO)
+        }
+    }
+
+    suspend fun getGroupDraftRecipients(): List<String> =
+        context.dataStore.data.first()[Keys.GROUP_DRAFT_TO]?.let { encoded ->
+            runCatching { Json.decodeFromString<List<String>>(encoded) }.getOrNull()
+        }.orEmpty()
+
+    suspend fun saveGroupDraftRecipients(addresses: List<String>) {
+        context.dataStore.edit { prefs ->
+            prefs.remove(Keys.NEW_DRAFT_TO)
+            prefs.remove(Keys.GROUP_DRAFT_TO)
+            when (addresses.size) {
+                0 -> Unit
+                1 -> prefs[Keys.NEW_DRAFT_TO] = addresses.single()
+                else -> prefs[Keys.GROUP_DRAFT_TO] = Json.encodeToString(addresses)
+            }
+        }
+    }
+
+    suspend fun saveDraft(key: String, body: String) {
+        context.dataStore.edit { prefs ->
+            val values = drafts(prefs)
+            val updated = if (body.isBlank()) values - key else values + (key to body)
+            if (updated != values) prefs[Keys.DRAFTS] = Json.encodeToString(updated)
+        }
+    }
+
+    suspend fun setHome(page: HomePage) {
+        context.dataStore.edit { it[Keys.HOME] = page.name }
+    }
+
+    suspend fun setChipPalette(value: ChipPalette) {
+        context.dataStore.edit { it[Keys.CHIP_PALETTE] = value.name }
+    }
+
+    suspend fun setSearchMatch(value: SearchMatch) {
+        context.dataStore.edit { it[Keys.SEARCH_MATCH] = value.name }
+    }
+
+    val inboxDrafts = context.dataStore.data.map { prefs ->
+        val values = drafts(prefs) - "handoff"
+        val to = prefs[Keys.NEW_DRAFT_TO]?.let(com.example.data.sms.DeviceSms::numberKey)
+        val newDraft = values["new"]
+        if (!to.isNullOrBlank() && !newDraft.isNullOrBlank()) mapOf(to to newDraft) + (values - "new") else values - "new"
+    }.distinctUntilChanged()
+
+    suspend fun setHomeCategory(id: String) {
+        context.dataStore.edit { it[Keys.HOME_CATEGORY] = id }
+    }
+
+    suspend fun rememberLastTab(tab: String) {
+        context.dataStore.edit { it[Keys.LAST_TAB] = tab }
+    }
+
+    suspend fun setInboxSwipe(left: Boolean, action: InboxSwipe) {
+        context.dataStore.edit { it[if (left) Keys.INBOX_LEFT else Keys.INBOX_RIGHT] = action.name }
+    }
+
+    suspend fun restoreBackup(config: FocusAndPrivacyPrefs, categories: List<SmsCategory>, organization: ConversationOrganization, catalog: FilterCatalog?) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = config.appearance.mode.name
+            prefs[Keys.ACCENT] = config.appearance.accent.name
+            prefs[Keys.FONT] = config.appearance.font.name
+            prefs[Keys.CHAT] = Json.encodeToString(config.chat)
+            prefs[Keys.HOME] = config.home.name
+            config.homeCategory?.let { prefs[Keys.HOME_CATEGORY] = it } ?: prefs.remove(Keys.HOME_CATEGORY)
+            config.lastTab?.let { prefs[Keys.LAST_TAB] = it } ?: prefs.remove(Keys.LAST_TAB)
+            prefs[Keys.CHIP_PALETTE] = config.chipPalette.name
+            prefs[Keys.SEARCH_MATCH] = config.searchMatch.name
+            prefs[Keys.INBOX_LEFT] = config.inboxLeft.name
+            prefs[Keys.INBOX_RIGHT] = config.inboxRight.name
+            prefs[Keys.FOCUS_STRICT_MODE] = config.focusStrictMode
+            prefs[Keys.FOCUS_ALLOW_URGENT_VIP] = config.focusAllowUrgentVip
+            prefs[Keys.FOCUS_DISTRACTION_KEYWORDS] = config.focusDistractionKeywords
+            prefs[Keys.WORK_SCHEDULE_ENABLED] = config.workScheduleEnabled
+            prefs[Keys.WORK_START_HOUR] = config.workStartHour
+            prefs[Keys.WORK_END_HOUR] = config.workEndHour
+            prefs[Keys.PRIVACY_REDACT_OVERVIEW] = config.privacyRedactOverview
+            prefs[Keys.LOCAL_ALERTS_ENABLED] = config.localAlertsEnabled
+            prefs[Keys.SWIPE_DELETE] = config.swipeDelete.name
+            prefs[Keys.PERSIAN_SPAM] = config.persianSpamEnabled
+            prefs[Keys.AUTO_PURGE_DAYS] = config.autoPurgeDays
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(organization)
+            prefs[Keys.CATEGORIES] = Json.encodeToString(categories)
+            if (catalog == null) prefs.remove(Keys.FILTER_CATALOG)
+            else prefs[Keys.FILTER_CATALOG] = Json.encodeToString(catalog)
+            prefs[Keys.SENDER_RULES_VERSION] = 1
+        }
+    }
+
+    suspend fun setChatOptions(options: ChatOptions) {
+        context.dataStore.edit { it[Keys.CHAT] = Json.encodeToString(options) }
+    }
+
+    suspend fun setFont(font: AppFont) {
+        context.dataStore.edit { it[Keys.FONT] = font.name }
     }
 }

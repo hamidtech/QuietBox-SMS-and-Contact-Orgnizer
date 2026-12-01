@@ -1,7 +1,17 @@
 # category	organization	exact sender or aliases, separated by |	body phrases, separated by |
+# Iranian banks and Melal: https://cbi.ir/page/links_fa.aspx
+# Operator brand names: https://simr.ir/moghayese-pooshesh-shabake-operatorha-iran and https://taliya.ir/fa/
+# Bank Melli notice: https://tejaratgardan.ir/هشدار-بانک-ملی-ایران-نسبت-به-لینک‌های/
+# Stores and marketplaces: https://hircana.com/blog/best-online-stores and https://azarghapi.com/projects/chain-stores/
+# Bank Melli transaction senders: https://tejaratgardan.ir/تغییر-سرشماره-ارسال-پیامک-اطلاع-رسانی/
+# Bank Saman notice: https://purson.ir/fa/content/465450/
+# Bank Sarmaye notice: https://tejaratgardan.ir/اطلاعیه-بانک-سرمایه-در-خصوص-تغییر-س/
+# Bank Tejarat OTP sender: https://purson.ir/fa/content/1470140/
+# Bank Keshavarzi OTP sender: https://itresan.com/285829/
+# Digikala SMS sender codes: https://www.digikala.com/page/privacy/
 BANK	بانک سپه	banksepah|sepahbank	بانک سپه
-BANK	بانک ملی ایران	bankmelli|bmi|100064140	بانک ملی ایران|بانک ملی
-BANK	بانک کشاورزی	keshavarzibank|bankkeshavarzi	بانک کشاورزی
+BANK	بانک ملی ایران	bankmelli|bmi|100064140|700717|30009417	بانک ملی ایران|بانک ملی
+BANK	بانک کشاورزی	keshavarzibank|bankkeshavarzi|3000940	بانک کشاورزی
 BANK	بانک مسکن	bankmaskan|maskanbank	بانک مسکن
 BANK	بانک صنعت و معدن	bim|sanatomadan	بانک صنعت و معدن|بانک صنعت ومعدن
 BANK	بانک توسعه صادرات ایران	edbi	بانک توسعه صادرات ایران|بانک توسعه صادرات
@@ -9,23 +19,23 @@ BANK	پست بانک ایران	postbank	پست بانک ایران|پست با�
 BANK	بانک توسعه تعاون	ttbank|btt724	بانک توسعه تعاون
 BANK	بانک صادرات ایران	bsi|bankssaderat|banksaderat	بانک صادرات ایران|بانک صادرات
 BANK	بانک رفاه کارگران	bankrefah|refahbank	بانک رفاه کارگران|بانک رفاه
-BANK	بانک تجارت	tejaratbank|banktejarat	بانک تجارت
+BANK	بانک تجارت	tejaratbank|banktejarat|500097300	بانک تجارت
 BANK	بانک ملت	bankmellat|mellatbank	بانک ملت
 BANK	بانک سینا	sinabank|banksina	بانک سینا
 BANK	بانک کارآفرین	karafarinbank|bankkarafarin	بانک کارآفرین
-BANK	بانک سامان	samanbank|sb24	بانک سامان
+BANK	بانک سامان	samanbank|sb24|0999920000|20000	بانک سامان
 BANK	بانک اقتصاد نوین	enbank|eghtesadnovin	بانک اقتصاد نوین|بانک اقتصادنوین
 BANK	بانک پارسیان	parsianbank|bankparsian	بانک پارسیان
 BANK	بانک پاسارگاد	pasargadbank|bpi	بانک پاسارگاد
-BANK	بانک سرمایه	sarmayebank|banksarmaye	بانک سرمایه
+BANK	بانک سرمایه	sarmayebank|banksarmaye|300058|3000581|30005804|7007058|7007583|7007584	بانک سرمایه
 BANK	بانک شهر	shahrbank|bankshahr	بانک شهر
 BANK	بانک دی	daybank|day24	بانک دی
 BANK	بانک گردشگری	tourismbank	بانک گردشگری
 BANK	بانک ایران زمین	izbank|iranzaminbank	بانک ایران زمین
-BANK	بانک خاورمیانه	middleeastbank	بانک خاورمیانه
+BANK	بانک خاورمیانه	middleeastbank	بانک خاورمیانه|بانک خاور میانه
 BANK	بانک قرض‌الحسنه مهر ایران	qmb|qmehr724	بانک قرض الحسنه مهر ایران|بانک مهر ایران
 BANK	بانک قرض‌الحسنه رسالت	rqbank|resalatbank	بانک قرض الحسنه رسالت|بانک رسالت
-BANK	بانک مشترک ایران و ونزوئلا	ivbb	بانک مشترک ایران و ونزوئلا|بانک ایران و ونزوئلا
+BANK	بانک مشترک ایران و ونزوئلا	ivbb	بانک مشترک ایران و ونزوئلا|بانک ایران و ونزوئلا|بانک مشترک ایران ونزوئلا
 BANK	بانک تجارتی ایران و اروپا	eihbank	بانک تجارتی ایران و اروپا
 BANK	بانک استاندارد چارتر	standardchartered	بانک استاندارد چارتر|استاندارد چارترد
 BANK	بانک تعاون اسلامی برای سرمایه‌گذاری		بانک تعاون اسلامی برای سرمایه گذاری|مصرف التعاون الاسلامی للاستثمار
@@ -41,9 +51,13 @@ BANK	مؤسسه نور (پیام‌های قدیمی)	noorbank	مؤسسه اعت
 BANK	مؤسسه کاسپین (پیام‌های قدیمی)	caspian	مؤسسه اعتباری کاسپین|موسسه اعتباری کاسپین
 BANK	مؤسسه توسعه (پیام‌های قدیمی)		مؤسسه اعتباری توسعه|موسسه اعتباری توسعه
 BANK	مؤسسه ثامن (پیام‌های قدیمی)		مؤسسه اعتباری ثامن|موسسه اعتباری ثامن
-SERVICE	همراه اول	mci|hamrahaval	همراه اول
-SERVICE	ایرانسل	irancell|mtnirancell	ایرانسل
-SERVICE	رایتل	rightel	رایتل
+OPERATOR	همراه اول	mci|hamrahaval|anarestan|همراه اول|انارستان	همراه اول|انارستان
+OPERATOR	ایرانسل	irancell|mtnirancell|ایرانسل	ایرانسل
+OPERATOR	رایتل	rightel|رایتل	رایتل
+OPERATOR	شاتل موبایل	shatelmobile|شاتل موبایل	شاتل موبایل
+OPERATOR	سامانتل	samantel|سامانتل	سامانتل|سامان تل
+OPERATOR	آپتل	aptel|آپتل	آپتل|آپ تل
+OPERATOR	تالیا	taliya|talia|تالیا	سیم کارت تالیا|تالیای من|مشترکین تالیا
 SERVICE	مخابرات ایران	tci	مخابرات ایران
 SERVICE	توانیر و برق	tavanir	شرکت توزیع نیروی برق|قبض برق|توانیر
 SERVICE	گاز ایران	nigc	شرکت ملی گاز|قبض گاز
@@ -55,15 +69,28 @@ SERVICE	تپسی	tapsi	تپسی
 SERVICE	شاتل	shatel	شاتل
 SERVICE	آسیاتک	asiatech	آسیاتک
 SERVICE	قوه قضاییه	adliran	قوه قضاییه
-STORE	دیجی‌کالا	digikala	دیجی کالا|دیجیکالا
+STORE	دیجی‌کالا	digikala|دیجی کالا|300061930007|3000619300|1000619300|300061930002|1000012|1000013|1000014|1000020|50003101	دیجی کالا|دیجیکالا
 STORE	اسنپ‌فود	snappfood	اسنپ فود|اسنپفود
 STORE	ترب	torob	خرید از ترب|سفارش ترب
 STORE	باسلام	basalam	سفارش باسلام|از باسلام
 STORE	دیوار	divar	آگهی دیوار|کد ورود دیوار
 STORE	خانومی	khanoumi	خانومی
-STORE	اکالا	okala	اکالا
+STORE	اکالا	okala|اکالا	اکالا|اُکالا
 STORE	افق کوروش	okcs	افق کوروش
 STORE	هایپراستار	hyperstar	هایپراستار|هایپر استار
 STORE	اسنپ‌مارکت	snappmarket	اسنپ مارکت|اسنپمارکت
 STORE	فروشگاه رفاه	refahstore	فروشگاه رفاه
 STORE	فروشگاه شهروند	shahrvandstore	فروشگاه شهروند
+STORE	دیجی‌استایل	digistyle|دیجی استایل	دیجی استایل|دیجیاستایل
+STORE	اسنپ‌شاپ	snappshop|اسنپ شاپ	اسنپ شاپ|اسنپشاپ
+STORE	تکنولایف	technolife|تکنولایف	تکنولایف|تکنو لایف
+STORE	بانی‌مد	banimode|بانی مد	بانی مد|بانیمد
+STORE	ایمالز	emalls|ایمالز	ایمالز
+STORE	جانبو	canbo|جانبو	فروشگاه جانبو|فروشگاه های جانبو|خرید از جانبو|سفارش جانبو
+STORE	دیلی‌مارکت	dailymarket|دیلی مارکت	دیلی مارکت|دیلیمارکت
+STORE	هایپرفامیلی	hyperfamili|hyperfamily|هایپرفامیلی	هایپرفامیلی|هایپر فامیلی
+STORE	فروشگاه هفت	haftstores|فروشگاه هفت	فروشگاه هفت|فروشگاه های هفت
+STORE	مینومارت	minoomart|مینومارت	مینومارت|مینو مارت
+STORE	گندم	gandomstore|فروشگاه گندم	فروشگاه گندم|فروشگاه های گندم
+STORE	وال‌مارکت	wallmarket|وال مارکت	وال مارکت|والمارکت
+STORE	ویوان	vivan|فروشگاه ویوان	فروشگاه ویوان|فروشگاه های ویوان

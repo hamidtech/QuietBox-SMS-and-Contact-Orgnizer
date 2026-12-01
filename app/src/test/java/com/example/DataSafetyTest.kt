@@ -1,0 +1,146 @@
+package com.example
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.provider.Telephony
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.local.QuietBoxDatabase
+import com.example.data.local.UserPreferencesRepository
+import com.example.data.sms.SmsSendParts
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class DataSafetyTest {
+    @Test
+    fun selectedRecipientDeterminesReplyCapabilityAndNetworkAddress() {
+        val sms = com.example.data.sms.DeviceSms
+        val storedNumbers = listOf("MCI", "3000", "۰۹۱۲-۳۴۵-۶۷۸۹", "+98 (912) 345 6780")
+        assertEquals(null, sms.replyAddress(storedNumbers[0]))
+        assertEquals(null, sms.replyAddress(storedNumbers[1]))
+        assertEquals("09123456789", sms.replyAddress(storedNumbers[2]))
+        assertEquals("+989123456780", sms.replyAddress(storedNumbers[3]))
+        assertEquals("+989123456789", sms.replyAddress("۰۰۹۸۹۱۲۳۴۵۶۷۸۹"))
+        assertEquals(true, sms.numberKey(storedNumbers[2]) != sms.numberKey(storedNumbers[3]))
+    }
+
+    @Test
+    fun multipartPartResultsAreUniqueAndFailureIsTerminal() {
+        val one = SmsSendParts(3).record(2, true)
+        assertNull(one.record(2, true).record(0, true).terminalType)
+        val failed = one.record(1, false)
+        val restored = SmsSendParts.decode(failed.encode())!!
+        assertEquals(Telephony.Sms.MESSAGE_TYPE_FAILED, restored.record(0, true).terminalType)
+        assertEquals(Telephony.Sms.MESSAGE_TYPE_SENT, one.record(0, true).record(1, true).terminalType)
+    }
+
+    @Test
+    fun draftsRemainBoundToTheirAddressAcrossHandoffs() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = UserPreferencesRepository(context)
+        preferences.saveDraft("15551234567", "first number")
+        preferences.saveDraft("15557654321", "شماره دوم")
+        preferences.saveDraft("handoff", "forwarded text")
+        assertEquals("first number", preferences.getDraftForChat("15551234567", "15551234567"))
+        assertEquals("شماره دوم", preferences.getDraftForChat("15557654321", "15557654321"))
+        assertEquals(mapOf("15551234567" to "first number", "15557654321" to "شماره دوم"), preferences.inboxDrafts.first())
+    }
+
+    @Test
+    fun focusCompletionDoesNotLogOrFinishAnotherSessionTwice() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val prefs = UserPreferencesRepository(context)
+            val repository = com.example.data.local.QuietBoxRepository(
+                dao, prefs, com.example.util.LocalNotificationHelper(context), context
+            )
+            prefs.startFocusSession("Study", 30)
+            val end = prefs.prefsFlow.first().focusEndTimeMillis
+            assertEquals(false, repository.finishFocusSession(true, end - 1))
+            assertEquals(false, repository.finishFocusSession(true, end))
+            assertEquals(true, repository.finishFocusSession(false))
+            assertEquals(false, repository.finishFocusSession(false))
+            assertEquals(listOf("Study"), dao.observeFocusSessions().first().map { it.label })
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun ruleRegexRejectsUnsupportedSyntaxAndPreservesPersianMatching() {
+        val rules = com.example.domain.FilterEngine
+        assertEquals(false, rules.supportsRuleRegex("(?<=word) suffix"))
+        assertEquals(false, rules.supportsRuleRegex("a".repeat(513)))
+        assertEquals(true, rules.supportsRuleRegex("رمز [۰-۹]{6}"))
+    }
+
+    @Test
+    fun ambiguousReactionsStayVisibleAndUniqueLongQuotesAreAttached() {
+        val body = "A message with a long body that is long enough for the quoted reaction to be clipped"
+        val quote = com.example.domain.SmsReaction.LOVE.legacySms(body)
+        val number = "15551234567"
+        val sent = com.example.data.sms.DeviceSmsMessage(1, body, 5,
+            Telephony.Sms.MESSAGE_TYPE_SENT, number, true)
+        val received = com.example.data.sms.DeviceSmsMessage(3, quote, 10,
+            Telephony.Sms.MESSAGE_TYPE_INBOX, number, true)
+        val (messages, reactions) = com.example.ui.components.indexChatReactions(listOf(received, sent))
+        assertEquals(listOf(1L), messages.map { it.id })
+        assertEquals(3L, reactions[1L]?.id)
+        val duplicate = sent.copy(id = 2, dateMillis = 7)
+        assertEquals(listOf(3L, 2L, 1L),
+            com.example.ui.components.indexChatReactions(listOf(received, duplicate, sent)).first.map { it.id })
+    }
+
+    @Test
+    fun iosTapbacksPreserveCustomEmojiAndMatchMultilineReplies() {
+        val body = "> سلام\nپاسخ به سلام\n\nیک خط دیگر"
+        val address = "15551234567"
+        val sent = com.example.data.sms.DeviceSmsMessage(1, body, 5,
+            Telephony.Sms.MESSAGE_TYPE_SENT, address, true)
+        val received = sent.copy(id = 4, body = "Reacted 🎀 to “$body”", dateMillis = 10,
+            type = Telephony.Sms.MESSAGE_TYPE_INBOX)
+        val unrelated = sent.copy(id = 2, address = "15559876543")
+        val nested = received.copy(id = 6, body = "Loved “${received.body}”", dateMillis = 15)
+        val links = com.example.data.sms.SmsTapbacks.links(listOf(nested, received, unrelated, sent))
+        assertEquals(mapOf(4L to sent), links)
+        assertEquals("🎀", com.example.domain.SmsReaction.preview(received.body)?.first)
+        assertEquals("Liked “$body”", com.example.domain.SmsReaction.LIKE.toSms(body))
+        assertEquals("Reacted 🎀 to “$body”", com.example.domain.SmsReaction.BOW.toSms(body))
+        assertEquals(emptyMap<Long, com.example.data.sms.DeviceSmsMessage>(),
+            com.example.data.sms.SmsTapbacks.links(listOf(received, sent, sent.copy(id = 3))))
+    }
+
+    @Test
+    fun releaseV2MigrationPreservesMessagesRulesAndSessions() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "quietbox-v2-test.db"
+        val path = context.getDatabasePath(name)
+        path.parentFile?.mkdirs()
+        val fixture = checkNotNull(javaClass.getResourceAsStream("/quietbox-v2.sql")).bufferedReader().use { it.readText() }
+        SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
+            fixture.split(';').map(String::trim).filter(String::isNotBlank).forEach(db::execSQL)
+            db.version = 2
+        }
+        val database = Room.databaseBuilder(context, QuietBoxDatabase::class.java, name)
+            .addMigrations(QuietBoxDatabase.MIGRATION_2_3, QuietBoxDatabase.MIGRATION_3_4).build()
+        try {
+            val dao = database.quietBoxDao()
+            assertEquals("Persian SMS", dao.observeActiveMessages().first().single().body)
+            assertEquals("old match", dao.getAllFilterRulesOnce().single { it.name == "My existing rule" }.pattern)
+            assertEquals("Study", dao.observeFocusSessions().first().single().label)
+        } finally {
+            database.close()
+            context.deleteDatabase(name)
+        }
+    }
+}

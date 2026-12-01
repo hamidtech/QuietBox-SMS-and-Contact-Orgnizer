@@ -20,6 +20,28 @@ interface QuietBoxDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMessage(message: InboxMessageEntity): Long
 
+    @Transaction
+    suspend fun insertSmsIfMissing(message: InboxMessageEntity): Boolean {
+        val smsId = requireNotNull(message.externalSmsId)
+        if (existsByExternalSmsId(smsId)) return false
+        insertMessage(message)
+        return true
+    }
+
+    @Query("""
+        UPDATE inbox_messages
+        SET priority = 'SPAM', filterReason = 'Spam candidate from notification',
+            matchedRuleId = NULL, matchedRuleName = NULL
+        WHERE externalSmsId = :smsId
+    """)
+    suspend fun markSpamCandidate(smsId: Long): Int
+
+    @Transaction
+    suspend fun keepSpamCandidate(message: InboxMessageEntity) {
+        insertSmsIfMissing(message)
+        markSpamCandidate(requireNotNull(message.externalSmsId))
+    }
+
     @Query("SELECT * FROM inbox_messages WHERE priority = 'NORMAL' AND filterReason = 'Passed local filter check' AND externalSmsId IS NOT NULL")
     suspend fun getUnreviewedNormalSms(): List<InboxMessageEntity>
 
@@ -41,11 +63,29 @@ interface QuietBoxDao {
     @Query("SELECT EXISTS(SELECT 1 FROM inbox_messages WHERE externalSmsId = :smsId)")
     suspend fun existsByExternalSmsId(smsId: Long): Boolean
 
+    @Query("SELECT * FROM inbox_messages WHERE externalSmsId = :id LIMIT 1")
+    suspend fun findIndexedMessage(id: Long): InboxMessageEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM pending_sms_deletions WHERE externalSmsId = :id)")
+    suspend fun isPendingDeletion(id: Long): Boolean
+
+    @Query("""
+        UPDATE inbox_messages SET priority = :priority, filterReason = :reason, isRead = :read,
+            matchedRuleId = :ruleId, matchedRuleName = :ruleName
+        WHERE externalSmsId = :smsId AND filterReason = :expectedReason
+            AND externalSmsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions)
+    """)
+    suspend fun applyCandidateReview(smsId: Long, expectedReason: String, priority: String, reason: String,
+        read: Boolean, ruleId: Long?, ruleName: String?): Int
+
+    @Query("""
+        DELETE FROM filter_rules WHERE name = :name AND target = :target AND pattern = :pattern AND action = :action
+            AND createdAtMillis = :createdAt AND isEnabled = 1 AND hitCount = 0
+    """)
+    suspend fun removeCandidateRule(name: String, target: String, pattern: String, action: String, createdAt: Long): Int
+
     @Query("SELECT * FROM inbox_messages WHERE id = :id LIMIT 1")
     suspend fun getMessageById(id: Long): InboxMessageEntity?
-
-    @Update
-    suspend fun updateMessage(message: InboxMessageEntity)
 
     @Query("UPDATE inbox_messages SET priority = :priority, filterReason = :reason WHERE id = :id")
     suspend fun updateMessagePriority(id: Long, priority: String, reason: String)
@@ -55,6 +95,21 @@ interface QuietBoxDao {
 
     @Query("UPDATE inbox_messages SET isRead = 1 WHERE externalSmsId = :externalId")
     suspend fun markDeviceSmsRead(externalId: Long)
+
+    @Query("SELECT externalSmsId FROM inbox_messages WHERE externalSmsId IS NOT NULL AND isRead = 1")
+    suspend fun getReadSmsIds(): List<Long>
+
+    @Query("UPDATE inbox_messages SET isRead = :isRead WHERE externalSmsId IN (:ids) AND isRead != :isRead")
+    suspend fun reconcileSmsRead(ids: List<Long>, isRead: Boolean)
+
+    @Transaction
+    suspend fun reconcileSmsRead(read: List<Long>, unread: List<Long>) {
+        read.chunked(400).forEach { reconcileSmsRead(it, true) }
+        unread.chunked(400).forEach { reconcileSmsRead(it, false) }
+    }
+
+    @Query("UPDATE inbox_messages SET isRead = 0 WHERE externalSmsId = :externalId")
+    suspend fun markDeviceSmsUnread(externalId: Long)
 
     @Query("UPDATE inbox_messages SET isArchived = :archived WHERE id = :id")
     suspend fun setArchived(id: Long, archived: Boolean)
@@ -87,16 +142,6 @@ interface QuietBoxDao {
     suspend fun categorizeSmsMessages(ids: List<Long>, priority: String, reason: String): Int =
         ids.chunked(500).sumOf { categorizeSmsByIds(it, priority, reason) }
 
-    @Query("""
-        SELECT id FROM inbox_messages
-        WHERE priority IN ('BLOCKED', 'SPAM') AND receivedAtMillis < :cutoffMillis
-    """)
-    suspend fun oldFilteredMessageIds(cutoffMillis: Long): List<Long>
-
-    @Transaction
-    suspend fun purgeOldFilteredMessages(cutoffMillis: Long): Int =
-        deleteSmsMessages(oldFilteredMessageIds(cutoffMillis))
-
     @Query("DELETE FROM dismissed_sms")
     suspend fun deleteDismissedSmsIds()
 
@@ -114,6 +159,9 @@ interface QuietBoxDao {
 
     @Query("SELECT * FROM pending_sms_deletions WHERE batchId = :batch")
     suspend fun getPendingSms(batch: String): List<PendingSmsDeletion>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM pending_sms_deletions WHERE externalSmsId = :smsId)")
+    suspend fun isPendingSmsDeletion(smsId: Long): Boolean
 
     @Query("DELETE FROM pending_sms_deletions WHERE batchId = :batch AND undoUntilMillis > :now")
     suspend fun undoPendingSms(batch: String, now: Long): Int
@@ -164,12 +212,57 @@ interface QuietBoxDao {
     @Query("UPDATE filter_rules SET hitCount = hitCount + 1 WHERE id = :id")
     suspend fun incrementRuleHitCount(id: Long)
 
+    @Query("""
+        UPDATE inbox_messages SET priority = :priority, filterReason = :reason, matchedRuleId = :ruleId, matchedRuleName = :ruleName
+        WHERE id = :id AND filterReason NOT LIKE '%manually%' AND filterReason NOT LIKE 'Spam candidate%'
+    """)
+    suspend fun updateCatalogClassification(id: Long, priority: String, reason: String, ruleId: Long?, ruleName: String?)
+
+    @Transaction
+    suspend fun installCatalogRules(incoming: List<FilterRuleEntity>, baseline: Map<String, FilterRuleEntity>, preserve: Boolean) {
+        val replacements = incoming.associateBy { it.name }
+        val current = getAllFilterRulesOnce().groupBy { it.name }
+        for ((name, original) in baseline) {
+            current[name].orEmpty().forEach { row ->
+                val unchanged = row.copy(id = 0, hitCount = 0, createdAtMillis = original.createdAtMillis) == original
+                if (unchanged || !preserve) {
+                    val updated = replacements[name]
+                    if (updated == null) deleteRuleById(row.id)
+                    else updateRule(updated.copy(id = row.id, hitCount = row.hitCount, createdAtMillis = row.createdAtMillis))
+                }
+            }
+        }
+        insertRules(incoming.filter { !current.containsKey(it.name) && (!preserve || !baseline.containsKey(it.name)) })
+    }
+
+    @Transaction
+    suspend fun mergeBackupRules(rules: List<FilterRuleEntity>) {
+        val existing = getAllFilterRulesOnce()
+            .filter { it.platformScope == null }
+            .associateBy { Triple(it.name, it.target, it.pattern) }.toMutableMap()
+        rules.forEach { rule ->
+            val key = Triple(rule.name, rule.target, rule.pattern)
+            val previous = existing[key]
+            if (previous == null) {
+                val created = rule.copy(id = insertRule(rule))
+                existing[key] = created
+            } else {
+                val updated = previous.copy(action = rule.action, isEnabled = rule.isEnabled, isRegex = rule.isRegex)
+                updateRule(updated)
+                existing[key] = updated
+            }
+        }
+    }
+
     @Query("DELETE FROM filter_rules WHERE id = :id")
     suspend fun deleteRuleById(id: Long)
 
     // Focus Sessions
     @Query("SELECT * FROM focus_sessions ORDER BY completedAtMillis DESC")
     fun observeFocusSessions(): Flow<List<FocusSessionEntity>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM focus_sessions WHERE startedAtMillis = :startedAt)")
+    suspend fun hasFocusSession(startedAt: Long): Boolean
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFocusSession(session: FocusSessionEntity): Long

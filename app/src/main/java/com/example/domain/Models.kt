@@ -1,75 +1,15 @@
 package com.example.domain
 
-enum class MessagePlatform(
-    val displayName: String,
-    val shortLabel: String,
-    val packageName: String?,
-    val supportsSmsReply: Boolean,
-    val supportsDialer: Boolean
-) {
-    GOOGLE_MESSAGES(
-        displayName = "Google Messages",
-        shortLabel = "G Messages",
-        packageName = "com.google.android.apps.messaging",
-        supportsSmsReply = true,
-        supportsDialer = true
-    ),
-    SAMSUNG_MESSAGES(
-        displayName = "Samsung Messages",
-        shortLabel = "Samsung",
-        packageName = "com.samsung.android.messaging",
-        supportsSmsReply = true,
-        supportsDialer = true
-    ),
-    TRUECALLER(
-        displayName = "Truecaller",
-        shortLabel = "Truecaller",
-        packageName = "com.truecaller",
-        supportsSmsReply = true,
-        supportsDialer = true
-    ),
-    WHATSAPP(
-        displayName = "WhatsApp",
-        shortLabel = "WhatsApp",
-        packageName = "com.whatsapp",
-        supportsSmsReply = false,
-        supportsDialer = false
-    ),
-    TELEGRAM(
-        displayName = "Telegram",
-        shortLabel = "Telegram",
-        packageName = "org.telegram.messenger",
-        supportsSmsReply = false,
-        supportsDialer = false
-    ),
-    INSTAGRAM(
-        displayName = "Instagram",
-        shortLabel = "Instagram",
-        packageName = "com.instagram.android",
-        supportsSmsReply = false,
-        supportsDialer = false
-    ),
-    SLACK(
-        displayName = "Slack",
-        shortLabel = "Slack",
-        packageName = "com.Slack",
-        supportsSmsReply = false,
-        supportsDialer = false
-    ),
-    X_TWITTER(
-        displayName = "X",
-        shortLabel = "X",
-        packageName = "com.twitter.android",
-        supportsSmsReply = false,
-        supportsDialer = false
-    ),
-    OTHER(
-        displayName = "Other App",
-        shortLabel = "Other",
-        packageName = null,
-        supportsSmsReply = false,
-        supportsDialer = false
-    );
+enum class MessagePlatform(val displayName: String, val shortLabel: String) {
+    GOOGLE_MESSAGES("Google Messages", "G Messages"),
+    SAMSUNG_MESSAGES("Samsung Messages", "Samsung"),
+    TRUECALLER("Truecaller", "Truecaller"),
+    WHATSAPP("WhatsApp", "WhatsApp"),
+    TELEGRAM("Telegram", "Telegram"),
+    INSTAGRAM("Instagram", "Instagram"),
+    SLACK("Slack", "Slack"),
+    X_TWITTER("X", "X"),
+    OTHER("Other App", "Other");
 
     companion object {
         fun fromNameOrDefault(value: String?): MessagePlatform {
@@ -94,7 +34,9 @@ enum class MessagePriority(val label: String) {
 
 enum class RuleTarget(val label: String) {
     KEYWORD("Keyword"),
+    KEYWORDS_ALL("All keywords"),
     SENDER("Sender"),
+    EXACT_SENDER("Exact sender"),
     PLATFORM("Platform");
 
     companion object {
@@ -108,6 +50,7 @@ enum class RuleAction(val label: String) {
     PRIORITIZE_URGENT("Prioritize Urgent"),
     BLOCK_DROP("Block & Hide"),
     MARK_SPAM("Mark as Spam"),
+    ASSIGN_CATEGORY("Assign category"),
     MUTE_DIGEST("Hold in Digest");
 
     companion object {
@@ -131,14 +74,6 @@ data class FilterEvaluationResult(
     val matchedRuleName: String?,
     val reason: String,
     val blockedDuringFocus: Boolean
-)
-
-data class ParsedSharePayload(
-    val sender: String,
-    val senderHandle: String,
-    val subject: String,
-    val body: String,
-    val platformHint: MessagePlatform
 )
 
 data class HourlyBucket(

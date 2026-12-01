@@ -1,6 +1,23 @@
 package com.example
 
 import android.os.Bundle
+import com.example.data.local.HomePage
+import com.example.data.local.InboxSwipe
+import com.example.ui.screens.BackupSettings
+import com.example.ui.screens.SettingChoice
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import com.example.ui.screens.ChatSettings
+import com.example.ui.screens.FilterUpdateSettings
+import com.example.ui.screens.TrashSettings
 import android.content.Intent
 import android.widget.Toast
 import androidx.lifecycle.Lifecycle
@@ -12,6 +29,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -20,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -35,6 +54,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -53,7 +73,25 @@ import androidx.activity.compose.BackHandler
 import com.example.ui.navigation.SettingsRoute
 import com.example.ui.navigation.ConversationRoute
 import com.example.ui.navigation.SmsCleanupRoute
-import com.example.ui.screens.SettingsScreen
+import com.example.ui.navigation.SettingsDetailRoute
+import com.example.ui.screens.SettingsSection
+import com.example.ui.screens.SettingsHome
+import com.example.ui.screens.SettingsPage
+import com.example.ui.screens.SettingsLink
+import com.example.domain.SearchMatch
+import com.example.ui.screens.AppearanceSettings
+import com.example.ui.screens.CleanupSettings
+import com.example.ui.screens.CategorySettings
+import com.example.ui.screens.ScheduledSettings
+import com.example.ui.screens.NotificationSettings
+import com.example.ui.screens.PrivacySettings
+import com.example.ui.screens.UpdateSection
+import com.example.data.local.ThemeMode
+import androidx.core.view.WindowCompat
+import androidx.navigation.toRoute
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.example.ui.screens.ConversationsScreen
 import com.example.ui.components.DeleteUndoNotice
 import com.example.domain.InboxBucket
@@ -70,6 +108,7 @@ import com.example.ui.screens.FiltersScreen
 import com.example.ui.screens.FocusScreen
 import com.example.ui.screens.InboxScreen
 import com.example.ui.screens.InsightsScreen
+import com.example.ui.screens.WelcomeGate
 import com.example.ui.theme.QuietBoxTheme
 
 class MainActivity : ComponentActivity() {
@@ -79,7 +118,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleSendTo(intent)
+        if (savedInstanceState == null) handleSendTo(intent) else viewModel.restoreSmsDraft()
 
         setContent {
             val prefs by viewModel.prefs.collectAsStateWithLifecycle()
@@ -92,8 +131,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            QuietBoxTheme {
-                QuietBoxAppShell(viewModel = viewModel)
+            val dark = when (prefs.appearance.mode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            QuietBoxTheme(dark, prefs.appearance.accent, prefs.appearance.font) {
+                WelcomeGate { QuietBoxAppShell(viewModel = viewModel) }
             }
         }
     }
@@ -118,34 +168,109 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onSmsPermissionUpdated() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onSmsPermissionUpdated()
+        viewModel.onContactsPermissionUpdated()
+    }
+    var replayWelcome by rememberSaveable { mutableStateOf(false) }
+    var showGroups by rememberSaveable { mutableStateOf(false) }
+    if (showGroups) {
+        val groupTimeline by viewModel.groupTimeline.collectAsStateWithLifecycle()
+        val groupContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
+        val groupOutgoing by viewModel.outgoing.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { viewModel.refreshGroups() }
+        com.example.ui.components.LocalGroupsDialog(groupTimeline, groupOutgoing, groupContacts,
+            onClose = { showGroups = false },
+            onReuse = { targets ->
+                showGroups = false
+                viewModel.openSmsDraft("")
+                viewModel.editGroupDraftRecipients(targets)
+            }, onOpen = { address -> showGroups = false; viewModel.openSmsDraft(address) })
+    }
+    if (replayWelcome) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { replayWelcome = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            com.example.ui.screens.WelcomeScreen(finishing = false, onFinish = { replayWelcome = false })
+        }
+    }
     val navController = rememberNavController()
+    val motionDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val snackbarHostState = remember { SnackbarHostState() }
 
     val pendingDeletes by viewModel.pendingDeletes.collectAsStateWithLifecycle()
     val deleteNotice by viewModel.deleteNotice.collectAsStateWithLifecycle()
-    val clock by viewModel.clock.collectAsStateWithLifecycle()
     val hiddenSmsIds = remember(pendingDeletes) { pendingDeletes.map { it.externalSmsId }.toSet() }
-    val inboxUiState by viewModel.inboxUiState.collectAsStateWithLifecycle()
-    val contactsUiState by viewModel.contactsUiState.collectAsStateWithLifecycle()
+    val smsAccess by viewModel.smsAccess.collectAsStateWithLifecycle()
     val filterRules by viewModel.filterRules.collectAsStateWithLifecycle()
     val focusSessions by viewModel.focusSessions.collectAsStateWithLifecycle()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
-    val analytics by viewModel.analytics.collectAsStateWithLifecycle()
+    val organization by viewModel.organization.collectAsStateWithLifecycle()
+    val firstUnread by viewModel.firstUnread.collectAsStateWithLifecycle()
     val draftRecipient by viewModel.draftRecipient.collectAsStateWithLifecycle()
     val initialSmsBody by viewModel.initialSmsBody.collectAsStateWithLifecycle()
     val conversation by viewModel.conversation.collectAsStateWithLifecycle()
-    val outgoing by viewModel.outgoing.collectAsStateWithLifecycle()
     val sending by viewModel.sending.collectAsStateWithLifecycle()
     val sendError by viewModel.sendError.collectAsStateWithLifecycle()
-    val conversationInbox by viewModel.conversationInbox.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(categories) { com.example.util.LocalNotificationHelper(appContext).syncCategoryChannels(categories) }
+    val catalogWork = remember(appContext) {
+        androidx.work.WorkManager.getInstance(appContext)
+            .getWorkInfosForUniqueWorkFlow(com.example.data.updates.CatalogUpdateWorker.WORK)
+    }
+    val catalogJobs by catalogWork.collectAsStateWithLifecycle(initialValue = emptyList())
+    val catalogBusy = catalogJobs.any { !it.state.isFinished }
+    val catalogResult = catalogJobs.firstOrNull {
+        it.state.isFinished && it.outputData.getString(com.example.data.updates.CatalogUpdateWorker.MESSAGE) != null
+    }
+    val catalogAck = remember(appContext) { appContext.getSharedPreferences("catalog-result", android.content.Context.MODE_PRIVATE) }
+    var acknowledgedCatalog by remember(catalogAck) { mutableStateOf(catalogAck.getString("ack", null)) }
+    if (!catalogBusy && catalogResult != null && catalogResult.id.toString() != acknowledgedCatalog) {
+        fun acknowledge() {
+            val id = catalogResult.id.toString()
+            acknowledgedCatalog = id
+            catalogAck.edit().putString("ack", id).apply()
+        }
+        androidx.compose.material3.AlertDialog(onDismissRequest = ::acknowledge,
+            title = { Text(if (catalogResult.state == androidx.work.WorkInfo.State.SUCCEEDED) "Filter catalog" else "Filter update failed") },
+            text = { Text(catalogResult.outputData.getString(com.example.data.updates.CatalogUpdateWorker.MESSAGE).orEmpty()) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = ::acknowledge) { Text("OK") } })
+    }
+    val scheduled by viewModel.scheduled.collectAsStateWithLifecycle()
+    var homeApplied by rememberSaveable { mutableStateOf(false) }
+    val startupPrefs by viewModel.startupPrefs.collectAsStateWithLifecycle()
+    LaunchedEffect(startupPrefs, currentDestination, draftRecipient) {
+        val config = startupPrefs ?: return@LaunchedEffect
+        if (!homeApplied && currentDestination != null) {
+            homeApplied = true
+            if (draftRecipient == null && currentDestination?.hasRoute<InboxRoute>() == true) {
+                when (config.home) {
+                    HomePage.CONTACTS -> navController.navigate(ContactsRoute) { launchSingleTop = true }
+                    HomePage.LAST -> QuietBoxTopDestination.entries.firstOrNull { it.name == config.lastTab }
+                        ?.takeUnless { it == QuietBoxTopDestination.INBOX }?.let { target ->
+                            navController.navigate(target.route) { launchSingleTop = true }
+                        }
+                    else -> Unit
+                }
+            }
+        }
+    }
+    LaunchedEffect(currentDestination, homeApplied) {
+        val destination = currentDestination ?: return@LaunchedEffect
+        if (!homeApplied || navController.currentDestination != destination) return@LaunchedEffect
+        QuietBoxTopDestination.entries.firstOrNull { destination.hasRoute(it.route::class) }?.let {
+            viewModel.rememberLastTab(it.name)
+        }
+    }
     val topLevelVisible = currentDestination?.let {
-        !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>()
+        !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>() && !it.hasRoute<SettingsDetailRoute>()
     } ?: true
-    LaunchedEffect(draftRecipient != null, inboxUiState.isDefaultSmsApp, inboxUiState.hasReadSmsPermission) {
-        if (draftRecipient != null && inboxUiState.isDefaultSmsApp && inboxUiState.hasReadSmsPermission &&
+    LaunchedEffect(draftRecipient != null, smsAccess.isDefault, smsAccess.canRead) {
+        if (draftRecipient != null && smsAccess.isDefault && smsAccess.canRead &&
             navController.currentDestination?.hasRoute<ConversationRoute>() != true
         ) {
             navController.navigate(ConversationRoute) { launchSingleTop = true }
@@ -159,8 +284,15 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     }
 
     fun navigateTopLevel(route: Any) {
+        val inbox = navController.graph.findStartDestination().id
+        if (route == InboxRoute) {
+            if (navController.currentDestination?.id != inbox && !navController.popBackStack(inbox, inclusive = false)) {
+                navController.navigate(InboxRoute) { launchSingleTop = true }
+            }
+            return
+        }
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
+            popUpTo(inbox) {
                 saveState = true
             }
             launchSingleTop = true
@@ -188,20 +320,21 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                     ) {
                         QuietBoxTopDestination.entries.forEach { dest ->
                             val selected = currentDestination?.hasRoute(dest.route::class) == true ||
-                                (dest == QuietBoxTopDestination.BLOCKLIST &&
-                                    (currentDestination?.hasRoute(FiltersRoute::class) == true || currentDestination?.hasRoute<SmsCleanupRoute>() == true))
+                                (dest.route == InboxRoute && (currentDestination?.hasRoute<BlocklistRoute>() == true ||
+                                    currentDestination?.hasRoute<SmsCleanupRoute>() == true ||
+                                    currentDestination?.hasRoute<FiltersRoute>() == true))
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateTopLevel(dest.route) },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label
+                                        contentDescription = stringResource(dest.label)
                                     )
                                 },
                                 label = {
                                     Text(
-                                        text = dest.label,
+                                        text = stringResource(dest.label),
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -218,6 +351,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
             ) {
                 if (useNavRail) {
                     NavigationRail(
@@ -228,18 +362,19 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                     ) {
                         QuietBoxTopDestination.entries.forEach { dest ->
                             val selected = currentDestination?.hasRoute(dest.route::class) == true ||
-                                (dest == QuietBoxTopDestination.BLOCKLIST &&
-                                    (currentDestination?.hasRoute(FiltersRoute::class) == true || currentDestination?.hasRoute<SmsCleanupRoute>() == true))
+                                (dest.route == InboxRoute && (currentDestination?.hasRoute<BlocklistRoute>() == true ||
+                                    currentDestination?.hasRoute<SmsCleanupRoute>() == true ||
+                                    currentDestination?.hasRoute<FiltersRoute>() == true))
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { navigateTopLevel(dest.route) },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label
+                                        contentDescription = stringResource(dest.label)
                                     )
                                 },
-                                label = { Text(dest.label) },
+                                label = { Text(stringResource(dest.label)) },
                                 modifier = Modifier.testTag(dest.testTag)
                             )
                         }
@@ -249,59 +384,193 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     NavHost(
                         navController = navController,
-                        startDestination = InboxRoute
+                        startDestination = InboxRoute,
+                        enterTransition = {
+                            if (prefs.chat.pageMotion) fadeIn(tween(160)) + slideInHorizontally(tween(220)) { motionDirection * it / 16 }
+                            else EnterTransition.None
+                        },
+                        exitTransition = {
+                            if (prefs.chat.pageMotion) fadeOut(tween(130)) else ExitTransition.None
+                        },
+                        popEnterTransition = {
+                            if (prefs.chat.pageMotion) fadeIn(tween(160)) else EnterTransition.None
+                        },
+                        popExitTransition = {
+                            if (prefs.chat.pageMotion) fadeOut(tween(130)) + slideOutHorizontally(tween(180)) { motionDirection * it / 16 }
+                            else ExitTransition.None
+                        }
                     ) {
                         composable<InboxRoute> {
+                            val conversationIndex by viewModel.conversationIndex.collectAsStateWithLifecycle()
+                            val minute by viewModel.inboxClock.collectAsStateWithLifecycle()
+                            val drafts by viewModel.inboxDrafts.collectAsStateWithLifecycle()
+                            val contactsGranted by viewModel.contactsAccess.collectAsStateWithLifecycle()
                             ConversationsScreen(
-                                messages = conversationInbox,
-                                outgoing = outgoing,
-                                contacts = contactsUiState.allContacts,
-                                canRead = inboxUiState.hasReadSmsPermission,
-                                isDefault = inboxUiState.isDefaultSmsApp,
+                                index = conversationIndex,
+                                minute = minute,
+                                unreadAtLaunch = (startupPrefs?.home ?: prefs.home) == HomePage.UNREAD,
+                                categoryAtLaunch = (startupPrefs ?: prefs).takeIf { it.home == HomePage.CATEGORY }?.let { it.homeCategory ?: categories.firstOrNull()?.id },
+                                leftSwipe = prefs.inboxLeft,
+                                rightSwipe = prefs.inboxRight,
+                                onRead = viewModel::markConversationRead,
+                                onDelete = viewModel::deleteConversations,
+                                onMove = viewModel::moveConversations,
+                                drafts = drafts,
+                                palette = prefs.chipPalette,
+                                defaultSearch = prefs.searchMatch,
+                                iconMenus = prefs.chat.iconMenus,
+                                contactsGranted = contactsGranted,
+                                onContactsPermission = viewModel::onContactsPermissionUpdated,
+                                onCleanup = { navController.navigate(BlocklistRoute) },
+                                onGroups = { showGroups = true },
+                                organization = organization,
+                                onFlag = viewModel::toggleConversation,
+                                onUnread = viewModel::markConversationUnread,
+                                categories = categories,
+                                canRead = smsAccess.canRead,
+                                isDefault = smsAccess.isDefault,
                                 onPermissionResult = viewModel::onSmsPermissionUpdated,
-                                onOpenChat = { viewModel.openSmsDraft(it) },
+                                onOpenChat = { address, spamOnly ->
+                                    if (spamOnly) viewModel.openSpamConversation(address) else viewModel.openSmsDraft(address)
+                                },
+                                onRestoreSpam = viewModel::restoreSpamMessage,
                                 onSettings = { navController.navigate(SettingsRoute) }
                             )
                         }
                         composable<ConversationRoute> {
+                            val deviceContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
+                            val newDraftRecipient by viewModel.newDraftTo.collectAsStateWithLifecycle()
+                            val groupRecipients by viewModel.groupDraftRecipients.collectAsStateWithLifecycle()
+                            val chatLoading by viewModel.conversationLoading.collectAsStateWithLifecycle()
+                            val spamHistoryOnly by viewModel.spamHistoryOnly.collectAsStateWithLifecycle()
+                            val confirmedSpamIds by viewModel.confirmedSpamIds.collectAsStateWithLifecycle()
+                            val recentIndex by viewModel.conversationIndex.collectAsStateWithLifecycle()
+                            val recentRecipients = remember(recentIndex) {
+                                recentIndex?.previews(null).orEmpty().take(12).map { it.address to it.name }
+                            }
                             fun closeChat() {
+                                if (navController.currentDestination?.hasRoute<ConversationRoute>() != true) return
+                                if (!navController.popBackStack()) {
+                                    navController.navigate(InboxRoute) { launchSingleTop = true }
+                                }
                                 viewModel.closeSmsDraft()
-                                navController.popBackStack()
                             }
                             BackHandler { if (!sending) closeChat() }
                             val recipient = draftRecipient
-                            if (recipient == null || !inboxUiState.isDefaultSmsApp || !inboxUiState.hasReadSmsPermission) {
+                            if (recipient == null || !smsAccess.isDefault || !smsAccess.canRead) {
                                 LaunchedEffect(Unit) { closeChat() }
                             } else {
                                 SmsComposer(
                                     initialRecipient = recipient,
                                     initialBody = initialSmsBody,
-                                    history = conversation.filterNot { it.id in hiddenSmsIds },
-                                    contacts = contactsUiState.allContacts,
+                                    onBodyChange = viewModel::editSmsDraft,
+                                    newDraftRecipient = newDraftRecipient,
+                                    onNewDraftRecipient = viewModel::editNewDraftRecipient,
+                                    onSwitchRecipient = { address -> viewModel.openSmsDraft(address) },
+                                    onQuoteTo = { address, quote -> viewModel.openSmsDraft(address, quote) },
+                                    onContactsPermission = viewModel::onContactsPermissionUpdated,
+                                    history = conversation.filter {
+                                        it.id !in hiddenSmsIds && (it.isIncoming && it.id in confirmedSpamIds) == spamHistoryOnly
+                                    },
+                                    readOnly = spamHistoryOnly,
+                                    onRestoreSpam = viewModel::restoreSpamMessage,
+                                    historyLoading = chatLoading,
+                                    contacts = deviceContacts,
+                                    recentRecipients = recentRecipients,
+                                    groupTargets = groupRecipients,
+                                    onPickGroupRecipients = viewModel::editGroupDraftRecipients,
+                                    onSendGroup = viewModel::sendGroup,
                                     sending = sending, error = sendError,
+                                    options = prefs.chat,
+                                    defaultSearch = prefs.searchMatch,
+                                    starred = organization.starred,
+                                    firstUnread = firstUnread,
+                                    onStar = viewModel::toggleStar,
+                                    onDelete = viewModel::stageDeviceDelete,
                                     onSend = viewModel::sendSms,
+                                    onRetry = viewModel::retrySms,
+                                    onForward = { viewModel.openSmsDraft("", it) },
+                                    onReact = viewModel::reactToSms,
+                                    scheduled = if (spamHistoryOnly) emptyList() else scheduled.filter {
+                                        DeviceSms.numberKey(it.recipient) == DeviceSms.numberKey(recipient)
+                                    },
+                                    onSchedule = viewModel::scheduleSms,
+                                    onCancelScheduled = viewModel::cancelScheduledSms,
                                     onDismiss = ::closeChat
                                 )
                             }
                         }
                         composable<SettingsRoute> {
-                            SettingsScreen(
-                                prefs = prefs,
-                                hasNotificationPermission = viewModel.notificationHelper.hasNotificationPermission(),
-                                onToggleRedact = viewModel::setPrivacyRedactOverview,
-                                onToggleAlerts = viewModel::setLocalAlertsEnabled,
-                                onSwipeDelete = viewModel::setSwipeDelete,
-                                onPersianSpam = viewModel::setPersianSpamEnabled,
-                                onWipe = viewModel::wipeAllLocalData,
+                            SettingsHome(
+                                onOpen = { navController.navigate(SettingsDetailRoute(it.name)) },
+                                onWelcome = { replayWelcome = true },
                                 onBack = { navController.popBackStack() }
                             )
                         }
+                        composable<SettingsDetailRoute> { entry ->
+                            val section = SettingsSection.valueOf(entry.toRoute<SettingsDetailRoute>().section)
+                            SettingsPage(stringResource(section.title), onBack = { navController.popBackStack() }) {
+                                when (section) {
+                                    SettingsSection.BACKUP -> BackupSettings()
+                                    SettingsSection.INBOX -> {
+                                        SettingChoice("Start screen", if (prefs.home == HomePage.CALLS) HomePage.MESSAGES else prefs.home,
+                                            HomePage.entries.filterNot { it == HomePage.CALLS }, HomePage::label, viewModel::setHome)
+                                        SettingChoice("Search matching", prefs.searchMatch, SearchMatch.entries, SearchMatch::label, viewModel::setSearchMatch)
+                                        if (prefs.home == HomePage.CATEGORY && categories.isNotEmpty()) {
+                                            val selected = categories.firstOrNull { it.id == prefs.homeCategory } ?: categories.first()
+                                            SettingChoice("Startup category", selected, categories, { it.name }) { viewModel.setHomeCategory(it.id) }
+                                        }
+                                        SettingChoice("Inbox swipe left", prefs.inboxLeft, InboxSwipe.entries, InboxSwipe::label) { viewModel.setInboxSwipe(true, it) }
+                                        SettingChoice("Inbox swipe right", prefs.inboxRight, InboxSwipe.entries, InboxSwipe::label) { viewModel.setInboxSwipe(false, it) }
+                                    }
+                                    SettingsSection.CONVERSATIONS -> ChatSettings(prefs.chat, viewModel::setChatOptions)
+                                    SettingsSection.FILTER_UPDATES -> {
+                                        val installed by viewModel.installedCatalog.collectAsStateWithLifecycle()
+                                        FilterUpdateSettings(installed, catalogBusy, catalogResult?.id?.toString())
+                                    }
+                                    SettingsSection.TRASH -> {
+                                        val clock by viewModel.clock.collectAsStateWithLifecycle()
+                                        TrashSettings(pendingDeletes, clock, viewModel::undoDelete,
+                                            viewModel::oldCodes, viewModel::trashOldCodes)
+                                    }
+                                    SettingsSection.APPEARANCE -> AppearanceSettings(
+                                        prefs, viewModel::setThemeMode, viewModel::setAccent, viewModel::setAppFont, viewModel::setChipPalette
+                                    )
+                                    SettingsSection.CLEANUP -> {
+                                        CleanupSettings(prefs, viewModel::setSwipeDelete, viewModel::setPersianSpamEnabled)
+                                        SettingsLink("Open Cleanup", "Search by sender or text, delete messages, or manage rules.") {
+                                            navController.navigate(BlocklistRoute)
+                                        }
+                                    }
+                                    SettingsSection.CATEGORIES -> CategorySettings(
+                                        categories, prefs.chipPalette, viewModel::saveCategory, viewModel::removeCategory, viewModel::restoreCategories
+                                    )
+                                    SettingsSection.SCHEDULED -> {
+                                        val scheduledContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
+                                        ScheduledSettings(scheduled, scheduledContacts, viewModel::cancelScheduledSms)
+                                    }
+                                    SettingsSection.FOCUS -> {
+                                        SettingsLink("Focus Shield", "Focus rules and daily work hours") { navController.navigate(FocusRoute) }
+                                        SettingsLink("Contacts", "Contact access and stale contact cleanup") { navController.navigate(ContactsRoute) }
+                                    }
+                                    SettingsSection.NOTIFICATIONS -> NotificationSettings(
+                                        prefs.localAlertsEnabled, viewModel.notificationHelper.hasNotificationPermission(), viewModel::setLocalAlertsEnabled
+                                    )
+                                    SettingsSection.PRIVACY -> PrivacySettings(
+                                        prefs.privacyRedactOverview, viewModel::setPrivacyRedactOverview, viewModel::wipeAllLocalData
+                                    )
+                                    SettingsSection.ABOUT -> UpdateSection()
+                                }
+                            }
+                        }
                         composable<SmsCleanupRoute> {
+                            val inboxUiState by viewModel.inboxUiState.collectAsStateWithLifecycle()
                             InboxScreen(
                                 uiState = inboxUiState,
                                 onSelectBucket = viewModel::selectBucket,
                                 onSearchQueryChange = viewModel::updateSearchQuery,
-                                onOpenPrivacy = { navController.navigate(SettingsRoute) },
+                                onSearchTarget = viewModel::setCleanupSearch,
+                                onOpenPrivacy = { navController.navigate(SettingsDetailRoute(SettingsSection.PRIVACY.name)) },
                                 onSmsPermissionResult = viewModel::onSmsPermissionUpdated,
                                 onCompose = { viewModel.openSmsDraft(it) },
                                 onReadSms = viewModel::markSmsRead,
@@ -314,7 +583,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             )
                         }
                         composable<BlocklistRoute> {
+                            val clock by viewModel.clock.collectAsStateWithLifecycle()
                             BlocklistScreen(
+                                onBack = { navController.popBackStack() },
                                 rules = filterRules,
                                 onAddBlocklistEntry = viewModel::addBlocklistEntry,
                                 onToggleRule = viewModel::toggleRuleEnabled,
@@ -342,6 +613,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             )
                         }
                         composable<ContactsRoute> {
+                            val contactsUiState by viewModel.contactsUiState.collectAsStateWithLifecycle()
                             ContactsScreen(
                                 uiState = contactsUiState,
                                 onPermissionResult = viewModel::onContactsPermissionUpdated,
@@ -353,11 +625,11 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onSelectAllVisible = viewModel::selectAllVisibleContacts,
                                 onSelectSourceIssueBulk = viewModel::selectContactsBySourceAndIssue,
                                 onClearSelection = viewModel::clearContactSelection,
-                                onUpdateSingleContact = viewModel::updateSingleContact,
                                 onBulkEditSelected = viewModel::bulkEditSelectedContacts,
                                 onBulkDeleteSelected = viewModel::bulkDeleteSelectedContacts,
                                 onBlockContactSender = viewModel::blockContactInQuietBox,
                                 onOpenSms = { viewModel.openSmsDraft(it) },
+                                onLinkContacts = viewModel::linkContacts,
                                 onBuildExportJson = viewModel::buildContactsJsonExport,
                                 onExportJsonToUri = viewModel::writeJsonToUri,
                                 onSelectStaleThreshold = viewModel::setStaleThreshold,
@@ -379,6 +651,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             )
                         }
                         composable<FocusRoute> {
+                            val inboxUiState by viewModel.inboxUiState.collectAsStateWithLifecycle()
                             FocusScreen(
                                 prefs = prefs,
                                 isFocusActive = inboxUiState.isFocusActive,
@@ -394,6 +667,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             )
                         }
                         composable<InsightsRoute> {
+                            val analytics by viewModel.analytics.collectAsStateWithLifecycle()
                             InsightsScreen(
                                 analytics = analytics,
                                 rules = filterRules

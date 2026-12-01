@@ -1,0 +1,6 @@
+CREATE TABLE inbox_messages (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, sender TEXT NOT NULL, senderHandle TEXT NOT NULL, platform TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, priority TEXT NOT NULL, matchedRuleId INTEGER, matchedRuleName TEXT, filterReason TEXT NOT NULL, isRead INTEGER NOT NULL, isArchived INTEGER NOT NULL, blockedDuringFocus INTEGER NOT NULL, receivedAtMillis INTEGER NOT NULL, externalSmsId INTEGER);
+CREATE TABLE filter_rules (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, target TEXT NOT NULL, pattern TEXT NOT NULL, isRegex INTEGER NOT NULL, platformScope TEXT, action TEXT NOT NULL, isEnabled INTEGER NOT NULL, hitCount INTEGER NOT NULL, createdAtMillis INTEGER NOT NULL);
+CREATE TABLE focus_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, label TEXT NOT NULL, plannedMinutes INTEGER NOT NULL, actualFocusedSeconds INTEGER NOT NULL, blockedCount INTEGER NOT NULL, strictMode INTEGER NOT NULL, startedAtMillis INTEGER NOT NULL, completedAtMillis INTEGER NOT NULL);
+INSERT INTO inbox_messages VALUES (1,'Sender','12345','GOOGLE_MESSAGES','','Persian SMS','NORMAL',NULL,NULL,'',1,0,0,10,42);
+INSERT INTO filter_rules VALUES (1,'My existing rule','KEYWORD','old match',0,NULL,'MARK_SPAM',1,2,10);
+INSERT INTO focus_sessions VALUES (1,'Study',30,500,2,0,10,510);

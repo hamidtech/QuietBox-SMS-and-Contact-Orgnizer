@@ -6,7 +6,6 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.domain.MessagePlatform
 import com.example.domain.RuleAction
 import com.example.domain.RuleTarget
 
@@ -20,7 +19,7 @@ import com.example.domain.RuleTarget
         SpamFeedback::class
     ],
     version = 4,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class QuietBoxDatabase : RoomDatabase() {
     abstract fun quietBoxDao(): QuietBoxDao
@@ -37,19 +36,18 @@ abstract class QuietBoxDatabase : RoomDatabase() {
                     "quietbox_local.db"
                 )
                     .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
-                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
             }
         }
 
-        private val MIGRATION_2_3 = object : Migration(2, 3) {
+        internal val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS dismissed_sms (externalSmsId INTEGER NOT NULL PRIMARY KEY)")
             }
         }
 
-        private val MIGRATION_3_4 = object : Migration(3, 4) {
+        internal val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE pending_sms_deletions (externalSmsId INTEGER NOT NULL PRIMARY KEY, batchId TEXT NOT NULL, address TEXT NOT NULL, receivedAtMillis INTEGER NOT NULL, undoUntilMillis INTEGER NOT NULL)")
                 db.execSQL("CREATE INDEX index_pending_sms_deletions_batchId ON pending_sms_deletions (batchId)")
@@ -90,15 +88,6 @@ abstract class QuietBoxDatabase : RoomDatabase() {
                 isRegex = false,
                 platformScope = null,
                 action = RuleAction.MARK_SPAM.name,
-                isEnabled = true
-            ),
-            FilterRuleEntity(
-                name = "Truecaller Telemarketer Shield",
-                target = RuleTarget.KEYWORD.name,
-                pattern = "telemarketer, spam likely, loan approved, lottery, win prize",
-                isRegex = false,
-                platformScope = MessagePlatform.TRUECALLER.name,
-                action = RuleAction.BLOCK_DROP.name,
                 isEnabled = true
             ),
             FilterRuleEntity(

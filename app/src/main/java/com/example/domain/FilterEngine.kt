@@ -1,8 +1,25 @@
 package com.example.domain
 
 import com.example.data.local.FilterRuleEntity
+import com.google.re2j.Pattern
+import com.google.re2j.PatternSyntaxException
 
 object FilterEngine {
+    private val compiledRules = LinkedHashMap<String, Pattern?>(128, .75f, true)
+
+    @Synchronized
+    private fun compiledRule(pattern: String): Pattern? {
+        if (pattern.length !in 1..512) return null
+        if (compiledRules.containsKey(pattern)) return compiledRules[pattern]
+        val result = try { Pattern.compile(pattern, Pattern.CASE_INSENSITIVE) }
+        catch (_: PatternSyntaxException) { null }
+        compiledRules[pattern] = result
+        if (compiledRules.size > 128) compiledRules.remove(compiledRules.keys.first())
+        return result
+    }
+
+    fun supportsRuleRegex(pattern: String): Boolean = compiledRule(pattern.trim()) != null
+
 
     fun evaluate(
         sender: String,
@@ -16,7 +33,9 @@ object FilterEngine {
         focusAllowUrgentVip: Boolean,
         focusDistractionKeywords: Set<String>
     ): FilterEvaluationResult {
-        val activeRules = rules.filter { it.isEnabled }
+        val now = System.currentTimeMillis()
+        val activeRules = rules.filter { it.isEnabled &&
+            (!it.name.startsWith(CandidateClassification.RULE_PREFIX) || it.createdAtMillis <= now) }
         val combinedText = buildString {
             if (subject.isNotBlank()) append(subject).append(' ')
             append(body)
@@ -111,6 +130,15 @@ object FilterEngine {
             )
         }
 
+        val categoryRule = activeRules.firstOrNull { rule ->
+            rule.action == RuleAction.ASSIGN_CATEGORY.name && CandidateClassification.ruleCategory(rule) != null &&
+                matchesRule(rule, sender, senderHandle, combinedText, platform)
+        }
+        if (categoryRule != null) return FilterEvaluationResult(
+            MessagePriority.NORMAL, categoryRule.id, categoryRule.name,
+            CandidateClassification.categoryReason(requireNotNull(CandidateClassification.ruleCategory(categoryRule))), false
+        )
+
         return FilterEvaluationResult(
             priority = MessagePriority.NORMAL,
             matchedRuleId = null,
@@ -145,21 +173,19 @@ object FilterEngine {
         }
 
         if (rawPattern.isEmpty()) return false
+        if (target == RuleTarget.EXACT_SENDER) return normalizedSmsSender(senderHandle) == rawPattern
+        if (target == RuleTarget.KEYWORDS_ALL) return CandidateClassification.matchesKeywords(rawPattern, combinedText)
 
         val candidates = when (target) {
             RuleTarget.KEYWORD -> listOf(combinedText)
             RuleTarget.SENDER -> listOf(sender.trim(), senderHandle.trim(), "$sender $senderHandle".trim())
                 .filter { it.isNotEmpty() }
-            RuleTarget.PLATFORM -> listOf(platform.displayName)
+            RuleTarget.PLATFORM, RuleTarget.EXACT_SENDER, RuleTarget.KEYWORDS_ALL -> emptyList()
         }
 
         if (rule.isRegex) {
-            return try {
-                val regex = Regex(rawPattern, RegexOption.IGNORE_CASE)
-                candidates.any { regex.containsMatchIn(it) }
-            } catch (_: Exception) {
-                false
-            }
+            val compiled = compiledRule(rawPattern) ?: return false
+            return candidates.any { compiled.matcher(it).find() }
         }
 
         val tokens = rawPattern.split(',', ';')
@@ -169,51 +195,5 @@ object FilterEngine {
         return tokens.any { token ->
             candidates.any { candidate -> candidate.contains(token, ignoreCase = true) }
         }
-    }
-
-    fun parseSharedPayload(subject: String?, text: String): ParsedSharePayload {
-        val cleaned = text.trim()
-        val lines = cleaned.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        val fullSearch = listOfNotNull(subject, cleaned).joinToString(" ")
-
-        val platformHint = when {
-            fullSearch.contains("truecaller", ignoreCase = true) -> MessagePlatform.TRUECALLER
-            fullSearch.contains("samsung messages", ignoreCase = true) -> MessagePlatform.SAMSUNG_MESSAGES
-            fullSearch.contains("google messages", ignoreCase = true) -> MessagePlatform.GOOGLE_MESSAGES
-            fullSearch.contains("whatsapp", ignoreCase = true) -> MessagePlatform.WHATSAPP
-            fullSearch.contains("telegram", ignoreCase = true) -> MessagePlatform.TELEGRAM
-            fullSearch.contains("instagram", ignoreCase = true) -> MessagePlatform.INSTAGRAM
-            fullSearch.contains("slack", ignoreCase = true) -> MessagePlatform.SLACK
-            fullSearch.contains("twitter", ignoreCase = true) -> MessagePlatform.X_TWITTER
-            else -> MessagePlatform.GOOGLE_MESSAGES
-        }
-
-        val phoneRegex = Regex("""(\+?\d[\d\s\-()]{6,}\d)""")
-        val detectedPhone = phoneRegex.find(fullSearch)?.value?.trim().orEmpty()
-
-        val fromLine = lines.firstOrNull {
-            it.startsWith("From:", ignoreCase = true) ||
-                it.startsWith("Sender:", ignoreCase = true)
-        }
-        val extractedSender = when {
-            fromLine != null -> fromLine.substringAfter(':').trim()
-            !subject.isNullOrBlank() && subject.length <= 42 -> subject.trim()
-            detectedPhone.isNotEmpty() -> detectedPhone
-            lines.size >= 2 && lines.first().length <= 36 -> lines.first()
-            else -> "Shared Contact"
-        }
-
-        val extractedBody = when {
-            fromLine != null && lines.size > 1 -> lines.filterNot { it == fromLine }.joinToString("\n")
-            else -> cleaned
-        }
-
-        return ParsedSharePayload(
-            sender = extractedSender,
-            senderHandle = detectedPhone,
-            subject = subject?.trim().orEmpty(),
-            body = extractedBody,
-            platformHint = platformHint
-        )
     }
 }
