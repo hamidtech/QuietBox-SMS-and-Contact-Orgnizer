@@ -49,12 +49,12 @@ class CatalogUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
                 }
                 "Catalog ${catalog.version} is ready for review."
             }
-            notifier.showSmsNotice("Filter catalog", status)
+            notifier.showSmsNotice("Filter catalog", status, LocalNotificationHelper.CHANNEL_CATALOG)
             Result.success(workDataOf(MESSAGE to status))
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             val reason = error.message.orEmpty().take(320).ifBlank { "Try refreshing the catalog again." }
-            notifier.showSmsNotice("Filter catalog update failed", reason)
+            notifier.showSmsNotice("Filter catalog update failed", reason, LocalNotificationHelper.CHANNEL_CATALOG)
             Result.failure(workDataOf(MESSAGE to reason))
         }
     }

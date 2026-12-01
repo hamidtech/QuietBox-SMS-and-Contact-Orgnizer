@@ -23,6 +23,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.example.R
@@ -44,6 +46,7 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh() }
     val incomplete = !settings.bannerSetting || !settings.vibrationSetting
+    val appAlertsEnabled = !canRequest && androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
     if (settings.available && !incomplete && !showEnabled) return
 
     fun openSettings(channel: String) {
@@ -61,16 +64,21 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
     }
 
     if (showEnabled) {
+        val dark = MaterialTheme.colorScheme.surface.luminance() < .4f
         Surface(
             onClick = { if (canRequest && Build.VERSION.SDK_INT >= 33) request.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else openSettings(LocalNotificationHelper.CHANNEL_SMS) },
             modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-            color = if (settings.available) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.errorContainer,
-            contentColor = if (settings.available) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onErrorContainer
+            color = if (appAlertsEnabled) {
+                if (dark) Color(0xff233d30) else Color(0xffd9f1e2)
+            } else MaterialTheme.colorScheme.errorContainer,
+            contentColor = if (appAlertsEnabled) {
+                if (dark) Color(0xffcef2dc) else Color(0xff183b29)
+            } else MaterialTheme.colorScheme.onErrorContainer
         ) {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (settings.available) "SMS alerts on" else "SMS alerts off", style = MaterialTheme.typography.labelLarge)
+                Text(if (appAlertsEnabled) "Notifications allowed" else "Notifications blocked", style = MaterialTheme.typography.labelLarge)
                 Text(if (canRequest) "Allow" else "Android settings", style = MaterialTheme.typography.labelMedium)
             }
         }

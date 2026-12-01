@@ -8,10 +8,12 @@ object SmsReply {
 
     fun prefix(body: String): String = excerpt(body).takeIf(String::isNotBlank)?.let { "> $it\n" }.orEmpty()
 
-    fun parse(body: String): Quote? {
+    fun parse(body: String): Quote? = draft(body)?.takeIf { it.message.isNotEmpty() }
+
+    fun draft(body: String): Quote? {
         if (!body.startsWith("> ")) return null
         val split = body.indexOf('\n')
-        if (split !in 3..50 || split == body.lastIndex) return null
+        if (split !in 3..50) return null
         return Quote(body.substring(2, split), body.substring(split + 1))
     }
 

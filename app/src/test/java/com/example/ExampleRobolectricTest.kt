@@ -158,7 +158,7 @@ class ExampleRobolectricTest {
 
         notifications.showIncomingSms(42, "MCI", "MCI", "Service message", 1235, spamCandidateEligible = true)
         val shortCode = manager.activeNotifications.single { it.tag == "incoming-sms-mci" }.notification
-        assertEquals(listOf("Delete", "Spam candidate", "Mark as read"), shortCode.actions.map { it.title.toString() })
+        assertEquals(listOf("Delete", "Mark as read", "Spam candidate"), shortCode.actions.map { it.title.toString() })
         notifications.cancelIncomingSms(43)
         val remaining = manager.activeNotifications.single { it.tag == "incoming-sms-15551234567" }.notification
         assertEquals(listOf("Earlier", "Meet at five"), androidx.core.app.NotificationCompat.MessagingStyle

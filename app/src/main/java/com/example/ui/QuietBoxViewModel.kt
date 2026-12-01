@@ -483,6 +483,8 @@ class QuietBoxViewModel(
     private var recipientChanged = false
     private val _newDraftTo = MutableStateFlow("")
     val newDraftTo = _newDraftTo.asStateFlow()
+    private val _groupDraftRecipients = MutableStateFlow<List<String>>(emptyList())
+    val groupDraftRecipients = _groupDraftRecipients.asStateFlow()
     private var draftGeneration = 0
 
     private fun draftKey(address: String): String = DeviceSms.numberKey(address).ifBlank { "new" }
@@ -522,6 +524,7 @@ class QuietBoxViewModel(
         bodyChanged = body.isNotEmpty()
         recipientChanged = body.isNotEmpty()
         _newDraftTo.value = ""
+        _groupDraftRecipients.value = emptyList()
         _firstUnread.value = null
         _initialSmsBody.value = body
         _conversationLoading.value = recipient.isNotBlank()
@@ -541,10 +544,16 @@ class QuietBoxViewModel(
                 if (recipient.isBlank()) {
                     val address = if (temporary) savedState.get<String>("handoff_to").orEmpty() else
                         try { prefsRepo.getNewDraftRecipient() } catch (_: java.io.IOException) { "" }
-                    if (generation == draftGeneration && !recipientChanged) _newDraftTo.value = address
+                    val group = if (temporary) savedState.get<ArrayList<String>>("handoff_group").orEmpty()
+                        else try { prefsRepo.getGroupDraftRecipients() } catch (_: java.io.IOException) { emptyList() }
+                    if (generation == draftGeneration && !recipientChanged) {
+                        _newDraftTo.value = address
+                        _groupDraftRecipients.value = group
+                    }
                 }
             } else {
                 savedState.remove<String>("handoff_to")
+                savedState.remove<ArrayList<String>>("handoff_group")
                 storeDraft(key, body)
             }
             if (recipient.isNotBlank() && generation == draftGeneration) loadConversation(recipient)
@@ -563,8 +572,29 @@ class QuietBoxViewModel(
         if (_draftRecipient.value != "") return
         recipientChanged = true
         _newDraftTo.value = address
-        if (temporaryDraft) savedState["handoff_to"] = address
+        _groupDraftRecipients.value = emptyList()
+        if (temporaryDraft) {
+            savedState["handoff_to"] = address
+            savedState.remove<ArrayList<String>>("handoff_group")
+        }
         else viewModelScope.launch { storeNewDraftRecipient(address) }
+    }
+
+    fun editGroupDraftRecipients(addresses: List<String>) {
+        if (_draftRecipient.value != "" || _sending.value) return
+        recipientChanged = true
+        _newDraftTo.value = addresses.singleOrNull().orEmpty()
+        _groupDraftRecipients.value = addresses.takeIf { it.size > 1 }.orEmpty()
+        if (temporaryDraft) saveHandoffRecipients(addresses)
+        else viewModelScope.launch {
+            try { prefsRepo.saveGroupDraftRecipients(addresses) }
+            catch (_: java.io.IOException) { _snackbarMessages.emit("Could not save the group recipients.") }
+        }
+    }
+
+    private fun saveHandoffRecipients(addresses: List<String>) {
+        savedState["handoff_to"] = addresses.singleOrNull().orEmpty()
+        savedState["handoff_group"] = ArrayList(addresses.takeIf { it.size > 1 }.orEmpty())
     }
 
     private suspend fun storeNewDraftRecipient(address: String) {
@@ -604,6 +634,7 @@ class QuietBoxViewModel(
         savedState.remove<String>("draft_recipient")
         savedState.remove<Boolean>("temporary_draft")
         savedState.remove<String>("handoff_to")
+        savedState.remove<ArrayList<String>>("handoff_group")
         savedState.remove<Boolean>("spam_history")
         _spamHistoryOnly.value = false
         _draftRecipient.value = null
@@ -740,6 +771,7 @@ class QuietBoxViewModel(
             _newDraftTo.value = ""
             if (temporaryDraft) {
                 savedState.remove<String>("handoff_to")
+                savedState.remove<ArrayList<String>>("handoff_group")
             } else {
                 storeNewDraftRecipient("")
                 openDraftKey = draftKey(recipient)
@@ -791,27 +823,40 @@ class QuietBoxViewModel(
         viewModelScope.launch {
             try {
                 val app = getApplication<Application>()
+                val remaining = targets.toMutableList()
+                val temporary = temporaryDraft
+                suspend fun checkpoint() {
+                    if (generation != draftGeneration) return
+                    if (temporary) saveHandoffRecipients(remaining)
+                    else prefsRepo.saveGroupDraftRecipients(remaining)
+                    _newDraftTo.value = remaining.singleOrNull().orEmpty()
+                    _groupDraftRecipients.value = remaining.toList().takeIf { it.size > 1 }.orEmpty()
+                }
                 val results = targets.map { address ->
+                    remaining.remove(address)
+                    // Save the pending destinations first to avoid retrying an uncertain submission after restart.
+                    checkpoint()
                     val id = try {
                         DeviceSms.send(app, address, body, subscriptionId = line)
                     } catch (error: RuntimeException) {
                         if (error is kotlinx.coroutines.CancellationException) throw error
+                        remaining.add(address)
                         null
                     }
                     com.example.data.sms.GroupSmsTarget(address, id)
                 }
+                checkpoint()
                 val queued = results.filter { it.smsId != null }.mapTo(mutableSetOf()) { DeviceSms.numberKey(it.address) }
                 if (generation == draftGeneration && queued.isNotEmpty()) {
                     if (queued.size == targets.size && body == _initialSmsBody.value) {
                         _initialSmsBody.value = ""
                         storeDraft(openDraftKey, "")
-                        editNewDraftRecipient("")
                     }
                     onQueued(queued)
                 }
                 if (queued.size != targets.size) _sendError.value = "${queued.size} of ${targets.size} SMS queued. Review unsuccessful recipients before retrying."
                 if (keepThread) {
-                    _groupTimeline.value = groupsStore.append(com.example.data.sms.LocalGroupSms(results, body, System.currentTimeMillis()))
+                    _groupTimeline.value = groupsStore.append(com.example.data.sms.LocalGroupSms(results, System.currentTimeMillis()))
                 }
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error

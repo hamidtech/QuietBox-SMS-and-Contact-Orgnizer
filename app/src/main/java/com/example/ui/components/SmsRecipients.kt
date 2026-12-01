@@ -43,7 +43,11 @@ internal fun RecipientPicker(
         numbers.none { DeviceSms.numberKey(it.first) == DeviceSms.numberKey(manual) }
     }
     val matches = numbers.filter { (number, name) -> name.contains(query.trim(), true) || number.contains(query.trim()) }
-    val visible = listOfNotNull(extra?.let { it to "Enter number" }) + matches
+    val selectedNumbers = selected.map { (key, address) ->
+        numbers.firstOrNull { DeviceSms.numberKey(it.first) == key } ?: (address to address)
+    }
+    val visible = (selectedNumbers + listOfNotNull(extra?.let { it to "Enter number" }) + matches)
+        .distinctBy { DeviceSms.numberKey(it.first) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Recipients") },
@@ -103,7 +107,8 @@ internal fun LocalGroupsDialog(
                         Text(addresses.joinToString { label(it.address) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 } else items(thread) { sent ->
-                    Text(sent.body, style = MaterialTheme.typography.bodyMedium)
+                    val body = sent.recipients.firstNotNullOfOrNull { messages[it.smsId]?.body }
+                    Text(body ?: "Message text unavailable", style = MaterialTheme.typography.bodyMedium)
                     Text(android.text.format.DateUtils.getRelativeTimeSpanString(sent.timestamp).toString(),
                         style = MaterialTheme.typography.labelSmall)
                     sent.recipients.forEach { target ->

@@ -120,7 +120,7 @@ adb("shell", "input", "keyevent", "KEYCODE_HOME")
 adb("emu", "sms", "send", "15551234567", "QuietBoxSmoke")
 for _ in range(15):
     notifications = adb("shell", "dumpsys", "notification", "--noredact")
-    if all(value in notifications for value in ("incoming-sms-15551234567", "QuietBoxSmoke", "Spam candidate", "Reply")):
+    if all(value in notifications for value in ("incoming-sms-15551234567", "QuietBoxSmoke", "Spam candidate", "Reply", "Mark as read")):
         break
     time.sleep(1)
 else:
@@ -150,7 +150,10 @@ adb("emu", "sms", "send", "15551234567", "SecondQuietBoxSmoke")
 tap("SecondQuietBoxSmoke")
 wait_for_text("QuietBoxSmoke", exact=True)
 wait_for_text("SecondQuietBoxSmoke", exact=True)
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
+tap_description("Reply")
+wait_for_text(("QuietBoxSmoke", "SecondQuietBoxSmoke"), exact=True)
+tap_description("Remove reply quote")
+tap_description("Back")
 tap_description("Cleanup")
 tap("Manage individual SMS", exact=True)
 original = wait_for_text("SecondQuietBoxSmoke")
@@ -216,7 +219,7 @@ wait_for_text("QuietBoxOutboundSmoke", exact=True)
 # A single visible row is selected using its actual Inbox affordance.
 x, y = center(wait_for_text("QuietBoxOutboundSmoke", exact=True))
 adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "700")
-tap("Select conversations", exact=True)
+tap_description("Select conversations")
 wait_for_text("1 selected", exact=True)
 tap("Delete", exact=True)
 wait_for_text("Move latest messages to Trash", exact=True)
@@ -224,6 +227,13 @@ tap("Cancel", exact=True)
 tap("Done", exact=True)
 tap_description("Settings")
 wait_for_text("Settings", exact=True)
+tap("Search settings", exact=True)
+adb("shell", "input", "text", "welcome")
+tap("Replay welcome", exact=True)
+wait_for_text("Your SMS, in one inbox", exact=True)
+tap("Skip", exact=True)
+tap("Clear", exact=True)
+
 def tap_settings_item(label):
     wait_for_text("Settings", exact=True)
     for _ in range(5):
@@ -263,7 +273,7 @@ tap_description("Back")
 for page, label in (
     ("Local backup", "Create local backup"),
     ("Inbox & startup", "Start screen"),
-    ("Chat & reactions", "Quick reaction"),
+    ("Chat & reactions", "Chat background"),
     ("Filter updates", "Refresh from GitHub"),
     ("Trash & verification codes", "Scan old codes"),
     ("Scheduled messages", "No scheduled messages"),

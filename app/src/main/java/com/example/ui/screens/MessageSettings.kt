@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
     com.example.ui.components.ChatWallpaperSettings(options, update)
+    SettingToggle("Swipe to reply in chat", "Swipe a message bubble to quote it in your reply.",
+        options.swipeReply) { update(options.copy(swipeReply = it)) }
     SettingToggle("Conversation menu icons", "Show common actions in an icon row when you hold a conversation.",
         options.iconMenus) { update(options.copy(iconMenus = it)) }
     SettingChoice("Quick reaction", options.reaction, SmsReaction.compatible, { "${it.emoji} ${it.label}" }) {

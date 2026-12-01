@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
 data class GroupSmsTarget(val address: String, val smsId: Long? = null)
 
 @Serializable
-data class LocalGroupSms(val recipients: List<GroupSmsTarget>, val body: String, val timestamp: Long)
+data class LocalGroupSms(val recipients: List<GroupSmsTarget>, val timestamp: Long)
 
 class LocalSmsGroups(context: Context) {
     private val prefs = context.getSharedPreferences("local-sms-groups", Context.MODE_PRIVATE)

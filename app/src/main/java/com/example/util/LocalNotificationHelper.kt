@@ -36,6 +36,7 @@ class LocalNotificationHelper(private val context: Context) {
     companion object {
         const val CHANNEL_URGENT = "quietbox_urgent_alerts"
         const val CHANNEL_SMS = "quietbox_sms"
+        const val CHANNEL_CATALOG = "quietbox_catalog_status"
         const val CHANNEL_FOCUS = "quietbox_focus_shield"
         private const val SMS_ENTRIES = "quietbox.sms.entries"
         private const val SMS_TAG_PREFIX = "incoming-sms-"
@@ -58,6 +59,9 @@ class LocalNotificationHelper(private val context: Context) {
                 description = "Notifications when your scheduled Focus Shield session completes."
             }
             manager.createNotificationChannel(focusChannel)
+            manager.createNotificationChannel(NotificationChannel(
+                CHANNEL_CATALOG, "Filter catalog updates", NotificationManager.IMPORTANCE_DEFAULT
+            ))
             // Android owns existing channel settings, including an explicit silent or blocked choice.
             fun registerSmsChannel(id: String, name: String, summary: String) {
                 if (manager.getNotificationChannel(id) != null) return
@@ -73,10 +77,13 @@ class LocalNotificationHelper(private val context: Context) {
     }
 
     fun syncCategoryChannels(categories: List<com.example.domain.SmsCategory>) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || categories.isEmpty()) return
         val manager = context.getSystemService(NotificationManager::class.java)
         val group = "sms_categories"
         manager.createNotificationChannelGroup(android.app.NotificationChannelGroup(group, "Categories"))
+        val channelIds = categories.mapTo(mutableSetOf()) { categoryChannel(it.id) }
+        manager.notificationChannels.filter { it.group == group && it.id !in channelIds }
+            .forEach { manager.deleteNotificationChannel(it.id) }
         categories.forEach { category ->
             manager.createNotificationChannel(NotificationChannel(categoryChannel(category.id), category.name,
                 NotificationManager.IMPORTANCE_HIGH).apply {
@@ -248,7 +255,13 @@ class LocalNotificationHelper(private val context: Context) {
         ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_DELETE)
             .setAuthenticationRequired(true).setShowsUserInterface(false).build())
 
-        if (latest.candidate && otp == null && !DeviceSms.canSendTo(latest.address)) {
+        message.addAction(NotificationCompat.Action.Builder(
+            0, if (entries.size > 1) "Read latest" else "Mark as read",
+            smsAction(latest.id, latest.date, ACTION_MARK_SMS_READ)
+        ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+            .setAuthenticationRequired(true).setShowsUserInterface(false).build())
+
+        if (latest.candidate) {
             val candidate = PendingIntent.getActivity(
                 context, 0, SpamCandidateActivity.intent(context, latest.id, receivedAt = latest.date), PendingIntent.FLAG_IMMUTABLE
             )
@@ -256,12 +269,6 @@ class LocalNotificationHelper(private val context: Context) {
             message.addAction(NotificationCompat.Action.Builder(0, label, candidate)
                 .setAuthenticationRequired(true).setShowsUserInterface(true).build())
         }
-
-        message.addAction(NotificationCompat.Action.Builder(
-            0, if (entries.size > 1) "Read latest" else "Mark as read",
-            smsAction(latest.id, latest.date, ACTION_MARK_SMS_READ)
-        ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
-            .setAuthenticationRequired(true).setShowsUserInterface(false).build())
 
         try {
             NotificationManagerCompat.from(context).notify(tag, 0, message.build())
@@ -337,16 +344,17 @@ class LocalNotificationHelper(private val context: Context) {
     fun clearNotificationDeleteFeedback(batch: String) = NotificationManagerCompat.from(context).cancel("undo-delete-$batch", 0)
     fun clearSpamFeedback(operationId: String) = NotificationManagerCompat.from(context).cancel("undo-spam-$operationId", 0)
 
-    fun showSmsNotice(title: String, preview: String) {
+    fun showSmsNotice(title: String, preview: String, channelId: String = CHANNEL_SMS) {
         if (!hasNotificationPermission()) return
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_SMS)
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_quietbox)
             .setContentTitle(title)
             .setContentText(preview.take(120))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(open)
             .setAutoCancel(true)

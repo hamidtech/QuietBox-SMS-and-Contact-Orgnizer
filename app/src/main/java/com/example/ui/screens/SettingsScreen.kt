@@ -77,7 +77,10 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
         }
     ) {
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Search settings") })
+            label = { Text("Search settings") },
+            trailingIcon = {
+                if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("Clear") }
+            })
         var matched = false
         SettingsSection.entries.forEach { section ->
             val title = stringResource(section.title)
@@ -250,7 +253,8 @@ fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.doma
                 Text(contactName?.takeIf(String::isNotBlank) ?: item.recipient, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = if (contactName.isNullOrBlank()) MaterialTheme.typography.titleMedium
-                        else MaterialTheme.typography.titleSmall.copy(lineHeight = 15.sp))
+                        else MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 15.sp,
+                            textDirection = com.example.ui.components.contactTextDirection(contactName)))
                 if (!contactName.isNullOrBlank()) Text(
                     android.text.BidiFormatter.getInstance().unicodeWrap(item.recipient), maxLines = 1,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 9.sp),

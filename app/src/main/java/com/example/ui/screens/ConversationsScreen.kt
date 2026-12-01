@@ -50,10 +50,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Delete
@@ -414,13 +421,13 @@ fun ConversationsScreen(
                         }
                     }
                     }
-                    val layoutDirection = LocalLayoutDirection.current
-                    val density = androidx.compose.ui.platform.LocalDensity.current
-                    val offset = with(density) {
-                        DpOffset(touch.x.toDp() * if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 0.dp)
-                    }
-                    DropdownMenu(menuKey == preview.key, onDismissRequest = { menuKey = null },
-                        offset = offset) {
+                    if (menuKey == preview.key) {
+                        val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.roundToPx() }
+                        val position = remember(touch, margin) { ConversationPopupPosition(touch, margin) }
+                        Popup(position, onDismissRequest = { menuKey = null }, properties = PopupProperties(focusable = true)) {
+                            Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 4.dp, shadowElevation = 6.dp) {
+                                Column(Modifier.widthIn(min = 160.dp, max = 320.dp).heightIn(max = 440.dp)
+                                    .verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
                             val candidateId = preview.incomingSmsId
                             if (spamView) {
                                 if (candidateId != null) DropdownMenuItem(text = { Text("Restore latest spam message") }, onClick = {
@@ -467,7 +474,10 @@ fun ConversationsScreen(
                                         leadingIcon = { Icon(action.icon, null) }, onClick = action.run)
                                 }
                             }
+                                }
+                            }
                         }
+                    }
                     }
                     HorizontalDivider(Modifier.padding(start = 72.dp))
                 }
@@ -539,6 +549,23 @@ fun ConversationsScreen(
 }
 
 private data class ConversationSearch(val index: ConversationIndex?, val category: String?, val query: String, val mode: SearchMatch)
+
+private class ConversationPopupPosition(private val touch: Offset, private val margin: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize
+    ): IntOffset {
+        val maxX = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
+        val maxY = (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)
+        val x = anchorBounds.left + touch.x.roundToInt()
+        val y = anchorBounds.top + touch.y.roundToInt()
+        val top = when {
+            y + margin <= maxY -> y + margin
+            y - margin - popupContentSize.height >= margin -> y - margin - popupContentSize.height
+            else -> y
+        }
+        return IntOffset(x.coerceIn(margin, maxX), top.coerceIn(margin, maxY))
+    }
+}
 
 private data class ConversationAction(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val run: () -> Unit)
 

@@ -174,7 +174,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     }
     var replayWelcome by rememberSaveable { mutableStateOf(false) }
     var showGroups by rememberSaveable { mutableStateOf(false) }
-    var groupRecipients by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     if (showGroups) {
         val groupTimeline by viewModel.groupTimeline.collectAsStateWithLifecycle()
         val groupContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
@@ -183,9 +182,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
         com.example.ui.components.LocalGroupsDialog(groupTimeline, groupOutgoing, groupContacts,
             onClose = { showGroups = false },
             onReuse = { targets ->
-                groupRecipients = ArrayList(targets)
                 showGroups = false
                 viewModel.openSmsDraft("")
+                viewModel.editGroupDraftRecipients(targets)
             }, onOpen = { address -> showGroups = false; viewModel.openSmsDraft(address) })
     }
     if (replayWelcome) {
@@ -441,6 +440,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         composable<ConversationRoute> {
                             val deviceContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
                             val newDraftRecipient by viewModel.newDraftTo.collectAsStateWithLifecycle()
+                            val groupRecipients by viewModel.groupDraftRecipients.collectAsStateWithLifecycle()
                             val chatLoading by viewModel.conversationLoading.collectAsStateWithLifecycle()
                             val spamHistoryOnly by viewModel.spamHistoryOnly.collectAsStateWithLifecycle()
                             val confirmedSpamIds by viewModel.confirmedSpamIds.collectAsStateWithLifecycle()
@@ -453,7 +453,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 if (!navController.popBackStack()) {
                                     navController.navigate(InboxRoute) { launchSingleTop = true }
                                 }
-                                groupRecipients = arrayListOf()
                                 viewModel.closeSmsDraft()
                             }
                             BackHandler { if (!sending) closeChat() }
@@ -478,7 +477,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     historyLoading = chatLoading,
                                     contacts = deviceContacts,
                                     recentRecipients = recentRecipients,
-                                    initialGroupRecipients = groupRecipients,
+                                    groupTargets = groupRecipients,
+                                    onPickGroupRecipients = viewModel::editGroupDraftRecipients,
                                     onSendGroup = viewModel::sendGroup,
                                     sending = sending, error = sendError,
                                     options = prefs.chat,

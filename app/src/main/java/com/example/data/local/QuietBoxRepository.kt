@@ -190,8 +190,8 @@ class QuietBoxRepository(
     suspend fun installCatalog(catalog: FilterCatalog, preserve: Boolean, reapply: Boolean) {
         val previous = prefsRepo.filterCatalog.first()
         val baseline = (previous?.rules?.map { it.entity() } ?: QuietBoxDatabase.defaultStarterRules).associateBy { it.name }
-        prefsRepo.installCatalog(catalog, preserve)
         dao.installCatalogRules(catalog.rules.map { it.entity() }, baseline, preserve)
+        prefsRepo.installCatalog(catalog, preserve)
         if (!reapply) return
         val prefs = prefsRepo.prefsFlow.first()
         val filters = filterSnapshot()

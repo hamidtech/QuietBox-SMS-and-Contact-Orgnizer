@@ -138,6 +138,7 @@ class UserPreferencesRepository(private val context: Context) {
         val FONT = stringPreferencesKey("font")
         val CHAT = stringPreferencesKey("chat_options")
         val DRAFTS = stringPreferencesKey("conversation_drafts")
+        val GROUP_DRAFT_TO = stringPreferencesKey("new_draft_group_recipients")
         val NEW_DRAFT_TO = stringPreferencesKey("new_draft_recipient")
         val HOME = stringPreferencesKey("home_page")
         val HOME_CATEGORY = stringPreferencesKey("home_category")
@@ -441,6 +442,24 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit {
             if (address.isBlank()) it.remove(Keys.NEW_DRAFT_TO)
             else it[Keys.NEW_DRAFT_TO] = address
+            it.remove(Keys.GROUP_DRAFT_TO)
+        }
+    }
+
+    suspend fun getGroupDraftRecipients(): List<String> =
+        context.dataStore.data.first()[Keys.GROUP_DRAFT_TO]?.let { encoded ->
+            runCatching { Json.decodeFromString<List<String>>(encoded) }.getOrNull()
+        }.orEmpty()
+
+    suspend fun saveGroupDraftRecipients(addresses: List<String>) {
+        context.dataStore.edit { prefs ->
+            prefs.remove(Keys.NEW_DRAFT_TO)
+            prefs.remove(Keys.GROUP_DRAFT_TO)
+            when (addresses.size) {
+                0 -> Unit
+                1 -> prefs[Keys.NEW_DRAFT_TO] = addresses.single()
+                else -> prefs[Keys.GROUP_DRAFT_TO] = Json.encodeToString(addresses)
+            }
         }
     }
 

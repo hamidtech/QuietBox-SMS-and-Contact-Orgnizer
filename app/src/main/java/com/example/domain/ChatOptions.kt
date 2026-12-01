@@ -33,5 +33,6 @@ data class ChatOptions(
     val wallpaper: ChatWallpaper = ChatWallpaper.NONE,
     val wallpaperUri: String? = null,
     val bubbleTone: ChatBubbleTone = ChatBubbleTone.THEME,
+    val swipeReply: Boolean = true,
     val iconMenus: Boolean = true
 )

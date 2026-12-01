@@ -58,6 +58,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -97,7 +99,8 @@ fun SmsComposer(
     onRestoreSpam: ((Long) -> Unit)? = null,
     contacts: List<DeviceContact>,
     recentRecipients: List<Pair<String, String>>,
-    initialGroupRecipients: List<String>,
+    groupTargets: List<String>,
+    onPickGroupRecipients: (List<String>) -> Unit,
     onSendGroup: (List<String>, String, Int?, Boolean, (Set<String>) -> Unit) -> Unit,
     sending: Boolean,
     error: String?,
@@ -117,20 +120,21 @@ fun SmsComposer(
     onDismiss: () -> Unit
 ) {
     val recipient = initialRecipient.ifBlank { newDraftRecipient }
-    var groupTargets by rememberSaveable(initialRecipient, initialGroupRecipients) { mutableStateOf(ArrayList(initialGroupRecipients)) }
-    var keepGroup by rememberSaveable { mutableStateOf(initialGroupRecipients.size > 1) }
+    var keepGroup by rememberSaveable { mutableStateOf(false) }
     var pickRecipients by rememberSaveable { mutableStateOf(false) }
     var confirmGroup by rememberSaveable { mutableStateOf(false) }
     val isGroup = initialRecipient.isBlank() && groupTargets.size > 1
     if (pickRecipients) RecipientPicker(contacts, recentRecipients,
         if (isGroup) groupTargets else listOf(recipient).filter(DeviceSms::canSendTo),
         onContactsPermission, onDismiss = { pickRecipients = false }) { targets ->
-        groupTargets = ArrayList(targets.takeIf { it.size > 1 }.orEmpty())
-        onNewDraftRecipient(targets.singleOrNull().orEmpty())
+        onPickGroupRecipients(targets)
         pickRecipients = false
     }
 
     val body = initialBody
+    val replyDraft = remember(body) { SmsReply.draft(body) }
+    val draftText = replyDraft?.message ?: body
+    val focus = remember { FocusRequester() }
     val contact = remember(contacts, initialRecipient) {
         val key = DeviceSms.numberKey(initialRecipient)
         key.takeIf(String::isNotBlank)?.let { number ->
@@ -200,21 +204,27 @@ fun SmsComposer(
     val canReply = initialRecipient.isBlank() || DeviceSms.canSendTo(recipient)
     val operator = remember(recipient) { com.example.domain.IranianMobileOperators.identify(recipient) }
     val smsLength = remember(body) { android.telephony.SmsMessage.calculateLength(body, false) }
-    val canSend = !sending && (isGroup || DeviceSms.canSendTo(recipient.trim())) && body.isNotBlank()
+    val canSend = !sending && (isGroup || DeviceSms.canSendTo(recipient.trim())) && draftText.isNotBlank()
     if (confirmGroup && isGroup) AlertDialog(
         onDismissRequest = { confirmGroup = false },
         title = { Text("Send ${groupTargets.size} individual SMS?") },
-        text = { Text(if (keepGroup) "QuietBox keeps a local copy of the sends in Group history."
-            else "Each recipient gets a separate SMS. Replies appear in their individual chats.") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (keepGroup) "Each recipient gets a separate SMS. Review the sends in Group history."
+                    else "Each recipient gets a separate SMS. Replies appear in their individual chats.")
+                Text(draftText, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                LazyColumn(Modifier.heightIn(max = 200.dp)) {
+                    items(groupTargets.size) { index ->
+                        Text(android.text.BidiFormatter.getInstance().unicodeWrap(groupTargets[index]),
+                            Modifier.padding(vertical = 4.dp))
+                    }
+                }
+            }
+        },
         confirmButton = {
             TextButton(onClick = {
                 confirmGroup = false
-                onSendGroup(groupTargets, body, line, keepGroup) { queued ->
-                    val pending = groupTargets.filterNot { DeviceSms.numberKey(it) in queued }
-                    groupTargets = ArrayList(pending.takeIf { it.size > 1 }.orEmpty())
-                    onNewDraftRecipient(pending.singleOrNull().orEmpty())
-                    keyboard?.hide()
-                }
+                onSendGroup(groupTargets, body, line, keepGroup) { keyboard?.hide() }
             }) { Text("Send SMS") }
         },
         dismissButton = { TextButton(onClick = { confirmGroup = false }) { Text("Cancel") } }
@@ -404,8 +414,8 @@ fun SmsComposer(
                     val reply = remember(message.body) { SmsReply.parse(message.body) }
                     val target = if (reply == null) null else remember(reply, messages, message.id) {
                         SmsReply.target(reply, messages.filter { original ->
-                            original.id != message.id && original.dateMillis <= message.dateMillis &&
-                                original.isIncoming != message.isIncoming &&
+                            (original.dateMillis < message.dateMillis ||
+                                (original.dateMillis == message.dateMillis && original.id < message.id)) &&
                                 DeviceSms.numberKey(original.address) == DeviceSms.numberKey(message.address)
                         }, DeviceSmsMessage::body)
                     }
@@ -428,8 +438,11 @@ fun SmsComposer(
                         onForward = { onForward(message.body) },
                         onQuote = if (readOnly || !DeviceSms.canSendTo(message.address) || message.body.isBlank()) null else ({
                             val quote = SmsReply.prefix(message.body)
-                            if (DeviceSms.numberKey(message.address) == DeviceSms.numberKey(recipient)) onBodyChange(quote + body)
-                            else onQuoteTo(message.address, quote)
+                            if (DeviceSms.numberKey(message.address) == DeviceSms.numberKey(recipient)) {
+                                onBodyChange(quote + draftText)
+                                focus.requestFocus()
+                                keyboard?.show()
+                            } else onQuoteTo(message.address, quote)
                         }),
                         onCopy = { clipboard.setText(AnnotatedString(it)) },
                         onRestore = if (readOnly && onRestoreSpam != null) ({ onRestoreSpam(message.id) }) else null,
@@ -464,6 +477,17 @@ fun SmsComposer(
                         }
                     }
                 }
+                if (replyDraft != null) {
+                    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        shape = MaterialTheme.shapes.medium, color = colors.secondaryContainer) {
+                        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(replyDraft.excerpt, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            IconButton(onClick = { onBodyChange(draftText) }) {
+                                Icon(Icons.Default.Close, "Remove reply quote")
+                            }
+                        }
+                    }
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom
@@ -475,7 +499,8 @@ fun SmsComposer(
                         onInsert = { value -> onBodyChange(listOf(body.trimEnd(), value).filter(String::isNotBlank).joinToString("\n")) }
                     )
                     TextField(
-                        body, onBodyChange, Modifier.weight(1f),
+                        draftText, { value -> onBodyChange(replyDraft?.let { SmsReply.prefix(it.excerpt) + value } ?: value) },
+                        Modifier.weight(1f).focusRequester(focus),
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
                             textDirection = androidx.compose.ui.text.style.TextDirection.Content,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Start
@@ -614,7 +639,7 @@ private fun MessageBubble(
                 { currentReaction?.invoke(options.reaction.takeIf { it in SmsReaction.compatible } ?: SmsReaction.LOVE) }
             } else null
         )
-    }.then(if (onQuote == null) Modifier else Modifier.pointerInput(message.id) {
+    }.then(if (onQuote == null || !options.swipeReply) Modifier else Modifier.pointerInput(message.id) {
         var distance = 0f
         detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
             if (kotlin.math.abs(distance) >= 56.dp.toPx()) currentReply?.invoke()
