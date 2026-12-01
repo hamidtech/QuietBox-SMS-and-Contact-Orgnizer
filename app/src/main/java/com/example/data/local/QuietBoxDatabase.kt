@@ -6,7 +6,6 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.domain.MessagePlatform
 import com.example.domain.RuleAction
 import com.example.domain.RuleTarget
 
@@ -89,15 +88,6 @@ abstract class QuietBoxDatabase : RoomDatabase() {
                 isRegex = false,
                 platformScope = null,
                 action = RuleAction.MARK_SPAM.name,
-                isEnabled = true
-            ),
-            FilterRuleEntity(
-                name = "Truecaller Telemarketer Shield",
-                target = RuleTarget.KEYWORD.name,
-                pattern = "telemarketer, spam likely, loan approved, lottery, win prize",
-                isRegex = false,
-                platformScope = MessagePlatform.TRUECALLER.name,
-                action = RuleAction.BLOCK_DROP.name,
                 isEnabled = true
             ),
             FilterRuleEntity(

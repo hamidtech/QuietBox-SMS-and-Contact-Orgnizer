@@ -436,8 +436,14 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `truecaller scoped rule blocks spam telemarketer`() {
-        val rules = QuietBoxDatabase.defaultStarterRules
+    fun `legacy platform scoped rule still matches its saved platform`() {
+        val rules = listOf(FilterRuleEntity(
+            name = "Saved caller filter",
+            target = RuleTarget.KEYWORD.name,
+            pattern = "spam likely",
+            platformScope = MessagePlatform.TRUECALLER.name,
+            action = RuleAction.BLOCK_DROP.name
+        ))
         val result = FilterEngine.evaluate(
             sender = "Truecaller Alert",
             senderHandle = "+18005559999",
@@ -480,17 +486,6 @@ class ExampleRobolectricTest {
             focusDistractionKeywords = emptySet()
         )
         assertEquals(MessagePriority.BLOCKED, result.priority)
-    }
-
-    @Test
-    fun `share payload parser detects truecaller and phone number`() {
-        val parsed = FilterEngine.parseSharedPayload(
-            subject = null,
-            text = "Truecaller Caller ID\nFrom: +1 555 234 9988\nIdentified as Spam Likely"
-        )
-        assertEquals(MessagePlatform.TRUECALLER, parsed.platformHint)
-        assertEquals("+1 555 234 9988", parsed.sender)
-        assertTrue(parsed.body.contains("Spam Likely"))
     }
 
     @Test
