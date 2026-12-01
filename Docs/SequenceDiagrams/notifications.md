@@ -15,7 +15,21 @@ sequenceDiagram
     Alerts->>OS: Post stable endpoint notification
 ```
 
-The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
+When an existing SMS channel lacks the importance or vibration setting for an alert, the user can review it from Inbox or Notifications settings.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as QuietBox notification controls
+    participant OS as Android notification settings
+    UI->>OS: Read existing SMS channel configuration
+    UI-->>User: Show a channel settings action
+    User->>UI: Open Android settings
+    UI->>OS: Open the existing SMS channel
+    User->>OS: Choose banner and vibration preferences
+```
+
+See the [user story](../UserStories/notifications.md) for the conditions that affect alert delivery.
 
 ---
 

@@ -172,10 +172,12 @@ class ExampleRobolectricTest {
         val manager = app.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(android.app.NotificationChannel(
             LocalNotificationHelper.CHANNEL_SMS, "SMS", NotificationManager.IMPORTANCE_DEFAULT
-        ))
+        ).apply { enableVibration(false) })
         val helper = LocalNotificationHelper(app)
-        assertEquals(NotificationManager.IMPORTANCE_DEFAULT,
-            manager.getNotificationChannel(LocalNotificationHelper.CHANNEL_SMS).importance)
+        val legacy = manager.getNotificationChannel(LocalNotificationHelper.CHANNEL_SMS)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, legacy.importance)
+        assertEquals(false, legacy.shouldVibrate())
+        assertEquals(LocalNotificationHelper.SmsAlertSettings(true, false, false), helper.smsAlertSettings())
         helper.showIncomingSms(51, "BANK", "BANK", "رمز پویا: ١٢٣٤٥٦", 1234)
         val notice = manager.activeNotifications.single().notification
         assertEquals(listOf("Copy code 123456", "Delete"), notice.actions.map { it.title.toString() })
@@ -196,8 +198,11 @@ class ExampleRobolectricTest {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val manager = app.getSystemService(NotificationManager::class.java)
         val helper = LocalNotificationHelper(app)
-        assertEquals(NotificationManager.IMPORTANCE_HIGH,
-            manager.getNotificationChannel(LocalNotificationHelper.CHANNEL_SMS).importance)
+        for (id in listOf(LocalNotificationHelper.CHANNEL_SMS, LocalNotificationHelper.CHANNEL_URGENT)) {
+            val channel = manager.getNotificationChannel(id)
+            assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
+            assertTrue(channel.shouldVibrate())
+        }
         helper.showIncomingSms(71, "Test", "15551234567", "Never posted", 1234)
         assertTrue(manager.activeNotifications.isEmpty())
     }

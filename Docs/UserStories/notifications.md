@@ -17,7 +17,7 @@
 
 ## Alternative flows
 
-A contact's different number forms a separate endpoint; alerts may be silent under device controls.
+A contact's different number forms a separate endpoint. A newly registered SMS or urgent channel requests a banner and vibration. When an existing channel is configured without either capability, the Inbox or Notifications settings can direct the user to its Android controls. [Notification settings and recovery](../UX/Notifications-and-Recovery.md)
 
 ## Failure scenarios
 
@@ -26,13 +26,14 @@ Permission denial, DND, channel muting or lock-screen privacy restrict presentat
 ## Acceptance criteria
 
 1. One updating notification per endpoint.
-2. action targets exact latest message and correct address.
-3. Android controls final heads-up behavior.
+2. The action targets the exact latest message and correct address.
+3. New SMS and urgent channels start at high importance with vibration enabled. Existing channel choices are preserved.
+4. The settings link opens Android controls when the channel needs attention. Android controls final heads-up and vibration behavior.
 
 ## Related components and tests
 
 - **Components** LocalNotificationHelper, SmsIncomingReceiver, QuietBoxRepository.
-- **Tests and scenarios** Host notification construction; emulator alerts; device heads-up and lock-screen validation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Tests and scenarios** Host notification construction and channel defaults; emulator alerts; device heads-up, vibration and lock-screen validation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---
 

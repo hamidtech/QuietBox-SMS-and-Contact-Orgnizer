@@ -74,4 +74,11 @@
     <string name="insights_title">آمار استفاده</string>
     <string name="insights_subtitle">بررسی الگوی پیام‌ها در خود گوشی</string>
     <string name="qb_close_search">بستن جست‌وجو</string>
+    <string name="qb_sms_alerts">اعلان پیامک</string>
+    <string name="qb_sms_alert_turn_on">اعلان پیامک را روشن کن</string>
+    <string name="qb_sms_alert_shade">پیام‌های جدید را در پنل اعلان ببین و از همان‌جا پاسخ بده.</string>
+    <string name="qb_sms_alert_help">در تنظیمات اندروید، حالت هشدار را انتخاب کن و گزینه‌های نمایش پاپ‌آپ و لرزش را در صورت وجود روشن کن.</string>
+    <string name="qb_sms_alert_allow">اجازهٔ ارسال اعلان</string>
+    <string name="qb_sms_alert_settings">تنظیمات پیامک در اندروید</string>
+    <string name="qb_sms_alert_urgent_settings">تنظیمات پیامک فوری</string>
 </resources>

@@ -51,4 +51,11 @@
     <string name="qb_section_about">About QuietBox</string>
     <string name="qb_section_about_detail">Version, source, and updates</string>
     <string name="qb_close_search">Close search</string>
+    <string name="qb_sms_alerts">SMS alerts</string>
+    <string name="qb_sms_alert_turn_on">Turn on SMS notifications</string>
+    <string name="qb_sms_alert_shade">See incoming messages and reply from the notification shade.</string>
+    <string name="qb_sms_alert_help">In Android settings, choose Alerting and turn on Pop on screen and Vibration where available.</string>
+    <string name="qb_sms_alert_allow">Allow notifications</string>
+    <string name="qb_sms_alert_settings">Android SMS settings</string>
+    <string name="qb_sms_alert_urgent_settings">Urgent SMS settings</string>
 </resources>

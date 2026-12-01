@@ -1,6 +1,10 @@
 # Changelog
 
-## 2.6.0 preview (unreleased)
+## 2.6.1 preview
+
+- Enabled vibration for newly registered SMS and urgent notification channels. The Inbox and notification settings surface a shortcut for reviewing banner and vibration preferences on the existing SMS channel. [Notification setup](Docs/UX/Notifications-and-Recovery.md)
+
+## 2.6.0 preview
 
 The [working pull request](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/5) carries the next product iteration. See the [feature inventory](Docs/Product/Feature-Inventory.md) for the status of notifications, spam handling, conversation UI, sender details and onboarding.
 

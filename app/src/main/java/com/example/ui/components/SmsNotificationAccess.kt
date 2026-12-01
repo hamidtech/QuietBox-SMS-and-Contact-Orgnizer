@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -32,31 +34,29 @@ import com.example.util.LocalNotificationHelper
 fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = false) {
     val context = LocalContext.current
     val notifications = remember(context) { LocalNotificationHelper(context) }
-    var available by remember { mutableStateOf(notifications.smsNotificationsAvailable()) }
-    var headsUp by remember { mutableStateOf(notifications.smsHeadsUpAvailable()) }
-    var canRequest by remember { mutableStateOf(!notifications.hasNotificationPermission()) }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        available = notifications.smsNotificationsAvailable()
-        headsUp = notifications.smsHeadsUpAvailable()
+    var settings by remember(notifications) { mutableStateOf(notifications.smsAlertSettings()) }
+    var canRequest by remember(notifications) { mutableStateOf(!notifications.hasNotificationPermission()) }
+    fun refresh() {
+        settings = notifications.smsAlertSettings()
         canRequest = !notifications.hasNotificationPermission()
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        available = notifications.smsNotificationsAvailable()
-        headsUp = notifications.smsHeadsUpAvailable()
-        canRequest = !notifications.hasNotificationPermission()
-    }
-    if (available && !showEnabled) return
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh() }
+    val incomplete = !settings.bannerSetting || !settings.vibrationSetting
+    if (settings.available && !incomplete && !showEnabled) return
 
-    fun openSettings() {
+    fun openSettings(channel: String) {
+        val appSettings = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
         val intent = if (Build.VERSION.SDK_INT >= 26) {
-            Intent(if (notifications.hasNotificationPermission()) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
-                else Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            Intent(if (canRequest) Settings.ACTION_APP_NOTIFICATION_SETTINGS else Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                .putExtra(Settings.EXTRA_CHANNEL_ID, LocalNotificationHelper.CHANNEL_SMS)
-        } else {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                .putExtra(Settings.EXTRA_CHANNEL_ID, channel)
+        } else appSettings
+        try {
+            context.startActivity(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            context.startActivity(appSettings)
         }
-        context.startActivity(intent)
     }
 
     Surface(
@@ -64,23 +64,27 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text(if (available) "SMS notifications are on" else "Turn on SMS notifications",
+            Text(stringResource(if (settings.available) R.string.qb_sms_alerts else R.string.qb_sms_alert_turn_on),
                 style = MaterialTheme.typography.titleSmall)
-            if (!available) {
-                Text("See incoming messages and reply from the notification shade.",
-                    style = MaterialTheme.typography.bodySmall)
-            }
-            if (available && !headsUp) {
-                Text("To show a banner for incoming SMS, open Android settings and enable pop-up alerts for the SMS channel.",
-                    style = MaterialTheme.typography.bodySmall)
+            if (!settings.available) {
+                Text(stringResource(R.string.qb_sms_alert_shade), style = MaterialTheme.typography.bodySmall)
+            } else if (incomplete || showEnabled) {
+                Text(stringResource(R.string.qb_sms_alert_help), style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (!available && canRequest && Build.VERSION.SDK_INT >= 33) {
+                if (canRequest && Build.VERSION.SDK_INT >= 33) {
                     TextButton(onClick = { request.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                        Text("Allow notifications")
+                        Text(stringResource(R.string.qb_sms_alert_allow))
                     }
                 }
-                TextButton(onClick = ::openSettings) { Text("Android settings") }
+                TextButton(onClick = { openSettings(LocalNotificationHelper.CHANNEL_SMS) }) {
+                    Text(stringResource(R.string.qb_sms_alert_settings))
+                }
+            }
+            if (showEnabled && !canRequest && Build.VERSION.SDK_INT >= 26) {
+                TextButton(onClick = { openSettings(LocalNotificationHelper.CHANNEL_URGENT) }) {
+                    Text(stringResource(R.string.qb_sms_alert_urgent_settings))
+                }
             }
         }
     }

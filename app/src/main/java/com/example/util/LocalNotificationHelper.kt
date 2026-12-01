@@ -49,13 +49,6 @@ class LocalNotificationHelper(private val context: Context) {
     private fun createChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val urgentChannel = NotificationChannel(
-                CHANNEL_URGENT,
-                "Urgent Message Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Local alerts for messages prioritized as urgent by your QuietBox filters."
-            }
             val focusChannel = NotificationChannel(
                 CHANNEL_FOCUS,
                 "Focus Shield Milestones",
@@ -63,15 +56,18 @@ class LocalNotificationHelper(private val context: Context) {
             ).apply {
                 description = "Notifications when your scheduled Focus Shield session completes."
             }
-            manager.createNotificationChannel(urgentChannel)
             manager.createNotificationChannel(focusChannel)
-            // Existing channel importance and sound belong to the user. Register HIGH only for a new channel.
-            if (manager.getNotificationChannel(CHANNEL_SMS) == null) {
-                val sms = NotificationChannel(CHANNEL_SMS, "SMS", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Incoming SMS from conversations."
-                }
-                manager.createNotificationChannel(sms)
+            // Android owns existing channel settings, including an explicit silent or blocked choice.
+            fun registerSmsChannel(id: String, name: String, summary: String) {
+                if (manager.getNotificationChannel(id) != null) return
+                manager.createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = summary
+                    enableVibration(true)
+                })
             }
+            registerSmsChannel(CHANNEL_SMS, "SMS", "Incoming SMS from conversations.")
+            registerSmsChannel(CHANNEL_URGENT, "Urgent Message Alerts",
+                "Local alerts for messages prioritized as urgent by your QuietBox filters.")
         }
     }
 
@@ -86,18 +82,18 @@ class LocalNotificationHelper(private val context: Context) {
         }
     }
 
-    fun smsNotificationsAvailable(): Boolean {
-        if (!hasNotificationPermission() || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
-        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_SMS)
-        return channel?.importance != NotificationManager.IMPORTANCE_NONE
-    }
+    data class SmsAlertSettings(val available: Boolean, val bannerSetting: Boolean, val vibrationSetting: Boolean)
 
-    fun smsHeadsUpAvailable(): Boolean {
-        if (!smsNotificationsAvailable()) return false
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
-        return context.getSystemService(NotificationManager::class.java)
-            .getNotificationChannel(CHANNEL_SMS)?.importance == NotificationManager.IMPORTANCE_HIGH
+    fun smsAlertSettings(channelId: String = CHANNEL_SMS): SmsAlertSettings {
+        if (!hasNotificationPermission() || !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            return SmsAlertSettings(false, false, false)
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return SmsAlertSettings(true, true, true)
+        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(channelId)
+            ?: return SmsAlertSettings(false, false, false)
+        val available = channel.importance > NotificationManager.IMPORTANCE_NONE
+        return SmsAlertSettings(available, channel.importance >= NotificationManager.IMPORTANCE_HIGH,
+            available && channel.shouldVibrate())
     }
 
     private data class SmsEntry(
@@ -206,7 +202,7 @@ class LocalNotificationHelper(private val context: Context) {
             .addExtras(Bundle().apply { putParcelableArrayList(SMS_ENTRIES, ArrayList(entries.map(SmsEntry::toBundle))) })
         if (!alert && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) message.setSilent(true)
         if (alert && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            message.setDefaults(NotificationCompat.DEFAULT_SOUND)
+            message.setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
         }
 
         if (otp != null) {

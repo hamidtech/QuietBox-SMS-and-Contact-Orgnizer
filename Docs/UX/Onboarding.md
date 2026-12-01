@@ -8,6 +8,8 @@
 
 Welcome uses locally bundled assets with RTL, dark-mode and reduced-motion support. For a future tour, keep targets tied to stable feature IDs and actual Compose controls, respect semantic focus, and keep completion or dismiss state in app-local storage. Skipping a tour must not block ordinary access to Inbox or Setup. New features should be added to the feature inventory with an explicit decision about Welcome and Tutorial eligibility.
 
+The Inbox can point the user to Android notification settings when the SMS channel lacks banner-capable importance or vibration. The channel settings can also be opened from QuietBox Notifications settings. [Alert setup](Notifications-and-Recovery.md)
+
 See the [first-launch story](../UserStories/first-launch.md), [access setup](../UserStories/permissions.md) and [tutorial scope](../UserStories/interactive-tutorial.md).
 
 ---
