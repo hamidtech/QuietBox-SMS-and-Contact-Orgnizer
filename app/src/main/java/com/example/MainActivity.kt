@@ -565,7 +565,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         }
                         composable<SmsCleanupRoute> {
                             val inboxUiState by viewModel.inboxUiState.collectAsStateWithLifecycle()
+                            val cleanupFilters by viewModel.cleanupFilters.collectAsStateWithLifecycle()
                             InboxScreen(
+                                filters = cleanupFilters,
                                 uiState = inboxUiState,
                                 onSelectBucket = viewModel::selectBucket,
                                 onSearchQueryChange = viewModel::updateSearchQuery,

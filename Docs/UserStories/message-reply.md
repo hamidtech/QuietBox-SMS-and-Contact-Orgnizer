@@ -7,11 +7,11 @@
 | Actor | Android device owner using QuietBox |
 | User goal | Connect a reply to the message it answers. |
 | Preconditions | The conversation can send SMS to the current endpoint. |
-| Trigger | Tap the message’s reply action or swipe either way when “Swipe to reply in chat” is enabled in Message settings. |
+| Trigger | Choose **Reply** in the long-press menu or swipe either way when **Swipe to reply in chat** is enabled. |
 
 ## Main flow
 
-1. Select the original message and show a short quote in the composer.
+1. Select the original message and show a short quote in the composer. During a swipe, the bubble follows horizontal finger movement. On release or cancellation, it returns to its original position, with motion when enabled.
 2. Send an ordinary SMS with the new text and a readable excerpt of up to 48 characters.
 3. Show an interactive quote when a single earlier message matches at the same endpoint. Tap the card to clear active chat filters, scroll to the original and briefly highlight it.
 
@@ -28,6 +28,7 @@ The original may be missing, deleted or repeated in the conversation. Show the q
 1. Button and swipe select the same source message.
 2. Interactive links remain within the conversation and respect the exact endpoint.
 3. Uncertain matches retain the quote without claiming a relationship.
+4. A vertical list scroll leaves the message unquoted, and a cancelled horizontal swipe returns to rest.
 
 ## Related components and tests
 

@@ -73,7 +73,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import com.example.ui.components.QuietBoxFormInput
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -1105,31 +1105,31 @@ private fun BulkEditContactsSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            OutlinedTextField(
+            QuietBoxFormInput(
                 value = phonePrefix,
                 onValueChange = { phonePrefix = it },
-                label = { Text("Prepend Country Code (if missing +)") },
-                placeholder = { Text("e.g., +1") },
+                label = "Prepend Country Code (if missing +)",
+                hint = "e.g., +1",
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("bulk_edit_prefix_input")
             )
-            OutlinedTextField(
+            QuietBoxFormInput(
                 value = organization,
                 onValueChange = { organization = it },
-                label = { Text("Set Organization / Tag") },
-                placeholder = { Text("e.g., Acme Corp") },
+                label = "Set Organization / Tag",
+                hint = "e.g., Acme Corp",
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("bulk_edit_org_input")
             )
-            OutlinedTextField(
+            QuietBoxFormInput(
                 value = emailDomain,
                 onValueChange = { emailDomain = it },
-                label = { Text("Fill Missing Emails With Domain") },
-                placeholder = { Text("e.g., company.com") },
+                label = "Fill Missing Emails With Domain",
+                hint = "e.g., company.com",
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()

@@ -1,6 +1,6 @@
 # QuietBox contributor instructions
 
-- Carry approved product changes on `preview/chat-composer` while PR #5 is in review. The owner approves a merge to `main`, public releases and implementation of the interactive tutorial separately.
+- Carry approved product changes on a versioned development branch while its pull request is in review. The owner approves a merge to `main`, public releases and implementation of the interactive tutorial separately.
 - Invoke the [Product Storyteller](.codex/agents/product-storyteller.toml) for changes to a product flow, permissions, data handling, a user-visible default or onboarding. Ask it to compare the actual diff and tests with the feature inventory. It may update documentation independently, including user stories and diagrams. Review its changes with the implementation.
 - Put new material in [Docs](Docs/README.md). Write English documentation, label informed inferences as such, and distinguish code evidence from actual test results. Use fictional phone numbers, synthetic SMS and anonymized examples. Keep real SMS, contact data, secrets and signing material out of public code, documentation and logs.
 - Keep a stable feature ID from the [feature inventory](Docs/Product/Feature-Inventory.md) when changing a flow. Update its lifecycle, linked story and sequence, the [onboarding surface](Docs/UX/Onboarding.md) if affected, accessibility and failure behavior, and applicable regression coverage. Update README or the changelog when installation, public behavior or supported scope changes.

@@ -16,7 +16,6 @@ import com.example.data.local.ThemeMode
 import com.example.data.sms.SmsSchedule
 import com.example.domain.SmsCategory
 import com.example.domain.SmsReaction
-import com.example.domain.PersianSpamModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -57,6 +56,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -131,6 +131,7 @@ class QuietBoxViewModel(
     val deleteNotice = _deleteNotice.asStateFlow()
 
     private val _filterState = MutableStateFlow(InboxFilterState())
+    val cleanupFilters = _filterState.asStateFlow()
 
     private val _nowMillis = MutableStateFlow(System.currentTimeMillis())
     val clock = _nowMillis.asStateFlow()
@@ -340,12 +341,12 @@ class QuietBoxViewModel(
             }
         }
 
-        val query = PersianSpamModel.normalize(filter.searchQuery.trim())
+        val query = filter.searchQuery.trim()
+        val matcher = com.example.domain.MessageSearch(query, com.example.domain.SearchMatch.CONTAINS)
         val queryFiltered = if (query.isNotEmpty()) {
             bucketFiltered.filter {
-                val sender = PersianSpamModel.normalize(it.sender).contains(query) ||
-                    PersianSpamModel.normalize(it.senderHandle).contains(query)
-                val body = PersianSpamModel.normalize(it.body).contains(query)
+                val sender = matcher.matches(it.sender) || matcher.matches(it.senderHandle)
+                val body = matcher.matches(it.body)
                 when (filter.searchTarget) {
                     CleanupSearch.ANY -> sender || body
                     CleanupSearch.SENDER -> sender
@@ -1061,15 +1062,15 @@ class QuietBoxViewModel(
     }
 
     fun selectBucket(bucket: InboxBucket) {
-        _filterState.value = _filterState.value.copy(selectedBucket = bucket)
+        _filterState.update { it.copy(selectedBucket = bucket) }
     }
 
     fun setCleanupSearch(target: CleanupSearch) {
-        _filterState.value = _filterState.value.copy(searchTarget = target)
+        _filterState.update { it.copy(searchTarget = target) }
     }
 
     fun updateSearchQuery(query: String) {
-        _filterState.value = _filterState.value.copy(searchQuery = query)
+        _filterState.update { it.copy(searchQuery = query) }
     }
 
     fun blockSenderFromMessage(message: InboxMessageEntity) {
@@ -1087,7 +1088,7 @@ class QuietBoxViewModel(
     }
 
     fun showAllSms() {
-        _filterState.value = _filterState.value.copy(selectedBucket = null)
+        _filterState.update { it.copy(selectedBucket = null) }
     }
 
     fun deleteMessages(ids: List<Long>) {

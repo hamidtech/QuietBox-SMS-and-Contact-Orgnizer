@@ -2,7 +2,7 @@
 
 ## Branch and build
 
-Work on [preview/chat-composer](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/5). The owner approves merge and publication separately. Keep evidence per work package, including the exact revised paths and tested behavior.
+Prepare the 2.8.1 work on `preview/quietbox-2.8.1`. [PR #5](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/5) preserves the merged 2.8.0 line. The owner approves merge and publication separately. Keep evidence per work package, including the exact revised paths and tested behavior.
 
 Open the project in Android Studio or use JDK 25 and the Gradle version pinned in [the wrapper configuration](../../gradle/wrapper/gradle-wrapper.properties). Follow [Android CI](../../.github/workflows/android-ci.yml) for the Android SDK and Build Tools. Run focused tests before a complete checkpoint build.
 

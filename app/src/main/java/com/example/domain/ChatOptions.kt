@@ -14,12 +14,21 @@ enum class ReactionFormat(val label: String) {
 
 @Serializable
 enum class ChatWallpaper(val label: String) {
-    NONE("None"), DOODLES("Doodles"), GRADIENT("Gradient"), PHOTO("Photo")
+    NONE("None"), DOODLES("Doodles"), GRADIENT("Rings"), GRID("Grid"), PHOTO("Photo")
 }
 
 @Serializable
 enum class ChatBubbleTone(val label: String) {
     THEME("Theme"), SAGE("Sage"), SKY("Sky"), LILAC("Lilac")
+}
+
+@Serializable
+enum class MessageMetadata(val label: String) {
+    OPERATOR("Operator name"), NUMBER("Phone number");
+
+    fun displayAddress(address: String): String =
+        if (this == OPERATOR) IranianMobileOperators.identify(address)?.badge?.removePrefix("IR-") ?: address
+        else address
 }
 
 @Serializable
@@ -34,5 +43,6 @@ data class ChatOptions(
     val wallpaperUri: String? = null,
     val bubbleTone: ChatBubbleTone = ChatBubbleTone.THEME,
     val swipeReply: Boolean = true,
-    val iconMenus: Boolean = true
+    val iconMenus: Boolean = true,
+    val messageMetadata: MessageMetadata = MessageMetadata.OPERATOR
 )

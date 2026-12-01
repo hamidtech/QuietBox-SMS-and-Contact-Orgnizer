@@ -36,7 +36,7 @@ Unsupported endpoint disables reply; a failed part can never become a successful
 
 ## Current behavior
 
-New message supports permitted contacts and recent SMS suggestions. Users may select one endpoint, send separate copies into individual conversations, or view the individual sends together in a local group. See the [local SMS group story](local-sms-groups.md).
+Open New message from the Inbox plus button. Add a destination with the Android phone-number picker, permitted contacts, a recent SMS suggestion or direct entry. Users may select one endpoint, send separate copies into individual conversations, or view the individual sends together in a local group. See the [local SMS group story](local-sms-groups.md).
 
 ---
 

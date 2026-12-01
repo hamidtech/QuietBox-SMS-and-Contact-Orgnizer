@@ -43,7 +43,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import com.example.ui.components.QuietBoxFormInput
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -262,7 +264,8 @@ fun BlocklistScreen(
     }
 
     if (showAdd) {
-        ModalBottomSheet(onDismissRequest = { showAdd = false }) {
+        ModalBottomSheet(onDismissRequest = { showAdd = false },
+            modifier = Modifier.imePadding(), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             var target by rememberSaveable { mutableStateOf(RuleTarget.KEYWORD) }
             var action by rememberSaveable { mutableStateOf(RuleAction.MARK_SPAM) }
             var pattern by rememberSaveable { mutableStateOf("") }
@@ -278,8 +281,8 @@ fun BlocklistScreen(
                         FilterChip(target == it, { target = it }, { Text(it.label) })
                     }
                 }
-                OutlinedTextField(pattern, { pattern = it }, Modifier.fillMaxWidth(), label = { Text(target.label) })
-                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Rule name (optional)") })
+                QuietBoxFormInput(pattern, { pattern = it }, target.label, Modifier.fillMaxWidth(), singleLine = false)
+                QuietBoxFormInput(name, { name = it }, "Rule name (optional)", Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(RuleAction.MARK_SPAM, RuleAction.BLOCK_DROP).forEach {
                         FilterChip(action == it, { action = it }, { Text(it.label) })

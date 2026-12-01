@@ -13,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
@@ -81,7 +80,25 @@ internal fun ChatWallpaperBackground(options: ChatOptions, modifier: Modifier) {
     }
     when (options.wallpaper) {
         ChatWallpaper.NONE -> Unit
-        ChatWallpaper.GRADIENT -> Box(modifier.background(Brush.linearGradient(listOf(colors.secondaryContainer, colors.surface, colors.tertiaryContainer))))
+        ChatWallpaper.GRADIENT, ChatWallpaper.GRID -> Canvas(modifier.background(colors.surfaceContainerLow)) {
+            val step = 36.dp.toPx()
+            val ink = colors.onSurface.copy(alpha = .09f)
+            val width = 1.dp.toPx()
+            for (row in 0..(size.height / step).toInt()) {
+                for (column in 0..(size.width / step).toInt()) {
+                    val center = Offset((column + .5f) * step, (row + .5f) * step)
+                    if (options.wallpaper == ChatWallpaper.GRADIENT) {
+                        drawCircle(ink, step * .24f, center, style = Stroke(width))
+                        drawCircle(ink, step * .12f, center, style = Stroke(width))
+                    } else {
+                        val arm = Offset(step * .10f, 0f)
+                        val vertical = Offset(0f, step * .10f)
+                        drawLine(ink, center - arm, center + arm, width)
+                        drawLine(ink, center - vertical, center + vertical, width)
+                    }
+                }
+            }
+        }
         ChatWallpaper.DOODLES -> Canvas(modifier.background(colors.surfaceContainerLow)) {
             val step = 48.dp.toPx()
             val ink = colors.primary.copy(alpha = .16f)

@@ -4,7 +4,7 @@ Start with the [product story](Product/Product-Story.md) for the reason QuietBox
 
 | Area | Read here |
 | --- | --- |
-| Product | [Vision](Product/Product-Vision.md), [story](Product/Product-Story.md), [evolution](Product/Product-Evolution.md), [principles](Product/Product-Principles.md), [decisions](Product/Feature-Decisions.md), [removed and out-of-scope features](Product/Rejected-Features.md) |
+| Product | [Vision](Product/Product-Vision.md), [story](Product/Product-Story.md), [evolution](Product/Product-Evolution.md), [branch history](Product/Branch-History.md), [principles](Product/Product-Principles.md), [decisions](Product/Feature-Decisions.md), [removed and out-of-scope features](Product/Rejected-Features.md) |
 | Architecture | [System architecture](Architecture/System-Architecture.md), [data architecture](Architecture/Data-Architecture.md), [Internet access and data sent](Architecture/Internet-Access.md), [architecture decisions](Architecture/ADRs/README.md) |
 | Journeys | [User stories](UserStories/README.md), [sequence diagrams](SequenceDiagrams/README.md) |
 | Development | [Agents](Development/Agents.md), [skills](Development/Skills.md), [workflow and build](Development/Development-Workflow.md), [third-party notices](Development/Third-Party.md) |

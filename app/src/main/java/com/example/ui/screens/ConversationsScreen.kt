@@ -29,7 +29,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CellTower
@@ -235,7 +235,7 @@ fun ConversationsScreen(
                         Icon(Icons.Default.CleaningServices, contentDescription = stringResource(R.string.qb_cleanup))
                     }
                     IconButton(onClick = { onOpenChat("", false) }) {
-                        Icon(Icons.Default.Edit, contentDescription = "New message")
+                        Icon(Icons.Default.Add, contentDescription = "New message")
                     }
                 }
                 IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "Settings") }

@@ -14,6 +14,8 @@
 | Use an interoperable quote for replies | A reply should remain understandable in an ordinary SMS app. | QuietBox can link a reply to a unique earlier message excerpt in the displayed conversation. |
 | Require review before merging contact suggestions | A shared name can represent unrelated people, and records can be owned by different accounts. | Show evidence and source accounts. Require confirmation and Contacts edit access before Android links the records, preserving their accounts. |
 | Resolve one notification channel per incoming SMS | Several classification rules can match the same message. | The first valid explicit, sender, prefix or other category rule determines which channel Android uses. Android controls channel alerts. |
+| Keep notification audio within Android policy | A connected output is insufficient evidence of private playback. | Silent-mode headphone audio requires a verified exclusive route and a safe disconnection path before it can be enabled. |
+| Stage functionality and visual identity separately | Search, upgrades and core interaction defects require measurable regression coverage. | 2.8.1 is held for functional review. The broader redesign remains a later milestone. |
 
 The owner approved the [conversation, cleanup and settings revision](../UX/Conversation-and-Cleanup-Revision.md). Its acceptance criteria identify device and interaction checks for the current implementation.
 

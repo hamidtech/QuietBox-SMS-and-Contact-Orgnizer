@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxFormInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -72,9 +73,9 @@ private fun CategoryEditor(
         title = { Text(if (category == null) "New category" else "Edit category") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                if (!senderOnly) OutlinedTextField(keywords, { keywords = it }, label = { Text("Keywords") }, minLines = 2, maxLines = 4)
-                OutlinedTextField(senders, { senders = it }, label = { Text("Sender numbers or IDs") }, minLines = 2, maxLines = 4)
+                QuietBoxFormInput(name, { name = it }, label = "Name", singleLine = true)
+                if (!senderOnly) QuietBoxFormInput(keywords, { keywords = it }, label = "Keywords", singleLine = false)
+                QuietBoxFormInput(senders, { senders = it }, label = "Sender numbers or IDs", singleLine = false)
                 Text(
                     if (senderOnly) "This category uses the exact sender shown on the SMS. Separate entries by comma or new line."
                     else "Separate entries by comma or new line. Sender numbers and IDs are matched as a whole.",

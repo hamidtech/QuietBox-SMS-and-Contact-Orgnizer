@@ -15,7 +15,7 @@ sequenceDiagram
     User->>UI: Open selected thread
 ```
 
-The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
+During chat, the **Go to latest message** action is placed above the composer when the newest SMS is out of view. A new arrival while reading older SMS leaves the reader in place. The user story records alternative flows, platform constraints and failure behavior.
 
 ---
 

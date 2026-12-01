@@ -6,14 +6,14 @@
 | --- | --- |
 | Actor | Android device owner using QuietBox |
 | User goal | Find messages without cluttering my inbox. |
-| Preconditions | Inbox or conversation has loaded. |
+| Preconditions | The relevant message or list screen is open. |
 | Trigger | Open search and choose a matching mode. |
 
 ## Main flow
 
 1. Enter query.
 2. Evaluate Contains, Exact, All words or Regex.
-3. Filter results within the active scope.
+3. Filter results within the active scope. In Cleanup, the field reads the current input directly and the worker filters results separately.
 
 ## Alternative flows
 
@@ -21,7 +21,7 @@ Close search; change match mode; clear query.
 
 ## Failure scenarios
 
-Invalid expressions get an error rather than disappearing; no-match differs from initial loading.
+Invalid expressions show an error. In Cleanup, a filtering indicator appears while results catch up to the current query. Older matches are withheld so a batch action cannot accidentally select them.
 
 ## Acceptance criteria
 
@@ -36,7 +36,7 @@ Invalid expressions get an error rather than disappearing; no-match differs from
 
 ## Current behavior
 
-Inbox and conversation search support a shared query field and scoped results. Settings search results open the relevant section. See the [shared-control guide](../UX/Shared-Controls-and-Conversation-Actions.md) for search placement and the available actions.
+Inbox and conversation search support a shared query field and scoped results. Cleanup uses Contains against the selected sender and message text scope. Plain-text matching normalizes Persian and Arabic spelling variants and decimal digits. Regular expressions use the original message text. Settings search results open the relevant section. See the [shared-control guide](../UX/Shared-Controls-and-Conversation-Actions.md) for search placement and the available actions.
 
 ---
 

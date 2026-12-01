@@ -43,6 +43,17 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `message-reply` | Reply to a specific SMS | Implemented | Answer a message with a readable quote and a link when unambiguous | [Story](../UserStories/message-reply.md) · [Diagram](../SequenceDiagrams/message-reply.md) |
 | `local-sms-groups` | Local SMS batch view | Implemented | Review separately sent SMS in one local group | [Story](../UserStories/local-sms-groups.md) · [Diagram](../SequenceDiagrams/local-sms-groups.md) |
 
+## 2.8.1 review scope
+
+| Journey | Release acceptance target |
+| --- | --- |
+| [Search](../UserStories/search.md) and [Cleanup](../UserStories/cleanup.md) | Keep the query stable through filtering and recomposition. Preserve access to filter inputs with the software keyboard open. |
+| [Message reply](../UserStories/message-reply.md) and [Inbox](../UserStories/inbox.md) | Provide swipe and long-press reply, and allow a direct return to the newest SMS without moving users who are reading older content. |
+| [Operator identification](../UserStories/operator-identification.md) | Let the user change metadata between original operator allocation and exact remote number, with a number fallback. |
+| [Multiple numbers](../UserStories/multiple-numbers.md) and [Local groups](../UserStories/local-sms-groups.md) | Offer Android's contact picker alongside manual entry. Keep group sends as independent SMS and local history. |
+| [Settings and privacy](../UserStories/settings.md), [Pinning](../UserStories/pinning.md), and [App update](../UserStories/app-update.md) | Preserve existing conversation organization and preferences when installing a signed update. Package offline wallpapers with documented provenance. |
+| [Notifications](../UserStories/notifications.md) and [Notification actions](../UserStories/notification-actions.md) | Preserve identity and act only on the intended alert. Check heads-up, lock-screen and AOD behavior by Android settings and device. |
+
 The [conversation, cleanup and settings revision](../UX/Conversation-and-Cleanup-Revision.md) maps the owner’s approvals to implemented behavior and acceptance criteria.
 
 Link the feature ID to the [onboarding review](../UX/Onboarding.md) when discovery, first launch or permissions change.

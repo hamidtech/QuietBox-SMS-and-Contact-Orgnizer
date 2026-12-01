@@ -17,11 +17,11 @@
 
 ## Alternative flows
 
-Reveal duplicate carrier labels with their underlying number; dial or compose from the contact screen.
+Reveal duplicate carrier labels with their underlying number. Dial or compose from the contact screen. New message can also launch Android’s phone-number picker and add the returned number to the explicit recipient selection.
 
 ## Failure scenarios
 
-A short code or sender ID may not accept replies; number switch must not carry draft or pending send state.
+A short code or sender ID may not accept replies. Switching numbers preserves separate draft and send state. If Android cannot open the phone-number picker or does not return a usable number, enter the destination manually. Cancelling the system picker leaves the existing selection intact.
 
 ## Acceptance criteria
 

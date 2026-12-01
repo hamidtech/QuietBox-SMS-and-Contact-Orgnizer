@@ -1,24 +1,58 @@
 # QuietBox
 
-QuietBox is a local-first Android SMS and contact organizer built with Kotlin and Jetpack Compose. It brings conversations, Persian spam triage and contact cleanup into one app.
+QuietBox is a local-first Android SMS and contact organizer. It puts conversations, Persian spam review and address-book cleanup in one app, so organizing the inbox does not require moving its contents to a separate service. [Project story](Docs/Product/Product-Story.md) · [Product principles](Docs/Product/Product-Principles.md)
 
-- Read, reply to and organize text messages with local search, categories, drafts and scheduled sending.
-- Review likely Persian spam, sender rules, verification codes and pending deletions.
-- Manage contacts, protect focus time and export QuietBox settings and rules as a local backup.
+## Install and compatibility
 
-## Install
+- **Stable release**. Download `QuietBox.apk` from [GitHub Releases](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest). GitHub's Latest link excludes pre-releases.
+- **2.8.0 pre-release**. Get this newer build from its [release page](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/tag/v2.8.0). Version 2.8.1 is in development and awaits QA and release approval.
+- **Android requirements**. Android 7.0 (API 24) or later. Text messaging needs compatible SMS service and Android's default SMS role. Use an APK signed by the same certificate for an in-place update. [Default SMS setup](Docs/UserStories/default-sms.md) · [Update flow](Docs/UserStories/app-update.md)
 
-Download `QuietBox.apk` from [GitHub Releases](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest). QuietBox requires Android 7.0 (API 24) or later. On first launch, follow the in-app instructions to grant the default SMS role. Allow Contacts access to see saved names and manage your address book. When QuietBox holds the default SMS role, picture and group MMS are unavailable. RCS is outside the app's scope.
+## Features
 
-## Project status
+| Area | What QuietBox supports |
+| --- | --- |
+| SMS management | Conversations, local search, categories, Unread, pinning, per-number drafts, quoted replies, SIM choice, scheduled sending and available carrier delivery reports. [Inbox](Docs/UserStories/inbox.md) · [Send SMS](Docs/UserStories/send-sms.md) · [Scheduled SMS](Docs/UserStories/scheduled-sms.md) |
+| Contact management | Find and edit device contacts, choose a recipient number, review duplicate links and export or remove selected contact records. [Contacts](Docs/UserStories/contacts.md) · [Multiple numbers](Docs/UserStories/multiple-numbers.md) |
+| Cleanup | Review selected messages, stage deletions with Undo, scan verification codes and manage incoming sender or keyword rules. [Message Cleanup](Docs/UserStories/cleanup.md) · [Verification codes](Docs/UserStories/otp.md) |
+| Persian spam detection | Bundled offline classifier with local feedback, candidate review and explicit rules. [Persian model](Docs/UserStories/persian-model.md) · [Model feedback](Docs/UserStories/model-feedback.md) |
+| Focus and Insights | Use a timed Focus session and review local filtering and messaging counts. [Focus and Insights](Docs/UserStories/focus.md) |
+| Notifications | See conversation alerts and use eligible actions such as Reply, Delete and Mark as read. Configure per-category channels through Android. [Notifications and recovery](Docs/UX/Notifications-and-Recovery.md) |
+| Customization | Adjust theme, chat appearance, gesture options, layout and startup destination. [Settings and privacy](Docs/UserStories/settings.md) · [Shared controls](Docs/UX/Shared-Controls-and-Conversation-Actions.md) |
 
-The 2.8.0 release focuses on a compact SMS composer and a clearer Cleanup workspace. [Changelog](CHANGELOG.md)
+## Privacy, permissions and offline use
 
-[Product documentation](Docs/README.md) covers features, onboarding, architecture and testing.
+QuietBox uses Android's SMS and Contacts providers. Inbox search, rules, model feedback, drafts, backups and Insights run locally. Sending text still requires carrier SMS service. Checking for app updates, refreshing the optional catalog and loading map tiles use the Internet. Exports go to the destination you choose. [Data ownership](Docs/Architecture/Data-Architecture.md) · [Internet access and data sent](Docs/Architecture/Internet-Access.md)
 
-QuietBox uses a [proprietary license](LICENSE). [Third-party components](Docs/Development/Third-Party.md) retain their upstream terms.
+The app requests the default SMS role for provider writes. Contacts, notifications and current location request their associated permissions for the features that use them. [Permission setup](Docs/UserStories/permissions.md) · [Welcome and access](Docs/UX/Onboarding.md)
 
-[Internet access and data flow](Docs/Architecture/Internet-Access.md) explains when QuietBox connects, which services it contacts, and what information is sent.
+## Architecture and build
+
+QuietBox uses Kotlin, Jetpack Compose, Material 3, Room, DataStore and WorkManager. Android's SMS Provider holds the original messages. QuietBox keeps its local index and preferences separately. [System architecture](Docs/Architecture/System-Architecture.md)
+
+Open the project in Android Studio, or use JDK 25, the Gradle version in the repository's wrapper configuration, and the Android SDK packages declared in CI.
+
+```sh
+gradle :app:testDebugUnitTest :app:lintRelease :app:assembleDebug :app:assembleRelease
+python3 .github/scripts/validate-docs.py
+```
+
+[Build setup and signing](Docs/Development/Development-Workflow.md) · [Android CI](.github/workflows/android-ci.yml) · [QA strategy](Docs/QA/QA-Strategy.md) · [2.8.1 QA report](Docs/QA/QuietBox-2.8.1-Report.md)
+
+## Known limitations
+
+- QuietBox supports text SMS. MMS and RCS are outside scope. Multi-recipient sends deliver a separate SMS per number, with optional local batch history. [Scope decisions](Docs/Product/Rejected-Features.md) · [Local SMS groups](Docs/UserStories/local-sms-groups.md)
+- Notification presentation, vibration, and iPhone Tapback interoperability depend on system settings, device behavior and received SMS format. [Notification behavior](Docs/UX/Notifications-and-Recovery.md) · [Private notification audio](Docs/Architecture/Private-Notification-Audio.md) · [Tapback compatibility](Docs/UX/Shared-Controls-and-Conversation-Actions.md#iphone-tapback-over-sms)
+- An SMS delivery report depends on the carrier. Recognized Iranian operator prefixes represent original allocation and may differ after number portability. [Delivery details](Docs/UserStories/message-details.md) · [Prefix references](Docs/Architecture/Iranian-Mobile-Prefixes.md)
+- Direct assignment of individual Cleanup results to custom Inbox categories is outside the current flow. [Cleanup story](Docs/UserStories/cleanup.md)
+
+## Release history and roadmap
+
+Version 2.0 introduced QuietBox's public Android APK. The subsequent milestones cover default SMS handling, Persian spam detection, conversations, local backup and more precise cleanup and notification controls. [Changelog](CHANGELOG.md) · [Timeline](Docs/Product/Product-Evolution.md)
+
+The 2.8.1 work addresses search, chat navigation, input and upgrade behavior. The visual identity redesign is a separate future phase. The interactive tutorial remains a research proposal. [Feature inventory](Docs/Product/Feature-Inventory.md) · [Tutorial research](Docs/UX/Interactive-Tutorial-Research.md)
+
+QuietBox uses a [proprietary license](LICENSE). Bundled resources and libraries retain their upstream terms. [Third-party resources and licenses](Docs/Development/Third-Party.md)
 
 ---
 

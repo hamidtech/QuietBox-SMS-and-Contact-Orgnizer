@@ -41,7 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import com.example.ui.components.QuietBoxFormInput
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -264,10 +264,10 @@ fun FocusScreen(
                                         )
                                     }
                                 }
-                                OutlinedTextField(
+                                QuietBoxFormInput(
                                     value = sessionLabel,
                                     onValueChange = { sessionLabel = it },
-                                    label = { Text("Focus Session Goal") },
+                                    label = "Focus Session Goal",
                                     singleLine = true,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -412,10 +412,10 @@ fun FocusScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            OutlinedTextField(
+                            QuietBoxFormInput(
                                 value = newKeyword,
                                 onValueChange = { newKeyword = it },
-                                label = { Text("Add distraction keyword") },
+                                label = "Add distraction keyword",
                                 singleLine = true,
                                 modifier = Modifier
                                     .weight(1f)
