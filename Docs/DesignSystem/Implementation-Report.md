@@ -28,7 +28,7 @@ The legacy round icon alias from `values/launcher.xml` was replaced by an explic
 
 ## 6. Modified source locations
 
-- The manifest and qualified resource folders map launcher and system splash variants.
+- Qualified resources provide the launcher and system splash variants referenced by the existing manifest.
 - Compose navigation configuration and MainActivity resolve the feature icons.
 - Welcome, recovery, empty-state and focus components resolve the runtime illustrations.
 - ContactAvatar and ChatWallpaper provide updated defaults, based on existing photo and wallpaper behavior.
@@ -44,13 +44,13 @@ Android supplies the splash transition, icon mask and notification tint. The fea
 
 ## 9. Build and test results
 
-The visual revision requires a new Android build and test record. [The earlier functional candidate report](../QA/QuietBox-2.8.1-Report.md) records 50 unit tests and API 36 smoke for an earlier commit. Those checks predate the visual revision.
+The first visual candidate passed 50 unit tests and built Debug and Release APKs. Its Android API 36 test exposed a default-SMS button below the visible area in the setup guide. The guide now uses smaller artwork and places the primary button above the navigation controls. [QuietBox PR #6](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/6) links the CI results and emulator captures for the latest candidate.
 
 | Check | Evidence |
 | --- | --- |
-| SVG, XML, Lottie and resource integrity | Record validator output against the final review commit. |
-| Debug and Release build, unit tests and Lint | Pending visual revision CI evidence. |
-| Emulator coverage | Pending visual revision CI evidence. |
+| SVG, XML, Lottie and resource integrity | Checked by the visual asset validator in Android CI. |
+| Debug and Release build, unit tests and Lint | See the current run linked from PR #6. |
+| Emulator coverage | See the current run linked from PR #6. |
 | Hardware launcher masks, system tint, alert panel/AOD, reduced motion, font scaling and TalkBack | Not verified. Code review and artwork previews cannot establish device behavior. |
 
 ## 10. Known limitations

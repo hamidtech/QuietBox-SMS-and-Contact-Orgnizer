@@ -13,6 +13,7 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
 WIDTH, HEIGHT = 256, 176
+DRAWABLE_WIDTH_DP, DRAWABLE_HEIGHT_DP = 192, 132
 FOREST = "#164E43"
 INK = "#0A2B24"
 MINT = "#6ED6BE"
@@ -285,10 +286,17 @@ def svg_shapes(layers, dark=False):
             for _, shapes, _ in layers for shape in shapes]
 
 
+def android_paint(color, dark):
+    if dark and color in DARK:
+        name, _ = DARK[color]
+        return f"@color/qb_art_dark_{name}"
+    return color
+
+
 def vector_shapes(layers, dark=False):
     return [f'    <path android:pathData="{path_text(shape.path)}"'
-            + (f' android:fillColor="{paint(shape.fill, dark)}"' if shape.fill != NONE else "")
-            + (f' android:strokeColor="{paint(shape.stroke, dark)}" android:strokeWidth="{shape.width}"'
+            + (f' android:fillColor="{android_paint(shape.fill, dark)}"' if shape.fill != NONE else "")
+            + (f' android:strokeColor="{android_paint(shape.stroke, dark)}" android:strokeWidth="{shape.width}"'
                ' android:strokeLineJoin="round" android:strokeLineCap="round"' if shape.stroke != NONE else "")
             + " />" for _, shapes, _ in layers for shape in shapes]
 
@@ -388,8 +396,8 @@ def export_sources():
         (svg_dir / f"{slug}.svg").write_text("\n".join(svg) + "\n", encoding="utf-8")
         for dark in (False, True):
             vector = ['<?xml version="1.0" encoding="utf-8"?>',
-                      f'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="{WIDTH}dp"',
-                      f'    android:height="{HEIGHT}dp" android:viewportWidth="{WIDTH}" android:viewportHeight="{HEIGHT}">',
+                      f'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="{DRAWABLE_WIDTH_DP}dp"',
+                      f'    android:height="{DRAWABLE_HEIGHT_DP}dp" android:viewportWidth="{WIDTH}" android:viewportHeight="{HEIGHT}">',
                       *vector_shapes(layers, dark), "</vector>"]
             suffix = "_dark" if dark else ""
             (drawable / f"{resource}{suffix}.xml").write_text("\n".join(vector) + "\n", encoding="utf-8")
