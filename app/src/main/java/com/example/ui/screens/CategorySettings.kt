@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.categoryFeatureIcon
 import com.example.ui.components.QuietBoxFormInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -29,7 +30,7 @@ fun CategorySettings(
     categories.forEach { category ->
         val summary = if (category.senderOnly) "Sender only · ${category.senders.size} senders · ${category.color.label}"
             else "${category.keywords.size} keywords · ${category.senders.size} senders · ${category.color.label}"
-        SettingsLink(category.name, summary) {
+        SettingsLink(category.name, summary, categoryFeatureIcon(category.id)) {
             editingId = category.id
         }
     }

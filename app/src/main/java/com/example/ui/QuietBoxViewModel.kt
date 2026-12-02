@@ -140,6 +140,8 @@ class QuietBoxViewModel(
 
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
+    private val _cleanupSuccess = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val cleanupSuccess: SharedFlow<String> = _cleanupSuccess.asSharedFlow()
 
     // Contacts Cleaner State
     private val _allContacts = MutableStateFlow<List<DeviceContact>>(emptyList())
@@ -1496,7 +1498,9 @@ class QuietBoxViewModel(
             val result = contactRepository.bulkDeleteContacts(ids)
             result.onSuccess { outcome ->
                 _staleCheckedIdsOverride.value = emptySet()
-                _snackbarMessages.emit("Removed ${outcome.removed} contacts · ${outcome.remaining} not removed")
+                val message = "Removed ${outcome.removed} contacts · ${outcome.remaining} not removed"
+                if (outcome.removed > 0 && outcome.remaining == 0) _cleanupSuccess.emit(message)
+                else _snackbarMessages.emit(message)
                 refreshContacts()
             }.onFailure { err ->
                 _snackbarMessages.emit("Cleanup failed: ${err.message}")

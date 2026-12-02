@@ -21,7 +21,7 @@ Back changes the current page; Skip records completion; returning installations 
 
 ## Failure scenarios
 
-Missing animation or reduced motion shows an accessible illustration; denied role remains recoverable.
+Missing animation or reduced motion leaves the matching static illustration visible. The page title, description and controls carry the accessible content independent of the art. A denied SMS role remains recoverable. [Illustration guidelines](../DesignSystem/Illustration-Guidelines.md)
 
 ## Acceptance criteria
 

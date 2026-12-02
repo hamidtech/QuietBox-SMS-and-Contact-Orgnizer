@@ -16,7 +16,7 @@ sequenceDiagram
     UI->>App: Continue to SMS access
 ```
 
-The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
+The diagram follows the main path. Welcome art is bundled and renders a matching static illustration when the composition is unavailable or animations are disabled. The user story records alternative flows and access recovery.
 
 ---
 

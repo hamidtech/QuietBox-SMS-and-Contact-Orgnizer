@@ -29,6 +29,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
@@ -49,6 +51,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -89,11 +94,13 @@ import com.example.ui.screens.UpdateSection
 import com.example.data.local.ThemeMode
 import androidx.core.view.WindowCompat
 import androidx.navigation.toRoute
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.example.ui.screens.ConversationsScreen
 import com.example.ui.components.DeleteUndoNotice
+import com.example.ui.components.QuietBoxArtwork
 import com.example.domain.InboxBucket
 import com.example.ui.navigation.BlocklistRoute
 import com.example.ui.navigation.ContactsRoute
@@ -110,6 +117,12 @@ import com.example.ui.screens.InboxScreen
 import com.example.ui.screens.InsightsScreen
 import com.example.ui.screens.WelcomeGate
 import com.example.ui.theme.QuietBoxTheme
+
+private data class CleanupSuccessVisuals(override val message: String) : SnackbarVisuals {
+    override val actionLabel: String? = null
+    override val withDismissAction = false
+    override val duration = SnackbarDuration.Short
+}
 
 class MainActivity : ComponentActivity() {
 
@@ -282,6 +295,11 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
             snackbarHostState.showSnackbar(msg)
         }
     }
+    LaunchedEffect(viewModel) {
+        viewModel.cleanupSuccess.collect { message ->
+            snackbarHostState.showSnackbar(CleanupSuccessVisuals(message))
+        }
+    }
 
     fun navigateTopLevel(route: Any) {
         val inbox = navController.graph.findStartDestination().id
@@ -309,8 +327,22 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = {
                 val batch = deleteNotice
-                if (batch == null) SnackbarHost(hostState = snackbarHostState)
-                else DeleteUndoNotice(batch, viewModel::undoDelete, viewModel::dismissDeleteNotice)
+                if (batch == null) {
+                    SnackbarHost(hostState = snackbarHostState) { data ->
+                        if (data.visuals is CleanupSuccessVisuals) {
+                            Snackbar(modifier = Modifier.padding(12.dp),
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ) {
+                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    QuietBoxArtwork(R.drawable.ill_cleanup_success, R.drawable.ill_cleanup_success_dark,
+                                        Modifier.size(40.dp))
+                                    Text(data.visuals.message, modifier = Modifier.padding(start = 8.dp))
+                                }
+                            }
+                        } else Snackbar(data)
+                    }
+                } else DeleteUndoNotice(batch, viewModel::undoDelete, viewModel::dismissDeleteNotice)
             },
             bottomBar = {
                 if (topLevelVisible && !useNavRail) {
@@ -328,7 +360,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onClick = { navigateTopLevel(dest.route) },
                                 icon = {
                                     Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                        painter = painterResource(if (selected) dest.selectedIcon else dest.unselectedIcon),
                                         contentDescription = stringResource(dest.label)
                                     )
                                 },
@@ -370,7 +402,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onClick = { navigateTopLevel(dest.route) },
                                 icon = {
                                     Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                        painter = painterResource(if (selected) dest.selectedIcon else dest.unselectedIcon),
                                         contentDescription = stringResource(dest.label)
                                     )
                                 },
@@ -559,7 +591,24 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     SettingsSection.PRIVACY -> PrivacySettings(
                                         prefs.privacyRedactOverview, viewModel::setPrivacyRedactOverview, viewModel::wipeAllLocalData
                                     )
-                                    SettingsSection.ABOUT -> UpdateSection()
+                                    SettingsSection.ABOUT -> {
+                                        Row(
+                                            modifier = Modifier.padding(vertical = 8.dp),
+                                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                        ) {
+                                            Image(
+                                                painterResource(R.drawable.ic_quietbox_brand),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(32.dp)
+                                            )
+                                            Text(
+                                                stringResource(R.string.app_name),
+                                                modifier = Modifier.padding(start = 12.dp),
+                                                style = MaterialTheme.typography.titleLarge
+                                            )
+                                        }
+                                        UpdateSection()
+                                    }
                                 }
                             }
                         }

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxArtwork
+import com.example.ui.components.ContactAvatar
 import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,7 +41,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -762,20 +763,7 @@ private fun ContactsPermissionOnboarding(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.primaryContainer,
-            shape = CircleShape,
-            modifier = Modifier.size(72.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Filled.Contacts,
-                    contentDescription = "Contacts Cleaner",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(34.dp)
-                )
-            }
-        }
+        QuietBoxArtwork(R.drawable.ill_contacts_permission, R.drawable.ill_contacts_permission_dark, Modifier.size(124.dp))
         Spacer(Modifier.height(18.dp))
         Text(
             text = "Contact Cleaner & Source Audit",
@@ -913,7 +901,6 @@ private fun ContactCleanerCard(
             confirmButton = { TextButton(onClick = { chooseNumber = false }) { Text("Cancel") } }
         )
     }
-    val initial = contact.displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
 
     Card(
         modifier = Modifier
@@ -947,19 +934,7 @@ private fun ContactCleanerCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Checkbox(checked = isSelected, onCheckedChange = null)
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = initial,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
+                    ContactAvatar(contact.displayName, contact.photoUri, Modifier.size(36.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = contact.displayName,

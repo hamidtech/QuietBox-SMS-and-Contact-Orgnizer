@@ -8,6 +8,7 @@ Start with the [product story](Product/Product-Story.md) for the reason QuietBox
 | Architecture | [System architecture](Architecture/System-Architecture.md), [data architecture](Architecture/Data-Architecture.md), [Internet access and data sent](Architecture/Internet-Access.md), [architecture decisions](Architecture/ADRs/README.md) |
 | Journeys | [User stories](UserStories/README.md), [sequence diagrams](SequenceDiagrams/README.md) |
 | Development | [Agents](Development/Agents.md), [skills](Development/Skills.md), [workflow and build](Development/Development-Workflow.md), [third-party notices](Development/Third-Party.md) |
+| Design System | [Identity, standards and asset handoff](DesignSystem/README.md) · [Implementation report](DesignSystem/Implementation-Report.md) |
 | UX | [Welcome, access setup and planned tutorial](UX/Onboarding.md), [notifications and safe recovery](UX/Notifications-and-Recovery.md), [conversation, cleanup and settings revision](UX/Conversation-and-Cleanup-Revision.md), [shared controls and conversation actions](UX/Shared-Controls-and-Conversation-Actions.md) |
 | QA | [Verified regression baseline](QA/Regression-Baseline.md), [acceptance scenarios](QA/Preview-Acceptance.md) |
 

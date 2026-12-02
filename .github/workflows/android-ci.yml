@@ -24,6 +24,9 @@ jobs:
         id: android_changes
         run: python3 .github/scripts/android-build-needed.py >> "$GITHUB_OUTPUT"
 
+      - name: Validate visual resources and exports
+        run: python3 .github/scripts/validate-visual-assets.py
+
       - uses: actions/setup-java@v6.3.0
         if: steps.android_changes.outputs.needed == 'true'
         with:
@@ -65,6 +68,8 @@ jobs:
       - name: Verify the Android SMS role, receive, delete, and compose
         if: steps.android_changes.outputs.needed == 'true'
         uses: reactivecircus/android-emulator-runner@v2.38.0
+        env:
+          QUIETBOX_SCREENSHOT_DIR: build/visual-evidence
         with:
           api-level: 36
           target: google_apis
@@ -88,4 +93,12 @@ jobs:
             app/build/reports/tests/
             app/build/reports/lint-results-release.*
             app/schemas/
+          if-no-files-found: ignore
+
+      - name: Upload Android visual checkpoints
+        if: always() && steps.android_changes.outputs.needed == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: quietbox-visual-evidence
+          path: build/visual-evidence/
           if-no-files-found: ignore

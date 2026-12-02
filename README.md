@@ -1,5 +1,10 @@
 # QuietBox
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Docs/DesignSystem/Brand/Wordmark/quietbox-lockup-dark.svg">
+  <img src="Docs/DesignSystem/Brand/Wordmark/quietbox-lockup.svg" alt="QuietBox wordmark and Q speech-bubble symbol" width="340">
+</picture>
+
 QuietBox is a local-first Android SMS and contact organizer. It puts conversations, Persian spam review and address-book cleanup in one app, so organizing the inbox does not require moving its contents to a separate service. [Project story](Docs/Product/Product-Story.md) · [Product principles](Docs/Product/Product-Principles.md)
 
 ## Install and compatibility
@@ -50,7 +55,7 @@ python3 .github/scripts/validate-docs.py
 
 Version 2.0 introduced QuietBox's public Android APK. The subsequent milestones cover default SMS handling, Persian spam detection, conversations, local backup and more precise cleanup and notification controls. [Changelog](CHANGELOG.md) · [Timeline](Docs/Product/Product-Evolution.md)
 
-The 2.8.1 work addresses search, chat navigation, input and upgrade behavior. The visual identity redesign is a separate future phase. The interactive tutorial remains a research proposal. [Feature inventory](Docs/Product/Feature-Inventory.md) · [Tutorial research](Docs/UX/Interactive-Tutorial-Research.md)
+The 2.8.1 work addresses search, chat navigation, input, upgrade behavior and the QuietBox visual identity. The interactive tutorial remains a research proposal. [Design system](Docs/DesignSystem/README.md) [Feature inventory](Docs/Product/Feature-Inventory.md) · [Tutorial research](Docs/UX/Interactive-Tutorial-Research.md)
 
 QuietBox uses a [proprietary license](LICENSE). Bundled resources and libraries retain their upstream terms. [Third-party resources and licenses](Docs/Development/Third-Party.md)
 

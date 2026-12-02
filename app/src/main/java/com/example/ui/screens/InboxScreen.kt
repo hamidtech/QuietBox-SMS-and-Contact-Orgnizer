@@ -30,8 +30,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.sms.DeviceSms
 import androidx.compose.material.icons.filled.Settings
@@ -133,7 +133,7 @@ fun InboxScreen(
             Text("Manage SMS", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
             if (uiState.isDefaultSmsApp && uiState.hasReadSmsPermission) {
                 IconButton(onClick = { onCompose("") }) {
-                    Icon(Icons.Filled.Edit, contentDescription = "New SMS")
+                    Icon(Icons.Filled.Add, contentDescription = "New SMS")
                 }
             }
             IconButton(onClick = onOpenPrivacy) {

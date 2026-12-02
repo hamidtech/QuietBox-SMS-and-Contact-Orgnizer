@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -101,13 +102,18 @@ internal fun ChatWallpaperBackground(options: ChatOptions, modifier: Modifier) {
         }
         ChatWallpaper.DOODLES -> Canvas(modifier.background(colors.surfaceContainerLow)) {
             val step = 48.dp.toPx()
-            val ink = colors.primary.copy(alpha = .16f)
+            val ink = colors.onSurface.copy(alpha = .09f)
             for (row in 0..(size.height / step).toInt()) {
                 for (column in 0..(size.width / step).toInt()) {
                     val center = Offset((column + if (row % 2 == 0) .24f else .65f) * step, (row + .5f) * step)
-                    drawCircle(ink, radius = step * .13f, center = center, style = Stroke(width = 1.dp.toPx()))
-                    val displacement = Offset(step * .15f, -step * .16f)
-                    drawCircle(ink, radius = 1.7.dp.toPx(), center = center + displacement)
+                    val unit = step * .10f
+                    val weight = 1.dp.toPx()
+                    drawCircle(ink, radius = unit * 1.65f, center = center, style = Stroke(width = weight))
+                    drawLine(ink, center + Offset(unit, unit), center + Offset(unit * 1.85f, unit * 1.85f),
+                        strokeWidth = weight, cap = StrokeCap.Round)
+                    for (dot in -1..1) {
+                        drawCircle(ink, radius = unit * .19f, center = center + Offset(dot * unit * .55f, 0f))
+                    }
                 }
             }
         }

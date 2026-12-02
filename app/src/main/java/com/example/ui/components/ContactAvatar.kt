@@ -5,9 +5,11 @@ import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,7 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ContactAvatar(name: String?, photoUri: String?, modifier: Modifier = Modifier) {
+fun ContactAvatar(name: String?, photoUri: String?, modifier: Modifier = Modifier, group: Boolean = false) {
     val context = LocalContext.current
     val image by produceState<ImageBitmap?>(null, photoUri, context) {
         value = null
@@ -43,13 +45,26 @@ fun ContactAvatar(name: String?, photoUri: String?, modifier: Modifier = Modifie
             }
         }
     }
-    Surface(modifier, shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+    val initial = name?.trim()?.takeIf { it.isNotEmpty() }?.codePointAt(0)
+        ?.takeIf(Character::isLetter)?.let { String(Character.toChars(it)) }
+    val colors = MaterialTheme.colorScheme
+    val (container, ink) = when {
+        group -> colors.secondaryContainer to colors.onSecondaryContainer
+        initial == null -> colors.surfaceContainerHigh to colors.onSurfaceVariant
+        name.orEmpty().hashCode() % 2 == 0 -> colors.primaryContainer to colors.onPrimaryContainer
+        else -> colors.surfaceVariant to colors.onSurfaceVariant
+    }
+    Surface(modifier, shape = CircleShape, color = container, contentColor = ink) {
         Box(contentAlignment = Alignment.Center) {
             val bitmap = image
             when {
                 bitmap != null -> Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                !name.isNullOrBlank() -> Text(name.trim().take(1), style = MaterialTheme.typography.titleSmall)
-                else -> Icon(Icons.Default.Person, contentDescription = null)
+                initial != null && !group -> Text(initial, style = MaterialTheme.typography.titleSmall)
+                else -> Icon(
+                    if (group) Icons.Default.Group else Icons.Default.Person,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxWidth(.48f)
+                )
             }
         }
     }

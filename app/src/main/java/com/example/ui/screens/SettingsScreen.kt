@@ -23,6 +23,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -93,7 +95,15 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
             }
             if (listOf(title, subtitle, keywords).any { it.contains(query.trim(), ignoreCase = true) }) {
                 matched = true
-                SettingsLink(title, subtitle) { onOpen(section) }
+                val featureIcon = when (section) {
+                    SettingsSection.INBOX, SettingsSection.CONVERSATIONS -> R.drawable.qb_feature_conversations
+                    SettingsSection.FILTER_UPDATES -> R.drawable.qb_feature_smart_filters
+                    SettingsSection.CLEANUP -> R.drawable.qb_feature_cleanup
+                    SettingsSection.CATEGORIES -> R.drawable.qb_feature_categories
+                    SettingsSection.FOCUS -> R.drawable.qb_feature_focus
+                    else -> null
+                }
+                SettingsLink(title, subtitle, featureIcon) { onOpen(section) }
             }
         }
         if ("welcome onboarding introduction راهنما شروع".contains(query.trim(), ignoreCase = true)) {
@@ -131,11 +141,20 @@ fun SettingsPage(
 }
 
 @Composable
-fun SettingsLink(title: String, subtitle: String? = null, onClick: () -> Unit) {
+fun SettingsLink(
+    title: String,
+    subtitle: String? = null,
+    @DrawableRes icon: Int? = null,
+    onClick: () -> Unit
+) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (icon != null) {
+            Icon(painterResource(icon), contentDescription = null,
+                modifier = Modifier.padding(end = 12.dp), tint = MaterialTheme.colorScheme.primary)
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

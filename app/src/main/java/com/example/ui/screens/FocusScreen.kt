@@ -1,10 +1,10 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxArtwork
 import android.text.format.DateFormat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -56,13 +56,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -142,64 +138,30 @@ fun FocusScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(132.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.img_focus_shield),
-                                contentDescription = "Focus Shield banner artwork",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                Color.Black.copy(alpha = 0.15f),
-                                                Color.Black.copy(alpha = 0.62f)
-                                            )
-                                        )
-                                    )
-                            )
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             Row(
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Column {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
-                                        text = if (isFocusActive) prefs.focusLabel else "Ready for Deep Work",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = Color.White
+                                        if (isFocusActive) prefs.focusLabel else "Ready for Deep Work",
+                                        style = MaterialTheme.typography.titleLarge
                                     )
                                     Text(
-                                        text = if (isFocusActive) {
-                                            "${prefs.focusBlockedCounter} distraction(s) shielded this session"
-                                        } else {
-                                            "Auto-blocks distraction keywords while active"
-                                        },
+                                        if (isFocusActive) "${prefs.focusBlockedCounter} distraction(s) shielded this session"
+                                        else "Auto-blocks distraction keywords while active",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.88f)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    Surface(color = ext.focusContainer, contentColor = ext.onFocusContainer,
+                                        shape = MaterialTheme.shapes.small) {
+                                        Text(if (isFocusActive) "ACTIVE" else "STANDBY",
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            style = MaterialTheme.typography.labelSmall)
+                                    }
                                 }
-                                Surface(
-                                    color = if (isFocusActive) ext.focus else MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text(
-                                        text = if (isFocusActive) "ACTIVE" else "STANDBY",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                    )
-                                }
+                                QuietBoxArtwork(R.drawable.ill_focus_shield, R.drawable.ill_focus_shield_dark, Modifier.size(96.dp))
                             }
                         }
 

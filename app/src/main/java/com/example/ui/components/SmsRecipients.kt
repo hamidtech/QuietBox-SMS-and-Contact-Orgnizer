@@ -141,7 +141,10 @@ internal fun LocalGroupsDialog(
                 if (key == null) items(groups.keys.toList()) { group ->
                     val addresses = groups.getValue(group).first().recipients
                     TextButton(onClick = { key = group }) {
-                        Text(addresses.joinToString { label(it.address) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ContactAvatar(null, null, Modifier.size(32.dp), group = true)
+                            Text(addresses.joinToString { label(it.address) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 } else items(thread) { sent ->
                     val body = sent.recipients.firstNotNullOfOrNull { messages[it.smsId]?.body }

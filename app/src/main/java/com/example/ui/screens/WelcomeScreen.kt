@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxArtwork
 import android.animation.ValueAnimator
 import android.content.Context
 import android.os.Build
@@ -31,7 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -46,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -71,14 +70,15 @@ internal enum class WelcomeFeature(
     @StringRes val title: Int,
     @StringRes val description: Int,
     @RawRes val animation: Int,
-    @DrawableRes val fallback: Int
+    @DrawableRes val fallback: Int,
+    @DrawableRes val darkFallback: Int
 ) {
     CONVERSATIONS("conversations", R.string.welcome_conversations_title, R.string.welcome_conversations_description,
-        R.raw.welcome_conversations, R.drawable.ic_welcome_conversations),
+        R.raw.welcome_conversations, R.drawable.ic_welcome_conversations, R.drawable.ic_welcome_conversations_dark),
     CLEANUP("cleanup", R.string.welcome_cleanup_title, R.string.welcome_cleanup_description,
-        R.raw.welcome_cleanup, R.drawable.ic_welcome_cleanup),
+        R.raw.welcome_cleanup, R.drawable.ic_welcome_cleanup, R.drawable.ic_welcome_cleanup_dark),
     CONTACTS("contacts", R.string.welcome_contacts_title, R.string.welcome_contacts_description,
-        R.raw.welcome_contacts, R.drawable.ic_welcome_contacts)
+        R.raw.welcome_contacts, R.drawable.ic_welcome_contacts, R.drawable.ic_welcome_contacts_dark)
 }
 
 @Composable
@@ -220,15 +220,12 @@ private fun WelcomeIllustration(feature: WelcomeFeature, playing: Boolean) {
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(feature.animation))
     val animationProgress by animateLottieCompositionAsState(composition, isPlaying = playing)
     val illustration = Modifier.fillMaxWidth().height(208.dp)
-    if (composition == null) {
-        Box(illustration, contentAlignment = Alignment.Center) {
-            Icon(painterResource(feature.fallback), contentDescription = null, modifier = Modifier.size(112.dp),
-                tint = MaterialTheme.colorScheme.primary)
-        }
+    if (composition == null || !playing || com.example.ui.components.usesDarkArtwork()) {
+        QuietBoxArtwork(feature.fallback, feature.darkFallback, illustration)
     } else {
         LottieAnimation(
             composition = composition,
-            progress = { if (playing) animationProgress else 0.44f },
+            progress = { animationProgress },
             modifier = illustration
         )
     }

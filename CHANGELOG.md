@@ -2,7 +2,7 @@
 
 ## 2.8.1 · Unreleased
 
-This version is being prepared for review. Public release requires QA evidence, the separate visual revision and owner approval.
+This version is being prepared for review. Public release requires final candidate QA evidence and owner approval.
 
 ### Added
 
@@ -13,6 +13,7 @@ This version is being prepared for review. Public release requires QA evidence, 
 
 ### Changed
 
+- Rebuilt the QuietBox Q and speech-bubble identity across launcher, Android themed icon, notifications, splash, About and project documentation. Added a coherent feature icon and illustration family with refreshed Welcome playback and static fallbacks. [Design system](Docs/DesignSystem/README.md)
 - Swipe to Reply translates the bubble with the horizontal drag and returns it to rest on completion or cancellation. Reply remains available from the long-press menu.
 - New message uses a plus icon. Search, composer and rule forms share the rounded input surface and content-aware text direction.
 - Incoming notifications supply a sender name or address to Android's standard MessagingStyle. Reply queued and Delete Undo feedback are posted before removing the relevant incoming alert.
@@ -40,7 +41,7 @@ This version is being prepared for review. Public release requires QA evidence, 
 
 ### QA & testing
 
-Execution results for 2.8.1 are tracked separately from the validation evidence for 2.8.0. [2.8.1 QA report](Docs/QA/QuietBox-2.8.1-Report.md) · [Regression baseline](Docs/QA/Regression-Baseline.md)
+Execution results for the earlier functional candidate are tracked separately from the visual revision and from the validation evidence for 2.8.0. [Visual implementation report](Docs/DesignSystem/Implementation-Report.md). [2.8.1 QA report](Docs/QA/QuietBox-2.8.1-Report.md) · [Regression baseline](Docs/QA/Regression-Baseline.md)
 
 ## 2.8.0 · Pre-release
 
