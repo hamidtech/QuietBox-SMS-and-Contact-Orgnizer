@@ -10,4 +10,13 @@
     <string name="welcome_skip">رد کردن</string>
     <string name="welcome_start">شروع کنید</string>
     <string name="welcome_page_count">مرحلهٔ %1$d از %2$d</string>
+    <string name="welcome_categories_title">پیامک‌ها خودکار دسته‌بندی می‌شوند</string>
+    <string name="welcome_categories_description">وقتی QuietBox را برنامهٔ پیش‌فرض پیامک کنید، دسته‌های آماده پیامک‌های شما را روی همین گوشی مرتب می‌کنند.</string>
+    <string name="welcome_spam_actions">از اعلان یا منوی پیام، «نامزد هرزنامه» را انتخاب کنید. می‌توانید برای فرستنده یا واژه‌های انتخابی قانون هرزنامه بسازید.</string>
+    <string name="welcome_category_banks">بانک‌ها</string>
+    <string name="welcome_category_operators">اپراتورها</string>
+    <string name="welcome_category_shops">فروشگاه‌ها</string>
+    <string name="welcome_category_services">خدمات</string>
+    <string name="welcome_category_promotions">تبلیغات</string>
+    <string name="welcome_category_spam">هرزنامه</string>
 </resources>

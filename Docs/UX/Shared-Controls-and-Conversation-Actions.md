@@ -10,7 +10,7 @@ QuietBoxControls defines a 48 dp touch baseline, a 16 dp shared inset and an 8 d
 
 ## Quoted replies
 
-Select **Reply** from the long-press menu or use the enabled conversation reply swipe. During a horizontal swipe, the bubble follows the finger and returns to rest at the end. The composer shows the excerpt in a removable quote card. The quote marker is part of the outbound SMS text and stays out of the card. Tapping the displayed quote jumps to its unique earlier message at the same phone number, clears active chat filters and briefly highlights the original. If the original is missing or more than one earlier excerpt matches, the quote stays readable as a non-interactive card. A standard SMS app can display the plain-text quote.
+Select **Reply** from the long-press menu or use the enabled conversation reply swipe. During a horizontal swipe, the message bubble, its reaction control and its metadata follow the finger together and return to rest at the end. The composer shows the excerpt in a removable quote card. The quote marker is part of the outbound SMS text and stays out of the card. Tapping the displayed quote jumps to its unique earlier message at the same phone number, clears active chat filters and briefly highlights the original. If the original is missing or more than one earlier excerpt matches, the quote stays readable as a non-interactive card. A standard SMS app can display the plain-text quote.
 
 ## iPhone Tapback over SMS
 
@@ -28,7 +28,7 @@ Use **Message metadata** in chat settings to show the original operator allocati
 
 ## Composer attachments
 
-Press **Add to message** next to the entry field to open the panel beneath the composer row. The oval message input shows the SMS placeholder when empty and can grow to four lines. The plus and Send buttons align with the center of the field. The panel offers Current location, Choose on map, Contact details and Schedule SMS. Contact details lets you select fields, and location and selected contact details enter the draft as SMS text. The segment counter reflects the draft. Current location requests permission when needed. Schedule SMS is available for a valid single-recipient draft.
+Press **Add to message** next to the entry field to open the panel beneath the composer row. The oval message input shows the SMS placeholder when empty and can grow to four lines. Persian content starts at the right edge, including wrapped lines, and English content starts at the left edge. The field follows the draft text direction independently of the surrounding interface controls. The plus and Send buttons align with the center of the field. The panel offers Current location, Choose on map, Contact details and Schedule SMS. Contact details lets you select fields, and location and selected contact details enter the draft as SMS text. The segment counter reflects the draft. Current location requests permission when needed. Schedule SMS is available for a valid single-recipient draft.
 
 ---
 

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -138,7 +139,10 @@ internal fun QuietBoxMessageInput(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content)
+    val typography = MaterialTheme.typography.bodyLarge.copy(
+        textAlign = TextAlign.Start,
+        textDirection = TextDirection.Content
+    )
     BasicTextField(
         value = body,
         onValueChange = onBodyChange,
@@ -154,8 +158,11 @@ internal fun QuietBoxMessageInput(
                         .padding(horizontal = QuietBoxControls.inset, vertical = QuietBoxControls.gap),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    if (body.isEmpty()) Text(hint, color = colors.onSurfaceVariant, style = typography)
-                    field()
+                    if (body.isEmpty()) {
+                        Text(hint, Modifier.fillMaxWidth(), color = colors.onSurfaceVariant, style = typography)
+                    }
+                    // Start follows each paragraph's direction within the entire editing width.
+                    Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { field() }
                 }
             }
         }

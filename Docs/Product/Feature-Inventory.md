@@ -4,7 +4,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 
 | ID | Feature | Lifecycle | User need | Journey |
 | --- | --- | --- | --- | --- |
-| `first-launch` | First launch and Welcome | Implemented | Understand QuietBox before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) · [Artwork](../DesignSystem/Illustration-Guidelines.md) |
+| `first-launch` | First launch and Welcome | Implemented | Understand QuietBox and preview automatic categories before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) · [Artwork](../DesignSystem/Illustration-Guidelines.md) |
 | `interactive-tutorial` | Interactive Tutorial | Research only | Learn QuietBox through real controls at my own pace | [Story](../UserStories/interactive-tutorial.md) · [Diagram](../SequenceDiagrams/interactive-tutorial.md) |
 | `permissions` | Permission management | Implemented | Understand and recover required and optional Android permissions | [Story](../UserStories/permissions.md) · [Diagram](../SequenceDiagrams/permissions.md) |
 | `default-sms` | Default SMS app setup | Implemented | Read and manage actual device SMS in QuietBox | [Story](../UserStories/default-sms.md) · [Diagram](../SequenceDiagrams/default-sms.md) |
@@ -48,7 +48,9 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | Journey | Release acceptance target |
 | --- | --- |
 | [Search](../UserStories/search.md) and [Cleanup](../UserStories/cleanup.md) | Keep the query stable through filtering and recomposition. Preserve access to filter inputs with the software keyboard open. |
-| [Message reply](../UserStories/message-reply.md) and [Inbox](../UserStories/inbox.md) | Provide swipe and long-press reply, and allow a direct return to the newest SMS without moving users who are reading older content. |
+| [Message reply](../UserStories/message-reply.md) and [Inbox](../UserStories/inbox.md) | Move the full message row during reply swipes, preserve long-press reply and support a direct return to the newest SMS. |
+| [First launch](../UserStories/first-launch.md), [Categories](../UserStories/categories.md) and [Spam Candidate](../UserStories/spam-candidate.md) | Show automatic sender grouping and the notification or chat entry points for sender and keyword review before access setup. |
+| [Send SMS](../UserStories/send-sms.md) | Keep wrapped Persian and English drafts aligned to their reading edge across interface directions. |
 | [Operator identification](../UserStories/operator-identification.md) | Let the user change metadata between original operator allocation and exact remote number, with a number fallback. |
 | [Multiple numbers](../UserStories/multiple-numbers.md) and [Local groups](../UserStories/local-sms-groups.md) | Offer Android's contact picker alongside manual entry. Keep group sends as independent SMS and local history. |
 | [Settings and privacy](../UserStories/settings.md), [Pinning](../UserStories/pinning.md), and [App update](../UserStories/app-update.md) | Preserve existing conversation organization and preferences when installing a signed update. Package offline wallpapers with documented provenance. |

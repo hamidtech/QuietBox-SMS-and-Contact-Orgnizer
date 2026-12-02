@@ -22,7 +22,7 @@ Dismiss installer; keep installed version if there is no update.
 
 ## Failure scenarios
 
-Broken URL, network, checksum or signing mismatch aborts installation.
+Broken URL, network, checksum or signing mismatch aborts the download or handoff. Android still evaluates the APK when the installer opens, including any applicable Play Protect checks. [Installation checks](../Development/Installation-and-Play-Protect.md)
 
 ## Acceptance criteria
 

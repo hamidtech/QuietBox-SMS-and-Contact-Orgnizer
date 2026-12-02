@@ -711,14 +711,15 @@ private fun MessageBubble(
     val animatedColor by animateColorAsState(targetColor, tween(if (options.messageMotion) 180 else 0), label = "Message status")
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = if (incoming) Alignment.TopStart else Alignment.TopEnd) {
         Column(
-            Modifier.widthIn(max = minOf(maxWidth, 620.dp)),
+            Modifier.widthIn(max = minOf(maxWidth, 620.dp))
+                .graphicsLayer { translationX = translation },
             horizontalAlignment = if (incoming) Alignment.Start else Alignment.End
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!incoming) MessageQuickActions(onReact)
                 Box(Modifier.weight(1f, fill = false)) {
                     Surface(
-                        modifier = actions.graphicsLayer { translationX = translation },
+                        modifier = actions,
                 shape = RoundedCornerShape(
                     topStart = 18.dp, topEnd = 18.dp,
                     bottomStart = if (incoming) 5.dp else 18.dp,

@@ -13,16 +13,18 @@ QuietBox is a local-first Android SMS and contact organizer. It puts conversatio
 - **2.8.0 pre-release**. Get this newer build from its [release page](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/tag/v2.8.0). Version 2.8.1 is in development and awaits QA and release approval.
 - **Android requirements**. Android 7.0 (API 24) or later. Text messaging needs compatible SMS service and Android's default SMS role. Use an APK signed by the same certificate for an in-place update. [Default SMS setup](Docs/UserStories/default-sms.md) · [Update flow](Docs/UserStories/app-update.md)
 
+If Android shows a Play Protect warning during installation, check the exact message and confirm you downloaded a signed release APK. [Installation checks and Play Protect](Docs/Development/Installation-and-Play-Protect.md)
+
 ## Features
 
 | Area | What QuietBox supports |
 | --- | --- |
-| SMS management | Conversations, local search, categories, Unread, pinning, per-number drafts, quoted replies, SIM choice, scheduled sending and available carrier delivery reports. [Inbox](Docs/UserStories/inbox.md) · [Send SMS](Docs/UserStories/send-sms.md) · [Scheduled SMS](Docs/UserStories/scheduled-sms.md) |
+| SMS management | Conversations, local search, automatic sender categories for matching SMS, Unread, pinning, per-number drafts, quoted replies, SIM choice, scheduled sending and available carrier delivery reports. [Inbox](Docs/UserStories/inbox.md) · [Send SMS](Docs/UserStories/send-sms.md) · [Scheduled SMS](Docs/UserStories/scheduled-sms.md) |
 | Contact management | Find and edit device contacts, choose a recipient number, review duplicate links and export or remove selected contact records. [Contacts](Docs/UserStories/contacts.md) · [Multiple numbers](Docs/UserStories/multiple-numbers.md) |
 | Cleanup | Review selected messages, stage deletions with Undo, scan verification codes and manage incoming sender or keyword rules. [Message Cleanup](Docs/UserStories/cleanup.md) · [Verification codes](Docs/UserStories/otp.md) |
 | Persian spam detection | Bundled offline classifier with local feedback, candidate review and explicit rules. [Persian model](Docs/UserStories/persian-model.md) · [Model feedback](Docs/UserStories/model-feedback.md) |
 | Focus and Insights | Use a timed Focus session and review local filtering and messaging counts. [Focus and Insights](Docs/UserStories/focus.md) |
-| Notifications | See conversation alerts and use eligible actions such as Reply, Delete and Mark as read. Configure per-category channels through Android. [Notifications and recovery](Docs/UX/Notifications-and-Recovery.md) |
+| Notifications | See conversation alerts and use eligible actions such as Reply, Delete, Mark as read and Spam candidate for eligible messages. Configure per-category channels through Android. [Notifications and recovery](Docs/UX/Notifications-and-Recovery.md) · [Spam Candidate](Docs/UserStories/spam-candidate.md) |
 | Customization | Adjust theme, chat appearance, gesture options, layout and startup destination. [Settings and privacy](Docs/UserStories/settings.md) · [Shared controls](Docs/UX/Shared-Controls-and-Conversation-Actions.md) |
 
 ## Privacy, permissions and offline use

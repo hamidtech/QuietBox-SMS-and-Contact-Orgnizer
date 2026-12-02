@@ -10,16 +10,18 @@ This version is being prepared for review. Public release requires final candida
 - **Message metadata** in chat settings offers **Operator name** and **Phone number**. The default uses the known original allocation of the SMS endpoint, with the original number as fallback. The selected local SIM remains separate.
 - New message now offers Android's phone-number picker in addition to manual numbers, recent recipients and the in-app recipient list.
 - Original Rings and Grid chat backgrounds render offline with the selected theme. [Resource provenance](Docs/Development/Third-Party.md)
+- Welcome introduces automatic categories and shows where to review an eligible message as a spam candidate. [Welcome and access](Docs/UX/Onboarding.md)
 
 ### Changed
 
 - Rebuilt the QuietBox Q and speech-bubble identity across launcher, Android themed icon, notifications, splash, About and project documentation. Added a coherent feature icon and illustration family with refreshed Welcome playback and static fallbacks. [Design system](Docs/DesignSystem/README.md)
-- Swipe to Reply translates the bubble with the horizontal drag and returns it to rest on completion or cancellation. Reply remains available from the long-press menu.
+- Swipe to Reply moves the full message row, including the reaction control and metadata, with the horizontal drag. The row returns to rest on completion or cancellation. Reply remains available from the long-press menu.
 - New message uses a plus icon. Search, composer and rule forms share the rounded input surface and content-aware text direction.
 - Incoming notifications supply a sender name or address to Android's standard MessagingStyle. Reply queued and Delete Undo feedback are posted before removing the relevant incoming alert.
 
 ### Fixed
 
+- Multiline Persian drafts start at the right edge of the composer even when QuietBox uses a left-to-right interface. English drafts use the left edge.
 - Cleanup keeps the editable search text independent of filtering results. Pending matches are clearly indicated and older results are withheld when the query changes.
 - Plain-text message search treats Persian, Arabic and Latin digits consistently. Regex continues to match the original text.
 - The Filters rule sheet retains its fields while open, accounts for IME insets and brings the focused input into view.
@@ -37,6 +39,7 @@ This version is being prepared for review. Public release requires final candida
 
 ### Technical
 
+- Documented signed APK checks and the differences between an installer prompt, a signing mismatch and a Play Protect block. [Installation checks](Docs/Development/Installation-and-Play-Protect.md)
 - Kept the Android application ID and existing Room and DataStore storage. The new message metadata option defaults to the operator label for older settings.
 
 ### QA & testing

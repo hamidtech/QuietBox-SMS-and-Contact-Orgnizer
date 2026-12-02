@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import tempfile
 import time
@@ -143,6 +144,11 @@ wait_for_text("Make space for useful messages", exact=True)
 tap("Next", exact=True)
 wait_for_text("Keep useful contacts close", exact=True)
 capture_visual("03-welcome-contacts")
+tap("Next", exact=True)
+wait_for_text("Your SMS, sorted automatically", exact=True)
+wait_for_text("Mobile operators", exact=True)
+wait_for_text("Create a Spam rule for that sender or selected keywords.")
+capture_visual("14-welcome-categories")
 tap("Get started", exact=True)
 wait_for_text("Set as default SMS app", exact=True)
 tap("Next", exact=True)
@@ -202,6 +208,15 @@ adb("shell", "input", "swipe", str(reply_x), str(reply_y), str(reply_x), str(rep
 tap("Reply with quote", exact=True)
 wait_for_text("Reply to message", exact=True)
 wait_for_text(("QuietBoxSmoke", "SecondQuietBoxSmoke"), exact=True)
+tap_description("Remove reply quote")
+# Swipe the same message toward the center without touching the navigation edge.
+reply_x, reply_y = center(wait_for_text("SecondQuietBoxSmoke", exact=True))
+dpi = int(re.findall(r"(?:Physical|Override) density: (\d+)", adb("shell", "wm", "density"))[-1])
+screen_width = int(re.findall(r"(?:Physical|Override) size: (\d+)x\d+", adb("shell", "wm", "size"))[-1])
+toward_center = 1 if reply_x < screen_width / 2 else -1
+adb("shell", "input", "swipe", str(reply_x), str(reply_y),
+    str(reply_x + toward_center * round(76 * dpi / 160)), str(reply_y), "480")
+wait_for_text("Reply to message", exact=True)
 tap_description("Remove reply quote")
 tap_description("Add to message")
 wait_for_text("Current location", exact=True)
@@ -420,3 +435,11 @@ for _ in range(15):
     time.sleep(1)
 else:
     raise AssertionError("QuietBox did not update the grouped SMS notification")
+
+# The SMS hand-off pre-fills a real editor value without requiring a Persian
+# keyboard on the runner. Preserve the screenshot for wrapped RTL review.
+persian = "این یک پیام فارسی آزمایشی است که در یک جمله طولانی نوشته شده تا چند خط در کادر پیام داشته باشد"
+adb("shell", f"am start -W -a android.intent.action.SENDTO -d smsto:15551234567 --es sms_body {shlex.quote(persian)}")
+wait_for_node("Message", "content-desc", exact=True)
+wait_for_text(persian)
+capture_visual("15-composer-persian")

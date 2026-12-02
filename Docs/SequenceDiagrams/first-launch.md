@@ -11,12 +11,13 @@ sequenceDiagram
     User->>App: Launch
     App->>Store: Read saved or upgrade state
     App->>UI: Show Welcome if first launch
+    UI-->>User: Introduce sender categories and Spam candidate review
     User->>UI: Skip or get started
     UI->>Store: Record completion
     UI->>App: Continue to SMS access
 ```
 
-The diagram follows the main path. Welcome art is bundled and renders a matching static illustration when the composition is unavailable or animations are disabled. The user story records alternative flows and access recovery.
+The diagram follows the main path. Welcome shows bundled imagery or category chips, depending on the page. Bundled motion illustrations have matching static fallbacks. The user story records alternative flows and access recovery.
 
 ---
 
