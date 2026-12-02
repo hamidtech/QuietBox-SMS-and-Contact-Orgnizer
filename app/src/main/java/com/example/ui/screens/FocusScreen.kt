@@ -216,12 +216,14 @@ fun FocusScreen(
                             }
 
                             if (!isFocusActive) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                                ) {
                                     listOf(15, 25, 45, 90).forEach { mins ->
                                         FilterChip(
                                             selected = selectedMinutes == mins,
                                             onClick = { selectedMinutes = mins },
-                                            label = { Text("${mins}m") },
+                                            label = { Text("${mins}m", maxLines = 1, softWrap = false) },
                                             modifier = Modifier.testTag("focus_preset_$mins")
                                         )
                                     }

@@ -213,23 +213,20 @@ fun ContactsScreen(
                     }
                     // Header
                     item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Contact Cleaner",
-                                    style = MaterialTheme.typography.headlineMedium
-                                )
-                                Text(
-                                    text = "${uiState.dashboard.totalContacts} contacts across ${uiState.dashboard.sourceBreakdowns.size} source(s)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Row {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(
+                                text = "Contact Cleaner",
+                                style = MaterialTheme.typography.headlineMedium
+                            )
+                            Text(
+                                text = "${uiState.dashboard.totalContacts} contacts across ${uiState.dashboard.sourceBreakdowns.size} source(s)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
                                 IconButton(onClick = { openContactEditor(context, null, "") }) {
                                     Icon(Icons.Filled.PersonAdd, "Add contact")
                                 }

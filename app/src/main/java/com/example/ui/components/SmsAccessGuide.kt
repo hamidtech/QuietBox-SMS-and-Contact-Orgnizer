@@ -49,9 +49,9 @@ fun SmsAccessGuide(isDefault: Boolean, onSetDefault: (Intent) -> Unit, onAllowSm
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         OutlinedCard(Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 QuietBoxArtwork(R.drawable.ill_sms_permission, R.drawable.ill_sms_permission_dark, Modifier.size(56.dp))
                 HorizontalPager(pager, modifier = Modifier.fillMaxWidth()) { page ->
