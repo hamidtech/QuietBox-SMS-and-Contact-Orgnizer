@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <title>Promotions</title>
+  <path d="M4 10h5l8-4v12l-8-4H4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Zm2 4 2 5.5h2L9 14" stroke="#8B5500"/>
+  <path d="M20 9l1.5-1m-1.5 7 1.5 1" stroke="#9D5D00"/>
+</svg>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="256dp"
+    android:height="176dp" android:viewportWidth="256" android:viewportHeight="176">
+    <path android:pathData="M111 25 L145 25 C178.69 25 206 52.31 206 86 L206 90 C206 123.69 178.69 151 145 151 L111 151 C77.31 151 50 123.69 50 90 L50 86 C50 52.31 77.31 25 111 25 Z" android:fillColor="#1E4036" />
+    <path android:pathData="M47 111 C42 91 46 69 58 55 M208 68 C213 88 210 104 197 122" android:strokeColor="#6C9E91" android:strokeWidth="1.5" android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M198 154 C198 156.21 166.66 158 128 158 C89.34 158 58 156.21 58 154 C58 151.79 89.34 150 128 150 C166.66 150 198 151.79 198 154 Z" android:fillColor="#6C9E91" />
+    <path android:pathData="M105 36 L148 36 C155.18 36 161 41.82 161 49 L161 137 C161 144.18 155.18 150 148 150 L105 150 C97.82 150 92 144.18 92 137 L92 49 C92 41.82 97.82 36 105 36 Z" android:fillColor="#6C9E91" />
+    <path android:pathData="M102 31 L145 31 C152.18 31 158 36.82 158 44 L158 132 C158 139.18 152.18 145 145 145 L102 145 C94.82 145 89 139.18 89 132 L89 44 C89 36.82 94.82 31 102 31 Z" android:fillColor="#ADE5D4" />
+    <path android:pathData="M103 37 L144 37 C148.97 37 153 41.03 153 46 L153 130 C153 134.97 148.97 139 144 139 L103 139 C98.03 139 94 134.97 94 130 L94 46 C94 41.03 98.03 37 103 37 Z" android:fillColor="#253C36" />
+    <path android:pathData="M117 41 L130 41 C130.83 41 131.5 41.67 131.5 42.5 L131.5 42.5 C131.5 43.33 130.83 44 130 44 L117 44 C116.17 44 115.5 43.33 115.5 42.5 L115.5 42.5 C115.5 41.67 116.17 41 117 41 Z" android:fillColor="#6C9E91" />
+    <path android:pathData="M117.7 134 L129.3 134 C129.96 134 130.5 134.54 130.5 135.2 L130.5 135.3 C130.5 135.96 129.96 136.5 129.3 136.5 L117.7 136.5 C117.04 136.5 116.5 135.96 116.5 135.3 L116.5 135.2 C116.5 134.54 117.04 134 117.7 134 Z" android:fillColor="#6C9E91" />
+    <path android:pathData="M81 98 L81 114 L97 100 Z" android:fillColor="#ADE5D4" />
+    <path android:pathData="M80 66 L124 66 C131.73 66 138 72.27 138 80 L138 90 C138 97.73 131.73 104 124 104 L80 104 C72.27 104 66 97.73 66 90 L66 80 C66 72.27 72.27 66 80 66 Z" android:fillColor="#ADE5D4" />
+    <path android:pathData="M84.7 84 C84.7 85.49 83.49 86.7 82 86.7 C80.51 86.7 79.3 85.49 79.3 84 C79.3 82.51 80.51 81.3 82 81.3 C83.49 81.3 84.7 82.51 84.7 84 Z" android:fillColor="#286055" />
+    <path android:pathData="M98.7 84 C98.7 85.49 97.49 86.7 96 86.7 C94.51 86.7 93.3 85.49 93.3 84 C93.3 82.51 94.51 81.3 96 81.3 C97.49 81.3 98.7 82.51 98.7 84 Z" android:fillColor="#286055" />
+    <path android:pathData="M112.7 84 C112.7 85.49 111.49 86.7 110 86.7 C108.51 86.7 107.3 85.49 107.3 84 C107.3 82.51 108.51 81.3 110 81.3 C111.49 81.3 112.7 82.51 112.7 84 Z" android:fillColor="#286055" />
+    <path android:pathData="M183 108 C183 119.05 174.05 128 163 128 C151.95 128 143 119.05 143 108 C143 96.95 151.95 88 163 88 C174.05 88 183 96.95 183 108 Z" android:fillColor="#ADE5D4" />
+    <path android:pathData="M158 107 L168 107 C169.66 107 171 108.34 171 110 L171 115 C171 116.66 169.66 118 168 118 L158 118 C156.34 118 155 116.66 155 115 L155 110 C155 108.34 156.34 107 158 107 Z" android:fillColor="#286055" />
+    <path android:pathData="M159 107 L159 103 C159 97 167 97 167 103 L167 107" android:strokeColor="#286055" android:strokeWidth="2.4" android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M164.5 112 C164.5 112.83 163.83 113.5 163 113.5 C162.17 113.5 161.5 112.83 161.5 112 C161.5 111.17 162.17 110.5 163 110.5 C163.83 110.5 164.5 111.17 164.5 112 Z" android:fillColor="#ADE5D4" />
+    <path android:pathData="M185 57 C186 63 187 64 193 65 C187 66 186 67 185 73 C184 67 183 66 177 65 C183 64 184 63 185 57 Z" android:fillColor="#ADE5D4" />
+    <path android:pathData="M69 123 C69 124.66 67.66 126 66 126 C64.34 126 63 124.66 63 123 C63 121.34 64.34 120 66 120 C67.66 120 69 121.34 69 123 Z" android:fillColor="#ADE5D4" />
+</vector>

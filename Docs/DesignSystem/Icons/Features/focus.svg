@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <title>Focus</title>
+  <path d="M12 3c3 2 5.4 2.7 8 3v5c0 4.4-2.7 7.7-8 10-5.3-2.3-8-5.6-8-10V6c2.6-.3 5-1 8-3Z" stroke="#374285"/>
+  <path d="M13.4 7.7a4.3 4.3 0 0 0 2.9 6.5 4.6 4.6 0 1 1-2.9-6.5Z" stroke="#4D5592"/>
+</svg>

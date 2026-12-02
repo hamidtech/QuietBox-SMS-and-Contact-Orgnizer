@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.QuietBox" parent="Theme.QuietBox.Base">
+        <item name="android:windowSplashScreenBackground">@color/quietbox_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_quietbox_splash</item>
+    </style>
+</resources>

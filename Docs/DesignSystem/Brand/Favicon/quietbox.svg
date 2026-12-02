@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">QuietBox favicon</title>
+<rect x="1" y="1" width="94" height="94" rx="24" fill="#EAF6F1"/><defs>
+    <linearGradient id="quietbox-ink" x1="13" y1="11" x2="79" y2="89" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#36C59D" />
+      <stop offset=".53" stop-color="#107660" />
+      <stop offset="1" stop-color="#083C37" />
+    </linearGradient>
+  </defs>
+  <g fill="url(#quietbox-ink)" transform="translate(11 10) scale(.78)"><path fill-rule="evenodd" d="M47 8C24.36 8 6 26.36 6 49s18.36 41 41 41 41-18.36 41-41S69.64 8 47 8Z M47 25c13.81 0 25 10.97 25 24.5 0 5.37-1.76 10.34-4.78 14.39l3.71 9.52-10.95-3.71A25.1 25.1 0 0 1 47 74c-13.81 0-25-10.97-25-24.5S33.19 25 47 25Z"/><path fill-rule="nonzero" d="M73.97 75.35a6 6 0 0 1 8.48 0l7.31 7.31a6 6 0 0 1-8.48 8.48l-8.03-8.03a6 6 0 0 1 .72-7.76Z"/><path fill-rule="nonzero" d="M39 49a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z M50.5 49a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z M62 49a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z"/></g>
+</svg>

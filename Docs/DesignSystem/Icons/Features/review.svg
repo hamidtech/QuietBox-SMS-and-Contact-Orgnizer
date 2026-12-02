@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <title>Review</title>
+  <path d="M9 5h6a2 2 0 0 1 2 2v1H7V7a2 2 0 0 1 2-2Zm-2 2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" stroke="#164E43"/>
+  <path d="m8 14 2.3 2.3 5.7-5.5" stroke="#255F52"/>
+</svg>

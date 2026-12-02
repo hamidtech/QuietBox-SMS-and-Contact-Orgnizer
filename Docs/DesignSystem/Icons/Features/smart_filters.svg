@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <title>Smart Filters</title>
+  <path d="M4.5 4.5h15a1 1 0 0 1 .8 1.6L15 13v5.3a1 1 0 0 1-1.6.8L10 17v-4L3.7 6.1a1 1 0 0 1 .8-1.6Z" stroke="#164E43"/>
+  <path d="M7.7 8h8.6" stroke="#255F52"/>
+</svg>
