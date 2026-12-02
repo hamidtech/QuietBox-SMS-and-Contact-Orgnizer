@@ -6,7 +6,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | --- | --- | --- | --- | --- |
 | `first-launch` | First launch and Welcome | Implemented | Understand QuietBox and preview automatic categories before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) · [Artwork](../DesignSystem/Illustration-Guidelines.md) |
 | `interactive-tutorial` | Interactive Tutorial | Research only | Learn QuietBox through real controls at my own pace | [Story](../UserStories/interactive-tutorial.md) · [Diagram](../SequenceDiagrams/interactive-tutorial.md) |
-| `permissions` | Permission management | Implemented | Understand and recover required and optional Android permissions | [Story](../UserStories/permissions.md) · [Diagram](../SequenceDiagrams/permissions.md) |
+| `permissions` | Permission management | Implemented | Review SMS data use before consent and recover required or optional Android access | [Story](../UserStories/permissions.md) · [Diagram](../SequenceDiagrams/permissions.md) |
 | `default-sms` | Default SMS app setup | Implemented | Read and manage actual device SMS in QuietBox | [Story](../UserStories/default-sms.md) · [Diagram](../SequenceDiagrams/default-sms.md) |
 | `inbox` | Inbox and conversation management | Implemented | Scan my inbox and open a useful thread quickly | [Story](../UserStories/inbox.md) · [Diagram](../SequenceDiagrams/inbox.md) |
 | `send-sms` | Send and retry SMS | Implemented | Send my message to the selected destination and know what happened | [Story](../UserStories/send-sms.md) · [Diagram](../SequenceDiagrams/send-sms.md) |
@@ -33,7 +33,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `backup-restore` | Local backup and restore | Implemented | Move QuietBox configuration without exporting my inbox | [Story](../UserStories/backup-restore.md) · [Diagram](../SequenceDiagrams/backup-restore.md) |
 | `settings` | Settings and privacy | Implemented | Control app appearance, action defaults and privacy | [Story](../UserStories/settings.md) · [Diagram](../SequenceDiagrams/settings.md) |
 | `source-health` | Source Health Dashboard | Implemented | Understand where contacts came from and identify important cleanup issues | [Story](../UserStories/source-health.md) · [Diagram](../SequenceDiagrams/source-health.md) |
-| `app-update` | Application update | Implemented | Check for a newer trusted QuietBox build | [Story](../UserStories/app-update.md) · [Diagram](../SequenceDiagrams/app-update.md) |
+| `app-update` | Application update | Implemented | Check GitHub release updates or open the Play listing, depending on the build | [Story](../UserStories/app-update.md) · [Diagram](../SequenceDiagrams/app-update.md) |
 | `errors` | Error handling and recovery | Cross-cutting | Understand failures and retain a useful next action | [Story](../UserStories/errors.md) · [Diagram](../SequenceDiagrams/errors.md) |
 | `focus` | Focus and Insights | Implemented | Reduce interruptions and review what was filtered | [Story](../UserStories/focus.md) · [Diagram](../SequenceDiagrams/focus.md) |
 | `scheduled-sms` | Scheduled SMS | Implemented | Send a message later on the selected SIM | [Story](../UserStories/scheduled-sms.md) · [Diagram](../SequenceDiagrams/scheduled-sms.md) |

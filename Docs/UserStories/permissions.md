@@ -11,28 +11,29 @@
 
 ## Main flow
 
-1. Read the in-context access guide.
-2. Grant only the relevant permission.
-3. Return to QuietBox and refresh the feature.
+1. Open the SMS access guide from Inbox.
+2. Choose **Set as default SMS app** or **Allow SMS access**. QuietBox explains why it reads message text and phone numbers, how local processing works, and what the carrier receives when the user sends a text.
+3. Choose **Continue** to open the Android role or permission request. QuietBox requests the SMS role first if it is not the default SMS app.
+4. Return to QuietBox and refresh access. Reading the Android SMS provider requires both the default SMS role and the read permission.
 
 ## Alternative flows
 
-Open app details when Android will no longer prompt; decline optional Contacts or notification access.
+Cancel or dismiss the disclosure to return to the guide without opening an Android dialog. Optional Contacts and notification access remain independent. The GitHub build can offer app details and restricted-settings help on supported Android versions. The Play build shows the standard SMS role instructions.
 
 ## Failure scenarios
 
-Android or OEM policy may prevent access; revoked access keeps restricted features gated.
+Android or OEM policy may prevent access. When the SMS role or read permission is lost, QuietBox stops reading conversation history and the device inbox, and skips SMS-provider lookups when processing contact activity or local backup references.
 
 ## Acceptance criteria
 
-1. Return from settings updates permission state.
-2. Contacts labels and reports degrade when denied.
-3. Optional permission denial does not prevent local SMS use.
+1. The disclosure is readable before the Android role or permission request. Cancel leaves the access state unchanged. Check that the dialog title, body and actions are available with TalkBack and larger text.
+2. Return from Android settings updates permission state. Revoke the default SMS role and confirm provider reads stop.
+3. Contacts labels and reports degrade when Contacts access is denied. Optional permission denial leaves local SMS use available.
 
 ## Related components and tests
 
 - **Components** SmsAccessGuide, PermissionRecovery, SmsNotificationAccess, QuietBoxViewModel.
-- **Tests and scenarios** API 36 role smoke; physical OEM sideload and denial checks pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Tests and scenarios** API 36 smoke includes disclosure and Cancel checks before assigning the role. Affirmative role handoff, role revocation, TalkBack and OEM sideload behavior still require device evidence. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---
 

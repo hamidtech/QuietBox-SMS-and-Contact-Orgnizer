@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.stringResource
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.ChipPalette
 import com.example.domain.CategoryColor
@@ -302,6 +303,24 @@ fun SettingToggle(title: String, description: String, checked: Boolean, update: 
 @Composable
 fun UpdateSection() {
     val context = LocalContext.current
+    TextButton(onClick = {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+            "${QuietBoxUpdates.REPOSITORY}/blob/main/Docs/privacy-policy.md"
+        )))
+    }) { Text(stringResource(R.string.qb_privacy_policy)) }
+    if (BuildConfig.PLAY_DISTRIBUTION) {
+        @Suppress("DEPRECATION")
+        val installedVersion = remember(context) {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+        }
+        Text("Version $installedVersion")
+        TextButton(onClick = {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+                "https://play.google.com/store/apps/details?id=${context.packageName}"
+            )))
+        }) { Text(stringResource(R.string.qb_check_on_google_play)) }
+        return
+    }
     val updater = remember(context) { QuietBoxUpdates(context) }
     val scope = rememberCoroutineScope()
     val progress = remember { MutableStateFlow(0f) }

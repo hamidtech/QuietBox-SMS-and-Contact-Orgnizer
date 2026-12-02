@@ -3,12 +3,14 @@
 | Surface | User purpose | Behavior |
 | --- | --- | --- |
 | Welcome | Explain why QuietBox exists. | The Welcome introduces conversations, automatic categories, cleanup and contacts. The feature registry owns page identity. The user can go back, skip or finish. Completion persists and returning installations retain progress. |
-| Android access setup | Enable operating-system features. | Explain the role and permission requested. A denied permission is recoverable in settings. The access guide is separate from Welcome. |
+| Android access setup | Enable operating-system features. | Explain the SMS role and required permissions. The access guide is separate from Welcome. A focused disclosure describes how SMS text and phone numbers are used before the user chooses whether to continue to Android. |
 | Interactive Tutorial | Learn by acting on visible controls. | Research only. If approved, offer it at first launch, allow skipping before and during the tour, and allow replay from Settings. |
 
 The conversations, cleanup and contacts pages use bundled artwork with static fallbacks for reduced motion, dark mode or unavailable animations. The categories page uses wrapping Material chips to show examples from the default categories. After the user enables SMS access, QuietBox groups matching messages by its built-in sender catalog. Unmatched messages remain accessible in Inbox. The page also points to **Spam candidate** in eligible notifications and in the conversation, where a user can review a sender-based or keyword-based rule. [Illustration guidelines](../DesignSystem/Illustration-Guidelines.md) · [Categories](../UserStories/categories.md) · [Spam candidate](../UserStories/spam-candidate.md)
 
 For a future tour, keep targets tied to stable feature IDs and actual Compose controls, respect semantic focus, and keep completion or dismiss state in app-local storage. Skipping a tour must not block ordinary access to Inbox or Setup. New features should be added to the feature inventory with an explicit decision about Welcome and Tutorial eligibility.
+
+Keep the SMS disclosure visible before opening the system role or permission prompt. It describes local message handling and the carrier handoff for sends. Cancel and Android Back return to the guide without granting access. The GitHub build offers restricted-settings help on supported Android versions. The Play build uses standard role instructions. [Access setup story](../UserStories/permissions.md)
 
 The Inbox can point the user to Android notification settings when the SMS channel lacks banner-capable importance or vibration. The channel settings can also be opened from QuietBox Notifications settings. [Alert setup](Notifications-and-Recovery.md)
 

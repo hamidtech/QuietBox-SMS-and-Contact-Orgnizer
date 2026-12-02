@@ -84,6 +84,28 @@ jobs:
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
+      - name: Build Google Play bundle and verify package permissions
+        if: steps.android_changes.outputs.needed == 'true'
+        shell: bash
+        run: |
+          gradle -PquietboxDistribution=play :app:bundleRelease :app:assembleRelease --stacktrace
+          aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          apk="app/build/outputs/apk/release/app-release-unsigned.apk"
+          permissions="$("$aapt2" dump permissions "$apk")"
+          if [[ "$permissions" == *android.permission.REQUEST_INSTALL_PACKAGES* ]]; then
+            echo 'The Play build requests APK installation permission.' >&2
+            exit 1
+          fi
+          [[ "$permissions" == *android.permission.READ_SMS* ]]
+
+      - name: Upload unsigned Play bundle for review
+        if: steps.android_changes.outputs.needed == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: QuietBox-Play-unsigned
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
       - name: Upload reports
         if: always() && steps.android_changes.outputs.needed == 'true'
         uses: actions/upload-artifact@v7.0.2

@@ -59,4 +59,11 @@
     <string name="qb_sms_alert_allow">Allow notifications</string>
     <string name="qb_sms_alert_settings">Android SMS settings</string>
     <string name="qb_sms_alert_urgent_settings">Urgent SMS settings</string>
+    <string name="qb_privacy_policy">Privacy policy</string>
+    <string name="qb_check_on_google_play">Check for updates on Google Play</string>
+    <string name="qb_sms_disclosure_title">How QuietBox uses SMS</string>
+    <string name="qb_sms_disclosure">QuietBox reads message text and phone numbers after you make it the default SMS app. It uses them on this device to show and organize conversations, filter spam, and provide alerts. QuietBox does not upload your messages. When you send a text, Android passes the message and recipient to your mobile carrier.</string>
+    <string name="qb_disclosure_continue">Continue</string>
+    <string name="qb_map_disclosure_title">Open the online map?</string>
+    <string name="qb_map_disclosure">OpenStreetMap receives the areas you browse and standard connection information, including your IP address, to load map tiles. This picker does not request your current location.</string>
 </resources>

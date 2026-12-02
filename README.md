@@ -61,6 +61,8 @@ The 2.8.1 work addresses search, chat navigation, input, upgrade behavior and th
 
 QuietBox uses a [proprietary license](LICENSE). Bundled resources and libraries retain their upstream terms. [Third-party resources and licenses](Docs/Development/Third-Party.md)
 
+[Privacy policy](Docs/privacy-policy.md) · [Google Play submission audit](Docs/QA/Google-Play-Compliance.md), adapted from [Mirza Iqbal’s App Store Compliance Playbook](https://github.com/mjmirza/app-store-compliance).
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

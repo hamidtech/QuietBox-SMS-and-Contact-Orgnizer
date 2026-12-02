@@ -6,34 +6,33 @@
 | --- | --- |
 | Actor | Android device owner using QuietBox |
 | User goal | Check for a newer trusted QuietBox build. |
-| Preconditions | Network and user-initiated request; public GitHub release may exist. |
-| Trigger | Tap Check for updates in About. |
+| Preconditions | Network and a user action. The update destination depends on the distribution build. |
+| Trigger | Choose the update action in About. |
 
 ## Main flow
 
-1. Fetch release metadata.
-2. Check version and download checksum.
-3. Verify package, Android API compatibility and signature.
-4. Open Android installer.
+1. The GitHub build shows **Check for updates**. It fetches release metadata and compares versions.
+2. The user may download a newer APK. QuietBox checks its size, checksum, package, version and signing certificate before offering Android installation.
+3. The Play build shows **Check for updates on Google Play** and hands the public package listing URL to Android. Google Play manages update availability and installation.
 
 ## Alternative flows
 
-Dismiss installer; keep installed version if there is no update.
+Dismiss the GitHub installer or leave the Play listing to retain the installed version. The **Privacy policy** link in About is independent of the update path.
 
 ## Failure scenarios
 
-Broken URL, network, checksum or signing mismatch aborts the download or handoff. Android still evaluates the APK when the installer opens, including any applicable Play Protect checks. [Installation checks](../Development/Installation-and-Play-Protect.md)
+The GitHub path stops on network, metadata, checksum or signing errors. Android evaluates the APK when its installer opens, including applicable Play Protect checks. The Play path requires an accessible listing for the installed package. [Installation checks](../Development/Installation-and-Play-Protect.md)
 
 ## Acceptance criteria
 
-1. No silent installation.
-2. Only matching package and valid signature proceed.
-3. No message data is sent.
+1. GitHub APK installation requires user action. Only an APK with the expected package, newer version and matching signer proceeds.
+2. The Play build omits the APK installation permission and opens the Google Play listing for updates.
+3. Update requests contain no message data.
 
 ## Related components and tests
 
 - **Components** SettingsScreen, QuietBoxUpdates.
-- **Tests and scenarios** Package, version and checksum validation; signed real-device upgrade pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Tests and scenarios** Host version comparison, GitHub About smoke, and Play artifact permission check. Signed real-device upgrade and the live Play listing remain pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---
 

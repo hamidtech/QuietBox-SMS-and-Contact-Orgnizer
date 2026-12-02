@@ -6,7 +6,17 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+val playDistribution = providers.gradleProperty("quietboxDistribution").orElse("github").map {
+  require(it == "github" || it == "play") { "quietboxDistribution must be github or play." }
+  it == "play"
+}.get()
+
 android {
+  if (playDistribution) {
+    sourceSets.named("release") { manifest.srcFile("src/play/AndroidManifest.xml") }
+    sourceSets.named("debug") { manifest.srcFile("src/play/AndroidManifest.xml") }
+  }
+
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 2 } }
 
@@ -16,6 +26,7 @@ android {
     targetSdk = 36
     versionCode = 19
     versionName = "2.8.1"
+    buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -58,6 +69,7 @@ android {
   }
   buildFeatures {
     compose = true
+    buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {

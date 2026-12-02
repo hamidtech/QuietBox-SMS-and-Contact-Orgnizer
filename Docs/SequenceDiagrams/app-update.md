@@ -9,11 +9,19 @@ sequenceDiagram
     participant Updater as QuietBoxUpdates
     participant Release as GitHub Releases
     participant OS as Android installer
-    User->>UI: Check for updates
-    UI->>Updater: Fetch metadata
-    Updater->>Release: Read release and APK
-    Updater->>Updater: Verify checksum, package, version and signer
-    Updater->>OS: Open user-controlled installer
+    User->>UI: Choose the update action
+    alt GitHub build
+        UI->>Updater: Check release metadata
+        Updater->>Release: Read latest release
+        User->>UI: Choose download
+        UI->>Updater: Download the selected APK
+        Updater->>Release: Read APK
+        Updater->>Updater: Verify checksum, package, version and signer
+        User->>UI: Choose install
+        Updater->>OS: Open Android installer
+    else Google Play build
+        UI->>OS: Open the public Play listing
+    end
 ```
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.

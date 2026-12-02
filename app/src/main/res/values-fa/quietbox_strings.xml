@@ -65,4 +65,11 @@
     <string name="qb_sms_alert_allow">اجازهٔ ارسال اعلان</string>
     <string name="qb_sms_alert_settings">تنظیمات پیامک در اندروید</string>
     <string name="qb_sms_alert_urgent_settings">تنظیمات پیامک فوری</string>
+    <string name="qb_privacy_policy">سیاست حریم خصوصی</string>
+    <string name="qb_check_on_google_play">بررسی به‌روزرسانی در گوگل پلی</string>
+    <string name="qb_sms_disclosure_title">QuietBox چطور از پیامک استفاده می‌کند</string>
+    <string name="qb_sms_disclosure">پس از انتخاب QuietBox به‌عنوان برنامهٔ پیش‌فرض پیامک، متن و شماره‌های پیامک برای نمایش و دسته‌بندی گفتگوها، تشخیص هرزنامه و نمایش اعلان روی همین گوشی پردازش می‌شوند. QuietBox پیام‌ها را بارگذاری نمی‌کند. وقتی پیامک می‌فرستید، اندروید متن و شمارهٔ گیرنده را به اپراتور سیم‌کارت می‌دهد.</string>
+    <string name="qb_disclosure_continue">ادامه</string>
+    <string name="qb_map_disclosure_title">نقشهٔ آنلاین باز شود؟</string>
+    <string name="qb_map_disclosure">برای نمایش نقشه، OpenStreetMap محدوده‌هایی را که مرور می‌کنید و اطلاعات اتصال از جمله نشانی IP دریافت می‌کند. این نقشه مکان فعلی دستگاه را درخواست نمی‌کند.</string>
 </resources>

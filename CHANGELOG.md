@@ -14,6 +14,8 @@ This version is being prepared for review. Public release requires final candida
 
 ### Changed
 
+- Added consent before SMS access or opening the online map, a public privacy policy, and a Google Play build with store-managed updates. [Play submission audit](Docs/QA/Google-Play-Compliance.md)
+
 - Rebuilt the QuietBox Q and speech-bubble identity across launcher, Android themed icon, notifications, splash, About and project documentation. Added a coherent feature icon and illustration family with refreshed Welcome playback and static fallbacks. [Design system](Docs/DesignSystem/README.md)
 - Swipe to Reply moves the full message row, including the reaction control and metadata, with the horizontal drag. The row returns to rest on completion or cancellation. Reply remains available from the long-press menu.
 - New message uses a plus icon. Search, composer and rule forms share the rounded input surface and content-aware text direction.

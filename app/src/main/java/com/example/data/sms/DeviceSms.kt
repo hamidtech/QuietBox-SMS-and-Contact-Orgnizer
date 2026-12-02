@@ -33,6 +33,9 @@ object DeviceSms {
             Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
         }
 
+    fun canRead(context: Context): Boolean =
+        isDefault(context) && context.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
+
     fun roleIntent(context: Context): Intent? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val manager = context.getSystemService(RoleManager::class.java) ?: return null

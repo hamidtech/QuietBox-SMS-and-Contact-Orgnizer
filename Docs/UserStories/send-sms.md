@@ -40,6 +40,8 @@ Unsupported endpoint disables reply; a failed part can never become a successful
 
 Open New message from the Inbox plus button. Add a destination with the Android phone-number picker, permitted contacts, a recent SMS suggestion or direct entry. Users may select one endpoint, send separate copies into individual conversations, or view the individual sends together in a local group. See the [local SMS group story](local-sms-groups.md).
 
+In composer attachments, **Choose on map** explains that the viewed area is requested from OpenStreetMap before opening the online map. Continue opens the picker and the chosen coordinates can be inserted as an SMS link. Cancel keeps the draft intact. **Current location** uses the Android location flow separately. [Network behavior](../Architecture/Internet-Access.md)
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

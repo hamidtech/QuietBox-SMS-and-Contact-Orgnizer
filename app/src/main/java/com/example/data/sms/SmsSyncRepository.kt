@@ -73,6 +73,7 @@ class SmsSyncRepository(private val context: Context) {
     }
 
     suspend fun loadConversation(address: String?, alternateNumbers: List<String> = emptyList()): List<DeviceSmsMessage> = withContext(Dispatchers.IO) {
+        if (!DeviceSms.canRead(context)) return@withContext emptyList()
         val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS, Telephony.Sms.READ, Telephony.Sms.STATUS, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.DATE_SENT)
         val variants = address?.let { primary ->
             (listOf(primary) + alternateNumbers).flatMap(DeviceSms::addressVariants).distinct()
@@ -111,7 +112,7 @@ class SmsSyncRepository(private val context: Context) {
     }
 
     private suspend fun syncInboxLocked(repository: QuietBoxRepository): SmsSyncResult {
-        if (!hasReadSmsPermission()) return SmsSyncResult(0, 0)
+        if (!DeviceSms.canRead(context)) return SmsSyncResult(0, 0)
 
         repository.clearLegacyDismissals()
         val existingIds = repository.getSyncedExternalSmsIds()
@@ -194,7 +195,7 @@ class SmsSyncRepository(private val context: Context) {
      */
     suspend fun loadLastSmsTimestampByPhone(limit: Int = 1500): Map<String, Long> =
         withContext(Dispatchers.IO) {
-            if (!hasReadSmsPermission()) return@withContext emptyMap()
+            if (!DeviceSms.canRead(context)) return@withContext emptyMap()
 
             val result = mutableMapOf<String, Long>()
             var count = 0

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|bash|powershell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/tools/play-compliance.sh\" hook",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
