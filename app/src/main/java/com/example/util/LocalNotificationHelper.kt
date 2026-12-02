@@ -205,11 +205,12 @@ class LocalNotificationHelper(private val context: Context) {
     private fun postConversation(tag: String, channel: String, entries: List<SmsEntry>, alert: Boolean) {
         if (!hasNotificationPermission() || entries.isEmpty()) return
         val latest = entries.last()
+        val senderName = latest.sender.ifBlank { latest.address }.ifBlank { "Unknown sender" }
         val style = NotificationCompat.MessagingStyle(Person.Builder().setName("You").build())
-            .setConversationTitle(latest.sender.ifBlank { latest.address })
+            .setConversationTitle(senderName)
             .setGroupConversation(false)
         entries.forEach { entry ->
-            val sender = Person.Builder().setName(entry.sender.ifBlank { "Unknown sender" })
+            val sender = Person.Builder().setName(entry.sender.ifBlank { entry.address }.ifBlank { "Unknown sender" })
                 .setKey(DeviceSms.numberKey(entry.address)).build()
             style.addMessage(entry.body, entry.date, sender)
         }
@@ -220,7 +221,7 @@ class LocalNotificationHelper(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicSmsNotification(channel))
-            .setContentTitle(latest.sender)
+            .setContentTitle(senderName)
             .setContentText(latest.body)
             .setStyle(style)
             .setWhen(latest.date)
@@ -327,8 +328,8 @@ class LocalNotificationHelper(private val context: Context) {
     }
 
     fun showQueuedReply(id: Long, address: String) {
-        cancelIncomingSms(id)
         showFeedback("reply-sms-$id", "Reply queued", address, 4_000)
+        cancelIncomingSms(id)
     }
 
     fun showNotificationDeleteUndo(batch: String, address: String, deadline: Long) = showFeedback(

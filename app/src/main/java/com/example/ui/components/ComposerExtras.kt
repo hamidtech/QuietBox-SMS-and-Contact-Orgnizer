@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.R
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -66,6 +68,7 @@ fun ComposerExtras(
     var panel by remember { mutableStateOf(false) }
     var showContacts by remember { mutableStateOf(false) }
     var showMap by remember { mutableStateOf(false) }
+    var showMapConsentDialog by remember { mutableStateOf(false) }
     var finding by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
 
@@ -104,7 +107,7 @@ fun ComposerExtras(
                     else requestOrOpenPermissionSettings(context, Manifest.permission.ACCESS_COARSE_LOCATION) { locationPermission.launch(permissions) }
                 }
             }
-            item { AttachmentAction("Choose on map", Icons.Default.Map) { panel = false; showMap = true } }
+            item { AttachmentAction("Choose on map", Icons.Default.Map) { showMapConsentDialog = true } }
             item {
                 AttachmentAction("Contact details", Icons.Default.Contacts) {
                     if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) showContacts = true
@@ -116,6 +119,25 @@ fun ComposerExtras(
         if (finding) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = QuietBoxControls.inset))
         notice?.let { Text(it, Modifier.padding(horizontal = QuietBoxControls.inset, vertical = 4.dp),
             style = MaterialTheme.typography.bodySmall) }
+    }
+    if (showMapConsentDialog) {
+        AlertDialog(
+            onDismissRequest = { showMapConsentDialog = false },
+            title = { Text(stringResource(R.string.qb_map_disclosure_title)) },
+            text = { Text(stringResource(R.string.qb_map_disclosure)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showMapConsentDialog = false
+                    panel = false
+                    showMap = true
+                }) { Text(stringResource(R.string.qb_disclosure_continue)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMapConsentDialog = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
+        )
     }
     if (showMap) MapPointPicker(onDismiss = { showMap = false }) {
         onInsert(it)

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.R
 import com.example.ui.components.QuietBoxSearch
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,11 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.FilterAlt
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.ManageSearch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -43,7 +40,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import com.example.ui.components.QuietBoxFormInput
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,7 +54,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -136,16 +136,18 @@ fun BlocklistScreen(
                 style = MaterialTheme.typography.titleMedium)
             Card(shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                CleanupDestination("Spam inbox", "Read or restore messages already marked as spam.", Icons.Default.Inbox, onShowSpam)
+                CleanupDestination("Spam inbox", "Read or restore messages already marked as spam.", R.drawable.qb_feature_spam, onShowSpam)
                 HorizontalDivider(Modifier.padding(horizontal = QuietBoxControls.inset))
-                CleanupDestination("Scan for Persian spam", "Find likely promotional SMS for review.", Icons.Default.ManageSearch, onReviewSpam)
+                CleanupDestination("Scan for Persian spam", "Find likely promotional SMS for review.", R.drawable.qb_feature_review, onReviewSpam)
                 HorizontalDivider(Modifier.padding(horizontal = QuietBoxControls.inset))
-                CleanupDestination("Manage individual SMS", "Filter by sender or text and choose what to change.", Icons.Default.Checklist, onManageSms)
+                CleanupDestination("Manage individual SMS", "Filter by sender or text and choose what to change.", R.drawable.qb_feature_cleanup, onManageSms)
             }
         }
         item {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(QuietBoxControls.gap)) {
+                Icon(painterResource(R.drawable.qb_feature_blocklist), null, Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.weight(1f)) {
                     Text("Blocklist", style = MaterialTheme.typography.titleMedium)
                     Text("Rules for incoming SMS", style = MaterialTheme.typography.bodySmall,
@@ -160,7 +162,7 @@ fun BlocklistScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onOpenSmartRules) {
-                    Icon(Icons.Default.FilterAlt, null, Modifier.size(18.dp))
+                    Icon(painterResource(R.drawable.qb_feature_smart_filters), null, Modifier.size(18.dp))
                     Text("All filter rules", Modifier.padding(start = QuietBoxControls.gap))
                 }
                 if (!selecting && blockRules.isNotEmpty()) TextButton(onClick = { selecting = true }) { Text("Select rules") }
@@ -262,7 +264,8 @@ fun BlocklistScreen(
     }
 
     if (showAdd) {
-        ModalBottomSheet(onDismissRequest = { showAdd = false }) {
+        ModalBottomSheet(onDismissRequest = { showAdd = false },
+            modifier = Modifier.imePadding(), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             var target by rememberSaveable { mutableStateOf(RuleTarget.KEYWORD) }
             var action by rememberSaveable { mutableStateOf(RuleAction.MARK_SPAM) }
             var pattern by rememberSaveable { mutableStateOf("") }
@@ -278,8 +281,8 @@ fun BlocklistScreen(
                         FilterChip(target == it, { target = it }, { Text(it.label) })
                     }
                 }
-                OutlinedTextField(pattern, { pattern = it }, Modifier.fillMaxWidth(), label = { Text(target.label) })
-                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Rule name (optional)") })
+                QuietBoxFormInput(pattern, { pattern = it }, target.label, Modifier.fillMaxWidth(), singleLine = false)
+                QuietBoxFormInput(name, { name = it }, "Rule name (optional)", Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(RuleAction.MARK_SPAM, RuleAction.BLOCK_DROP).forEach {
                         FilterChip(action == it, { action = it }, { Text(it.label) })
@@ -308,12 +311,12 @@ private fun displayBlockRuleName(rule: FilterRuleEntity): String =
     if (rule.name.startsWith("${CandidateClassification.RULE_PREFIX} [")) "Spam review rule" else rule.name
 
 @Composable
-private fun CleanupDestination(title: String, detail: String, icon: ImageVector, onClick: () -> Unit) {
+private fun CleanupDestination(title: String, detail: String, @DrawableRes icon: Int, onClick: () -> Unit) {
     Surface(onClick = onClick, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         ListItem(
             headlineContent = { Text(title) },
             supportingContent = { Text(detail) },
-            leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
+            leadingContent = { Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary) },
             trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
         )

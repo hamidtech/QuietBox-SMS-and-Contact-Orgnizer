@@ -19,7 +19,7 @@ These lenses describe observed decisions and visible priorities. They are not un
 | UI/UX reviewer | Simplify Inbox hierarchy, retain touch and keyboard access, and keep Persian and right-to-left behavior intentional. |
 | End user | See the exact recipient and result, undo an accidental action, and recover an existing draft, rule or setting. |
 
-Incoming alerts support category controls and scoped message actions. Spam Candidate review lets users confirm a sender or keyword rule. The guided tutorial remains a research proposal. The [feature inventory](Feature-Inventory.md) records implementation status.
+Incoming alerts gained category controls and scoped actions. Cleanup separated review of existing messages from rules for future arrivals. Moving more of the workflow into QuietBox also exposed its dependency on Android's notification, keyboard and SMS provider behavior. The 2.8.0 build and emulator program had passed, yet the next feedback still identified real interaction gaps and loss of a pinned conversation after upgrade. The 2.8.1 work prioritizes those functional and upgrade paths before a separate visual redesign. The guided tutorial remains in research. [2.8.0 pre-release](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/tag/v2.8.0) · [Feature inventory](Feature-Inventory.md) · [Branch history](Branch-History.md)
 
 ---
 

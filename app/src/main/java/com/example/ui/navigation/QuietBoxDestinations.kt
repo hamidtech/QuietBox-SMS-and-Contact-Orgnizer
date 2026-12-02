@@ -1,18 +1,9 @@
 package com.example.ui.navigation
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.example.R
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Contacts
-import androidx.compose.material.icons.filled.Message
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Contacts
-import androidx.compose.material.icons.outlined.Message
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -48,36 +39,36 @@ data object InsightsRoute
 enum class QuietBoxTopDestination(
     val route: Any,
     @StringRes val label: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+    @DrawableRes val selectedIcon: Int,
+    @DrawableRes val unselectedIcon: Int,
     val testTag: String
 ) {
     INBOX(
         route = InboxRoute,
         label = R.string.nav_inbox,
-        selectedIcon = Icons.Filled.Message,
-        unselectedIcon = Icons.Outlined.Message,
+        selectedIcon = R.drawable.qb_feature_conversations_selected,
+        unselectedIcon = R.drawable.qb_feature_conversations,
         testTag = "nav_inbox"
     ),
     CONTACTS(
         route = ContactsRoute,
         label = R.string.nav_contacts,
-        selectedIcon = Icons.Filled.Contacts,
-        unselectedIcon = Icons.Outlined.Contacts,
+        selectedIcon = R.drawable.qb_feature_contacts_selected,
+        unselectedIcon = R.drawable.qb_feature_contacts,
         testTag = "nav_contacts"
     ),
     FOCUS(
         route = FocusRoute,
         label = R.string.nav_focus,
-        selectedIcon = Icons.Filled.Shield,
-        unselectedIcon = Icons.Outlined.Shield,
+        selectedIcon = R.drawable.qb_feature_focus_selected,
+        unselectedIcon = R.drawable.qb_feature_focus,
         testTag = "nav_focus"
     ),
     INSIGHTS(
         route = InsightsRoute,
         label = R.string.nav_insights,
-        selectedIcon = Icons.Filled.BarChart,
-        unselectedIcon = Icons.Outlined.BarChart,
+        selectedIcon = R.drawable.qb_feature_insights_selected,
+        unselectedIcon = R.drawable.qb_feature_insights,
         testTag = "nav_insights"
     )
 }

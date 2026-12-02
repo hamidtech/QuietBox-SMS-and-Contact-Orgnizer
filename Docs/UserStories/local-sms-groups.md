@@ -11,7 +11,7 @@
 
 ## Main flow
 
-1. Find recipients through permitted contacts, recent SMS endpoints or entered numbers.
+1. Find recipients through the Android phone-number picker, permitted contacts, recent SMS endpoints or entered numbers.
 2. Select the exact destination for each recipient and review the distinct endpoints.
 3. Submit the message as individual SMS operations.
 4. If local history is selected, show the batch with a provider-backed status for each endpoint: Queued, Sent, Delivered, Not sent or Unavailable.
@@ -28,7 +28,7 @@ A send to one endpoint may fail independently of others. Preserve successful SMS
 
 1. Each selected endpoint receives an independent SMS.
 2. A partially failed batch leaves clear recipient-level status.
-3. The local group keeps separate Android SMS records on this device. A recipient sees an individual SMS and replies privately.
+3. The local group keeps separate Android SMS records on this device. A recipient sees an individual SMS and replies privately. The batch history can open an individual SMS thread, where the go-to-newest action and chat metadata are available.
 
 ## Related components and tests
 

@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.stringResource
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.ChipPalette
 import com.example.domain.CategoryColor
@@ -23,6 +24,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,12 +44,9 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import java.util.Date
 import com.example.data.local.SwipeDelete
-import com.example.data.updates.QuietBoxRelease
 import com.example.data.updates.QuietBoxUpdates
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.MutableStateFlow
 
 enum class SettingsSection(val title: Int, val detail: Int) {
     BACKUP(R.string.qb_section_backup, R.string.qb_section_backup_detail),
@@ -93,7 +93,15 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
             }
             if (listOf(title, subtitle, keywords).any { it.contains(query.trim(), ignoreCase = true) }) {
                 matched = true
-                SettingsLink(title, subtitle) { onOpen(section) }
+                val featureIcon = when (section) {
+                    SettingsSection.INBOX, SettingsSection.CONVERSATIONS -> R.drawable.qb_feature_conversations
+                    SettingsSection.FILTER_UPDATES -> R.drawable.qb_feature_smart_filters
+                    SettingsSection.CLEANUP -> R.drawable.qb_feature_cleanup
+                    SettingsSection.CATEGORIES -> R.drawable.qb_feature_categories
+                    SettingsSection.FOCUS -> R.drawable.qb_feature_focus
+                    else -> null
+                }
+                SettingsLink(title, subtitle, featureIcon) { onOpen(section) }
             }
         }
         if ("welcome onboarding introduction راهنما شروع".contains(query.trim(), ignoreCase = true)) {
@@ -131,11 +139,20 @@ fun SettingsPage(
 }
 
 @Composable
-fun SettingsLink(title: String, subtitle: String? = null, onClick: () -> Unit) {
+fun SettingsLink(
+    title: String,
+    subtitle: String? = null,
+    @DrawableRes icon: Int? = null,
+    onClick: () -> Unit
+) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (icon != null) {
+            Icon(painterResource(icon), contentDescription = null,
+                modifier = Modifier.padding(end = 12.dp), tint = MaterialTheme.colorScheme.primary)
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -283,15 +300,28 @@ fun SettingToggle(title: String, description: String, checked: Boolean, update: 
 @Composable
 fun UpdateSection() {
     val context = LocalContext.current
+    TextButton(onClick = {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+            "${QuietBoxUpdates.REPOSITORY}/blob/main/Docs/privacy-policy.md"
+        )))
+    }) { Text(stringResource(R.string.qb_privacy_policy)) }
+    if (BuildConfig.PLAY_DISTRIBUTION) {
+        @Suppress("DEPRECATION")
+        val installedVersion = remember(context) {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+        }
+        Text("Version $installedVersion")
+        TextButton(onClick = {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+                "https://play.google.com/store/apps/details?id=${context.packageName}"
+            )))
+        }) { Text(stringResource(R.string.qb_check_on_google_play)) }
+        return
+    }
     val updater = remember(context) { QuietBoxUpdates(context) }
     val scope = rememberCoroutineScope()
-    val progress = remember { MutableStateFlow(0f) }
-    val downloadProgress by progress.collectAsState()
-    var release by remember { mutableStateOf<QuietBoxRelease?>(null) }
-    var verifiedApk by remember { mutableStateOf<File?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var downloading by remember { mutableStateOf(false) }
 
     Text("Version ${updater.installedVersion}")
     Text("Text SMS and spam cleanup. Messages and model feedback stay on your device.",
@@ -302,12 +332,15 @@ fun UpdateSection() {
     Button(enabled = !busy, onClick = {
         scope.launch {
             busy = true
-            release = null
-            verifiedApk = null
             status = "Checking GitHub…"
             try {
-                release = updater.check()
-                status = release?.let { "QuietBox ${it.tag} is available." } ?: "QuietBox is up to date."
+                val page = updater.check()
+                if (page == null) {
+                    status = "QuietBox is up to date."
+                } else {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page)))
+                    status = "New version available on GitHub."
+                }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 status = error.message ?: "Could not check for updates."
@@ -317,37 +350,4 @@ fun UpdateSection() {
         }
     }) { Text("Check for updates") }
     status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-    if (downloading) LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth())
-    val update = release
-    if (update != null && verifiedApk == null) {
-        OutlinedButton(enabled = !busy, onClick = {
-            scope.launch {
-                busy = true
-                downloading = true
-                progress.value = 0f
-                status = "Downloading ${update.tag}…"
-                try {
-                    verifiedApk = updater.download(update) { progress.value = it }
-                    status = "Update verified. Continue to Android’s installer."
-                } catch (error: Exception) {
-                    if (error is CancellationException) throw error
-                    status = error.message ?: "Could not download the update."
-                } finally {
-                    downloading = false
-                    busy = false
-                }
-            }
-        }) { Text("Download update") }
-    }
-    verifiedApk?.let { file ->
-        Button(onClick = {
-            try {
-                updater.install(file)
-            } catch (error: Exception) {
-                status = error.message ?: "Could not open Android’s installer."
-            }
-        }) { Text("Install update") }
-        Text("If prompted, allow installs from QuietBox, then return and tap Install update.",
-            style = MaterialTheme.typography.bodySmall)
-    }
 }

@@ -6,12 +6,14 @@
 sequenceDiagram
     actor User
     participant UI as Search surface
-    participant Index as ConversationIndex
+    participant Index as Current screen scope
     participant Matcher as MessageSearch
     User->>UI: Open search and enter query
+    UI->>UI: Keep current input while data is being filtered
     UI->>Matcher: Validate selected query mode
     Matcher->>Index: Apply valid match to scoped data
-    Index->>UI: Return matching conversations
+    Index->>UI: Return results for that query
+    UI->>UI: Present matches for current input only
     User->>UI: Dismiss search
 ```
 

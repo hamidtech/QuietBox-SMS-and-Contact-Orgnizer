@@ -12,7 +12,7 @@
 ## Main flow
 
 1. In **Review messages**, choose **Spam inbox** to see existing spam, **Scan for Persian spam** to review likely promotional SMS, or **Manage individual SMS** to filter by sender or message text.
-2. Review the matched rows. Select exact messages before applying a priority or staging deletion.
+2. Review the matched rows. Query text stays visible while results update. Select exact messages before applying a priority or staging deletion.
 3. If a deletion is staged, review the pending operation in Cleanup and undo it within the available window.
 
 ## Alternative flows
@@ -26,7 +26,7 @@ An empty review result or a refused provider write leaves unrelated SMS unaffect
 ## Acceptance criteria
 
 1. Review actions and future filtering rules are grouped separately on the same Cleanup screen.
-2. Message filtering and select all are scoped to visible matches. Pending message deletions remain recoverable.
+2. Message filtering and select all are scoped to visible matches for the current input. A changed filter clears the previous selection. Pending message deletions remain recoverable.
 3. Generated rule names use readable labels. Rules keep their stored identities for consistent enable, export and deletion operations.
 4. Single and bulk rule deletion have distinct confirmation. Cancel preserves the rules.
 

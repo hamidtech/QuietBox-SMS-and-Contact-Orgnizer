@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <title>Contacts</title>
+  <path d="M7.5 3h11A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 5 18.5v-13A2.5 2.5 0 0 1 7.5 3Z M3 7h4M3 12h4M3 17h4" stroke="#164E43"/>
+  <path d="M15.5 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z M10 16a3.5 3.5 0 0 1 7 0" stroke="#255F52"/>
+</svg>

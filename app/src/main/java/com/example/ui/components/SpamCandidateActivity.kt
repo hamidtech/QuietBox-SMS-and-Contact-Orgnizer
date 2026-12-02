@@ -19,7 +19,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -97,8 +96,8 @@ class SpamCandidateActivity : ComponentActivity() {
                                             selected = (if (word in terms) terms - word else terms + word).joinToString("|")
                                         }
                                     }
-                                    OutlinedTextField(custom, { custom = it.take(60) },
-                                        label = { Text("Custom phrase from this message") }, singleLine = true)
+                                    QuietBoxFormInput(custom, { custom = it.take(60) },
+                                        label = "Custom phrase from this message", singleLine = true)
                                     Text("Choose specific words or one phrase. Future messages must contain every selected term.",
                                         style = MaterialTheme.typography.bodySmall)
                                     TextButton(onClick = { dropdown = true }) {

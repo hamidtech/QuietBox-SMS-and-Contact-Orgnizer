@@ -9,6 +9,10 @@
 | Preconditions | Category settings or an eligible thread selection is available. |
 | Trigger | Create/edit category or move selection. |
 
+## Automatic grouping
+
+After Android grants SMS access, Inbox uses the bundled directory to group supported bank, operator, store, service and other known senders. The default category matching uses sender identifiers and prefixes. The categories page in Welcome previews examples. [Welcome and onboarding](../UX/Onboarding.md)
+
 ## Main flow
 
 1. Choose category name, color and rules.

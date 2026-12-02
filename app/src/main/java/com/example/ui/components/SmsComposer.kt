@@ -22,12 +22,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import com.example.domain.VerificationCode
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.automirrored.filled.Reply
 import com.example.domain.SmsReply
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.AddReaction
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -57,11 +59,13 @@ import com.example.domain.ReactionGesture
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -114,7 +118,7 @@ fun SmsComposer(
     onRetry: (DeviceSmsMessage, Int?) -> Unit,
     onForward: (String) -> Unit,
     scheduled: List<ScheduledSms>,
-    onSchedule: (String, String, Long, Int?, () -> Unit) -> Unit,
+    onSchedule: (String, String, Long, Int?, (String) -> Unit) -> Unit,
     onCancelScheduled: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -146,10 +150,14 @@ fun SmsComposer(
     }
     val (messages, likes) = reactionModel ?: (emptyList<DeviceSmsMessage>() to emptyMap())
     val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val latest = messages.firstOrNull()?.id
+    var scheduledToReveal by remember(recipient) { mutableStateOf<String?>(null) }
     val scheduledIds = remember(scheduled) { scheduled.map { it.id } }
     LaunchedEffect(latest, scheduledIds) {
-        if ((latest != null || scheduledIds.isNotEmpty()) && list.firstVisibleItemIndex <= scheduled.size + 1) {
+        if (scheduledToReveal == null && (latest != null || scheduledIds.isNotEmpty()) &&
+            list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0
+        ) {
             if (options.messageMotion) list.animateScrollToItem(0) else list.scrollToItem(0)
         }
     }
@@ -193,8 +201,13 @@ fun SmsComposer(
     val filtered = matches?.takeIf { it.first === filterRequest }?.second
     val displayed = if (filtering) filtered.orEmpty() else messages
     val visibleScheduled = if (filtering || readOnly) emptyList() else scheduled
-    val showMessageAddress = remember(messages) {
-        messages.asSequence().map { DeviceSms.numberKey(it.address) }.distinct().take(2).count() > 1
+    LaunchedEffect(scheduledToReveal, visibleScheduled) {
+        val id = scheduledToReveal ?: return@LaunchedEffect
+        val index = visibleScheduled.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            list.requestScrollToItem(index)
+            scheduledToReveal = null
+        }
     }
     var jumpTarget by remember(initialRecipient) { mutableStateOf<Long?>(null) }
     var highlighted by remember(initialRecipient) { mutableStateOf<Long?>(null) }
@@ -214,7 +227,6 @@ fun SmsComposer(
             highlighted = null
         }
     }
-    val scope = rememberCoroutineScope()
     val dates = DateFormat.getDateFormat(context)
     val times = DateFormat.getTimeFormat(context)
     val colors = MaterialTheme.colorScheme
@@ -274,10 +286,12 @@ fun SmsComposer(
         onPick = { time ->
             pickSchedule = false
             val scheduledBody = body
-            onSchedule(recipient, scheduledBody, time, line) {
-
+            onSchedule(recipient, scheduledBody, time, line) { id ->
+                search = ""
+                searchOpen = false
+                starredOnly = false
                 keyboard?.hide()
-                scope.launch { list.scrollToItem(0) }
+                scheduledToReveal = id
             }
         }
     )
@@ -358,9 +372,9 @@ fun SmsComposer(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!isGroup) OutlinedTextField(
-                        recipient, onNewDraftRecipient, Modifier.weight(1f),
-                        label = { Text(stringResource(R.string.qb_number)) }, enabled = !sending, singleLine = true,
+                    if (!isGroup) QuietBoxFormInput(
+                        recipient, onNewDraftRecipient, stringResource(R.string.qb_number), Modifier.weight(1f),
+                        enabled = !sending,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                     ) else Text("${groupTargets.size} recipients", Modifier.weight(1f))
                     TextButton(enabled = !sending, onClick = { pickRecipients = true }) { Text("Choose recipients") }
@@ -370,8 +384,9 @@ fun SmsComposer(
                     Text("Keep a local group", style = MaterialTheme.typography.labelLarge)
                 }
             }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
-                Modifier.weight(1f).fillMaxWidth(), state = list, reverseLayout = true,
+                Modifier.fillMaxSize(), state = list, reverseLayout = true,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
             ) {
@@ -454,7 +469,6 @@ fun SmsComposer(
                         isStarred = message.id in starred,
                         onStar = { onStar(message.id) },
                         onDelete = { onDelete(message) },
-                        showAddress = showMessageAddress,
                         onRetry = if (message.isFailed && !sending && !readOnly) ({ selected -> onRetry(message, selected) }) else null,
                         onForward = { onForward(message.body) },
                         onQuote = if (readOnly || !DeviceSms.canSendTo(message.address) || message.body.isBlank()) null else ({
@@ -475,6 +489,25 @@ fun SmsComposer(
                         ) ({ reaction -> onReact(message, reaction, line) }) else null
                     )
                 }
+            }
+            val latestMessageIndex = if (displayed.isEmpty()) 0 else visibleScheduled.size
+            val showLatest by remember(list, latestMessageIndex) {
+                derivedStateOf {
+                    list.firstVisibleItemIndex > latestMessageIndex ||
+                        (list.firstVisibleItemIndex == latestMessageIndex && list.firstVisibleItemScrollOffset > 0)
+                }
+            }
+            if (showLatest && displayed.isNotEmpty() && !filtering) {
+                SmallFloatingActionButton(
+                    onClick = {
+                        scope.launch {
+                            if (options.messageMotion) list.animateScrollToItem(latestMessageIndex)
+                            else list.scrollToItem(latestMessageIndex)
+                        }
+                    },
+                    modifier = Modifier.align(AbsoluteAlignment.BottomRight).padding(12.dp)
+                ) { Icon(Icons.Default.KeyboardArrowDown, "Go to latest message") }
+            }
             }
             if (searchOpen) Row(
                 Modifier.fillMaxWidth().padding(horizontal = QuietBoxControls.inset, vertical = QuietBoxControls.gap),
@@ -608,7 +641,6 @@ private fun MessageBubble(
     isStarred: Boolean,
     onStar: () -> Unit,
     onDelete: () -> Unit,
-    showAddress: Boolean,
     onRetry: ((Int?) -> Unit)?,
     onForward: () -> Unit,
     onQuote: (() -> Unit)?,
@@ -633,6 +665,12 @@ private fun MessageBubble(
     var showLines by remember { mutableStateOf(false) }
     val currentReaction by rememberUpdatedState(onReact)
     val currentReply by rememberUpdatedState(onQuote)
+    var swipeOffset by remember(message.id) { mutableFloatStateOf(0f) }
+    var dragging by remember(message.id) { mutableStateOf(false) }
+    val translation by animateFloatAsState(
+        swipeOffset, if (dragging || !options.messageMotion) snap() else tween(190),
+        label = "Swipe to reply"
+    )
     val actions = Modifier.pointerInput(message.id, options.gesture, options.reaction, onReact != null, onRetry != null) {
         detectTapGestures(
             onLongPress = {
@@ -644,11 +682,19 @@ private fun MessageBubble(
         )
     }.then(if (onQuote == null || !options.swipeReply) Modifier else Modifier.pointerInput(message.id) {
         var distance = 0f
-        detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
-            if (kotlin.math.abs(distance) >= 56.dp.toPx()) currentReply?.invoke()
-        }) { change, amount ->
+        val limit = 84.dp.toPx()
+        detectHorizontalDragGestures(
+            onDragStart = { distance = 0f; dragging = true },
+            onDragEnd = {
+                dragging = false
+                swipeOffset = 0f
+                if (kotlin.math.abs(distance) >= 56.dp.toPx()) currentReply?.invoke()
+            },
+            onDragCancel = { dragging = false; swipeOffset = 0f }
+        ) { change, amount ->
             change.consume()
             distance += amount
+            swipeOffset = distance.coerceIn(-limit, limit)
         }
     }).semantics {
         if (status == "Sent" || status == "Delivered") contentDescription = status
@@ -665,11 +711,12 @@ private fun MessageBubble(
     val animatedColor by animateColorAsState(targetColor, tween(if (options.messageMotion) 180 else 0), label = "Message status")
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = if (incoming) Alignment.TopStart else Alignment.TopEnd) {
         Column(
-            Modifier.widthIn(max = minOf(maxWidth, 620.dp)),
+            Modifier.widthIn(max = minOf(maxWidth, 620.dp))
+                .graphicsLayer { translationX = translation },
             horizontalAlignment = if (incoming) Alignment.Start else Alignment.End
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!incoming) MessageQuickActions(onQuote, onReact)
+                if (!incoming) MessageQuickActions(onReact)
                 Box(Modifier.weight(1f, fill = false)) {
                     Surface(
                         modifier = actions,
@@ -736,7 +783,7 @@ private fun MessageBubble(
                     DropdownMenuItem(text = { Text("Message details") }, onClick = { showMenu = false; showDetails = true })
                     }
                 }
-                if (incoming) MessageQuickActions(onQuote, onReact)
+                if (incoming) MessageQuickActions(onReact)
             }
             AnimatedVisibility(
                 visible = like != null,
@@ -764,7 +811,7 @@ private fun MessageBubble(
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (showAddress) "${message.address} · $time" else time,
+                    if (message.address.isNotBlank()) "${android.text.BidiFormatter.getInstance().unicodeWrap(options.messageMetadata.displayAddress(message.address))} · $time" else time,
                     style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant
                 )
                 if (isStarred) Text("★", Modifier.semantics { contentDescription = "Starred" }, color = colors.primary)
@@ -785,10 +832,7 @@ private fun MessageBubble(
 }
 
 @Composable
-private fun MessageQuickActions(onQuote: (() -> Unit)?, onReact: ((SmsReaction) -> Unit)?) {
-    if (onQuote != null) IconButton(onClick = onQuote) {
-        Icon(Icons.AutoMirrored.Filled.Reply, "Reply", Modifier.size(18.dp))
-    }
+private fun MessageQuickActions(onReact: ((SmsReaction) -> Unit)?) {
     if (onReact != null) Box {
         var expanded by remember { mutableStateOf(false) }
         IconButton(onClick = { expanded = true }) {

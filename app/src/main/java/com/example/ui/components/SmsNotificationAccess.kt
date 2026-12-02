@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -94,6 +95,8 @@ fun SmsNotificationAccess(modifier: Modifier = Modifier, showEnabled: Boolean = 
             Text(stringResource(if (settings.available) R.string.qb_sms_alerts else R.string.qb_sms_alert_turn_on),
                 style = MaterialTheme.typography.titleSmall)
             if (!settings.available) {
+                QuietBoxArtwork(R.drawable.ill_notification_permission, R.drawable.ill_notification_permission_dark,
+                    Modifier.size(80.dp))
                 Text(stringResource(R.string.qb_sms_alert_shade), style = MaterialTheme.typography.bodySmall)
             } else if (incomplete || showEnabled) {
                 Text(stringResource(R.string.qb_sms_alert_help), style = MaterialTheme.typography.bodySmall)

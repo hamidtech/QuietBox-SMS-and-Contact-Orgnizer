@@ -8,7 +8,10 @@ sequenceDiagram
     participant Chat as QuietBox conversation
     participant SMS as Android SMS
     participant Receiver as Receiving SMS app
-    Owner->>Chat: Reply to this message
+    Owner->>Chat: Swipe a message or choose Reply on long press
+    opt Horizontal swipe
+        Chat-->>Owner: Move the message row and return it to rest
+    end
     Chat->>Owner: Show short quote in composer
     Owner->>Chat: Send reply
     Chat->>SMS: Submit one SMS with quote

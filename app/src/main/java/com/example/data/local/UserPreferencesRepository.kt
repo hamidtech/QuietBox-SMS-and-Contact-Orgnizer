@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onStart
 
+private val organizationJson = Json { ignoreUnknownKeys = true }
+
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "quietbox_prefs")
 
 @Serializable
@@ -364,7 +366,14 @@ class UserPreferencesRepository(private val context: Context) {
     val organization = context.dataStore.data.map { organizationFrom(it) }.distinctUntilChanged()
 
     private fun organizationFrom(prefs: Preferences) = prefs[Keys.ORGANIZATION]?.let {
-        runCatching { Json.decodeFromString<ConversationOrganization>(it) }.getOrNull()
+        runCatching { organizationJson.decodeFromString<ConversationOrganization>(it) }
+            .getOrNull()?.let { saved ->
+                saved.copy(
+                    pinned = saved.pinned.mapTo(linkedSetOf(), com.example.data.sms.DeviceSms::numberKey),
+                    muted = saved.muted.mapTo(linkedSetOf(), com.example.data.sms.DeviceSms::numberKey),
+                    archived = saved.archived.mapTo(linkedSetOf(), com.example.data.sms.DeviceSms::numberKey)
+                )
+            }
     } ?: ConversationOrganization()
 
     suspend fun toggleConversation(key: String, flag: ConversationFlag) {

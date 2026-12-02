@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxArtwork
+import com.example.ui.components.categoryFeatureIcon
 import android.animation.ValueAnimator
 import android.content.Context
 import android.os.Build
@@ -12,6 +14,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -45,6 +49,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,6 +69,7 @@ import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.example.R
 import com.example.data.local.UserPreferencesRepository
+import com.example.domain.CategoryColor
 import kotlinx.coroutines.launch
 
 /** Stable IDs connect the welcome illustrations to product docs and a future tutorial. */
@@ -70,15 +77,26 @@ internal enum class WelcomeFeature(
     val id: String,
     @StringRes val title: Int,
     @StringRes val description: Int,
-    @RawRes val animation: Int,
-    @DrawableRes val fallback: Int
+    @RawRes val animation: Int? = null,
+    @DrawableRes val fallback: Int? = null,
+    @DrawableRes val darkFallback: Int? = null
 ) {
     CONVERSATIONS("conversations", R.string.welcome_conversations_title, R.string.welcome_conversations_description,
-        R.raw.welcome_conversations, R.drawable.ic_welcome_conversations),
+        R.raw.welcome_conversations, R.drawable.ic_welcome_conversations, R.drawable.ic_welcome_conversations_dark),
     CLEANUP("cleanup", R.string.welcome_cleanup_title, R.string.welcome_cleanup_description,
-        R.raw.welcome_cleanup, R.drawable.ic_welcome_cleanup),
+        R.raw.welcome_cleanup, R.drawable.ic_welcome_cleanup, R.drawable.ic_welcome_cleanup_dark),
     CONTACTS("contacts", R.string.welcome_contacts_title, R.string.welcome_contacts_description,
-        R.raw.welcome_contacts, R.drawable.ic_welcome_contacts)
+        R.raw.welcome_contacts, R.drawable.ic_welcome_contacts, R.drawable.ic_welcome_contacts_dark),
+    CATEGORIES("categories", R.string.welcome_categories_title, R.string.welcome_categories_description)
+}
+
+private enum class WelcomeCategory(val id: String, @StringRes val label: Int, val color: CategoryColor) {
+    BANK("bank", R.string.welcome_category_banks, CategoryColor.GREEN),
+    OPERATOR("operator", R.string.welcome_category_operators, CategoryColor.BLUE),
+    STORE("store", R.string.welcome_category_shops, CategoryColor.PURPLE),
+    SERVICE("service", R.string.welcome_category_services, CategoryColor.ROSE),
+    PROMOTIONS("promotions", R.string.welcome_category_promotions, CategoryColor.AMBER),
+    SPAM("spam", R.string.welcome_category_spam, CategoryColor.AMBER)
 }
 
 @Composable
@@ -200,7 +218,11 @@ internal fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    WelcomeIllustration(feature, allowsMotion && pager.settledPage == index)
+                    if (feature == WelcomeFeature.CATEGORIES) {
+                        WelcomeCategoryCloud()
+                    } else {
+                        WelcomeIllustration(feature, allowsMotion && pager.settledPage == index)
+                    }
                     Text(
                         stringResource(feature.title), Modifier.semantics { heading() },
                         style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center
@@ -209,6 +231,43 @@ internal fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
                         stringResource(feature.description), color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center
                     )
+                    if (feature == WelcomeFeature.CATEGORIES) {
+                        Text(
+                            stringResource(R.string.welcome_spam_actions),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WelcomeCategoryCloud() {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < .3f
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        WelcomeCategory.entries.forEach { category ->
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = Color(if (dark) category.color.dark else category.color.light),
+                contentColor = colors.onSurface
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(painterResource(categoryFeatureIcon(category.id)), null, Modifier.size(16.dp))
+                    Text(stringResource(category.label), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -217,18 +276,18 @@ internal fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
 
 @Composable
 private fun WelcomeIllustration(feature: WelcomeFeature, playing: Boolean) {
-    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(feature.animation))
+    val animation = feature.animation ?: return
+    val fallback = feature.fallback ?: return
+    val darkFallback = feature.darkFallback ?: return
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(animation))
     val animationProgress by animateLottieCompositionAsState(composition, isPlaying = playing)
     val illustration = Modifier.fillMaxWidth().height(208.dp)
-    if (composition == null) {
-        Box(illustration, contentAlignment = Alignment.Center) {
-            Icon(painterResource(feature.fallback), contentDescription = null, modifier = Modifier.size(112.dp),
-                tint = MaterialTheme.colorScheme.primary)
-        }
+    if (composition == null || !playing || com.example.ui.components.usesDarkArtwork()) {
+        QuietBoxArtwork(fallback, darkFallback, illustration)
     } else {
         LottieAnimation(
             composition = composition,
-            progress = { if (playing) animationProgress else 0.44f },
+            progress = { animationProgress },
             modifier = illustration
         )
     }

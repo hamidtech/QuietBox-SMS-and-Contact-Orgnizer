@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import tempfile
 import time
@@ -12,6 +13,21 @@ PACKAGE = "com.aistudio.quietbox.mvtqrw"
 
 def adb(*args):
     return subprocess.check_output(["adb", *args], text=True).strip()
+
+
+def capture_visual(name):
+    destination = os.environ.get("QUIETBOX_SCREENSHOT_DIR")
+    if not destination:
+        return
+    try:
+        target = Path(destination)
+        target.mkdir(parents=True, exist_ok=True)
+        image = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=12)
+        if not image.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError("emulator returned an invalid PNG")
+        (target / f"{name}.png").write_bytes(image)
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        print(f"Visual evidence unavailable for {name}: {error}")
 
 
 def ui_root():
@@ -105,8 +121,10 @@ install_release()
 adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 wait_for_text("Your SMS, in one inbox", exact=True)
+capture_visual("01-welcome-inbox")
 tap("Next", exact=True)
 wait_for_text("Make space for useful messages", exact=True)
+capture_visual("02-welcome-cleanup")
 tap("Back", exact=True)
 wait_for_text("Your SMS, in one inbox", exact=True)
 tap("Skip", exact=True)
@@ -125,14 +143,28 @@ tap("Next", exact=True)
 wait_for_text("Make space for useful messages", exact=True)
 tap("Next", exact=True)
 wait_for_text("Keep useful contacts close", exact=True)
+capture_visual("03-welcome-contacts")
+tap("Next", exact=True)
+wait_for_text("Your SMS, sorted automatically", exact=True)
+wait_for_text("Mobile operators", exact=True)
+wait_for_text("Create a Spam rule for that sender or selected keywords.")
+capture_visual("14-welcome-categories")
 tap("Get started", exact=True)
 wait_for_text("Set as default SMS app", exact=True)
 tap("Next", exact=True)
-wait_for_text("Open QuietBox App info", exact=True)
+wait_for_text("On some devices, an app installed from an APK needs a separate approval.")
+capture_visual("04-sms-permission")
+tap("Set as default SMS app", exact=True)
+wait_for_text("How QuietBox uses SMS", exact=True)
+wait_for_text("QuietBox does not upload your messages.")
+capture_visual("16-sms-disclosure")
+tap("Cancel", exact=True)
+wait_for_text("Set as default SMS app", exact=True)
 adb("shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.SMS", PACKAGE)
 adb("shell", "pm", "grant", PACKAGE, "android.permission.READ_CONTACTS")
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 wait_for_text("No conversations yet")
+capture_visual("05-inbox-empty")
 adb("shell", "input", "keyevent", "KEYCODE_HOME")
 adb("emu", "sms", "send", "15551234567", "QuietBoxSmoke")
 for _ in range(15):
@@ -147,10 +179,19 @@ wait_for_text("QuietBox", exact=True)
 tap("QuietBoxSmoke")
 wait_for_text("15551234567", exact=True)
 description("Message")
+capture_visual("06-conversation")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 tap_description("Cleanup")
 wait_for_text("Review messages", exact=True)
+capture_visual("07-cleanup")
 tap("Manage individual SMS", exact=True)
+tap_description("Filter individual SMS")
+adb("shell", "input", "text", "QuietBox")
+adb("shell", "input", "text", "Smoke")
+wait_for_text("QuietBoxSmoke", exact=True)
+wait_for_text("1 matches", exact=True)
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+tap("Clear", exact=True)
 tap("QuietBoxSmoke")
 tap("Delete", exact=True)
 wait_for_text("from your phone?")
@@ -168,9 +209,20 @@ adb("emu", "sms", "send", "15551234567", "SecondQuietBoxSmoke")
 tap("SecondQuietBoxSmoke")
 wait_for_text("QuietBoxSmoke", exact=True)
 wait_for_text("SecondQuietBoxSmoke", exact=True)
-tap_description("Reply")
+reply_x, reply_y = center(wait_for_text("SecondQuietBoxSmoke", exact=True))
+adb("shell", "input", "swipe", str(reply_x), str(reply_y), str(reply_x), str(reply_y), "700")
+tap("Reply with quote", exact=True)
 wait_for_text("Reply to message", exact=True)
 wait_for_text(("QuietBoxSmoke", "SecondQuietBoxSmoke"), exact=True)
+tap_description("Remove reply quote")
+# Swipe the same message toward the center without touching the navigation edge.
+reply_x, reply_y = center(wait_for_text("SecondQuietBoxSmoke", exact=True))
+dpi = int(re.findall(r"(?:Physical|Override) density: (\d+)", adb("shell", "wm", "density"))[-1])
+screen_width = int(re.findall(r"(?:Physical|Override) size: (\d+)x\d+", adb("shell", "wm", "size"))[-1])
+toward_center = 1 if reply_x < screen_width / 2 else -1
+adb("shell", "input", "swipe", str(reply_x), str(reply_y),
+    str(reply_x + toward_center * round(76 * dpi / 160)), str(reply_y), "480")
+wait_for_text("Reply to message", exact=True)
 tap_description("Remove reply quote")
 tap_description("Add to message")
 wait_for_text("Current location", exact=True)
@@ -288,10 +340,12 @@ tap_settings_item("Appearance")
 tap("Theme", exact=True)
 tap("Dark", exact=True)
 wait_for_text("Appearance preview", exact=True)
+capture_visual("08-appearance-dark")
 tap_description("Back")
 tap_settings_item("Message categories")
 wait_for_text("Add category", exact=True)
 wait_for_text("Iranian banks", exact=True)
+capture_visual("09-categories-dark")
 tap_description("Back")
 tap_settings_item("Cleanup & blocking")
 tap("Open Cleanup", exact=True)
@@ -324,22 +378,27 @@ for page, label in (
 tap_settings_item("Focus & contacts")
 tap("Focus Shield", exact=True)
 wait_for_text("Focus Shield", exact=True)
+capture_visual("10-focus-dark")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 wait_for_text("Focus & contacts", exact=True)
 tap("Contacts", exact=True)
 wait_for_text(("Enable Local Contacts Access", "Contact Cleaner"), exact=True)
+capture_visual("11-contacts-dark")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 wait_for_text("Focus & contacts", exact=True)
 tap_description("Back")
 wait_for_text("With love ❤️ Hamid", exact=True)
 tap_settings_item("About QuietBox")
+wait_for_text("Privacy policy", exact=True)
 wait_for_text("Check for updates", exact=True)
 tap_description("Back")
 tap_description("Back")
 tap("Insights", exact=True)
 wait_for_text("Habit Insights", exact=True)
+capture_visual("12-insights-dark")
 tap("Inbox", exact=True)
 wait_for_text("QuietBox", exact=True)
+capture_visual("13-inbox-dark")
 tap("QuietBoxOutboundSmoke", exact=True)
 tap_description("Message")
 adb("shell", "input", "text", "QuietBoxDraftSmoke")
@@ -383,3 +442,11 @@ for _ in range(15):
     time.sleep(1)
 else:
     raise AssertionError("QuietBox did not update the grouped SMS notification")
+
+# The SMS hand-off pre-fills a real editor value without requiring a Persian
+# keyboard on the runner. Preserve the screenshot for wrapped RTL review.
+persian = "این یک پیام فارسی آزمایشی است که در یک جمله طولانی نوشته شده تا چند خط در کادر پیام داشته باشد"
+adb("shell", f"am start -W -a android.intent.action.SENDTO -d smsto:15551234567 --es sms_body {shlex.quote(persian)}")
+wait_for_node("Message", "content-desc", exact=True)
+wait_for_text(persian)
+capture_visual("15-composer-persian")

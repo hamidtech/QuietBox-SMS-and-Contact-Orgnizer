@@ -36,7 +36,7 @@ Unsupported settings values choose safe fallback; privilege denial has a visible
 
 ## Current behavior
 
-Settings search opens matching destinations and Welcome can be replayed. Swipe controls identify their scope: choose left and right actions for Inbox conversations or Cleanup messages, or toggle reply swiping for either direction inside a conversation. Notification settings use a compact, labeled status and link to Android settings.
+Settings can change Message metadata between operator name and phone number. Chat backgrounds include original offline patterns and an optional chosen photo. The former Gradient choice maps to Rings on upgrade. Settings search opens matching destinations and Welcome can be replayed. Swipe controls identify their scope: choose left and right actions for Inbox conversations or Cleanup messages, or toggle reply swiping for either direction inside a conversation. Notification settings use a compact, labeled status and link to Android settings.
 
 ---
 

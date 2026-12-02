@@ -67,7 +67,7 @@ object SmsSchedule {
         Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
     @Synchronized
-    fun schedule(context: Context, recipient: String, body: String, whenMillis: Long, subscriptionId: Int? = null) {
+    fun schedule(context: Context, recipient: String, body: String, whenMillis: Long, subscriptionId: Int? = null): String {
         check(DeviceSms.isDefault(context)) { "Set QuietBox as your default SMS app first." }
         require(DeviceSms.canSendTo(recipient) && body.isNotBlank()) { "Enter a phone number and a message." }
         require(whenMillis > System.currentTimeMillis()) { "Choose a time in the future." }
@@ -79,6 +79,7 @@ object SmsSchedule {
             remove(context, sms.id)
             throw error
         }
+        return sms.id
     }
 
     private fun alarmIntent(context: Context, id: String): PendingIntent =

@@ -11,7 +11,10 @@ sequenceDiagram
     participant Index as ConversationIndex
     User->>UI: Pin or unpin thread
     UI->>VM: Toggle endpoint preference
-    VM->>Store: Persist pin
+    VM->>Store: Persist pin by normalized endpoint
+    opt Load existing organization
+        Store->>Store: Read recognized fields and normalize stored numbers
+    end
     Store->>Index: Update sort projection
     Index->>UI: Show ordered conversations
 ```

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <title>Shopping</title>
+  <path d="M6.1 8h11.8a2 2 0 0 1 2 1.8l1 8.5a2 2 0 0 1-2 2.2H5.1a2 2 0 0 1-2-2.2l1-8.5a2 2 0 0 1 2-1.8Z" stroke="#164E43"/>
+  <path d="M9 9.7V6.5a3 3 0 0 1 6 0v3.2m-5 5a2 2 0 0 0 4 0" stroke="#255F52"/>
+</svg>

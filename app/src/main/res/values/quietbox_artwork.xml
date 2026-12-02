@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="qb_art_dark_forest">#ADE5D4</color>
+    <color name="qb_art_dark_ink">#E3F7EF</color>
+    <color name="qb_art_dark_mint">#286055</color>
+    <color name="qb_art_dark_pale">#1E4036</color>
+    <color name="qb_art_dark_paper">#253C36</color>
+    <color name="qb_art_dark_outline">#6C9E91</color>
+    <color name="qb_art_dark_indigo">#9DA8FF</color>
+    <color name="qb_art_dark_lavender">#232C61</color>
+</resources>

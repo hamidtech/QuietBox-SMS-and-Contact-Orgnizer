@@ -30,8 +30,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.sms.DeviceSms
 import androidx.compose.material.icons.filled.Settings
@@ -66,6 +66,7 @@ import com.example.ui.InboxUiState
 @Composable
 fun InboxScreen(
     uiState: InboxUiState,
+    filters: com.example.ui.InboxFilterState,
     onSelectBucket: (InboxBucket) -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSearchTarget: (com.example.ui.CleanupSearch) -> Unit,
@@ -95,11 +96,12 @@ fun InboxScreen(
     var activeMessageId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showCategories by remember { mutableStateOf(false) }
     var showBuckets by remember { mutableStateOf(false) }
-    val messages = uiState.visibleMessages
+    val filtering = filters != uiState.filterState
+    val messages = if (filtering) emptyList() else uiState.visibleMessages
     val context = LocalContext.current
-    val keywordActive = uiState.filterState.searchQuery.isNotBlank()
-    var selected by remember(uiState.filterState) { mutableStateOf<Set<Long>>(emptySet()) }
-    var selecting by remember(uiState.filterState) { mutableStateOf(false) }
+    val keywordActive = filters.searchQuery.isNotBlank()
+    var selected by remember(filters) { mutableStateOf<Set<Long>>(emptySet()) }
+    var selecting by remember(filters) { mutableStateOf(false) }
     val selectedIds = messages.mapNotNull { it.id.takeIf(selected::contains) }
     fun toggle(id: Long) {
         selecting = true
@@ -131,7 +133,7 @@ fun InboxScreen(
             Text("Manage SMS", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
             if (uiState.isDefaultSmsApp && uiState.hasReadSmsPermission) {
                 IconButton(onClick = { onCompose("") }) {
-                    Icon(Icons.Filled.Edit, contentDescription = "New SMS")
+                    Icon(Icons.Filled.Add, contentDescription = "New SMS")
                 }
             }
             IconButton(onClick = onOpenPrivacy) {
@@ -149,11 +151,11 @@ fun InboxScreen(
             }
         }
 
-        QuietBoxSearch(uiState.filterState.searchQuery, onSearchQueryChange, "Filter individual SMS", Modifier.fillMaxWidth())
+        QuietBoxSearch(filters.searchQuery, onSearchQueryChange, "Filter individual SMS", Modifier.fillMaxWidth())
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             com.example.ui.CleanupSearch.entries.forEach { target ->
-                FilterChip(selected = uiState.filterState.searchTarget == target,
+                FilterChip(selected = filters.searchTarget == target,
                     onClick = { onSearchTarget(target) }, label = { Text(target.label) })
             }
         }
@@ -161,7 +163,7 @@ fun InboxScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 TextButton(onClick = { showBuckets = true }) {
-                    Text(uiState.filterState.selectedBucket?.label ?: "All SMS")
+                    Text(filters.selectedBucket?.label ?: "All SMS")
                 }
                 DropdownMenu(expanded = showBuckets, onDismissRequest = { showBuckets = false }) {
                     DropdownMenuItem(text = { Text("All SMS") }, onClick = {
@@ -180,7 +182,7 @@ fun InboxScreen(
                 }
             }
             Text(
-                if (keywordActive) "${messages.size} matches" else "${messages.size} messages",
+                if (filtering) "Filtering…" else if (keywordActive) "${messages.size} matches" else "${messages.size} messages",
                 style = MaterialTheme.typography.labelMedium
             )
         }
@@ -217,8 +219,8 @@ fun InboxScreen(
             }
         }
 
-        if (uiState.isSyncingSms) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (messages.isEmpty() && !uiState.isSyncingSms) {
+        if (uiState.isSyncingSms || filtering) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (messages.isEmpty() && !uiState.isSyncingSms && !filtering) {
             Text(
                 if (keywordActive) "No SMS match this keyword." else "No SMS in this category.",
                 Modifier.padding(vertical = 16.dp)

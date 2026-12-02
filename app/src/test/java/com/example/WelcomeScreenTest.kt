@@ -40,11 +40,13 @@ class WelcomeScreenTest {
     @Test
     fun `feature registry has stable unique identities and decodable bundled animations`() {
         val features = WelcomeFeature.entries
-        assertEquals(features.size, features.map { it.id }.distinct().size)
+        assertEquals(listOf("conversations", "cleanup", "contacts", "categories"), features.map { it.id })
+        assertEquals(3, features.count { it.animation != null })
         for (feature in features) {
             assertTrue(context.getString(feature.title).isNotBlank())
             assertTrue(context.getString(feature.description).isNotBlank())
-            val parsed = LottieCompositionFactory.fromRawResSync(context, feature.animation)
+            val animation = feature.animation ?: continue
+            val parsed = LottieCompositionFactory.fromRawResSync(context, animation)
             assertTrue("Animation ${feature.id}: ${parsed.exception}", parsed.value != null)
         }
     }

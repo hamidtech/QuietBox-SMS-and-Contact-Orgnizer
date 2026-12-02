@@ -11,7 +11,7 @@
 
 ## Main flow
 
-1. Store the pin by endpoint.
+1. Store the pin by normalized SMS endpoint in DataStore. When reading legacy data, normalize stored pin, mute and archive numbers and ignore unrecognized organization fields.
 2. Project pinned rows above unpinned rows.
 3. Show pin state in Inbox.
 
@@ -25,9 +25,9 @@ Renamed contact must preserve identity; deleted thread does not create a phantom
 
 ## Acceptance criteria
 
-1. Pin state survives restart.
+1. Pin, mute and archive resolve to the same endpoints after restart or a supported in-place update.
 2. Only selected conversations move.
-3. pin indicator is accessible.
+3. The pin indicator is accessible.
 
 ## Related components and tests
 

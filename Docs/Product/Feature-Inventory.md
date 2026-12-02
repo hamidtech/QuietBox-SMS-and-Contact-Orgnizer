@@ -4,9 +4,9 @@ Each ID names a stable product flow. “Implemented” describes the current app
 
 | ID | Feature | Lifecycle | User need | Journey |
 | --- | --- | --- | --- | --- |
-| `first-launch` | First launch and Welcome | Implemented | Understand QuietBox before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) |
+| `first-launch` | First launch and Welcome | Implemented | Understand QuietBox and preview automatic categories before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) · [Artwork](../DesignSystem/Illustration-Guidelines.md) |
 | `interactive-tutorial` | Interactive Tutorial | Research only | Learn QuietBox through real controls at my own pace | [Story](../UserStories/interactive-tutorial.md) · [Diagram](../SequenceDiagrams/interactive-tutorial.md) |
-| `permissions` | Permission management | Implemented | Understand and recover required and optional Android permissions | [Story](../UserStories/permissions.md) · [Diagram](../SequenceDiagrams/permissions.md) |
+| `permissions` | Permission management | Implemented | Review SMS data use before consent and recover required or optional Android access | [Story](../UserStories/permissions.md) · [Diagram](../SequenceDiagrams/permissions.md) |
 | `default-sms` | Default SMS app setup | Implemented | Read and manage actual device SMS in QuietBox | [Story](../UserStories/default-sms.md) · [Diagram](../SequenceDiagrams/default-sms.md) |
 | `inbox` | Inbox and conversation management | Implemented | Scan my inbox and open a useful thread quickly | [Story](../UserStories/inbox.md) · [Diagram](../SequenceDiagrams/inbox.md) |
 | `send-sms` | Send and retry SMS | Implemented | Send my message to the selected destination and know what happened | [Story](../UserStories/send-sms.md) · [Diagram](../SequenceDiagrams/send-sms.md) |
@@ -33,7 +33,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `backup-restore` | Local backup and restore | Implemented | Move QuietBox configuration without exporting my inbox | [Story](../UserStories/backup-restore.md) · [Diagram](../SequenceDiagrams/backup-restore.md) |
 | `settings` | Settings and privacy | Implemented | Control app appearance, action defaults and privacy | [Story](../UserStories/settings.md) · [Diagram](../SequenceDiagrams/settings.md) |
 | `source-health` | Source Health Dashboard | Implemented | Understand where contacts came from and identify important cleanup issues | [Story](../UserStories/source-health.md) · [Diagram](../SequenceDiagrams/source-health.md) |
-| `app-update` | Application update | Implemented | Check for a newer trusted QuietBox build | [Story](../UserStories/app-update.md) · [Diagram](../SequenceDiagrams/app-update.md) |
+| `app-update` | Application update | Implemented | Check for a newer stable GitHub release and open its page, or open the listing from a Play-configured build | [Story](../UserStories/app-update.md) · [Diagram](../SequenceDiagrams/app-update.md) |
 | `errors` | Error handling and recovery | Cross-cutting | Understand failures and retain a useful next action | [Story](../UserStories/errors.md) · [Diagram](../SequenceDiagrams/errors.md) |
 | `focus` | Focus and Insights | Implemented | Reduce interruptions and review what was filtered | [Story](../UserStories/focus.md) · [Diagram](../SequenceDiagrams/focus.md) |
 | `scheduled-sms` | Scheduled SMS | Implemented | Send a message later on the selected SIM | [Story](../UserStories/scheduled-sms.md) · [Diagram](../SequenceDiagrams/scheduled-sms.md) |
@@ -42,6 +42,19 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `shared-catalog` | Shared filter catalog | Implemented | Review and apply updated categories and filtering rules | [Story](../UserStories/shared-catalog.md) · [Diagram](../SequenceDiagrams/shared-catalog.md) |
 | `message-reply` | Reply to a specific SMS | Implemented | Answer a message with a readable quote and a link when unambiguous | [Story](../UserStories/message-reply.md) · [Diagram](../SequenceDiagrams/message-reply.md) |
 | `local-sms-groups` | Local SMS batch view | Implemented | Review separately sent SMS in one local group | [Story](../UserStories/local-sms-groups.md) · [Diagram](../SequenceDiagrams/local-sms-groups.md) |
+
+## 2.8.1 review scope
+
+| Journey | Release acceptance target |
+| --- | --- |
+| [Search](../UserStories/search.md) and [Cleanup](../UserStories/cleanup.md) | Keep the query stable through filtering and recomposition. Preserve access to filter inputs with the software keyboard open. |
+| [Message reply](../UserStories/message-reply.md) and [Inbox](../UserStories/inbox.md) | Move the full message row during reply swipes, preserve long-press reply and support a direct return to the newest SMS. |
+| [First launch](../UserStories/first-launch.md), [Categories](../UserStories/categories.md) and [Spam Candidate](../UserStories/spam-candidate.md) | Show automatic sender grouping and the notification or chat entry points for sender and keyword review before access setup. |
+| [Send SMS](../UserStories/send-sms.md) | Keep wrapped Persian and English drafts aligned to their reading edge across interface directions. |
+| [Operator identification](../UserStories/operator-identification.md) | Let the user change metadata between original operator allocation and exact remote number, with a number fallback. |
+| [Multiple numbers](../UserStories/multiple-numbers.md) and [Local groups](../UserStories/local-sms-groups.md) | Offer Android's contact picker alongside manual entry. Keep group sends as independent SMS and local history. |
+| [Settings and privacy](../UserStories/settings.md), [Pinning](../UserStories/pinning.md), and [App update](../UserStories/app-update.md) | Preserve existing conversation organization and preferences when installing a signed update. Package offline wallpapers with documented provenance. |
+| [Notifications](../UserStories/notifications.md) and [Notification actions](../UserStories/notification-actions.md) | Preserve identity and act only on the intended alert. Check heads-up, lock-screen and AOD behavior by Android settings and device. |
 
 The [conversation, cleanup and settings revision](../UX/Conversation-and-Cleanup-Revision.md) maps the owner’s approvals to implemented behavior and acceptance criteria.
 

@@ -105,8 +105,8 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                             }
                         }
                         if (!staged) return@launch
-                        alerts.cancelIncomingSms(id)
                         alerts.showNotificationDeleteUndo(batch, sms.address, deadline)
+                        alerts.cancelIncomingSms(id)
                     }
                     ACTION_COPY_SMS_OTP -> {
                         val code = VerificationCode.find(sms.body) ?: return@launch

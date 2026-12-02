@@ -10,4 +10,13 @@
     <string name="welcome_skip">Skip</string>
     <string name="welcome_start">Get started</string>
     <string name="welcome_page_count">Step %1$d of %2$d</string>
+    <string name="welcome_categories_title">Your SMS, sorted automatically</string>
+    <string name="welcome_categories_description">Once QuietBox is your default SMS app, built-in categories organize your messages on this phone.</string>
+    <string name="welcome_spam_actions">Choose Spam candidate in a notification or in the message menu. Create a Spam rule for that sender or selected keywords.</string>
+    <string name="welcome_category_banks">Banks</string>
+    <string name="welcome_category_operators">Mobile operators</string>
+    <string name="welcome_category_shops">Shops</string>
+    <string name="welcome_category_services">Services</string>
+    <string name="welcome_category_promotions">Promotions</string>
+    <string name="welcome_category_spam">Spam</string>
 </resources>

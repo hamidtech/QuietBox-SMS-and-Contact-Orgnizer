@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <title>Spam</title>
+  <path d="M7 4h10a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-5l-5 4v-4a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Z" stroke="#8B5500"/>
+  <path d="M12 7.5v3m0 2.7h.1" stroke="#9D5D00"/>
+</svg>

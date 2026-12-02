@@ -3,6 +3,7 @@ package com.example.data.local
 import android.content.Context
 import android.net.Uri
 import android.provider.Telephony
+import com.example.data.sms.DeviceSms
 import com.example.data.updates.FilterCatalog
 import com.example.domain.ConversationOrganization
 import com.example.domain.RuleAction
@@ -107,6 +108,7 @@ class LocalBackup(private val context: Context) {
     }
 
     private fun readMessageKeys(include: (Long) -> Boolean): Map<Long, String> {
+        if (!DeviceSms.canRead(context)) return emptyMap()
         val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.DATE, Telephony.Sms.BODY)
         val digest = MessageDigest.getInstance("SHA-256")
         return try {

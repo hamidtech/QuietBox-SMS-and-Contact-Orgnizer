@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.components.QuietBoxArtwork
 import com.example.ui.components.QuietBoxSearch
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import android.Manifest
@@ -14,6 +16,7 @@ import com.example.data.local.ChipPalette
 import com.example.domain.SearchMatch
 import com.example.domain.MessageSearch
 import com.example.ui.components.InboxChip
+import com.example.ui.components.categoryFeatureIcon
 import com.example.ui.components.SearchModeMenu
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -29,17 +32,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.CellTower
-import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -64,7 +61,7 @@ import androidx.compose.ui.window.PopupProperties
 import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material.icons.filled.NotificationsOff
@@ -232,10 +229,10 @@ fun ConversationsScreen(
                         Icon(Icons.Default.Group, contentDescription = "Local SMS groups")
                     }
                     IconButton(onClick = onCleanup) {
-                        Icon(Icons.Default.CleaningServices, contentDescription = stringResource(R.string.qb_cleanup))
+                        Icon(painterResource(R.drawable.qb_feature_cleanup), contentDescription = stringResource(R.string.qb_cleanup))
                     }
                     IconButton(onClick = { onOpenChat("", false) }) {
-                        Icon(Icons.Default.Edit, contentDescription = "New message")
+                        Icon(Icons.Default.Add, contentDescription = "New message")
                     }
                 }
                 IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
@@ -293,7 +290,8 @@ fun ConversationsScreen(
                         archive = false
                         contactFilter = known
                     }
-                }, if (contactsGranted) contactCounts[known] ?: 0 else 0)
+                }, if (contactsGranted) contactCounts[known] ?: 0 else 0,
+                    icon = if (known) R.drawable.qb_feature_contacts else null)
             }
             item {
                 InboxChip("Spam", selectedId == "spam", palette, CategoryColor.AMBER, {
@@ -301,7 +299,7 @@ fun ConversationsScreen(
                     unreadOnly = false
                     contactFilter = null
                     archive = false
-                }, counts["spam"] ?: 0)
+                }, counts["spam"] ?: 0, icon = categoryFeatureIcon("spam"))
             }
             items(categories, key = { it.id }) { category ->
                 InboxChip(category.name, selectedId == category.id, palette, category.color, {
@@ -309,7 +307,7 @@ fun ConversationsScreen(
                     unreadOnly = false
                     contactFilter = null
                     archive = false
-                }, counts[category.id] ?: 0)
+                }, counts[category.id] ?: 0, icon = categoryFeatureIcon(category.id))
             }
             item {
                 InboxChip("Archived", archive, palette, CategoryColor.BLUE, {
@@ -317,7 +315,7 @@ fun ConversationsScreen(
                     unreadOnly = false
                     contactFilter = null
                     archive = !archive
-                })
+                }, icon = R.drawable.qb_feature_archive)
             }
         }
         if (invalidSearch) {
@@ -329,8 +327,16 @@ fun ConversationsScreen(
                 CircularProgressIndicator(Modifier.size(28.dp))
             }
         } else if (previews.isEmpty() && unmatchedDrafts.isEmpty()) {
+            val emptyInbox = search.isBlank() && selectedId == null && !archive && !unreadOnly && contactFilter == null
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(if (search.isBlank() && selectedId == null && !archive && !unreadOnly && contactFilter == null) stringResource(R.string.qb_no_conversations) else stringResource(R.string.qb_no_matches))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (emptyInbox) {
+                        QuietBoxArtwork(R.drawable.ill_empty_inbox, R.drawable.ill_empty_inbox_dark, Modifier.size(132.dp))
+                    } else {
+                        QuietBoxArtwork(R.drawable.ill_empty_search, R.drawable.ill_empty_search_dark, Modifier.size(132.dp))
+                    }
+                    Text(stringResource(if (emptyInbox) R.string.qb_no_conversations else R.string.qb_no_matches))
+                }
             }
         } else {
             LazyColumn(Modifier.fillMaxWidth()) {
@@ -415,7 +421,7 @@ fun ConversationsScreen(
                                 if (preview.key in organization.pinned) Icon(Icons.Default.PushPin, "Pinned",
                                     Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                                 preview.categoryIds.take(2).forEach { id ->
-                                    Icon(categoryIcon(id), categories.firstOrNull { it.id == id }?.name ?: "Spam",
+                                    Icon(painterResource(categoryFeatureIcon(id)), categories.firstOrNull { it.id == id }?.name ?: "Spam",
                                         Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
@@ -475,7 +481,7 @@ fun ConversationsScreen(
                                     }
                                     addAction("Select conversations", Icons.Default.Checklist) { selecting = true; toggle(preview) }
                                     addAction("Move to category", Icons.Default.Label) { moveAddresses = listOf(preview.address) }
-                                    addAction("Delete…", Icons.Default.Delete) { trashAddresses = listOf(preview.address) }
+                                    addAction("Delete…", Icons.Default.DeleteOutline) { trashAddresses = listOf(preview.address) }
                                     if (preview.unread) addAction("Mark read", Icons.Default.Done) { onRead(preview.address) }
                                     else addAction("Mark unread", Icons.Default.MarkEmailUnread) { onUnread(preview.address) }
                                 }
@@ -584,13 +590,3 @@ private class ConversationPopupPosition(private val touch: Offset, private val m
 }
 
 private data class ConversationAction(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val run: () -> Unit)
-
-private fun categoryIcon(id: String) = when (id) {
-    "bank" -> Icons.Default.AccountBalance
-    "operator" -> Icons.Default.CellTower
-    "store" -> Icons.Default.ShoppingBag
-    "promotions" -> Icons.Default.LocalOffer
-    "service", "official" -> Icons.Default.Badge
-    "spam" -> Icons.Default.Warning
-    else -> Icons.Default.Label
-}

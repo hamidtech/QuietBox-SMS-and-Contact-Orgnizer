@@ -1,6 +1,9 @@
 package com.example.ui.components
 
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +22,9 @@ import com.example.data.sms.DeviceSms
 import com.example.data.sms.DeviceSmsMessage
 import com.example.data.sms.LocalGroupSms
 import com.example.domain.DeviceContact
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun RecipientPicker(
@@ -33,6 +39,27 @@ internal fun RecipientPicker(
     }
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(initial.associateBy(DeviceSms::numberKey)) }
+    val scope = rememberCoroutineScope()
+    var pickerError by remember { mutableStateOf(false) }
+    val nativePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri = result.data?.data
+            scope.launch {
+                val address = withContext(Dispatchers.IO) {
+                    try {
+                        uri?.let { context.contentResolver.query(it, arrayOf(Phone.NUMBER), null, null, null) }
+                            ?.use { rows -> if (rows.moveToFirst()) rows.getString(0) else null }
+                    } catch (_: SecurityException) {
+                        null
+                    } catch (_: IllegalArgumentException) {
+                        null
+                    }
+                }
+                pickerError = address == null || !DeviceSms.canSendTo(address)
+                if (address != null && !pickerError) selected = selected + (DeviceSms.numberKey(address) to address)
+            }
+        }
+    }
     val numbers = remember(contacts, recent) {
         val saved = contacts.flatMap { contact -> contact.phones.map { it to contact.displayName } }
         val byNumber = saved.filter { DeviceSms.canSendTo(it.first) }.associateBy { DeviceSms.numberKey(it.first) }
@@ -54,6 +81,16 @@ internal fun RecipientPicker(
         text = {
             Column {
                 QuietBoxSearch(query, { query = it }, "Search contacts or enter a number", Modifier.fillMaxWidth())
+                TextButton(onClick = {
+                    pickerError = false
+                    try {
+                        nativePicker.launch(Intent(Intent.ACTION_PICK).setType(Phone.CONTENT_TYPE))
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        pickerError = true
+                    }
+                }) { Text("Pick a phone number from Contacts") }
+                if (pickerError) Text("Could not select a phone number. You can enter it manually.",
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 if (!granted) TextButton(onClick = {
                     requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
                         request.launch(Manifest.permission.READ_CONTACTS)
@@ -104,7 +141,10 @@ internal fun LocalGroupsDialog(
                 if (key == null) items(groups.keys.toList()) { group ->
                     val addresses = groups.getValue(group).first().recipients
                     TextButton(onClick = { key = group }) {
-                        Text(addresses.joinToString { label(it.address) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ContactAvatar(null, null, Modifier.size(32.dp), group = true)
+                            Text(addresses.joinToString { label(it.address) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 } else items(thread) { sent ->
                     val body = sent.recipients.firstNotNullOfOrNull { messages[it.smsId]?.body }

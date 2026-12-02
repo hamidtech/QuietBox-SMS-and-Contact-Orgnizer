@@ -12,7 +12,9 @@ sequenceDiagram
     User->>Hub: Choose a Cleanup task
     alt Review messages
         Hub->>Review: Open spam, model matches or all SMS
-        User->>Review: Refine results and select exact messages
+        User->>Review: Refine query or scope
+        Review-->>User: Keep input and show current results
+        User->>Review: Select exact messages
         Review->>App: Apply selected priority or stage deletion
         opt Stage deletion
             App->>Worker: Schedule deletion after the undo window

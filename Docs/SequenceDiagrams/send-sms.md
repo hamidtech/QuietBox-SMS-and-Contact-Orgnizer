@@ -9,6 +9,9 @@ sequenceDiagram
     participant VM as QuietBoxViewModel
     participant Send as DeviceSms and SmsManager
     participant Provider as SMS Provider
+    User->>UI: Pick a phone number or enter it directly
+    User->>UI: Compose a draft
+    UI-->>User: Align wrapped text to the reading edge
     User->>UI: Send to current destination
     UI->>VM: Validate and submit
     VM->>Send: Insert outbox and request send
