@@ -76,6 +76,19 @@ jobs:
           arch: x86_64
           script: python3 .github/scripts/sms-role-smoke.py
 
+      - name: Verify GitHub APK permissions
+        if: steps.android_changes.outputs.needed == 'true'
+        shell: bash
+        run: |
+          aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          apk="app/build/outputs/apk/release/app-release-unsigned.apk"
+          permissions="$("$aapt2" dump permissions "$apk")"
+          if [[ "$permissions" == *android.permission.REQUEST_INSTALL_PACKAGES* ]]; then
+            echo 'The GitHub build requests APK installation permission.' >&2
+            exit 1
+          fi
+          [[ "$permissions" == *android.permission.READ_SMS* ]]
+
       - name: Upload release candidate
         if: steps.android_changes.outputs.needed == 'true'
         uses: actions/upload-artifact@v7.0.2

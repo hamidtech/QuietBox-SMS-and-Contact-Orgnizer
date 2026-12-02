@@ -12,11 +12,6 @@ val playDistribution = providers.gradleProperty("quietboxDistribution").orElse("
 }.get()
 
 android {
-  if (playDistribution) {
-    sourceSets.named("release") { manifest.srcFile("src/play/AndroidManifest.xml") }
-    sourceSets.named("debug") { manifest.srcFile("src/play/AndroidManifest.xml") }
-  }
-
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 2 } }
 

@@ -1,8 +1,6 @@
 # Changelog
 
-## 2.8.1 · Unreleased
-
-This version is being prepared for review. Public release requires final candidate QA evidence and owner approval.
+## 2.8.1
 
 ### Added
 
@@ -14,8 +12,8 @@ This version is being prepared for review. Public release requires final candida
 
 ### Changed
 
-- Added consent before SMS access or opening the online map, a public privacy policy, and a Google Play build with store-managed updates. [Play submission audit](Docs/QA/Google-Play-Compliance.md)
-
+- Added consent before SMS access or opening the online map, and linked the privacy policy from About. The optional Play build uses store-managed updates. [Play submission audit](Docs/QA/Google-Play-Compliance.md)
+- **Check for updates** opens the official GitHub page for a newer stable release. The browser handles any APK download, and Android handles installation. [Update flow](Docs/UserStories/app-update.md)
 - Rebuilt the QuietBox Q and speech-bubble identity across launcher, Android themed icon, notifications, splash, About and project documentation. Added a coherent feature icon and illustration family with refreshed Welcome playback and static fallbacks. [Design system](Docs/DesignSystem/README.md)
 - Swipe to Reply moves the full message row, including the reaction control and metadata, with the horizontal drag. The row returns to rest on completion or cancellation. Reply remains available from the long-press menu.
 - New message uses a plus icon. Search, composer and rule forms share the rounded input surface and content-aware text direction.
@@ -31,6 +29,7 @@ This version is being prepared for review. Public release requires final candida
 
 ### Removed
 
+- In-app APK downloading, installer handoff and the package installation permission.
 - The separate Reply button next to the message bubble. Use a swipe or the long-press menu.
 - The Gradient background. Existing saved Gradient choices display Rings.
 
@@ -46,7 +45,7 @@ This version is being prepared for review. Public release requires final candida
 
 ### QA & testing
 
-Execution results for the earlier functional candidate are tracked separately from the visual revision and from the validation evidence for 2.8.0. [Visual implementation report](Docs/DesignSystem/Implementation-Report.md). [2.8.1 QA report](Docs/QA/QuietBox-2.8.1-Report.md) · [Regression baseline](Docs/QA/Regression-Baseline.md)
+Automated checks cover host behavior, release Lint and the Android API 36 emulator. Carrier delivery, dual SIM, AOD, TalkBack and the reported pin migration still need real-device evidence. [Visual implementation report](Docs/DesignSystem/Implementation-Report.md) · [2.8.1 QA report](Docs/QA/QuietBox-2.8.1-Report.md) · [Regression baseline](Docs/QA/Regression-Baseline.md)
 
 ## 2.8.0 · Pre-release
 
@@ -67,7 +66,7 @@ The Android workflow passed release and debug builds, Lint and API 36 emulator s
 
 [Internet access](Docs/Architecture/Internet-Access.md) · [Acceptance scenarios](Docs/QA/Preview-Acceptance.md)
 
-## 2.7.1 preview
+## 2.7.1 · Pre-release
 
 Known limitations: in-person Tapback display on iPhone and real Android heads-up alerts were pending. The composer still used a floating field label, and Cleanup mixed unrelated actions and rule controls.
 
@@ -76,7 +75,7 @@ Known limitations: in-person Tapback display on iPhone and real Android heads-up
 
 [Shared controls and conversation actions](Docs/UX/Shared-Controls-and-Conversation-Actions.md) · [Build and test evidence](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/46628692830)
 
-## 2.7.0 preview
+## 2.7.0 · Pre-release
 
 Known limitations: iPhone Tapbacks such as custom emoji and reactions to multiline replies could appear as raw SMS and ignore the intended target. The next preview added recognition and matching.
 
@@ -87,20 +86,20 @@ Known limitations: iPhone Tapbacks such as custom emoji and reactions to multili
 
 [Scenario coverage](Docs/QA/Preview-Acceptance.md) · [Build and test evidence](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/46598163268)
 
-## 2.6.1 development checkpoint
+## 2.6.1 · Pre-release
 
 Known limitation: Android retains existing alert-channel settings, so prior installs may require enabling banners and vibration in system settings.
 
 - Enabled vibration for newly registered SMS and urgent notification channels. The Inbox and notification settings surface a shortcut for reviewing banner and vibration preferences on the existing SMS channel. [Notification setup](Docs/UX/Notifications-and-Recovery.md)
 
-## 2.6.0 development checkpoint
+## 2.6.0 · Pre-release
 
 - Added a first-launch Welcome, richer sender details and grouped SMS notifications with inline reply, delete and Spam candidate review.
 - Known issue: existing SMS alert channels could remain quiet or lack vibration. Preview 2.6.1 added a path to check the channel settings.
 
 [Preview feature inventory](Docs/Product/Feature-Inventory.md)
 
-## 2.5.2 development checkpoint
+## 2.5.2 · Pre-release
 
 - Added safeguards around bulk contact deletion, multipart send results, per-recipient drafts and Room upgrades.
 - Applied a five-minute recovery window to SMS deletes, improved accessibility and translated core screens into Persian.
@@ -108,54 +107,54 @@ Known limitation: Android retains existing alert-channel settings, so prior inst
 
 [Build and test evidence](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/46375441617)
 
-## 2.5.1 development checkpoint
+## 2.5.1 · Pre-release
 
 - Added contact and non-contact views, editable categories, unread reconciliation, and one-time conversation moves.
 - The audit found a draft-overwrite risk during temporary compose handoffs and gaps in Room upgrade and RTL verification. Preview 2.5.2 added draft isolation and more migration and accessibility coverage.
 
-## 2.5.0 development checkpoint
+## 2.5.0 · Pre-release
 
 - Added persistent drafts, startup destinations, system contact editing, and local backup and restore.
 - Later previews protected compose handoffs and refined read-state handling.
 
-## 2.4.0 development checkpoint
+## 2.4.0 · Pre-release
 
 - Added SMS status and retry, SIM choice, chat search and stars, and a refreshable filter catalog.
 - Operator delivery required a physical test. Later previews continued work on draft recovery.
 
-## 2.3.4 development checkpoint
+## 2.3.4 · Pre-release
 
 - Added quick reply, delete and Spam candidate notification actions independently of Focus alerts.
 - Preview 2.6.1 subsequently added vibration defaults and guidance for existing notification channels.
 
-## 2.3.3 preview
+## 2.3.3 · Pre-release
 
 - Added bank and operator classification by sender prefix and moved Inbox category indexing off the UI thread.
 - Later previews expanded category editing and read-state handling.
 
-## 2.3.2 preview
+## 2.3.2 · Pre-release
 
 - Added contact photos, selectable reactions, appearance customization, scheduled SMS and Inbox categories.
 - Later previews added per-SIM delivery status and refined chat controls.
 
-## 2.3.1 preview
+## 2.3.1 · Pre-release
 
 - Stabilized chat when the keyboard opened and added double-tap likes.
 - Later previews added selectable reactions and better matching for incoming iPhone Tapbacks.
 
-## 2.3 · Archived pre-release
+## 2.3 · Pre-release
 
 - Refined conversations, Settings and the update experience. The keyboard and reaction refinements followed in 2.3.1.
 
-## 2.2 · Archived pre-release
+## 2.2 · Pre-release
 
 - The v2.2 source includes Persian spam detection, bulk message selection and an optional conversation view. Full conversation-first navigation and structured Settings were committed in the work leading to v2.3. [v2.2 source](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/tree/v2.2) · [Conversation-first change](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/commit/68e8845)
 
-## 2.1 · Archived pre-release
+## 2.1 · Pre-release
 
 - The v2.1 source adds the Android default SMS role, carrier sends and keyword bulk actions. Persian classification and undoable cleanup landed afterward, in the work that produced v2.2. [v2.1 source](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/tree/v2.1) · [Persian model change](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/commit/e9b6d58)
 
-## 2.0 release
+## 2.0 · Stable release
 
 The first public release distributed the signed Android APK with device SMS import, pasted and shared text, rule-based filtering, contact organization and Focus. Its release notes record host tests, Android Lint, signature verification and an emulator install and launch check. [Release](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/tag/v2.0)
 

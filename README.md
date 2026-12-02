@@ -10,8 +10,10 @@ QuietBox is a local-first Android SMS and contact organizer. It puts conversatio
 ## Install and compatibility
 
 - **Stable release**. Download `QuietBox.apk` from [GitHub Releases](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest). GitHub's Latest link excludes pre-releases.
-- **2.8.0 pre-release**. Get this newer build from its [release page](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/tag/v2.8.0). Version 2.8.1 is in development and awaits QA and release approval.
+- **Release history**. The [releases list](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases) includes earlier stable builds and pre-releases. [Changelog](CHANGELOG.md)
 - **Android requirements**. Android 7.0 (API 24) or later. Text messaging needs compatible SMS service and Android's default SMS role. Use an APK signed by the same certificate for an in-place update. [Default SMS setup](Docs/UserStories/default-sms.md) · [Update flow](Docs/UserStories/app-update.md)
+
+In the app, **Settings → About → Check for updates** opens the official page when a newer stable version is available. Download and install the signed APK from that page.
 
 If Android shows a Play Protect warning during installation, check the exact message and confirm you downloaded a signed release APK. [Installation checks and Play Protect](Docs/Development/Installation-and-Play-Protect.md)
 

@@ -2,6 +2,10 @@
 
 QuietBox distributes `QuietBox.apk` through GitHub Releases. The Android CI artifact named `QuietBox-release-candidate` contains `app-release-unsigned.apk`. That file is a build output for QA and requires release signing before distribution. The CI emulator uses a temporary test certificate to exercise installation and app behavior. [GitHub Releases](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases) · [Android CI](../../.github/workflows/android-ci.yml)
 
+## Updating from QuietBox
+
+Open **Settings → About → Check for updates**. If a newer stable version is available, QuietBox opens its exact GitHub Releases page. Download the signed `QuietBox.apk` from there and open it from your browser or file manager. Android evaluates the file for installation and enforces signing continuity for updates. The updated app can keep its existing data when the application ID and signing certificate match.
+
 ## What the phone may show
 
 | Device message or behavior | What to check |

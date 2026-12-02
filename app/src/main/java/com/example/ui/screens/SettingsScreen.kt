@@ -44,12 +44,9 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import java.util.Date
 import com.example.data.local.SwipeDelete
-import com.example.data.updates.QuietBoxRelease
 import com.example.data.updates.QuietBoxUpdates
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.MutableStateFlow
 
 enum class SettingsSection(val title: Int, val detail: Int) {
     BACKUP(R.string.qb_section_backup, R.string.qb_section_backup_detail),
@@ -323,13 +320,8 @@ fun UpdateSection() {
     }
     val updater = remember(context) { QuietBoxUpdates(context) }
     val scope = rememberCoroutineScope()
-    val progress = remember { MutableStateFlow(0f) }
-    val downloadProgress by progress.collectAsState()
-    var release by remember { mutableStateOf<QuietBoxRelease?>(null) }
-    var verifiedApk by remember { mutableStateOf<File?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var downloading by remember { mutableStateOf(false) }
 
     Text("Version ${updater.installedVersion}")
     Text("Text SMS and spam cleanup. Messages and model feedback stay on your device.",
@@ -340,12 +332,15 @@ fun UpdateSection() {
     Button(enabled = !busy, onClick = {
         scope.launch {
             busy = true
-            release = null
-            verifiedApk = null
             status = "Checking GitHub…"
             try {
-                release = updater.check()
-                status = release?.let { "QuietBox ${it.tag} is available." } ?: "QuietBox is up to date."
+                val page = updater.check()
+                if (page == null) {
+                    status = "QuietBox is up to date."
+                } else {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page)))
+                    status = "New version available on GitHub."
+                }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 status = error.message ?: "Could not check for updates."
@@ -355,37 +350,4 @@ fun UpdateSection() {
         }
     }) { Text("Check for updates") }
     status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-    if (downloading) LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth())
-    val update = release
-    if (update != null && verifiedApk == null) {
-        OutlinedButton(enabled = !busy, onClick = {
-            scope.launch {
-                busy = true
-                downloading = true
-                progress.value = 0f
-                status = "Downloading ${update.tag}…"
-                try {
-                    verifiedApk = updater.download(update) { progress.value = it }
-                    status = "Update verified. Continue to Android’s installer."
-                } catch (error: Exception) {
-                    if (error is CancellationException) throw error
-                    status = error.message ?: "Could not download the update."
-                } finally {
-                    downloading = false
-                    busy = false
-                }
-            }
-        }) { Text("Download update") }
-    }
-    verifiedApk?.let { file ->
-        Button(onClick = {
-            try {
-                updater.install(file)
-            } catch (error: Exception) {
-                status = error.message ?: "Could not open Android’s installer."
-            }
-        }) { Text("Install update") }
-        Text("If prompted, allow installs from QuietBox, then return and tap Install update.",
-            style = MaterialTheme.typography.bodySmall)
-    }
 }
