@@ -215,7 +215,7 @@ def export_brand_layouts(paths, defs):
     for source in sorted((BRAND / "Wordmark").glob("*.svg")):
         raster(source, BRAND / "Wordmark" / source.with_suffix(".png").name, width=880)
 
-    social_content = defs + """
+    social_content = defs.rstrip() + """
       <defs>
         <linearGradient id="paper" x1="0" y1="0" x2="1280" y2="640" gradientUnits="userSpaceOnUse">
           <stop stop-color="#F7F7F4"/><stop offset="1" stop-color="#E3F3EC"/>

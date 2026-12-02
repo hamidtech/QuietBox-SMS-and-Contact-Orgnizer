@@ -53,7 +53,7 @@ fun SmsAccessGuide(isDefault: Boolean, onSetDefault: (Intent) -> Unit, onAllowSm
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                QuietBoxArtwork(R.drawable.ill_sms_permission, R.drawable.ill_sms_permission_dark, Modifier.size(104.dp))
+                QuietBoxArtwork(R.drawable.ill_sms_permission, R.drawable.ill_sms_permission_dark, Modifier.size(56.dp))
                 HorizontalPager(pager, modifier = Modifier.fillMaxWidth()) { page ->
                     Column(
                         Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -64,6 +64,9 @@ fun SmsAccessGuide(isDefault: Boolean, onSetDefault: (Intent) -> Unit, onAllowSm
                         Text(steps[page].second, textAlign = TextAlign.Center)
                     }
                 }
+                val role = DeviceSms.roleIntent(context)
+                if (isDefault) Button(onClick = onAllowSms) { Text(stringResource(R.string.qb_grant_sms)) }
+                else Button(onClick = { role?.let(onSetDefault) }, enabled = role != null) { Text(stringResource(R.string.qb_set_default)) }
                 if (steps.size > 1) {
                     Text("${pager.currentPage + 1} / ${steps.size}", style = MaterialTheme.typography.labelMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -82,9 +85,6 @@ fun SmsAccessGuide(isDefault: Boolean, onSetDefault: (Intent) -> Unit, onAllowSm
                         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
                     }) { Text("Open QuietBox App info") }
                 }
-                val role = DeviceSms.roleIntent(context)
-                if (isDefault) Button(onClick = onAllowSms) { Text(stringResource(R.string.qb_grant_sms)) }
-                else Button(onClick = { role?.let(onSetDefault) }, enabled = role != null) { Text(stringResource(R.string.qb_set_default)) }
                 Text(stringResource(R.string.qb_sms_only), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
         }
