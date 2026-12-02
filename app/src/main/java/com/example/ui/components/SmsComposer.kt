@@ -118,7 +118,7 @@ fun SmsComposer(
     onRetry: (DeviceSmsMessage, Int?) -> Unit,
     onForward: (String) -> Unit,
     scheduled: List<ScheduledSms>,
-    onSchedule: (String, String, Long, Int?, () -> Unit) -> Unit,
+    onSchedule: (String, String, Long, Int?, (String) -> Unit) -> Unit,
     onCancelScheduled: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -152,9 +152,12 @@ fun SmsComposer(
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val latest = messages.firstOrNull()?.id
+    var scheduledToReveal by remember(recipient) { mutableStateOf<String?>(null) }
     val scheduledIds = remember(scheduled) { scheduled.map { it.id } }
     LaunchedEffect(latest, scheduledIds) {
-        if ((latest != null || scheduledIds.isNotEmpty()) && list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) {
+        if (scheduledToReveal == null && (latest != null || scheduledIds.isNotEmpty()) &&
+            list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0
+        ) {
             if (options.messageMotion) list.animateScrollToItem(0) else list.scrollToItem(0)
         }
     }
@@ -198,6 +201,14 @@ fun SmsComposer(
     val filtered = matches?.takeIf { it.first === filterRequest }?.second
     val displayed = if (filtering) filtered.orEmpty() else messages
     val visibleScheduled = if (filtering || readOnly) emptyList() else scheduled
+    LaunchedEffect(scheduledToReveal, visibleScheduled) {
+        val id = scheduledToReveal ?: return@LaunchedEffect
+        val index = visibleScheduled.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            list.requestScrollToItem(index)
+            scheduledToReveal = null
+        }
+    }
     var jumpTarget by remember(initialRecipient) { mutableStateOf<Long?>(null) }
     var highlighted by remember(initialRecipient) { mutableStateOf<Long?>(null) }
     LaunchedEffect(jumpTarget, displayed, visibleScheduled.size) {
@@ -275,10 +286,12 @@ fun SmsComposer(
         onPick = { time ->
             pickSchedule = false
             val scheduledBody = body
-            onSchedule(recipient, scheduledBody, time, line) {
-
+            onSchedule(recipient, scheduledBody, time, line) { id ->
+                search = ""
+                searchOpen = false
+                starredOnly = false
                 keyboard?.hide()
-                scope.launch { list.scrollToItem(0) }
+                scheduledToReveal = id
             }
         }
     )

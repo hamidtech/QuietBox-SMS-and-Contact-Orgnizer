@@ -740,19 +740,19 @@ class QuietBoxViewModel(
     fun removeCategory(id: String) { viewModelScope.launch { prefsRepo.removeCategory(id) } }
     fun restoreCategories() { viewModelScope.launch { prefsRepo.restoreCategories() } }
 
-    fun scheduleSms(recipient: String, body: String, time: Long, line: Int?, onScheduled: () -> Unit) {
+    fun scheduleSms(recipient: String, body: String, time: Long, line: Int?, onScheduled: (String) -> Unit) {
         if (_sending.value) return
         val submittedGeneration = draftGeneration
         _sending.value = true
         _sendError.value = null
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) {
+                val scheduledId = withContext(Dispatchers.IO) {
                     SmsSchedule.schedule(getApplication<Application>(), recipient.trim(), body, time, line)
                 }
                 if (submittedGeneration == draftGeneration) {
                     finishCompose(recipient, body)
-                    onScheduled()
+                    onScheduled(scheduledId)
                     loadConversation(recipient.trim())
                 }
             } catch (error: RuntimeException) {
