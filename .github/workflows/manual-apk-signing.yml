@@ -29,7 +29,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      EXPECTED_CERT: cbea97c260acd77937f3bb19e80969d770c29dbffe6a6b2562dc60835df8ef69
+      EXPECTED_CERT: 70331d6035bfba58dbb28a284cc7ba723b658682e78f04402e4b5e6818038043
       SOURCE_RUN: ${{ inputs.run_id }}
     steps:
       - name: Validate source and download preview artifact
