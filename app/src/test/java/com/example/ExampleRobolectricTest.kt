@@ -152,16 +152,20 @@ class ExampleRobolectricTest {
         val first = manager.activeNotifications.single().notification
         val messages = androidx.core.app.NotificationCompat.MessagingStyle
             .extractMessagingStyleFromNotification(first)?.messages.orEmpty()
-        assertEquals(listOf("Earlier", "Meet at five", "Hamid\nChecking in"), messages.map { it.text.toString() })
+        assertEquals(listOf("Earlier", "Meet at five", "Checking in\nHamid"), messages.map { it.text.toString() })
         assertEquals(listOf("Reply", "Delete latest", "Read latest"), first.actions.map { it.title.toString() })
         assertEquals("sms_reply", first.actions.first().remoteInputs.single().resultKey)
 
         notifications.showIncomingSms(42, "MCI", "MCI", "Service message", 1235, spamCandidateEligible = true)
         val shortCode = manager.activeNotifications.single { it.tag == "incoming-sms-mci" }.notification
         assertEquals(listOf("Delete", "Mark as read", "Spam candidate"), shortCode.actions.map { it.title.toString() })
+        notifications.showIncomingSms(44, "", "15551230000", "Unknown contact", 1237)
+        val unknownContact = manager.activeNotifications.single { it.tag == "incoming-sms-15551230000" }.notification
+        assertEquals("Unknown contact\n15551230000", androidx.core.app.NotificationCompat.MessagingStyle
+            .extractMessagingStyleFromNotification(unknownContact)?.messages?.single()?.text.toString())
         notifications.cancelIncomingSms(43)
         val remaining = manager.activeNotifications.single { it.tag == "incoming-sms-15551234567" }.notification
-        assertEquals(listOf("Earlier", "Hamid\nMeet at five"), androidx.core.app.NotificationCompat.MessagingStyle
+        assertEquals(listOf("Earlier", "Meet at five\nHamid"), androidx.core.app.NotificationCompat.MessagingStyle
             .extractMessagingStyleFromNotification(remaining)?.messages.orEmpty().map { it.text.toString() })
     }
 

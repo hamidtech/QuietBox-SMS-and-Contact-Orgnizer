@@ -640,7 +640,7 @@ private fun MessageBubble(
     reply: SmsReply.Quote?,
     onJumpToReply: (() -> Unit)?,
     highlighted: Boolean,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     isStarred: Boolean,
     onStar: () -> Unit,
     onDelete: () -> Unit,

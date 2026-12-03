@@ -214,7 +214,7 @@ class LocalNotificationHelper(private val context: Context) {
                 .setKey(DeviceSms.numberKey(entry.address)).build()
             // Some notification shades suppress participant labels in expanded one-to-one chats.
             val text = if (entry.id == latest.id) {
-                android.text.BidiFormatter.getInstance().unicodeWrap(senderName) + "\n" + entry.body
+                entry.body + "\n" + android.text.BidiFormatter.getInstance().unicodeWrap(senderName)
             } else entry.body
             style.addMessage(text, entry.date, sender)
         }
