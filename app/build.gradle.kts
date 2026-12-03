@@ -22,8 +22,8 @@ android {
     applicationId = "com.aistudio.quietbox.mvtqrw"
     minSdk = 24
     targetSdk = 36
-    versionCode = if (previewBuild) 20 else 19
-    versionName = if (previewBuild) "2.9.0-rc.1" else "2.8.1"
+    versionCode = if (previewBuild) 21 else 19
+    versionName = if (previewBuild) "2.9.0-rc.2" else "2.8.1"
     buildConfigField("boolean", "QUIETBOX_PREVIEW", previewBuild.toString())
     buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
 
