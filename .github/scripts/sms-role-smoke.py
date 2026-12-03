@@ -94,7 +94,7 @@ def install_release():
             str(signers[-1]), "sign", "--ks", str(keystore), "--ks-key-alias", "androiddebugkey",
             "--ks-pass", "pass:android", "--out", str(signed), str(release),
         ], check=True)
-        adb("install", str(signed))
+        adb("install", "-r", str(signed))
 
 
 install_release()

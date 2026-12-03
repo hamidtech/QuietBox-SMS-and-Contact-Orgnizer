@@ -144,7 +144,12 @@ fun ConversationsScreen(
             searchMatch = defaultSearch
         )
     }
-    var filter by rememberSaveable(stateSaver = categoryFilterSaver) { mutableStateOf(initialFilter) }
+    var filter by rememberSaveable(unreadAtLaunch, categoryAtLaunch, stateSaver = categoryFilterSaver) {
+        mutableStateOf(initialFilter)
+    }
+    LaunchedEffect(defaultSearch) {
+        if (filter.query.isBlank()) filter = filter.copy(searchMatch = defaultSearch)
+    }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
     fun closeSearch() {

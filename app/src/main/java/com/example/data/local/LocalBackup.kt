@@ -96,7 +96,6 @@ class LocalBackup(private val context: Context) {
             require(backup.starredMessageKeys.all { it.matches(Regex("[0-9a-f]{64}")) })
             backup.catalog?.validate()
             backup.categoryNavigation?.let { navigation ->
-                require(navigation.smartViews.size <= 200)
                 require(navigation.smartViews.map { it.id }.distinct().size == navigation.smartViews.size)
                 require(navigation.smartViews.all { it.schemaVersion == 1 && it.id.isNotBlank() &&
                     it.name.isNotBlank() && it.name.length <= 60 && it.filterDefinition.query.length <= 2000 })
