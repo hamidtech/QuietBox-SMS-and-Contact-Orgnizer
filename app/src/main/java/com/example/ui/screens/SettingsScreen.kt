@@ -30,7 +30,7 @@ import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.LockOutlined
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Snooze
@@ -81,7 +81,7 @@ enum class SettingsSection(val title: Int, val detail: Int, val group: SettingsG
     TRASH(R.string.qb_section_trash, R.string.qb_section_trash_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.DeleteOutline),
     FOCUS(R.string.qb_section_focus, R.string.qb_section_focus_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.Snooze),
     APPEARANCE(R.string.qb_section_appearance, R.string.qb_section_appearance_detail, SettingsGroup.APP, Icons.Outlined.DarkMode),
-    PRIVACY(R.string.qb_section_privacy, R.string.qb_section_privacy_detail, SettingsGroup.APP, Icons.Outlined.LockOutlined),
+    PRIVACY(R.string.qb_section_privacy, R.string.qb_section_privacy_detail, SettingsGroup.APP, Icons.Outlined.Lock),
     BACKUP(R.string.qb_section_backup, R.string.qb_section_backup_detail, SettingsGroup.APP, Icons.Outlined.Backup),
     ABOUT(R.string.qb_section_about, R.string.qb_section_about_detail, SettingsGroup.APP, Icons.Outlined.Info)
 }
