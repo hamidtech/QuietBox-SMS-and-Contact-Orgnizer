@@ -22,7 +22,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `sender-classification` | Sender-based classification | Implemented | Classify future messages from this precise sender | [Story](../UserStories/sender-classification.md) · [Diagram](../SequenceDiagrams/sender-classification.md) |
 | `persian-model` | Persian promotional SMS model | Implemented | Review likely Persian promotional messages without uploading inbox data | [Story](../UserStories/persian-model.md) · [Diagram](../SequenceDiagrams/persian-model.md) |
 | `model-feedback` | User feedback and learning | Implemented | Correct a spam suggestion and improve later local results | [Story](../UserStories/model-feedback.md) · [Diagram](../SequenceDiagrams/model-feedback.md) |
-| `categories` | Category management | Implemented | Group related messages and decide whether movement applies to future SMS | [Story](../UserStories/categories.md) · [Diagram](../SequenceDiagrams/categories.md) |
+| `categories` | Category management | Implemented | Group related messages and decide whether movement applies to future SMS | [Story](../UserStories/categories.md) · [Diagram](../SequenceDiagrams/categories.md) · [Category Experience acceptance](../QA/Category-Experience.md) |
 | `otp` | Verification codes and copy | Implemented | Recognize and copy a real verification code quickly | [Story](../UserStories/otp.md) · [Diagram](../SequenceDiagrams/otp.md) |
 | `notifications` | Grouped conversation notifications | Implemented | See recent messages together and understand their source | [Story](../UserStories/notifications.md) · [Diagram](../SequenceDiagrams/notifications.md) |
 | `notification-actions` | Notification reply, delete, mark as read and spam review | Implemented | Act on the intended message directly from the shade | [Story](../UserStories/notification-actions.md) · [Diagram](../SequenceDiagrams/notification-actions.md) |
@@ -48,7 +48,8 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | Journey | Acceptance target |
 | --- | --- |
 | [Notifications](../UserStories/notifications.md) | Keep the saved name or sender address visible when an unlocked notification expands, including on Samsung One UI. |
-| [Inbox](../UserStories/inbox.md) | Place each day divider above its first displayed SMS and offer the selected-history JSON export only in the opt-in preview build. |
+| [Inbox](../UserStories/inbox.md) | Place each day divider above its first displayed SMS. Preserve category, filter and scroll state on return from chat. |
+| [Categories](../UserStories/categories.md) | Verify the seven phases against the [Category Experience matrix](../QA/Category-Experience.md). |
 | [Settings](../UserStories/settings.md) | Group related destinations, give all destinations clear icons with labels, and preserve search and navigation. |
 
 ## 2.8.1 review scope

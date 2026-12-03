@@ -1,6 +1,6 @@
 # Conversation, cleanup and settings revision
 
-This revision describes QuietBox’s conversation, cleanup and settings controls. See the [feature inventory](../Product/Feature-Inventory.md) for implementation status and [QA evidence](../QA/Regression-Baseline.md) for verified results.
+This historical revision records the conversation, cleanup and settings controls reviewed for the 2.8.0 release line. The category branch revises alert policy and recovery. [Current notification guide](Notifications-and-Recovery.md) See the [feature inventory](../Product/Feature-Inventory.md) for implementation status and [QA evidence](../QA/Regression-Baseline.md) for verified results.
 
 | Request | Surface | Behavior |
 | --- | --- | --- |

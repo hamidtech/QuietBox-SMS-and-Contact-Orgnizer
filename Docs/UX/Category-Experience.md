@@ -1,0 +1,43 @@
+# Category Experience navigation
+
+The Inbox remains the starting point for conversations. A category selector holds the current scope and opens a quick picker. The Explorer supports browsing the full hierarchy, while Settings owns rules and defaults.
+
+| Destination | Primary task | Context on return |
+| --- | --- | --- |
+| Inbox | Read previews, search and apply frequent filters | Preserve the current scope, filters and scroll position on return from chat. Tapping the active category again goes to the newest conversations. |
+| Picker | Find a category by search, hierarchy, pins or recent use | Show the selected path and keep the current choice when dismissed. |
+| Explorer | Browse roots, drill down, see counts and manage presentation | Preserve the branch while returning from an action. Nested search reaches any depth. |
+| Settings | Manage categories, display defaults and notification rules | Show inherited settings and actionable system channel links where relevant. |
+
+## Interaction map
+
+```mermaid
+flowchart TD
+    Inbox --> Picker["Category picker"]
+    Inbox --> Filters["Advanced filters"]
+    Inbox --> Chat
+    Picker --> Explorer["Category Explorer"]
+    Explorer --> CategorySettings["Category settings"]
+    Explorer --> Inbox
+    Filters --> Views["Saved Smart Views"]
+    Chat --> Inbox
+```
+
+## Layout and states
+
+| Surface | Reference layout | Interaction states |
+| --- | --- | --- |
+| Inbox | Header and search, current category, short row of frequent filters, conversations | All Messages and up to three user shortcuts remain one action away. Show active criteria, current search scope and an empty-state recovery action. |
+| Modal picker | Title, search, All Messages, favorites, recent categories and branch results | Show a full category context when search matches nested items. When browsing, identify the current branch and provide a route back. Selected and unread labels remain usable with large text. |
+| Explorer | Search above root cards, then one-column detail rows | Expose child navigation, view messages and manage through explicit controls. Pinning, hiding and adjusting order provide immediate feedback. |
+| Advanced filters and Smart Views | Summarize current criteria, result count and apply or save actions | Keep filter chips individually clearable. Provide a distinct recovery path for missing categories and unavailable intent data. |
+
+The previous flat row mixed taxonomy, contact status, unread state and system folders in one horizontal list. The new layout gives the current category a stable position and reserves a limited shortcut area. Explore and search keep the remainder of the hierarchy reachable. These layout descriptions are wireframes. Actual before/after screenshots and device results belong with the corresponding build evidence. [Test matrix](../QA/Category-Experience.md)
+
+## Accessibility
+
+Use QuietBox's Material theme colors and type scales for defaults, selected rows and errors. Pair counts and selection with speech-readable text or semantics. Ensure individual row actions are discoverable with TalkBack and remain distinguishable from navigation. Prefer 48 dp interaction targets and allow long names and breadcrumbs to truncate or wrap without hiding the active scope. Verify focus order, dismissal, RTL and LTR with large text, light and dark themes and a real keyboard. [Design system](../DesignSystem/README.md)
+
+---
+
+<sub>Made with ❤️ Hamid</sub>
