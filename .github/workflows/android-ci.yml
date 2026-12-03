@@ -2,9 +2,9 @@ name: Android CI & APK Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'preview/quietbox-2.9.0-export-reliability']
   pull_request:
-    branches: [main]
+    branches: [main, 'preview/quietbox-2.9.0']
   workflow_dispatch:
 
 permissions:
