@@ -5,11 +5,6 @@ import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.example.R
-import com.example.BuildConfig
-import android.net.Uri
-import android.widget.Toast
-import androidx.compose.material.icons.outlined.FileDownload
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import android.Manifest
 import androidx.compose.foundation.selection.toggleable
@@ -36,6 +31,7 @@ import com.example.domain.ConversationOrganization
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -132,7 +128,17 @@ fun ConversationsScreen(
         search = ""
     }
     BackHandler(searchOpen) { closeSearch() }
+    val listState = rememberLazyListState()
+    val navigationScope = rememberCoroutineScope()
     var categoryId by rememberSaveable(categoryAtLaunch) { mutableStateOf(categoryAtLaunch) }
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var categorySearch by rememberSaveable { mutableStateOf("") }
+    fun chooseCategory(id: String?) {
+        categoryId = id
+        pickerOpen = false
+        categorySearch = ""
+        navigationScope.launch { listState.scrollToItem(0) }
+    }
     val selectedId = categoryId?.takeIf { id -> id == "spam" || categories.any { it.id == id } }
     val query = search.trim()
     var mode by rememberSaveable(defaultSearch) { mutableStateOf(defaultSearch) }
@@ -157,9 +163,6 @@ fun ConversationsScreen(
     val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         onContactsPermission()
         if (granted && requestedContactFilter != null) {
-            categoryId = null
-            unreadOnly = false
-            archive = false
             contactFilter = requestedContactFilter
         }
         requestedContactFilter = null
@@ -263,64 +266,74 @@ fun ConversationsScreen(
             SearchModeMenu(mode) { mode = it }
             LaunchedEffect(Unit) { searchFocus.requestFocus() }
         }
+        OutlinedButton(
+            onClick = { pickerOpen = true },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+        ) {
+            Text(categories.firstOrNull { it.id == selectedId }?.name
+                ?: if (selectedId == "spam") "Spam" else stringResource(R.string.qb_all),
+                Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(Icons.Default.Label, contentDescription = null)
+        }
+        if (pickerOpen) {
+            ModalBottomSheet(onDismissRequest = { pickerOpen = false; categorySearch = "" }) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    QuietBoxSearch(categorySearch, { categorySearch = it },
+                        stringResource(R.string.qb_search_inbox), Modifier.fillMaxWidth())
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                        item {
+                            TextButton(onClick = { chooseCategory(null) }) {
+                                Text(stringResource(R.string.qb_all))
+                            }
+                        }
+                        items(categories.filter { it.name.contains(categorySearch, ignoreCase = true) }, key = { it.id }) { category ->
+                            ListItem(
+                                headlineContent = { Text(category.name) },
+                                trailingContent = { Text((counts[category.id] ?: 0).toString()) },
+                                leadingContent = {
+                                    RadioButton(selected = selectedId == category.id,
+                                        onClick = { chooseCategory(category.id) })
+                                },
+                                modifier = Modifier.combinedClickable(onClick = { chooseCategory(category.id) })
+                            )
+                        }
+                    }
+                }
+            }
+        }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
-                InboxChip(stringResource(R.string.qb_all), selectedId == null && !unreadOnly && !archive && contactFilter == null,
-                    palette, CategoryColor.BLUE, {
-                        categoryId = null
-                        unreadOnly = false
-                        archive = false
-                        contactFilter = null
-                    }, counts[null] ?: 0)
+                InboxChip(stringResource(R.string.qb_all), selectedId == null,
+                    palette, CategoryColor.BLUE, { chooseCategory(null) }, counts[null] ?: 0)
             }
             item {
-                InboxChip(stringResource(R.string.qb_unread), unreadOnly, palette, CategoryColor.BLUE, {
-                    categoryId = null
-                    archive = false
-                    contactFilter = null
-                    unreadOnly = true
-                }, counts[null] ?: 0)
+                InboxChip(stringResource(R.string.qb_unread), unreadOnly, palette, CategoryColor.BLUE,
+                    { unreadOnly = !unreadOnly }, counts[selectedId] ?: 0)
             }
             items(listOf(true, false)) { known ->
-                InboxChip(if (known) stringResource(R.string.qb_contacts) else stringResource(R.string.qb_non_contacts), contactFilter == known, palette, CategoryColor.BLUE, {
-                    if (!contactsGranted) {
-                        requestedContactFilter = known
-                        requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
-                            contactsPermission.launch(Manifest.permission.READ_CONTACTS)
-                        }
-                    } else {
-                        categoryId = null
-                        unreadOnly = false
-                        archive = false
-                        contactFilter = known
-                    }
-                }, if (contactsGranted) contactCounts[known] ?: 0 else 0,
+                InboxChip(if (known) stringResource(R.string.qb_contacts) else stringResource(R.string.qb_non_contacts),
+                    contactFilter == known, palette, CategoryColor.BLUE, {
+                        if (!contactsGranted) {
+                            requestedContactFilter = known
+                            requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
+                                contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                            }
+                        } else contactFilter = if (contactFilter == known) null else known
+                    }, if (contactsGranted) contactCounts[known] ?: 0 else 0,
                     icon = if (known) R.drawable.qb_feature_contacts else null)
             }
             item {
                 InboxChip("Spam", selectedId == "spam", palette, CategoryColor.AMBER, {
-                    categoryId = "spam"
-                    unreadOnly = false
-                    contactFilter = null
+                    chooseCategory(if (selectedId == "spam") null else "spam")
                     archive = false
                 }, counts["spam"] ?: 0, icon = categoryFeatureIcon("spam"))
             }
-            items(categories, key = { it.id }) { category ->
-                InboxChip(category.name, selectedId == category.id, palette, category.color, {
-                    categoryId = category.id
-                    unreadOnly = false
-                    contactFilter = null
-                    archive = false
-                }, counts[category.id] ?: 0, icon = categoryFeatureIcon(category.id))
-            }
             item {
                 InboxChip("Archived", archive, palette, CategoryColor.BLUE, {
-                    categoryId = null
-                    unreadOnly = false
-                    contactFilter = null
+                    if (selectedId == "spam") chooseCategory(null)
                     archive = !archive
                 }, icon = R.drawable.qb_feature_archive)
             }
@@ -346,7 +359,7 @@ fun ConversationsScreen(
                 }
             }
         } else {
-            LazyColumn(Modifier.fillMaxWidth()) {
+            LazyColumn(Modifier.fillMaxWidth(), state = listState) {
                 items(unmatchedDrafts.entries.toList(), key = { "draft:" + it.key }) { (address, draft) ->
                     ListItem(
                         headlineContent = { Text(address) },
