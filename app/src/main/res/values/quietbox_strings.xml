@@ -66,4 +66,15 @@
     <string name="qb_disclosure_continue">Continue</string>
     <string name="qb_map_disclosure_title">Open the online map?</string>
     <string name="qb_map_disclosure">OpenStreetMap receives the areas you browse and standard connection information, including your IP address, to load map tiles. This picker does not request your current location.</string>
+    <string name="qb_settings_group_messaging">Messaging</string>
+    <string name="qb_settings_group_organization">Organization</string>
+    <string name="qb_settings_group_app">App &amp; data</string>
+    <string name="qb_search_settings">Search settings</string>
+    <string name="qb_replay_welcome">Replay welcome</string>
+    <string name="qb_settings_no_results">No matching settings</string>
+    <string name="qb_preview_export">Export selected chats</string>
+    <string name="qb_preview_export_disclosure">This file contains the full SMS text, names, numbers or sender IDs, and dates for the selected conversations. It can include verification codes and personal or financial details. Review the file before sharing it.</string>
+    <string name="qb_preview_export_save">Save JSON</string>
+    <string name="qb_preview_export_saved">Selected conversations exported.</string>
+    <string name="qb_preview_export_failed">Could not export conversations. Check SMS access and the save location, then try again.</string>
 </resources>

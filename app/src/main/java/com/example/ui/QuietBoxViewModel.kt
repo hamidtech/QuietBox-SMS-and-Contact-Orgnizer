@@ -645,6 +645,13 @@ class QuietBoxViewModel(
         _conversation.value = emptyList()
     }
 
+    suspend fun exportSelectedConversations(destination: Uri, chats: List<ConversationPreview>) {
+        if (!com.example.BuildConfig.QUIETBOX_PREVIEW || chats.isEmpty()) return
+        val context = getApplication<Application>()
+        val pendingTrash = smsDao.getAllPendingSms().mapTo(mutableSetOf()) { it.externalSmsId }
+        com.example.data.sms.writeConversationExport(context, destination, chats, pendingTrash, smsSyncRepository)
+    }
+
     private suspend fun loadConversation(address: String) {
         try {
             val number = DeviceSms.numberKey(address)

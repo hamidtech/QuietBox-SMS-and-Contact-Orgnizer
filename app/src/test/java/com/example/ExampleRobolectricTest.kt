@@ -152,7 +152,7 @@ class ExampleRobolectricTest {
         val first = manager.activeNotifications.single().notification
         val messages = androidx.core.app.NotificationCompat.MessagingStyle
             .extractMessagingStyleFromNotification(first)?.messages.orEmpty()
-        assertEquals(listOf("Earlier", "Meet at five", "Checking in"), messages.map { it.text.toString() })
+        assertEquals(listOf("Earlier", "Meet at five", "Hamid\nChecking in"), messages.map { it.text.toString() })
         assertEquals(listOf("Reply", "Delete latest", "Read latest"), first.actions.map { it.title.toString() })
         assertEquals("sms_reply", first.actions.first().remoteInputs.single().resultKey)
 
@@ -161,7 +161,7 @@ class ExampleRobolectricTest {
         assertEquals(listOf("Delete", "Mark as read", "Spam candidate"), shortCode.actions.map { it.title.toString() })
         notifications.cancelIncomingSms(43)
         val remaining = manager.activeNotifications.single { it.tag == "incoming-sms-15551234567" }.notification
-        assertEquals(listOf("Earlier", "Meet at five"), androidx.core.app.NotificationCompat.MessagingStyle
+        assertEquals(listOf("Earlier", "Hamid\nMeet at five"), androidx.core.app.NotificationCompat.MessagingStyle
             .extractMessagingStyleFromNotification(remaining)?.messages.orEmpty().map { it.text.toString() })
     }
 

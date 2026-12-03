@@ -2,7 +2,7 @@
 
 ## Branch and build
 
-Prepare the 2.8.1 work on `preview/quietbox-2.8.1`. [PR #5](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/5) preserves the merged 2.8.0 line. The owner approves merge and publication separately. Keep evidence per work package, including the exact revised paths and tested behavior.
+Prepare the 2.9.0 preview on `preview/quietbox-2.9.0`. The owner approves merge and publication separately. Keep evidence per work package, including the exact revised paths and tested behavior.
 
 Open the project in Android Studio or use JDK 25 and the Gradle version pinned in [the wrapper configuration](../../gradle/wrapper/gradle-wrapper.properties). Follow [Android CI](../../.github/workflows/android-ci.yml) for the Android SDK and Build Tools. Run focused tests before a complete checkpoint build.
 
@@ -13,6 +13,8 @@ python3 .github/scripts/validate-docs.py
 ```
 
 The release build uses R8 for code and resource optimization. The emulator smoke test installs that release build using the ephemeral Android debug key from the CI runner. Keep the Android application ID and signing certificate stable across updates and preserve component names referenced by pending alarms and WorkManager jobs.
+
+For private category research, pass `-PquietboxPreview=true` to a local APK build to enable selected conversation export. The preview version is `2.9.0-rc.1` (`versionCode` 20). Standard builds leave the export disabled. Test with synthetic SMS and review JSON before sharing. See the [preview acceptance scenarios](../QA/Preview-Acceptance.md).
 
 Only configure release signing in a private environment. The build accepts `KEYSTORE_PATH`, `STORE_PASSWORD` and `KEY_PASSWORD`; the alias is `upload`. Keep the keystore, passwords and device data outside repository files and CI logs.
 

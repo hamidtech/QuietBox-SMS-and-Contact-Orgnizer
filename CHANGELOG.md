@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.9.0-rc.1 · Pre-release
+
+### Added
+
+- Export selected Inbox conversations as a JSON file for sender-category research in an opt-in preview build. The export includes the selected SMS histories and can contain private information. Review it before sharing.
+
+### Changed
+
+- Group related Settings destinations and give each destination a consistent leading icon.
+
+### Fixed
+
+- Carry the contact name or sender address in the expanded conversation notification.
+- Place chat day dividers above the first message for their displayed local date.
+
 ## 2.8.1
 
 ### Added

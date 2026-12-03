@@ -29,6 +29,7 @@ Permission denial, DND, channel muting or lock-screen privacy restrict presentat
 2. The action targets the exact latest message and correct address.
 3. New SMS and urgent channels start at high importance with vibration enabled. Existing channel choices are preserved.
 4. The settings link opens Android controls when the channel needs attention. Android controls final heads-up and vibration behavior.
+5. On an unlocked phone with previews enabled, identify each sender by the saved name or by its address in both collapsed and expanded alerts.
 
 ## Related components and tests
 

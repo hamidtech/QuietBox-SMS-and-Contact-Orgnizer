@@ -72,4 +72,15 @@
     <string name="qb_disclosure_continue">ادامه</string>
     <string name="qb_map_disclosure_title">نقشهٔ آنلاین باز شود؟</string>
     <string name="qb_map_disclosure">برای نمایش نقشه، OpenStreetMap محدوده‌هایی را که مرور می‌کنید و اطلاعات اتصال از جمله نشانی IP دریافت می‌کند. این نقشه مکان فعلی دستگاه را درخواست نمی‌کند.</string>
+    <string name="qb_settings_group_messaging">پیام‌رسانی</string>
+    <string name="qb_settings_group_organization">سازماندهی</string>
+    <string name="qb_settings_group_app">برنامه و داده‌ها</string>
+    <string name="qb_search_settings">جستجو در تنظیمات</string>
+    <string name="qb_replay_welcome">نمایش دوبارهٔ راهنمای شروع</string>
+    <string name="qb_settings_no_results">تنظیم همخوانی پیدا نشد</string>
+    <string name="qb_preview_export">خروجی گفتگوهای انتخاب‌شده</string>
+    <string name="qb_preview_export_disclosure">این فایل شامل متن کامل پیامک، نام، شماره یا شناسهٔ فرستنده و تاریخ گفتگوهای انتخاب‌شده است. ممکن است کد تأیید و اطلاعات شخصی یا مالی هم در آن باشد. پیش از اشتراک‌گذاری فایل را بررسی کنید.</string>
+    <string name="qb_preview_export_save">ذخیرهٔ JSON</string>
+    <string name="qb_preview_export_saved">خروجی گفتگوهای انتخاب‌شده ذخیره شد.</string>
+    <string name="qb_preview_export_failed">خروجی ذخیره نشد. دسترسی پیامک و محل ذخیره را بررسی کنید و دوباره تلاش کنید.</string>
 </resources>

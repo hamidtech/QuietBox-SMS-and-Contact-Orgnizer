@@ -447,6 +447,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onRead = viewModel::markConversationRead,
                                 onDelete = viewModel::deleteConversations,
                                 onMove = viewModel::moveConversations,
+                                onExport = viewModel::exportSelectedConversations,
                                 drafts = drafts,
                                 palette = prefs.chipPalette,
                                 defaultSearch = prefs.searchMatch,

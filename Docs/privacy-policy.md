@@ -13,6 +13,8 @@ QuietBox is maintained by Hamid Jamali. This policy covers the QuietBox Android 
 
 QuietBox keeps app state in Android's private app storage. The in-app Privacy reset clears local labels, spam-model feedback, Focus history and local SMS groups. To remove all private app data, including drafts and settings, use Android’s Clear storage control or uninstall QuietBox. SMS in Android's message storage and contacts in Android's address book follow their own deletion controls. The app excludes its private files from automatic cloud backup and device transfer. Users can choose to export a local backup, share contact data, or save a file through Android. The selected destination handles the file according to its own settings. QuietBox cannot delete copies in destinations you selected. App permissions can be withdrawn through Android settings.
 
+The opt-in category research preview can also save the SMS history of conversations you select as JSON. It may contain complete message text, dates, names, and numbers. QuietBox writes the file through Android to the destination you choose and does not upload it itself. Review and remove personal information, verification codes, and financial details before sharing a copy. Use a destination on your device when you want to keep the file local.
+
 For privacy questions or requests, use the [QuietBox support page](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues). Keep message bodies, contacts and other private data out of public issues.
 
 ---

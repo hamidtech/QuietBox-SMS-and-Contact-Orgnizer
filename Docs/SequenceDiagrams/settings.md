@@ -16,15 +16,16 @@ sequenceDiagram
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
 
-## Approved Settings discovery
+## Settings discovery
+
 ```mermaid
 sequenceDiagram
     actor Owner
     participant Settings as QuietBox Settings
     participant Destination as Matching destination
-    Owner->>Settings: Search for a feature or swipe action
-    Settings-->>Owner: Offer matching sections with scope
-    Owner->>Settings: Open a result
+    Owner->>Settings: Browse groups or search for a setting
+    Settings-->>Owner: Show labeled destinations with icons
+    Owner->>Settings: Choose a destination
     Settings->>Destination: Open the selected section
 ```
 

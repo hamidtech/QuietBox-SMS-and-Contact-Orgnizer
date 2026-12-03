@@ -11,6 +11,9 @@ val playDistribution = providers.gradleProperty("quietboxDistribution").orElse("
   it == "play"
 }.get()
 
+val previewBuild = providers.gradleProperty("quietboxPreview").map { it.toBooleanStrict() }.orElse(false).get()
+require(!previewBuild || !playDistribution) { "QuietBox preview tools are available only in GitHub builds." }
+
 android {
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -19,8 +22,9 @@ android {
     applicationId = "com.aistudio.quietbox.mvtqrw"
     minSdk = 24
     targetSdk = 36
-    versionCode = 19
-    versionName = "2.8.1"
+    versionCode = if (previewBuild) 20 else 19
+    versionName = if (previewBuild) "2.9.0-rc.1" else "2.8.1"
+    buildConfigField("boolean", "QUIETBOX_PREVIEW", previewBuild.toString())
     buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

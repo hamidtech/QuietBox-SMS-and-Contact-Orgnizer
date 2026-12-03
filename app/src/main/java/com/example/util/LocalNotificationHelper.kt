@@ -212,7 +212,11 @@ class LocalNotificationHelper(private val context: Context) {
         entries.forEach { entry ->
             val sender = Person.Builder().setName(entry.sender.ifBlank { entry.address }.ifBlank { "Unknown sender" })
                 .setKey(DeviceSms.numberKey(entry.address)).build()
-            style.addMessage(entry.body, entry.date, sender)
+            // Some notification shades suppress participant labels in expanded one-to-one chats.
+            val text = if (entry.id == latest.id) {
+                android.text.BidiFormatter.getInstance().unicodeWrap(senderName) + "\n" + entry.body
+            } else entry.body
+            style.addMessage(text, entry.date, sender)
         }
         val otp = VerificationCode.find(latest.body)
         val message = NotificationCompat.Builder(context, channel)

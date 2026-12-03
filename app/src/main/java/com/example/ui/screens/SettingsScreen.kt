@@ -19,6 +19,22 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LockOutlined
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Snooze
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,20 +64,26 @@ import com.example.data.updates.QuietBoxUpdates
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-enum class SettingsSection(val title: Int, val detail: Int) {
-    BACKUP(R.string.qb_section_backup, R.string.qb_section_backup_detail),
-    INBOX(R.string.qb_section_inbox, R.string.qb_section_inbox_detail),
-    APPEARANCE(R.string.qb_section_appearance, R.string.qb_section_appearance_detail),
-    CONVERSATIONS(R.string.qb_section_conversations, R.string.qb_section_conversations_detail),
-    FILTER_UPDATES(R.string.qb_section_filter_updates, R.string.qb_section_filter_updates_detail),
-    TRASH(R.string.qb_section_trash, R.string.qb_section_trash_detail),
-    CLEANUP(R.string.qb_section_cleanup, R.string.qb_section_cleanup_detail),
-    CATEGORIES(R.string.qb_section_categories, R.string.qb_section_categories_detail),
-    SCHEDULED(R.string.qb_section_scheduled, R.string.qb_section_scheduled_detail),
-    FOCUS(R.string.qb_section_focus, R.string.qb_section_focus_detail),
-    NOTIFICATIONS(R.string.qb_section_notifications, R.string.qb_section_notifications_detail),
-    PRIVACY(R.string.qb_section_privacy, R.string.qb_section_privacy_detail),
-    ABOUT(R.string.qb_section_about, R.string.qb_section_about_detail)
+enum class SettingsGroup(val title: Int) {
+    MESSAGING(R.string.qb_settings_group_messaging),
+    ORGANIZATION(R.string.qb_settings_group_organization),
+    APP(R.string.qb_settings_group_app)
+}
+
+enum class SettingsSection(val title: Int, val detail: Int, val group: SettingsGroup, val icon: ImageVector) {
+    INBOX(R.string.qb_section_inbox, R.string.qb_section_inbox_detail, SettingsGroup.MESSAGING, Icons.Outlined.Inbox),
+    CONVERSATIONS(R.string.qb_section_conversations, R.string.qb_section_conversations_detail, SettingsGroup.MESSAGING, Icons.Outlined.ChatBubbleOutline),
+    SCHEDULED(R.string.qb_section_scheduled, R.string.qb_section_scheduled_detail, SettingsGroup.MESSAGING, Icons.Outlined.History),
+    NOTIFICATIONS(R.string.qb_section_notifications, R.string.qb_section_notifications_detail, SettingsGroup.MESSAGING, Icons.Outlined.NotificationsNone),
+    CATEGORIES(R.string.qb_section_categories, R.string.qb_section_categories_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.FolderOpen),
+    FILTER_UPDATES(R.string.qb_section_filter_updates, R.string.qb_section_filter_updates_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.FilterAlt),
+    CLEANUP(R.string.qb_section_cleanup, R.string.qb_section_cleanup_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.Shield),
+    TRASH(R.string.qb_section_trash, R.string.qb_section_trash_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.DeleteOutline),
+    FOCUS(R.string.qb_section_focus, R.string.qb_section_focus_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.Snooze),
+    APPEARANCE(R.string.qb_section_appearance, R.string.qb_section_appearance_detail, SettingsGroup.APP, Icons.Outlined.DarkMode),
+    PRIVACY(R.string.qb_section_privacy, R.string.qb_section_privacy_detail, SettingsGroup.APP, Icons.Outlined.LockOutlined),
+    BACKUP(R.string.qb_section_backup, R.string.qb_section_backup_detail, SettingsGroup.APP, Icons.Outlined.Backup),
+    ABOUT(R.string.qb_section_about, R.string.qb_section_about_detail, SettingsGroup.APP, Icons.Outlined.Info)
 }
 
 @Composable
@@ -70,7 +92,7 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
     SettingsPage(
         stringResource(R.string.qb_settings), onBack,
         footer = {
-            QuietBoxSearch(query, { query = it }, "Search settings",
+            QuietBoxSearch(query, { query = it }, stringResource(R.string.qb_search_settings),
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
             Text(
                 "With love ❤️ Hamid",
@@ -79,10 +101,11 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
             )
         }
     ) {
-        var matched = false
-        SettingsSection.entries.forEach { section ->
-            val title = stringResource(section.title)
-            val subtitle = stringResource(section.detail)
+        val needle = query.trim()
+        val welcome = stringResource(R.string.qb_replay_welcome)
+        val showWelcome = welcome.contains(needle, ignoreCase = true) ||
+            "welcome onboarding introduction راهنما شروع".contains(needle, ignoreCase = true)
+        val matches = SettingsSection.entries.filter { section ->
             val keywords = when (section) {
                 SettingsSection.CONVERSATIONS -> "reply quote reaction chat wallpaper"
                 SettingsSection.APPEARANCE -> "color background wallpaper theme"
@@ -91,24 +114,36 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
                 SettingsSection.INBOX, SettingsSection.CLEANUP -> "swipe search inbox bulk filter sender"
                 else -> ""
             }
-            if (listOf(title, subtitle, keywords).any { it.contains(query.trim(), ignoreCase = true) }) {
-                matched = true
-                val featureIcon = when (section) {
-                    SettingsSection.INBOX, SettingsSection.CONVERSATIONS -> R.drawable.qb_feature_conversations
-                    SettingsSection.FILTER_UPDATES -> R.drawable.qb_feature_smart_filters
-                    SettingsSection.CLEANUP -> R.drawable.qb_feature_cleanup
-                    SettingsSection.CATEGORIES -> R.drawable.qb_feature_categories
-                    SettingsSection.FOCUS -> R.drawable.qb_feature_focus
-                    else -> null
+            listOf(stringResource(section.title), stringResource(section.detail), keywords)
+                .any { it.contains(needle, ignoreCase = true) }
+        }
+        if (matches.isEmpty() && !showWelcome) {
+            Text(stringResource(R.string.qb_settings_no_results), style = MaterialTheme.typography.bodyMedium)
+        }
+        SettingsGroup.entries.forEach { group ->
+            val sections = matches.filter { it.group == group }
+            val includeWelcome = group == SettingsGroup.APP && showWelcome
+            if (sections.isNotEmpty() || includeWelcome) {
+                Text(
+                    stringResource(group.title),
+                    Modifier.padding(start = 8.dp, top = 8.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Column {
+                    sections.forEach { section ->
+                        SettingsLink(
+                            stringResource(section.title),
+                            stringResource(section.detail),
+                            vector = section.icon
+                        ) { onOpen(section) }
+                    }
+                    if (includeWelcome) {
+                        SettingsLink(welcome, vector = Icons.Outlined.HelpOutline, onClick = onWelcome)
+                    }
                 }
-                SettingsLink(title, subtitle, featureIcon) { onOpen(section) }
             }
         }
-        if ("welcome onboarding introduction راهنما شروع".contains(query.trim(), ignoreCase = true)) {
-            matched = true
-            SettingsLink("Replay welcome") { onWelcome() }
-        }
-        if (!matched) Text("No matching settings", style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -143,16 +178,17 @@ fun SettingsLink(
     title: String,
     subtitle: String? = null,
     @DrawableRes icon: Int? = null,
+    vector: ImageVector = Icons.AutoMirrored.Outlined.ArrowForward,
     onClick: () -> Unit
 ) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (icon != null) {
-            Icon(painterResource(icon), contentDescription = null,
-                modifier = Modifier.padding(end = 12.dp), tint = MaterialTheme.colorScheme.primary)
-        }
+        val tint = MaterialTheme.colorScheme.primary
+        if (icon != null) Icon(painterResource(icon), null, Modifier.size(24.dp), tint)
+        else Icon(vector, null, Modifier.size(24.dp), tint)
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

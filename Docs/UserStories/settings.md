@@ -11,7 +11,7 @@
 
 ## Main flow
 
-1. Choose appearance, gestures, alerts, classifications or privacy.
+1. Browse related destinations under section headings or search for a setting by name.
 2. Preview where available.
 3. Persist the selection.
 
@@ -28,6 +28,7 @@ Unsupported settings values choose safe fallback; privilege denial has a visible
 1. Preferences survive restart.
 2. Changing a preference only affects its declared scope.
 3. RTL and scaled text remain readable.
+4. Every top-level destination has a leading icon and a text label. Opening it from a group or search reaches the same screen.
 
 ## Related components and tests
 

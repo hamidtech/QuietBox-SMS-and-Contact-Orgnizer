@@ -97,6 +97,18 @@ jobs:
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
+      - name: Build experimental QuietBox APK
+        if: steps.android_changes.outputs.needed == 'true' && startsWith(github.head_ref || github.ref_name, 'preview/')
+        run: gradle -PquietboxPreview=true :app:assembleRelease --stacktrace
+
+      - name: Upload experimental APK for signing
+        if: steps.android_changes.outputs.needed == 'true' && startsWith(github.head_ref || github.ref_name, 'preview/')
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: QuietBox-preview-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
       - name: Build Google Play bundle and verify package permissions
         if: steps.android_changes.outputs.needed == 'true'
         shell: bash

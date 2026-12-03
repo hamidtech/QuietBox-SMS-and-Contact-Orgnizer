@@ -429,65 +429,68 @@ fun SmsComposer(
                     val date = Date(message.dateMillis)
                     val day = dates.format(date)
                     val older = displayed.getOrNull(index + 1)
-                    if (older == null || dates.format(Date(older.dateMillis)) != day) {
-                        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HorizontalDivider(Modifier.weight(1f))
-                            Surface(shape = MaterialTheme.shapes.small, color = colors.surface) {
-                                Text(day, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium)
-                            }
-                            HorizontalDivider(Modifier.weight(1f))
-                        }
-                    }
-                    val like = likes[message.id]
-                    val stamp = if (message.dateMillis in today.timeInMillis until tomorrow.timeInMillis) times.format(date)
-                        else "${shortDates.format(date)} · ${times.format(date)}"
-                    val reply = remember(message.body) { SmsReply.parse(message.body) }
-                    val target = if (reply == null) null else remember(reply, messages, message.id) {
-                        SmsReply.target(reply, messages.filter { original ->
-                            (original.dateMillis < message.dateMillis ||
-                                (original.dateMillis == message.dateMillis && original.id < message.id)) &&
-                                DeviceSms.numberKey(original.address) == DeviceSms.numberKey(message.address)
-                        }, DeviceSmsMessage::body)
-                    }
-                    MessageBubble(
-                        message, stamp, like, options, lines,
-                        reply = reply,
-                        onJumpToReply = target?.let { original ->
-                            {
-                                search = ""
-                                searchOpen = false
-                                starredOnly = false
-                                keyboard?.hide()
-                                jumpTarget = original.id
-                            }
-                        },
-                        highlighted = highlighted == message.id,
-                        modifier = if (options.messageMotion) Modifier.animateItem(
+                    Column(
+                        if (options.messageMotion) Modifier.fillMaxWidth().animateItem(
                             fadeInSpec = tween(150), fadeOutSpec = tween(130), placementSpec = null
-                        ) else Modifier,
-                        isStarred = message.id in starred,
-                        onStar = { onStar(message.id) },
-                        onDelete = { onDelete(message) },
-                        onRetry = if (message.isFailed && !sending && !readOnly) ({ selected -> onRetry(message, selected) }) else null,
-                        onForward = { onForward(message.body) },
-                        onQuote = if (readOnly || !DeviceSms.canSendTo(message.address) || message.body.isBlank()) null else ({
-                            val quote = SmsReply.prefix(message.body)
-                            if (DeviceSms.numberKey(message.address) == DeviceSms.numberKey(recipient)) {
-                                onBodyChange(quote + draftText)
-                                focus.requestFocus()
-                                keyboard?.show()
-                            } else onQuoteTo(message.address, quote)
-                        }),
-                        onCopy = { clipboard.setText(AnnotatedString(it)) },
-                        onRestore = if (readOnly && onRestoreSpam != null) ({ onRestoreSpam(message.id) }) else null,
-                        onSpamCandidate = if (!readOnly && message.isIncoming) ({
-                            context.startActivity(SpamCandidateActivity.intent(context, message.id, fromNotification = false))
-                        }) else null,
-                        onReact = if (!readOnly && !sending && like == null && message.isIncoming &&
-                            message.body.isNotBlank() && SmsReaction.parseQuoted(message.body) == null && DeviceSms.canSendTo(message.address)
-                        ) ({ reaction -> onReact(message, reaction, line) }) else null
-                    )
+                        ) else Modifier.fillMaxWidth()
+                    ) {
+                        if (older == null || dates.format(Date(older.dateMillis)) != day) {
+                            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                HorizontalDivider(Modifier.weight(1f))
+                                Surface(shape = MaterialTheme.shapes.small, color = colors.surface) {
+                                    Text(day, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium)
+                                }
+                                HorizontalDivider(Modifier.weight(1f))
+                            }
+                        }
+                        val like = likes[message.id]
+                        val stamp = if (message.dateMillis in today.timeInMillis until tomorrow.timeInMillis) times.format(date)
+                            else "${shortDates.format(date)} · ${times.format(date)}"
+                        val reply = remember(message.body) { SmsReply.parse(message.body) }
+                        val target = if (reply == null) null else remember(reply, messages, message.id) {
+                            SmsReply.target(reply, messages.filter { original ->
+                                (original.dateMillis < message.dateMillis ||
+                                    (original.dateMillis == message.dateMillis && original.id < message.id)) &&
+                                    DeviceSms.numberKey(original.address) == DeviceSms.numberKey(message.address)
+                            }, DeviceSmsMessage::body)
+                        }
+                        MessageBubble(
+                            message, stamp, like, options, lines,
+                            reply = reply,
+                            onJumpToReply = target?.let { original ->
+                                {
+                                    search = ""
+                                    searchOpen = false
+                                    starredOnly = false
+                                    keyboard?.hide()
+                                    jumpTarget = original.id
+                                }
+                            },
+                            highlighted = highlighted == message.id,
+                            isStarred = message.id in starred,
+                            onStar = { onStar(message.id) },
+                            onDelete = { onDelete(message) },
+                            onRetry = if (message.isFailed && !sending && !readOnly) ({ selected -> onRetry(message, selected) }) else null,
+                            onForward = { onForward(message.body) },
+                            onQuote = if (readOnly || !DeviceSms.canSendTo(message.address) || message.body.isBlank()) null else ({
+                                val quote = SmsReply.prefix(message.body)
+                                if (DeviceSms.numberKey(message.address) == DeviceSms.numberKey(recipient)) {
+                                    onBodyChange(quote + draftText)
+                                    focus.requestFocus()
+                                    keyboard?.show()
+                                } else onQuoteTo(message.address, quote)
+                            }),
+                            onCopy = { clipboard.setText(AnnotatedString(it)) },
+                            onRestore = if (readOnly && onRestoreSpam != null) ({ onRestoreSpam(message.id) }) else null,
+                            onSpamCandidate = if (!readOnly && message.isIncoming) ({
+                                context.startActivity(SpamCandidateActivity.intent(context, message.id, fromNotification = false))
+                            }) else null,
+                            onReact = if (!readOnly && !sending && like == null && message.isIncoming &&
+                                message.body.isNotBlank() && SmsReaction.parseQuoted(message.body) == null && DeviceSms.canSendTo(message.address)
+                            ) ({ reaction -> onReact(message, reaction, line) }) else null
+                        )
+                    }
                 }
             }
             val latestMessageIndex = if (displayed.isEmpty()) 0 else visibleScheduled.size

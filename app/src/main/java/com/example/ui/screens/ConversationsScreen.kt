@@ -5,6 +5,12 @@ import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.example.R
+import com.example.BuildConfig
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.material.icons.outlined.FileDownload
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import android.Manifest
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -97,6 +103,7 @@ fun ConversationsScreen(
     onRead: (String) -> Unit,
     onDelete: (List<String>, Boolean) -> Unit,
     onMove: (List<String>, String?, Boolean) -> Unit,
+    onExport: suspend (Uri, List<ConversationPreview>) -> Unit,
     drafts: Map<String, String>,
     palette: ChipPalette,
     defaultSearch: SearchMatch,
@@ -163,13 +170,13 @@ fun ConversationsScreen(
     var moveAddresses by remember { mutableStateOf<List<String>?>(null) }
     var moveCategory by remember { mutableStateOf<SmsCategory?>(null) }
     var selecting by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var selected by remember { mutableStateOf<Map<String, ConversationPreview>>(emptyMap()) }
     fun clearSelection() {
         selecting = false
         selected = emptyMap()
     }
     fun toggle(preview: ConversationPreview) {
-        selected = if (preview.key in selected) selected - preview.key else selected + (preview.key to preview.address)
+        selected = if (preview.key in selected) selected - preview.key else selected + (preview.key to preview)
     }
     BackHandler(selecting) { clearSelection() }
     val direction = LocalLayoutDirection.current
@@ -204,6 +211,10 @@ fun ConversationsScreen(
         }
     }
 
+    val exportPreview = if (BuildConfig.QUIETBOX_PREVIEW) {
+        rememberConversationExport(canRead && isDefault, onExport)
+    } else null
+
     Column(Modifier.fillMaxSize()) {
         if (selecting) {
             Row(
@@ -211,10 +222,21 @@ fun ConversationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("${selected.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = { selected = selected + previews.orEmpty().associate { it.key to it.address } }) { Text("Select all") }
-                TextButton(onClick = { moveAddresses = selected.values.toList() }, enabled = selected.isNotEmpty()) { Text("Move") }
-                TextButton(onClick = { trashAddresses = selected.values.toList() }, enabled = selected.isNotEmpty()) { Text("Delete") }
+                TextButton(onClick = { selected = selected + previews.orEmpty().associateBy { it.key } }) { Text("Select all") }
+                TextButton(onClick = { moveAddresses = selected.values.map { it.address } }, enabled = selected.isNotEmpty()) { Text("Move") }
+                TextButton(onClick = { trashAddresses = selected.values.map { it.address } }, enabled = selected.isNotEmpty()) { Text("Delete") }
                 TextButton(onClick = ::clearSelection) { Text("Done") }
+            }
+            if (exportPreview != null) {
+                TextButton(
+                    onClick = { exportPreview(selected.values.toList()) },
+                    modifier = Modifier.align(Alignment.End).padding(end = 12.dp),
+                    enabled = selected.isNotEmpty() && canRead && isDefault
+                ) {
+                    Icon(Icons.Outlined.FileDownload, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.qb_preview_export))
+                }
             }
         } else TopAppBar(
             title = { Text(stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -590,3 +612,59 @@ private class ConversationPopupPosition(private val touch: Offset, private val m
 }
 
 private data class ConversationAction(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val run: () -> Unit)
+
+
+@Composable
+private fun rememberConversationExport(
+    smsAccess: Boolean,
+    onExport: suspend (Uri, List<ConversationPreview>) -> Unit
+): (List<ConversationPreview>) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var confirmation by remember { mutableStateOf<List<ConversationPreview>?>(null) }
+    var pending by remember { mutableStateOf<List<ConversationPreview>?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val saveDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val chats = pending
+        pending = null
+        if (uri != null && !chats.isNullOrEmpty()) {
+            saving = true
+            scope.launch {
+                val result = try {
+                    onExport(uri, chats)
+                    R.string.qb_preview_export_saved
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: java.io.IOException) {
+                    R.string.qb_preview_export_failed
+                } catch (_: SecurityException) {
+                    R.string.qb_preview_export_failed
+                } finally {
+                    saving = false
+                }
+                Toast.makeText(context, result, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    confirmation?.let { chats ->
+        AlertDialog(
+            onDismissRequest = { confirmation = null },
+            title = { Text(stringResource(R.string.qb_preview_export)) },
+            text = { Text(stringResource(R.string.qb_preview_export_disclosure)) },
+            confirmButton = {
+                TextButton(
+                    enabled = smsAccess,
+                    onClick = {
+                        confirmation = null
+                        pending = chats
+                        saveDocument.launch("QuietBox-selected-chats.json")
+                    }
+                ) { Text(stringResource(R.string.qb_preview_export_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmation = null }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
+    }
+    return { chats -> if (smsAccess && !saving && pending == null) confirmation = chats }
+}

@@ -20,6 +20,7 @@ The receiving web services can see request details and the connection's source I
 - **Current location** asks Android for a location only after the user invokes it and the required permission is granted. Android may use GPS or its network location provider. QuietBox formats the returned coordinates as plain text, without sending them to a map server through this action.
 - Both location actions put a `https://maps.google.com/?q=<latitude>,<longitude>` link into the draft. Sending that draft shares the coordinates in the SMS. Someone opening that link sends the coordinates to the map service through the app that opens it.
 - Local backup creation and the generation of contact exports and Insights summaries run on-device. When the user saves, imports or shares a file, Android hands it to the chosen document provider or destination app. Those services may transfer data under their own settings. The same applies to contact account synchronization managed by Android and to files chosen through a document picker.
+- In the opt-in category research preview, QuietBox generates a JSON export on-device from conversations selected in Inbox. The resulting file follows the same Android document-provider handoff. QuietBox sends no conversation history to the GitHub filter update endpoint.
 
 ## Code reference
 

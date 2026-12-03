@@ -43,6 +43,14 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `message-reply` | Reply to a specific SMS | Implemented | Answer a message with a readable quote and a link when unambiguous | [Story](../UserStories/message-reply.md) · [Diagram](../SequenceDiagrams/message-reply.md) |
 | `local-sms-groups` | Local SMS batch view | Implemented | Review separately sent SMS in one local group | [Story](../UserStories/local-sms-groups.md) · [Diagram](../SequenceDiagrams/local-sms-groups.md) |
 
+## 2.9.0 preview review scope
+
+| Journey | Acceptance target |
+| --- | --- |
+| [Notifications](../UserStories/notifications.md) | Keep the saved name or sender address visible when an unlocked notification expands, including on Samsung One UI. |
+| [Inbox](../UserStories/inbox.md) | Place each day divider above its first displayed SMS and offer the selected-history JSON export only in the opt-in preview build. |
+| [Settings](../UserStories/settings.md) | Group related destinations, give all destinations clear icons with labels, and preserve search and navigation. |
+
 ## 2.8.1 review scope
 
 | Journey | Release acceptance target |
