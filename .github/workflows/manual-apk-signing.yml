@@ -41,10 +41,22 @@ jobs:
           jq -e '.conclusion == "success" and (.head_branch | startswith("preview/")) and .name == "Android CI & APK Build"' run.json
           gh run download "$SOURCE_RUN" --name QuietBox-preview-unsigned --dir unsigned-preview
           test -f unsigned-preview/app-release-unsigned.apk
+      - name: Set up Java
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4.0.4
+        with:
+          log-accepted-android-sdk-licenses: false
+          packages: build-tools;36.0.0
+
       - name: Install Android build tools
         shell: bash
         run: |
-          sdkmanager 'build-tools;36.0.0'
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
           echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
       - name: Download historical APK assets
         if: inputs.rotate_history
