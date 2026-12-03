@@ -1,5 +1,11 @@
 package com.example
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SwipeRight
+import androidx.compose.material.icons.outlined.SwipeLeft
+import androidx.compose.material.icons.outlined.Label
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Home
 import android.os.Bundle
 import com.example.data.local.HomePage
 import com.example.data.local.InboxSwipe
@@ -87,6 +93,8 @@ import com.example.domain.SearchMatch
 import com.example.ui.screens.AppearanceSettings
 import com.example.ui.screens.CleanupSettings
 import com.example.ui.screens.CategorySettings
+import com.example.ui.screens.CategoryNotificationSettings
+import com.example.ui.screens.CategoryDisplaySettings
 import com.example.ui.screens.ScheduledSettings
 import com.example.ui.screens.NotificationSettings
 import com.example.ui.screens.PrivacySettings
@@ -437,6 +445,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             val minute by viewModel.inboxClock.collectAsStateWithLifecycle()
                             val drafts by viewModel.inboxDrafts.collectAsStateWithLifecycle()
                             val contactsGranted by viewModel.contactsAccess.collectAsStateWithLifecycle()
+                            val categoryNavigation by viewModel.categoryNavigation.collectAsStateWithLifecycle()
                             ConversationsScreen(
                                 index = conversationIndex,
                                 minute = minute,
@@ -466,7 +475,11 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     if (spamOnly) viewModel.openSpamConversation(address) else viewModel.openSmsDraft(address)
                                 },
                                 onRestoreSpam = viewModel::restoreSpamMessage,
-                                onSettings = { navController.navigate(SettingsRoute) }
+                                onSettings = { navController.navigate(SettingsRoute) },
+                                onManageCategories = { navController.navigate(SettingsDetailRoute(SettingsSection.CATEGORIES.name)) },
+                                onCategoryPolicy = { id -> navController.navigate(SettingsDetailRoute(SettingsSection.NOTIFICATIONS.name, id)) },
+                                categoryNavigation = categoryNavigation,
+                                updateNavigation = viewModel::updateCategoryNavigation
                             )
                         }
                         composable<ConversationRoute> {
@@ -540,20 +553,21 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             )
                         }
                         composable<SettingsDetailRoute> { entry ->
-                            val section = SettingsSection.valueOf(entry.toRoute<SettingsDetailRoute>().section)
+                            val detail = entry.toRoute<SettingsDetailRoute>()
+                            val section = SettingsSection.valueOf(detail.section)
                             SettingsPage(stringResource(section.title), onBack = { navController.popBackStack() }) {
                                 when (section) {
                                     SettingsSection.BACKUP -> BackupSettings()
                                     SettingsSection.INBOX -> {
                                         SettingChoice("Start screen", if (prefs.home == HomePage.CALLS) HomePage.MESSAGES else prefs.home,
-                                            HomePage.entries.filterNot { it == HomePage.CALLS }, HomePage::label, viewModel::setHome)
-                                        SettingChoice("Search matching", prefs.searchMatch, SearchMatch.entries, SearchMatch::label, viewModel::setSearchMatch)
+                                            HomePage.entries.filterNot { it == HomePage.CALLS }, HomePage::label, Icons.Outlined.Home, viewModel::setHome)
+                                        SettingChoice("Search matching", prefs.searchMatch, SearchMatch.entries, SearchMatch::label, Icons.Outlined.Search, viewModel::setSearchMatch)
                                         if (prefs.home == HomePage.CATEGORY && categories.isNotEmpty()) {
                                             val selected = categories.firstOrNull { it.id == prefs.homeCategory } ?: categories.first()
-                                            SettingChoice("Startup category", selected, categories, { it.name }) { viewModel.setHomeCategory(it.id) }
+                                            SettingChoice("Startup category", selected, categories, { it.name }, Icons.Outlined.Label) { viewModel.setHomeCategory(it.id) }
                                         }
-                                        SettingChoice("Inbox swipe left", prefs.inboxLeft, InboxSwipe.entries, InboxSwipe::label) { viewModel.setInboxSwipe(true, it) }
-                                        SettingChoice("Inbox swipe right", prefs.inboxRight, InboxSwipe.entries, InboxSwipe::label) { viewModel.setInboxSwipe(false, it) }
+                                        SettingChoice("Inbox swipe left", prefs.inboxLeft, InboxSwipe.entries, InboxSwipe::label, Icons.Outlined.SwipeLeft) { viewModel.setInboxSwipe(true, it) }
+                                        SettingChoice("Inbox swipe right", prefs.inboxRight, InboxSwipe.entries, InboxSwipe::label, Icons.Outlined.SwipeRight) { viewModel.setInboxSwipe(false, it) }
                                     }
                                     SettingsSection.CONVERSATIONS -> ChatSettings(prefs.chat, viewModel::setChatOptions)
                                     SettingsSection.FILTER_UPDATES -> {
@@ -570,24 +584,34 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     )
                                     SettingsSection.CLEANUP -> {
                                         CleanupSettings(prefs, viewModel::setSwipeDelete, viewModel::setPersianSpamEnabled)
-                                        SettingsLink("Open Cleanup", "Search by sender or text, delete messages, or manage rules.") {
+                                        SettingsLink("Open Cleanup", "Search by sender or text, delete messages, or manage rules.", icon = R.drawable.qb_feature_cleanup) {
                                             navController.navigate(BlocklistRoute)
                                         }
                                     }
-                                    SettingsSection.CATEGORIES -> CategorySettings(
-                                        categories, prefs.chipPalette, viewModel::saveCategory, viewModel::removeCategory, viewModel::restoreCategories
-                                    )
+                                    SettingsSection.CATEGORIES -> {
+                                        CategoryDisplaySettings()
+                                        CategorySettings(
+                                            categories, prefs.chipPalette, viewModel::saveCategory,
+                                            viewModel::removeCategory, viewModel::restoreCategories
+                                        )
+                                    }
                                     SettingsSection.SCHEDULED -> {
                                         val scheduledContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
                                         ScheduledSettings(scheduled, scheduledContacts, viewModel::cancelScheduledSms)
                                     }
                                     SettingsSection.FOCUS -> {
-                                        SettingsLink("Focus Shield", "Focus rules and daily work hours") { navController.navigate(FocusRoute) }
-                                        SettingsLink("Contacts", "Contact access and stale contact cleanup") { navController.navigate(ContactsRoute) }
+                                        SettingsLink("Focus Shield", "Focus rules and daily work hours", icon = R.drawable.qb_feature_focus) { navController.navigate(FocusRoute) }
+                                        SettingsLink("Contacts", "Contact access and stale contact cleanup", icon = R.drawable.qb_feature_contacts) { navController.navigate(ContactsRoute) }
                                     }
-                                    SettingsSection.NOTIFICATIONS -> NotificationSettings(
-                                        prefs.localAlertsEnabled, viewModel.notificationHelper.hasNotificationPermission(), viewModel::setLocalAlertsEnabled
-                                    )
+                                    SettingsSection.NOTIFICATIONS -> {
+                                        NotificationSettings(
+                                            prefs.localAlertsEnabled, viewModel.notificationHelper.hasNotificationPermission(), viewModel::setLocalAlertsEnabled
+                                        )
+                                        val taxonomy = remember(categories) {
+                                            com.example.domain.CategoryTaxonomy.resolve(categories)
+                                        }
+                                        CategoryNotificationSettings(taxonomy, initialCategoryId = detail.categoryId)
+                                    }
                                     SettingsSection.PRIVACY -> PrivacySettings(
                                         prefs.privacyRedactOverview, viewModel::setPrivacyRedactOverview, viewModel::wipeAllLocalData
                                     )

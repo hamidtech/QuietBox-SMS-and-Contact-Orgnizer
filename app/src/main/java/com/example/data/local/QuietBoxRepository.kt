@@ -1,14 +1,20 @@
 package com.example.data.local
 
 import android.content.Context
+import com.example.domain.CategoryClassificationInput
+import com.example.domain.CategoryNotificationPolicy
+import com.example.domain.CategoryTaxonomy
+import com.example.domain.CategoryPolicyResolver
 import com.example.domain.PersianSpamModel
 import com.example.domain.CandidateClassification
 import com.example.domain.isConfirmedSpam
 import com.example.data.sms.DeviceSms
 import com.example.data.sms.SpamCandidateWorkflow
+import com.example.domain.SmsCategoryMatcher
 import com.example.domain.SmsDirectory
 import com.example.data.updates.FilterCatalog
 import com.example.domain.normalizedSmsSender
+import com.example.domain.normalizedSmsWords
 import com.example.domain.SmsSourceCategory
 import com.example.domain.SmsOrganizationCount
 import kotlinx.coroutines.Dispatchers
@@ -80,26 +86,51 @@ class QuietBoxRepository(
         evaluateSms(sender, address, "", body, MessagePlatform.GOOGLE_MESSAGES, receivedAt, prefsRepo.prefsFlow.first())
 
     suspend fun notifyIncomingSms(
-        id: Long, sender: String, address: String, body: String, receivedAt: Long, result: FilterEvaluationResult, reactionEmoji: String? = null
+        id: Long, sender: String, address: String, body: String, receivedAt: Long,
+        result: FilterEvaluationResult, reactionEmoji: String? = null, alert: Boolean = true
     ) {
-        if (!notificationHelper.hasNotificationPermission()) return
+        if (!DeviceSms.isDefault(context) || !notificationHelper.hasNotificationPermission()) return
         val key = DeviceSms.numberKey(address)
         val organization = prefsRepo.organization.first()
-        if (key in organization.muted) return
         if (!shouldNotifyIncomingSms(result)) return
         val categories = prefsRepo.categoriesFlow.first()
-        val configured = CandidateClassification.assignedCategory(result.reason)
+        val taxonomy = CategoryTaxonomy.resolve(categories)
+        val configured = (CandidateClassification.assignedCategory(result.reason)
             ?: organization.categoryMoves[key]?.takeIf { receivedAt <= it.beforeOrAt }?.category
-            ?: organization.categorySenderRules[key] ?: organization.categoryOverrides[key]
+            ?: organization.categorySenderRules[key] ?: organization.categoryOverrides[key])
+            ?.takeIf { taxonomy.hierarchy.node(it)?.enabled == true }
         val senderKey = normalizedSmsSender(address)
-        val matchers = categories.associate { it.id to com.example.domain.SmsCategoryMatcher(it) }
-        val category = configured?.takeIf(matchers::containsKey)
-            ?: matchers.entries.firstOrNull { it.value.matchesSender(senderKey) }?.key
-            ?: matchers.entries.firstOrNull { it.value.matchesPrefix(senderKey) }?.key
-            ?: matchers.entries.firstOrNull { it.value.matches(address, body) }?.key
+        // A scored classifier prediction is suitable for browsing, but cannot mute an SMS.
+        val classified = taxonomy.classification(CategoryClassificationInput(address, body))
+            ?.takeIf { it.confidence == null }
+        val externalIds = classified?.categoryIds.orEmpty() + listOfNotNull(classified?.organizationId)
+        val categoryIds = when {
+            configured != null -> setOf(configured)
+            externalIds.isNotEmpty() -> externalIds
+            else -> {
+                val matchers = categories.associate { it.id to SmsCategoryMatcher(it) }
+                val exact = matchers.filterValues { it.matchesSender(senderKey) }.keys
+                val senderIds = exact.ifEmpty { matchers.filterValues { it.isFallback && it.matchesPrefix(senderKey) }.keys }
+                val words = " ${normalizedSmsWords(body)} "
+                senderIds + matchers.filterValues { it.hasKeywords && it.matchesWords(words) }.keys
+            }
+        }
+        val policies = prefsRepo.notificationPolicies.first()
+        val conversation = policies.conversations[key]
+        val policy = CategoryPolicyResolver(taxonomy.hierarchy, policies.global, policies.categories).resolve(
+            categoryIds = categoryIds,
+            intent = classified?.messageIntent?.let(policies.intents::get),
+            sender = policies.senders[senderKey],
+            conversation = if (key in organization.muted) {
+                (conversation ?: CategoryNotificationPolicy()).copy(muted = true)
+            } else conversation
+        )
+        if (policy.enabled == false || policy.muted == true) return
         notificationHelper.syncCategoryChannels(categories)
         notificationHelper.showIncomingSms(id, sender, address, reactionEmoji ?: body, receivedAt,
-            categoryId = category,
+            categoryId = categories.firstOrNull { it.id in categoryIds }?.id,
+            policy = policy,
+            alert = alert,
             urgent = result.priority == MessagePriority.URGENT,
             spamCandidateEligible = reactionEmoji == null && SpamCandidateWorkflow.isEligible(context, address))
     }

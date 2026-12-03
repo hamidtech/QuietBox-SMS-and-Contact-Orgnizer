@@ -17,23 +17,32 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.GppBad
+import androidx.compose.material.icons.outlined.Swipe
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.ColorLens
+import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FilterAlt
-import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Snooze
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -45,6 +54,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.FocusAndPrivacyPrefs
@@ -73,11 +83,11 @@ enum class SettingsGroup(val title: Int) {
 enum class SettingsSection(val title: Int, val detail: Int, val group: SettingsGroup, val icon: ImageVector) {
     INBOX(R.string.qb_section_inbox, R.string.qb_section_inbox_detail, SettingsGroup.MESSAGING, Icons.Outlined.Inbox),
     CONVERSATIONS(R.string.qb_section_conversations, R.string.qb_section_conversations_detail, SettingsGroup.MESSAGING, Icons.Outlined.ChatBubbleOutline),
-    SCHEDULED(R.string.qb_section_scheduled, R.string.qb_section_scheduled_detail, SettingsGroup.MESSAGING, Icons.Outlined.History),
+    SCHEDULED(R.string.qb_section_scheduled, R.string.qb_section_scheduled_detail, SettingsGroup.MESSAGING, Icons.Outlined.Schedule),
     NOTIFICATIONS(R.string.qb_section_notifications, R.string.qb_section_notifications_detail, SettingsGroup.MESSAGING, Icons.Outlined.NotificationsNone),
-    CATEGORIES(R.string.qb_section_categories, R.string.qb_section_categories_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.FolderOpen),
+    CATEGORIES(R.string.qb_section_categories, R.string.qb_section_categories_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.Category),
     FILTER_UPDATES(R.string.qb_section_filter_updates, R.string.qb_section_filter_updates_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.FilterAlt),
-    CLEANUP(R.string.qb_section_cleanup, R.string.qb_section_cleanup_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.Shield),
+    CLEANUP(R.string.qb_section_cleanup, R.string.qb_section_cleanup_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.CleaningServices),
     TRASH(R.string.qb_section_trash, R.string.qb_section_trash_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.DeleteOutline),
     FOCUS(R.string.qb_section_focus, R.string.qb_section_focus_detail, SettingsGroup.ORGANIZATION, Icons.Outlined.Snooze),
     APPEARANCE(R.string.qb_section_appearance, R.string.qb_section_appearance_detail, SettingsGroup.APP, Icons.Outlined.DarkMode),
@@ -178,17 +188,19 @@ fun SettingsLink(
     title: String,
     subtitle: String? = null,
     @DrawableRes icon: Int? = null,
-    vector: ImageVector = Icons.Outlined.Tune,
+    vector: ImageVector? = null,
     onClick: () -> Unit
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val tint = MaterialTheme.colorScheme.primary
-        if (icon != null) Icon(painterResource(icon), null, Modifier.size(24.dp), tint)
-        else Icon(vector, null, Modifier.size(24.dp), tint)
-        Spacer(Modifier.width(12.dp))
+        if (icon != null || vector != null) {
+            if (icon != null) Icon(painterResource(icon), null, Modifier.size(24.dp), tint)
+            else if (vector != null) Icon(vector, null, Modifier.size(24.dp), tint)
+            Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -205,10 +217,10 @@ fun AppearanceSettings(
     onFont: (AppFont) -> Unit,
     onChipPalette: (ChipPalette) -> Unit
 ) {
-    SettingChoice("Theme", prefs.appearance.mode, ThemeMode.entries, ThemeMode::label, onTheme)
-    SettingChoice("Accent color", prefs.appearance.accent, Accent.entries, Accent::label, onAccent)
-    SettingChoice("Font", prefs.appearance.font, AppFont.entries, AppFont::label, onFont)
-    SettingChoice("Inbox chip palette", prefs.chipPalette, ChipPalette.entries, ChipPalette::label, onChipPalette)
+    SettingChoice("Theme", prefs.appearance.mode, ThemeMode.entries, ThemeMode::label, Icons.Outlined.Contrast, onTheme)
+    SettingChoice("Accent color", prefs.appearance.accent, Accent.entries, Accent::label, Icons.Outlined.ColorLens, onAccent)
+    SettingChoice("Font", prefs.appearance.font, AppFont.entries, AppFont::label, Icons.Outlined.FormatSize, onFont)
+    SettingChoice("Inbox chip palette", prefs.chipPalette, ChipPalette.entries, ChipPalette::label, Icons.Outlined.Style, onChipPalette)
     var previewUnread by rememberSaveable { mutableStateOf(false) }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -224,10 +236,17 @@ fun AppearanceSettings(
 }
 
 @Composable
-fun <T> SettingChoice(title: String, selected: T, choices: List<T>, label: (T) -> String, onSelect: (T) -> Unit) {
+fun <T> SettingChoice(
+    title: String,
+    selected: T,
+    choices: List<T>,
+    label: (T) -> String,
+    icon: ImageVector? = null,
+    onSelect: (T) -> Unit
+) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
-        SettingsLink(title, label(selected)) { expanded = true }
+        SettingsLink(title, label(selected), vector = icon) { expanded = true }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             choices.forEach { option ->
                 DropdownMenuItem(
@@ -242,16 +261,16 @@ fun <T> SettingChoice(title: String, selected: T, choices: List<T>, label: (T) -
 
 @Composable
 fun CleanupSettings(prefs: FocusAndPrivacyPrefs, onSwipeDelete: (SwipeDelete) -> Unit, onPersianSpam: (Boolean) -> Unit) {
-    SettingChoice("Swipe to delete in Cleanup", prefs.swipeDelete, SwipeDelete.entries, SwipeDelete::label, onSwipeDelete)
+    SettingChoice("Swipe to delete in Cleanup", prefs.swipeDelete, SwipeDelete.entries, SwipeDelete::label, Icons.Outlined.Swipe, onSwipeDelete)
     SettingToggle("Persian spam detection", "Adapts to your Spam and Clean labels on this device.",
-        prefs.persianSpamEnabled, onPersianSpam)
+        prefs.persianSpamEnabled, Icons.Outlined.GppBad, onPersianSpam)
 }
 
 @Composable
 fun NotificationSettings(enabled: Boolean, hasPermission: Boolean, onToggle: (Boolean) -> Unit) {
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), onToggle)
     SmsNotificationAccess(showEnabled = true)
-    SettingToggle("QuietBox alerts", "Show reminders when a Focus session ends.", enabled && hasPermission) { on ->
+    SettingToggle("QuietBox alerts", "Show reminders when a Focus session ends.", enabled && hasPermission, Icons.Outlined.NotificationsActive) { on ->
         if (on && !hasPermission && Build.VERSION.SDK_INT >= 33) notify.launch(Manifest.permission.POST_NOTIFICATIONS)
         else onToggle(on)
     }
@@ -260,7 +279,7 @@ fun NotificationSettings(enabled: Boolean, hasPermission: Boolean, onToggle: (Bo
 @Composable
 fun PrivacySettings(redact: Boolean, onToggle: (Boolean) -> Unit, onWipe: () -> Unit) {
     var showWipe by rememberSaveable { mutableStateOf(false) }
-    SettingToggle("Hide screen contents", "Block screenshots and previews in Recent apps.", redact, onToggle)
+    SettingToggle("Hide screen contents", "Block screenshots and previews in Recent apps.", redact, Icons.Outlined.VisibilityOff, onToggle)
     TextButton(onClick = { showWipe = true }) {
         Text("Clear QuietBox history", color = MaterialTheme.colorScheme.error)
     }
@@ -290,7 +309,7 @@ fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.doma
         exact = SmsSchedule.exactAvailable(context)
     }
     if (Build.VERSION.SDK_INT >= 31 && !exact) {
-        SettingsLink("Allow exact alarms", "Without this permission, Android may send later than the selected time.") {
+        SettingsLink("Allow exact alarms", "Without this permission, Android may send later than the selected time.", vector = Icons.Outlined.Alarm) {
             permission.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
         }
     }
@@ -323,13 +342,29 @@ fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.doma
 }
 
 @Composable
-fun SettingToggle(title: String, description: String, checked: Boolean, update: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+fun SettingToggle(
+    title: String,
+    description: String,
+    checked: Boolean,
+    icon: ImageVector? = null,
+    update: (Boolean) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = update)
+            .heightIn(min = 52.dp).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        icon?.let {
+            Icon(it, contentDescription = null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+        }
         Column(Modifier.weight(1f)) {
             Text(title)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (description.isNotBlank()) {
+                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        Switch(checked, onCheckedChange = update)
+        Switch(checked, onCheckedChange = null)
     }
 }
 

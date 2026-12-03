@@ -1,0 +1,146 @@
+package com.example
+
+import com.example.data.local.InboxMessageEntity
+import com.example.domain.ArchiveScope
+import com.example.domain.CategoryClassification
+import com.example.domain.CategoryClassificationInput
+import com.example.domain.CategoryFilter
+import com.example.domain.CategoryNode
+import com.example.domain.CategorySearchScope
+import com.example.domain.CategoryTaxonomy
+import com.example.domain.CategoryTaxonomyProvider
+import com.example.domain.CategoryTaxonomySnapshot
+import com.example.domain.ConversationOrganization
+import com.example.ui.CategoryConversationCount
+import com.example.ui.ConversationIndex
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.system.measureNanoTime
+
+class CategoryConversationIndexTest {
+    private val fixtureNodes = listOf(
+        CategoryNode("root", displayName = "Root"),
+        CategoryNode("one", "root", "One"),
+        CategoryNode("two", "root", "Two")
+    )
+
+    @Test
+    fun composesHierarchyWithHistoricalSearchAndConversationFlags() = runBlocking {
+        val taxonomy = taxonomy(fixtureNodes) { input ->
+            val categories = if (input.body == "first invoice") setOf("one", "two") else setOf("one")
+            CategoryClassification(categories, messageIntent = "invoice", rulesetVersion = "fixture")
+        }
+        val messages = listOf(
+            message(1, "FixtureAlpha", "first invoice", timestamp = 1),
+            message(2, "FixtureAlpha", "latest notice", timestamp = 2, read = true),
+            message(3, "FixtureBeta", "archive invoice", timestamp = 3),
+            message(4, "FixtureGamma", "spam invoice", timestamp = 4, spam = true)
+        )
+        val index = ConversationIndex.build(messages, emptyList(), emptyList(), emptyList(),
+            taxonomy = taxonomy, incomingSubscriptionIds = mapOf(1L to 1, 2L to 2))
+        val organization = ConversationOrganization(pinned = setOf("fixturealpha"), archived = setOf("fixturebeta"))
+        val filter = CategoryFilter(categoryId = "root", query = "first invoice", unread = true,
+            knownContact = false, pinnedOnly = true)
+
+        val scoped = index.filterPreviews(filter, taxonomy.hierarchy, organization).single()
+        assertEquals("latest notice", scoped.body)
+        assertEquals(1, scoped.unreadCount)
+        assertEquals(
+            CategoryConversationCount(1, 1),
+            index.categoryCounts(taxonomy.hierarchy, organization, ArchiveScope.ACTIVE)["root"]
+        )
+        assertEquals(
+            CategoryConversationCount(2, 2),
+            index.categoryCounts(taxonomy.hierarchy, organization, ArchiveScope.ALL)["root"]
+        )
+        val direct = filter.copy(includeDescendants = false)
+        assertTrue(index.filterPreviews(direct, taxonomy.hierarchy, organization).isEmpty())
+        val simScoped = filter.copy(simId = 1, messageIntent = "invoice", fromMillis = 1, toMillis = 1)
+        assertEquals("first invoice", index.filterPreviews(simScoped, taxonomy.hierarchy, organization).single().body)
+        assertTrue(index.filterPreviews(simScoped.copy(simId = 2), taxonomy.hierarchy, organization).isEmpty())
+
+        val globally = index.filterPreviews(CategoryFilter(categoryId = "two", query = "invoice",
+            searchScope = CategorySearchScope.ALL_MESSAGES), taxonomy.hierarchy, organization)
+        assertEquals(listOf("fixturealpha", "fixturegamma", "fixturebeta"), globally.map { it.key })
+        assertTrue(globally[1].isSpam)
+        val spamOnly = index.filterPreviews(CategoryFilter(categoryId = "spam", unread = true),
+            taxonomy.hierarchy, organization)
+        assertEquals(listOf("fixturegamma"), spamOnly.map { it.key })
+    }
+
+    @Test
+    fun buildsAndSwitchesViewsAtSyntheticScale() = runBlocking {
+        for (size in listOf(1_000, 5_000, 30_000, 50_000, 100_000)) {
+            val categoryCount = if (size <= 5_000) 500 else 1_000
+            val nodes = List(categoryCount) { i ->
+                CategoryNode(i.toString(), if (i == 0) null else ((i - 1) / 3).toString(), "Fixture category $i")
+            }
+            val taxonomy = taxonomy(nodes) { input ->
+                val categoryId = input.body.substringAfterLast(' ').toInt() % (categoryCount - 1) + 1
+                CategoryClassification(
+                    categoryIds = setOf(categoryId.toString(), ((categoryId - 1) / 3).toString()),
+                    rulesetVersion = "fixture"
+                )
+            }
+            val organization = ConversationOrganization()
+            val messages = List(size) { i ->
+                message(i.toLong(), "Fixture${'A' + (i % 26)}${i % 1_000}", "Synthetic message $i", i.toLong(), read = i % 2 == 0)
+            }
+            val threadCount = messages.map { it.senderHandle }.distinct().size
+            lateinit var index: ConversationIndex
+            val buildMs = measureNanoTime {
+                index = ConversationIndex.build(messages, emptyList(), emptyList(), emptyList(), taxonomy = taxonomy)
+            } / 1_000_000
+            val countMs = measureNanoTime {
+                val counts = index.categoryCounts(taxonomy.hierarchy, organization, ArchiveScope.ACTIVE)
+                assertEquals(CategoryConversationCount(threadCount, size / 2), counts["0"])
+            } / 1_000_000
+            val switching = List(10) { category ->
+                measureNanoTime {
+                    val rows = index.filterPreviews(CategoryFilter(categoryId = category.toString()),
+                        taxonomy.hierarchy, organization)
+                    assertTrue(rows.isNotEmpty())
+                } / 1_000_000
+            }.sorted()
+            val searchMs = measureNanoTime {
+                val result = index.filterPreviews(CategoryFilter(categoryId = "0", query = "message ${size - 1}"),
+                    taxonomy.hierarchy, organization)
+                assertEquals(1, result.size)
+            } / 1_000_000
+            println("Category host scale messages=$size, nodes=$categoryCount, build=${buildMs}ms, " +
+                "counts=${countMs}ms, switchMedian=${switching[switching.size / 2]}ms, search=${searchMs}ms")
+        }
+    }
+
+    private fun taxonomy(
+        nodes: List<CategoryNode>,
+        classify: (CategoryClassificationInput) -> CategoryClassification
+    ) = CategoryTaxonomy.resolve(emptyList(), object : CategoryTaxonomyProvider {
+        override fun snapshot() = CategoryTaxonomySnapshot(1, "fixture", nodes, setOf("invoice"))
+        override fun classify(input: CategoryClassificationInput) = classify.invoke(input)
+    })
+
+    private fun message(
+        id: Long,
+        address: String,
+        body: String,
+        timestamp: Long,
+        read: Boolean = false,
+        spam: Boolean = false
+    ) = InboxMessageEntity(
+        sender = address,
+        senderHandle = address,
+        platform = "GOOGLE_MESSAGES",
+        subject = "",
+        body = body,
+        priority = if (spam) "SPAM" else "NORMAL",
+        matchedRuleId = null,
+        matchedRuleName = null,
+        filterReason = "",
+        isRead = read,
+        receivedAtMillis = timestamp,
+        externalSmsId = id
+    )
+}

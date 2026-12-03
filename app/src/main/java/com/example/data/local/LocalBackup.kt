@@ -35,13 +35,14 @@ data class QuietBoxBackup(
     val rules: List<BackupRule>,
     val organization: ConversationOrganization,
     val starredMessageKeys: Set<String> = emptySet(),
-    val catalog: FilterCatalog? = null
+    val catalog: FilterCatalog? = null,
+    val categoryNavigation: CategoryNavigationState? = null
 )
 
 class LocalBackup(private val context: Context) {
     private val prefs = UserPreferencesRepository(context)
     private val dao = QuietBoxDatabase.getInstance(context).quietBoxDao()
-    private val json = Json { prettyPrint = true; encodeDefaults = true }
+    private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
 
     suspend fun create(): File = withContext(Dispatchers.IO) {
         val organization = prefs.organization.first()
@@ -61,7 +62,8 @@ class LocalBackup(private val context: Context) {
             },
             organization = organization.copy(starred = emptySet()),
             starredMessageKeys = keys,
-            catalog = prefs.filterCatalog.first()
+            catalog = prefs.filterCatalog.first(),
+            categoryNavigation = prefs.categoryNavigation.first()
         )
         val directory = File(context.cacheDir, "backups").apply { mkdirs() }
         File.createTempFile("QuietBox-backup-", ".json", directory).apply {
@@ -93,6 +95,12 @@ class LocalBackup(private val context: Context) {
             require(backup.settings.workStartHour in 0..23 && backup.settings.workEndHour in 0..23)
             require(backup.starredMessageKeys.all { it.matches(Regex("[0-9a-f]{64}")) })
             backup.catalog?.validate()
+            backup.categoryNavigation?.let { navigation ->
+                require(navigation.smartViews.size <= 200)
+                require(navigation.smartViews.map { it.id }.distinct().size == navigation.smartViews.size)
+                require(navigation.smartViews.all { it.schemaVersion == 1 && it.id.isNotBlank() &&
+                    it.name.isNotBlank() && it.name.length <= 60 && it.filterDefinition.query.length <= 2000 })
+            }
         }
     }
 
@@ -103,7 +111,7 @@ class LocalBackup(private val context: Context) {
         val organization = backup.organization.copy(starred = local.starred + stars)
         // Rule import is idempotent and preserves rules not present in the backup.
         dao.mergeBackupRules(backup.rules.map(BackupRule::toEntity))
-        prefs.restoreBackup(backup.settings, backup.categories, organization, backup.catalog)
+        prefs.restoreBackup(backup.settings, backup.categories, organization, backup.catalog, backup.categoryNavigation)
         stars.size
     }
 
