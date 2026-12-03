@@ -83,26 +83,6 @@ def tap_description(value):
     tap_node(description(value))
 
 
-def tap_inbox_chip(value, direction):
-    for _ in range(5):
-        root = ui_root()
-        node = next((node for node in root.iter("node") if node.get("text") == value), None)
-        if node is not None:
-            tap_node(node)
-            return
-        horizontal = next((node for node in root.iter("node")
-                           if node.get("scrollable") == "true"
-                           and (lambda b: b[2] - b[0] > 2 * (b[3] - b[1]))(bounds(node))), None)
-        if horizontal is None:
-            raise AssertionError("Inbox chip strip is not scrollable")
-        left, top, right, bottom = bounds(horizontal)
-        midpoint = (left + right) // 2
-        start, end = (right - 20, midpoint - 20) if direction == "forward" else (left + 20, midpoint + 20)
-        y = (top + bottom) // 2
-        adb("shell", "input", "swipe", str(start), str(y), str(end), str(y), "400")
-    raise AssertionError(f"Inbox chip not found: {value}")
-
-
 def install_release():
     release = Path("app/build/outputs/apk/release/app-release-unsigned.apk")
     sdk = Path(os.environ["ANDROID_HOME"])
@@ -205,9 +185,10 @@ wait_for_text("Pending deletions")
 tap("Undo", exact=True)
 tap("Inbox", exact=True)
 wait_for_text("QuietBoxSmoke")
-adb("emu", "sms", "send", "15551234567", "SecondQuietBoxSmoke")
-tap("SecondQuietBoxSmoke")
+tap("QuietBoxSmoke")
+wait_for_text("15551234567", exact=True)
 wait_for_text("QuietBoxSmoke", exact=True)
+adb("emu", "sms", "send", "15551234567", "SecondQuietBoxSmoke")
 wait_for_text("SecondQuietBoxSmoke", exact=True)
 reply_x, reply_y = center(wait_for_text("SecondQuietBoxSmoke", exact=True))
 adb("shell", "input", "swipe", str(reply_x), str(reply_y), str(reply_x), str(reply_y), "700")
@@ -279,22 +260,51 @@ wait_for_text("QuietBoxScheduledSmoke", present=False)
 tap_description("Back")
 tap("Inbox", exact=True)
 wait_for_text("QuietBox", exact=True)
-tap_inbox_chip("Iranian banks", "forward")
+tap("All messages", exact=True)
+wait_for_text("Iranian banks", exact=True)
+capture_visual("17-inbox-category-picker")
+tap("Iranian banks", exact=True)
 wait_for_text("No matching conversations", exact=True)
-tap_inbox_chip("All", "backward")
+tap("All", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 adb("emu", "sms", "send", "30009417", "QuietBoxBankSenderSmoke")
 wait_for_text("QuietBoxBankSenderSmoke", exact=True)
-tap_inbox_chip("Iranian banks", "forward")
+tap("All messages", exact=True)
+tap("Iranian banks", exact=True)
 wait_for_text("QuietBoxBankSenderSmoke", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", present=False)
-tap_inbox_chip("All", "backward")
+tap("All", exact=True)
+wait_for_text("QuietBoxOutboundSmoke", exact=True)
+# Exercise the existing filter and saved view through the new runtime entry points.
+tap("Explore", exact=True)
+wait_for_text("Search categories", exact=True)
+capture_visual("18-category-explorer")
+tap("Back", exact=True)
+tap("All messages", exact=True)
+tap("Iranian banks", exact=True)
+wait_for_text("QuietBoxBankSenderSmoke", exact=True)
+tap("Smart views", exact=True)
+tap("Save current filters", exact=True)
+tap("Name", exact=True)
+adb("shell", "input", "text", "BankSmokeView")
+tap("Save", exact=True)
+wait_for_text("Preview BankSmokeView", exact=True)
+capture_visual("19-smart-views")
+adb("shell", "am", "force-stop", PACKAGE)
+adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+tap("Smart views", exact=True)
+tap("Preview BankSmokeView", exact=True)
+wait_for_text("QuietBoxBankSenderSmoke", exact=True)
+wait_for_text("QuietBoxOutboundSmoke", present=False, exact=True)
+tap("All", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 # A single visible row is selected using its actual Inbox affordance.
 x, y = center(wait_for_text("QuietBoxOutboundSmoke", exact=True))
 adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "700")
 tap_description("Select conversations")
 wait_for_text("1 selected", exact=True)
+wait_for_text("Export selected chats", present=False, exact=True)
+wait_for_node("Export selected chats", "content-desc", present=False, exact=True)
 tap("Delete", exact=True)
 wait_for_text("Move latest messages to Trash", exact=True)
 tap("Cancel", exact=True)
@@ -368,13 +378,34 @@ for page, label in (
 
 
 
-for page, label in (
-    ("Notifications", "QuietBox alerts"),
-    ("Privacy", "Hide screen contents"),
-):
-    tap_settings_item(page)
-    wait_for_text(label, exact=True)
-    tap_description("Back")
+tap_settings_item("Notifications")
+wait_for_text("QuietBox alerts", exact=True)
+tap("Category alerts", exact=True)
+tap("Iranian banks", exact=True)
+tap("Message preview", exact=True)
+tap("Off", exact=True)
+capture_visual("18-category-notification-policy")
+tap("Save", exact=True)
+wait_for_text("Message preview", present=False, exact=True)
+adb("emu", "sms", "send", "30009417", "QuietBoxRedactedBankSmoke")
+for _ in range(20):
+    notification_dump = adb("shell", "dumpsys", "notification", "--noredact")
+    if ("incoming-sms-30009417" in notification_dump and "New SMS" in notification_dump
+            and "QuietBoxRedactedBankSmoke" not in notification_dump):
+        break
+    time.sleep(1)
+else:
+    raise AssertionError("The bank category preview override did not redact the synthetic SMS")
+tap("Category alerts", exact=True)
+tap("Iranian banks", exact=True)
+tap("Message preview", exact=True)
+tap("Inherit", exact=True)
+tap("Save", exact=True)
+wait_for_text("Message preview", present=False, exact=True)
+tap_description("Back")
+tap_settings_item("Privacy")
+wait_for_text("Hide screen contents", exact=True)
+tap_description("Back")
 tap_settings_item("Focus & contacts")
 tap("Focus Shield", exact=True)
 wait_for_text("Focus Shield", exact=True)
