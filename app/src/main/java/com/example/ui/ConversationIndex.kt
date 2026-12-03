@@ -141,13 +141,10 @@ class ConversationIndex private constructor(
         search: MessageSearch
     ): List<ConversationPreview> {
         val coroutine = currentCoroutineContext()
-        val categoryIds = filter.categoryId?.let { id ->
-            when {
-                hierarchy.node(id) == null -> emptySet()
-                filter.includeDescendants -> hierarchy.descendants(id)
-                else -> setOf(id)
-            }
-        }
+        val sender = filter.sender?.takeIf(String::isNotBlank)?.let(DeviceSms::numberKey)
+        val compiled = filter.copy(query = "", sender = sender, fromMillis = null, toMillis = null,
+            messageIntent = null, simId = null).compile(hierarchy)
+        val categoryIds = compiled.categoryIds
         val rows = when {
             filter.spam -> previews("spam")
             categoryIds != null -> previewsFor(categoryIds)
@@ -155,9 +152,6 @@ class ConversationIndex private constructor(
         }
         val messageScoped = filter.fromMillis != null || filter.toMillis != null ||
             filter.messageIntent != null || filter.simId != null
-        val sender = filter.sender?.takeIf(String::isNotBlank)?.let(DeviceSms::numberKey)
-        val compiled = filter.copy(query = "", sender = sender, fromMillis = null, toMillis = null,
-            messageIntent = null, simId = null).compile(hierarchy)
         val matches = rows.mapNotNull { row ->
             coroutine.ensureActive()
             val entries = threads[row.key].orEmpty()
@@ -175,7 +169,11 @@ class ConversationIndex private constructor(
             val preview = if (restricted == null) row else {
                 val latest = restricted.maxByOrNull(Entry::time) ?: return@mapNotNull null
                 val unread = restricted.count(Entry::unread)
-                row.copy(body = latest.body, time = latest.time, unread = unread > 0, unreadCount = unread)
+                val incomingId = restricted.asSequence().filter { it.id != null }.maxByOrNull(Entry::time)?.id
+                row.copy(
+                    body = latest.body, time = latest.time, unread = unread > 0,
+                    unreadCount = unread, incomingSmsId = incomingId
+                )
             }
             val allowed = compiled.matches(
                 CategoryFilterRow(
@@ -324,7 +322,7 @@ class ConversationIndex private constructor(
                             keywordMatchers.forEach { (id, matcher) -> if (matcher.matchesWords(words)) matched.add(id) }
                         }
                     }
-                    entry.classifiedAs = matched
+                    if (matched.isNotEmpty()) entry.classifiedAs = matched
                     for (id in matched) {
                         if ((matches[id]?.time ?: Long.MIN_VALUE) < entry.time) matches[id] = entry
                         if (entry.unread) counts[id] = (counts[id] ?: 0) + 1

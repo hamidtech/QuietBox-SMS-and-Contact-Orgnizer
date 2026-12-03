@@ -56,7 +56,7 @@ enum class CategorySearchScope { CURRENT_VIEW, ALL_MESSAGES }
 
 class CompiledCategoryFilter internal constructor(
     private val filter: CategoryFilter,
-    private val categoryIds: Set<String>?
+    internal val categoryIds: Set<String>?
 ) {
     private val search = MessageSearch(filter.query, filter.searchMatch)
 

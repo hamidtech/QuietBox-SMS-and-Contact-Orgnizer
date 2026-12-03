@@ -71,7 +71,10 @@ class CategoryTaxonomy private constructor(
                 val snapshot = provider.snapshot()
                 require(snapshot.schemaVersion == SCHEMA_VERSION)
                 require(snapshot.rulesetVersion.isNotBlank())
-                require(snapshot.nodes.all { it.schemaVersion == SCHEMA_VERSION && it.id != "spam" })
+                require(snapshot.nodes.all { node ->
+                    node.schemaVersion == SCHEMA_VERSION && node.id != "spam" &&
+                        node.localizedNames.all { (language, name) -> language.isNotBlank() && name.isNotBlank() }
+                })
                 require(snapshot.nodes.map(CategoryNode::id).distinct().size == snapshot.nodes.size)
                 require(snapshot.supportedIntents.none(String::isBlank))
                 val merged = local.nodes().associateBy(CategoryNode::id) + snapshot.nodes.associateBy(CategoryNode::id)

@@ -33,6 +33,16 @@ Measure a cold index build separately from cached category switches, search, pic
 
 [The synthetic index test](../../app/src/test/java/com/example/CategoryConversationIndexTest.kt) exercises 1,000, 5,000, 30,000, 50,000 and 100,000 messages, with 500 or 1,000 category nodes, overlapping assignments and branches deeper than five levels. It records host measurements for index build, counter calculation, category switching and historical search. Device startup, memory, frame timing and recomposition measurements require a separate Android run.
 
+A targeted host run with Gradle 9.9.3 and JDK 25 passed all eight hierarchy and conversation projection tests during implementation. The measurements below are from that run. They describe one developer-machine sample and exclude Android rendering.
+
+| Synthetic messages | Nodes | Build (ms) | Counts (ms) | Median switch (ms) | Historical search (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 500 | 31 | 10 | <1 | 17 |
+| 5,000 | 500 | 49 | 21 | 1 | 34 |
+| 30,000 | 1,000 | 167 | 48 | 3 | 67 |
+| 50,000 | 1,000 | 202 | 107 | 5 | 82 |
+| 100,000 | 1,000 | 314 | 134 | 9 | 133 |
+
 Capture equivalent baseline and candidate Inbox states, picker, deep Explorer branch, filter editor, Smart View, notification settings and empty state. Use synthetic identities and screenshots from the running app, including an RTL example. Label design illustrations separately from runtime captures.
 
 ## Verification record
@@ -45,6 +55,20 @@ Capture equivalent baseline and candidate Inbox states, picker, deep Explorer br
 | Host fixtures | [Category tests](../../app/src/test/java/com/example/CategoryExperienceTest.kt) cover graph traversal, unique counts, invalid providers, filters and serialization. [Conversation projection tests](../../app/src/test/java/com/example/CategoryConversationIndexTest.kt) exercise scoped and cross-folder search, archived and spam rows, unread counts, synthetic intent and SIM metadata. [Reply tests](../../app/src/test/java/com/example/SmsReplyTest.kt) cover first-line and legacy excerpts. Fixture presence is source evidence. |
 | Android build, Lint and emulator | See the candidate CI run before release. |
 | Performance, screenshots and device accessibility | Record results against a successfully built candidate. |
+
+## Synthetic host measurements
+
+The targeted Android Gradle build passed eight domain and projection tests on a JVM, including this fixture. Times are milliseconds for one run. Switching is the median across the synthetic selection sequence. Runtime UI and device performance require separate measurements.
+
+| Messages | Nodes | Index build | Hierarchy counts | Switch median | Historical search |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 500 | 31 | 10 | 0 | 17 |
+| 5,000 | 500 | 49 | 21 | 1 | 34 |
+| 30,000 | 1,000 | 167 | 48 | 3 | 67 |
+| 50,000 | 1,000 | 202 | 107 | 5 | 82 |
+| 100,000 | 1,000 | 314 | 134 | 9 | 133 |
+
+The baseline Android build stopped when the Gradle daemon exited mid-compilation. A matched before/after baseline, device cold start, memory, frame time and recomposition measurements remain pending. The instrumentation suite covers deep RTL picker search, selection restoration, and Explorer pin and hide. The release smoke covers Inbox selection, research output exclusion, saving and reloading a view, chat delivery, and notification preview policy.
 
 ## Signed build and manual device pass
 

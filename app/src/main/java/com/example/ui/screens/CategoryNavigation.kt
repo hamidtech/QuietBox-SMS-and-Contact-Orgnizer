@@ -101,7 +101,7 @@ internal fun CategoryPicker(
     val rows = remember(hierarchy, parent, query, state.preferences, allowed, locale) {
         hierarchy.categoryRows(parent, query, state.preferences, allowed != null, allowed, locale)
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             QuietBoxSearch(query, { query = it }, stringResource(R.string.qbc_search_categories), Modifier.fillMaxWidth())
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
@@ -247,7 +247,7 @@ internal fun CategoryExplorer(
     val node = options?.let(hierarchy::node)
     if (node != null) {
         val id = node.id
-        ModalBottomSheet(onDismissRequest = { options = null }) {
+        ModalBottomSheet(onDismissRequest = { options = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             LazyColumn(Modifier.heightIn(max = 480.dp).padding(horizontal = 16.dp)) {
                 item { Text(node.categoryName(locale), style = MaterialTheme.typography.titleLarge) }
                 item { TextButton(onClick = { onChoose(id); options = null }) { Text(stringResource(R.string.qbc_view_messages)) } }
