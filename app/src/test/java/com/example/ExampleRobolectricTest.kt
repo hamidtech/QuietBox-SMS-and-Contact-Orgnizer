@@ -225,10 +225,11 @@ class ExampleRobolectricTest {
             .extractMessagingStyleFromNotification(notice)?.messages.orEmpty()
         assertEquals(listOf("New SMS", "Example sender\nNew SMS"), messages.map { it.text.toString() })
         assertEquals(listOf("Reply", "Read latest", "Delete latest"), notice.actions.map { it.title.toString() })
-        assertEquals("New SMS", notice.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+        assertEquals("Example sender\nNew SMS", notice.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+        assertEquals("New SMS", notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
         helper.cancelIncomingSms(52)
         val remaining = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
-        assertEquals("New SMS", remaining.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+        assertEquals("Example sender\nNew SMS", remaining.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
     }
 
     @Test

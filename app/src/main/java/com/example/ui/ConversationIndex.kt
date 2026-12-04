@@ -168,7 +168,7 @@ class ConversationIndex private constructor(
             } else null
             val preview = if (restricted == null) row else {
                 val latest = restricted.maxByOrNull(Entry::time) ?: return@mapNotNull null
-                val unread = restricted.count(Entry::unread)
+                val unread = if (filter.spam) 0 else restricted.count(Entry::unread)
                 val incomingId = restricted.asSequence().filter { it.id != null }.maxByOrNull(Entry::time)?.id
                 row.copy(
                     body = latest.body, time = latest.time, unread = unread > 0,
@@ -295,7 +295,6 @@ class ConversationIndex private constructor(
                     val matched = mutableSetOf<String>()
                     if (entry.spam) {
                         if ((matches["spam"]?.time ?: Long.MIN_VALUE) < entry.time) matches["spam"] = entry
-                        if (entry.unread) counts["spam"] = (counts["spam"] ?: 0) + 1
                         return@entryLoop
                     }
                     val move = oneTimeMoves[key]?.takeIf { entry.time <= it.beforeOrAt }?.category

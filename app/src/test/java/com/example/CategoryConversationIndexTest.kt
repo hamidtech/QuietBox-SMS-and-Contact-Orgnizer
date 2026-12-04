@@ -65,7 +65,7 @@ class CategoryConversationIndexTest {
             searchScope = CategorySearchScope.ALL_MESSAGES), taxonomy.hierarchy, organization)
         assertEquals(listOf("fixturealpha", "fixturegamma", "fixturebeta"), globally.map { it.key })
         assertTrue(globally[1].isSpam)
-        val spamOnly = index.filterPreviews(CategoryFilter(categoryId = "spam", unread = true),
+        val spamOnly = index.filterPreviews(CategoryFilter(categoryId = "spam"),
             taxonomy.hierarchy, organization)
         assertEquals(listOf("fixturegamma"), spamOnly.map { it.key })
     }
