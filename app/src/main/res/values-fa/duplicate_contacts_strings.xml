@@ -22,7 +22,7 @@
         <item quantity="other">%1$d جفت پیوند خورد</item>
     </plurals>
     <plurals name="qb_duplicate_review_title">
-        <item quantity="one">این مخاطب‌ها پیوند بخورند؟</item>
+        <item quantity="one">%1$d جفت پیوند بخورد؟</item>
         <item quantity="other">%1$d جفت پیوند بخورد؟</item>
     </plurals>
 </resources>
