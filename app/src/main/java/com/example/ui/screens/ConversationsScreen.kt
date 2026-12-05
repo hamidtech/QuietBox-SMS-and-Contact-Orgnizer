@@ -161,14 +161,18 @@ fun ConversationsScreen(
     BackHandler(searchOpen) { closeSearch() }
     val listState = rememberLazyListState()
     var scrollRequest by remember { mutableIntStateOf(0) }
+    var animateScrollToTop by remember { mutableStateOf(false) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var explorerOpen by rememberSaveable { mutableStateOf(false) }
     var explorerParent by rememberSaveable { mutableStateOf<String?>(null) }
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
     var smartOpen by rememberSaveable { mutableStateOf(false) }
     var activeSmartId by rememberSaveable { mutableStateOf<String?>(null) }
-    fun chooseCategory(id: String?) {
-        filter = filter.copy(categoryId = id, spam = false)
+    fun chooseCategory(id: String?, unread: Boolean = false) {
+        val next = filter.copy(categoryId = id, spam = false, unread = true.takeIf { unread },
+            archive = if (filter.archive == ArchiveScope.ARCHIVED) ArchiveScope.ACTIVE else filter.archive)
+        animateScrollToTop = next == filter && activeSmartId == null
+        filter = next
         activeSmartId = null
         pickerOpen = false
         scrollRequest++
@@ -252,7 +256,8 @@ fun ConversationsScreen(
     val previews = if (index == null) null else results?.takeIf { it.first == request }?.second
     LaunchedEffect(scrollRequest, previews != null) {
         if (scrollRequest > 0 && previews != null) {
-            listState.scrollToItem(0)
+            if (animateScrollToTop) listState.animateScrollToItem(0) else listState.scrollToItem(0)
+            animateScrollToTop = false
             scrollRequest = 0
         }
     }
@@ -369,7 +374,8 @@ fun ConversationsScreen(
         }
         if (pickerOpen) {
             CategoryPicker(hierarchy, categoryNavigation, filter.categoryId, counts, { pickerOpen = false },
-                ::chooseCategory, { pickerOpen = false; explorerOpen = true })
+                { chooseCategory(it) }, { pickerOpen = false; explorerOpen = true },
+                onUnread = { chooseCategory(null, unread = true) })
         }
         val pinnedCategories = categoryNavigation.preferences.pinned
             .filterNot { it in categoryNavigation.preferences.hidden }
@@ -396,8 +402,13 @@ fun ConversationsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         item {
-                            InboxChip(stringResource(R.string.qb_all), filter.categoryId == null && !filter.spam && activeSmartId == null,
+                            InboxChip(stringResource(R.string.qb_all), filter.categoryId == null && !filter.spam && !unreadOnly && !archive && activeSmartId == null,
                                 palette, CategoryColor.BLUE, { chooseCategory(null) }, counts[null]?.unread ?: 0)
+                        }
+                        item {
+                            InboxChip(stringResource(R.string.qb_unread),
+                                unreadOnly && filter.categoryId == null && !filter.spam && !archive && activeSmartId == null,
+                                palette, CategoryColor.BLUE, { chooseCategory(null, unread = true) })
                         }
                         item {
                             FilterChip(
@@ -427,12 +438,6 @@ fun ConversationsScreen(
             }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                InboxChip(stringResource(R.string.qb_unread), unreadOnly, palette, CategoryColor.BLUE, {
-                    filter = filter.copy(unread = if (unreadOnly) null else true)
-                    activeSmartId = null
-                })
-            }
             items(listOf(true, false)) { known ->
                 InboxChip(if (known) stringResource(R.string.qb_contacts) else stringResource(R.string.qb_non_contacts),
                     contactFilter == known, palette, CategoryColor.BLUE, {
@@ -449,14 +454,16 @@ fun ConversationsScreen(
             }
             item {
                 InboxChip(stringResource(R.string.qbc_spam), filter.spam, palette, CategoryColor.AMBER, {
-                    filter = filter.copy(spam = !filter.spam)
+                    animateScrollToTop = filter.spam && activeSmartId == null
+                    filter = filter.copy(spam = true, categoryId = null, unread = null)
                     activeSmartId = null
                     scrollRequest++
                 }, counts["spam"]?.unread ?: 0, icon = categoryFeatureIcon("spam"))
             }
             item {
                 InboxChip(stringResource(R.string.qbc_archived), archive && !filter.spam, palette, CategoryColor.BLUE, {
-                    filter = filter.copy(spam = false, archive = if (archive && !filter.spam) ArchiveScope.ACTIVE else ArchiveScope.ARCHIVED)
+                    animateScrollToTop = archive && !filter.spam && activeSmartId == null
+                    filter = filter.copy(spam = false, categoryId = null, unread = null, archive = ArchiveScope.ARCHIVED)
                     activeSmartId = null
                     scrollRequest++
                 }, icon = R.drawable.qb_feature_archive)
@@ -501,11 +508,11 @@ fun ConversationsScreen(
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 TextButton(onClick = { filter = filter.copy(query = "") }) { Text(stringResource(R.string.qb_reset_search)) }
             }
-        } else if (previews == null) {
+        } else if (results == null || index == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(28.dp))
             }
-        } else if (previews.isEmpty() && unmatchedDrafts.isEmpty()) {
+        } else if (previews?.isEmpty() == true && unmatchedDrafts.isEmpty()) {
             val emptyInbox = request == CategoryFilter(searchMatch = mode)
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -536,7 +543,7 @@ fun ConversationsScreen(
                         modifier = Modifier.combinedClickable(enabled = !selecting, onClick = { onOpenChat(address, false) })
                     )
                 }
-                items(previews, key = { it.key }) { preview ->
+                items(results?.second.orEmpty(), key = { it.key }) { preview ->
                     val spamView = preview.isSpam
                     val swipe = rememberUpdatedState<(InboxSwipe) -> Unit> { action ->
                         when (action) {
@@ -554,8 +561,8 @@ fun ConversationsScreen(
                     Box {
                     SwipeToDismissBox(
                         state = state,
-                        enableDismissFromStartToEnd = !selecting && !spamView && startToEnd != InboxSwipe.OFF && (startToEnd != InboxSwipe.READ || preview.incomingSmsId != null),
-                        enableDismissFromEndToStart = !selecting && !spamView && endToStart != InboxSwipe.OFF && (endToStart != InboxSwipe.READ || preview.incomingSmsId != null),
+                        enableDismissFromStartToEnd = previews != null && !selecting && !spamView && startToEnd != InboxSwipe.OFF && (startToEnd != InboxSwipe.READ || preview.incomingSmsId != null),
+                        enableDismissFromEndToStart = previews != null && !selecting && !spamView && endToStart != InboxSwipe.OFF && (endToStart != InboxSwipe.READ || preview.incomingSmsId != null),
                         backgroundContent = {
                             val leading = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
                             val action = if (leading) startToEnd else endToStart
@@ -579,12 +586,13 @@ fun ConversationsScreen(
                         }
                     ) {
                     Row(
-                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).then(
+                        Modifier.animateItem().fillMaxWidth().background(MaterialTheme.colorScheme.surface).then(
                             if (selecting && !spamView) Modifier.toggleable(
                                 value = preview.key in selected, role = Role.Checkbox, onValueChange = { toggle(preview) }
                             ) else Modifier.pointerInput(preview.key) {
                                 awaitEachGesture { touch = awaitFirstDown(requireUnconsumed = false).position }
                             }.combinedClickable(
+                                enabled = previews != null,
                                 onClick = { if (!selecting) onOpenChat(preview.address, spamView) },
                                 onLongClick = { if (!selecting) menuKey = preview.key },
                                 onLongClickLabel = "Conversation options"
@@ -616,7 +624,8 @@ fun ConversationsScreen(
                                 }
                             }
                             val draft = drafts[preview.key].takeUnless { spamView }
-                            val snippet = if (draft.isNullOrBlank()) preview.body else "Draft · $draft"
+                            val snippet = if (draft.isNullOrBlank()) preview.body
+                                else stringResource(R.string.qbc_draft_preview, preview.body)
                             Text(snippet.lineSequence().joinToString(" "), maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
                                 color = if (draft.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)

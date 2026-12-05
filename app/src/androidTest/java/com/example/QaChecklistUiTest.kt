@@ -9,6 +9,11 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.then
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,6 +32,35 @@ class QaChecklistUiTest {
     @Test fun largePhone() = verifyLayout(480, 900, 1f)
     @Test fun landscapePhone() = verifyLayout(700, 360, 1f)
     @Test fun tablet() = verifyLayout(800, 1100, 1f)
+
+    @Test
+    fun resultsSurviveUiRestorationAndAreIsolatedByProfile() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            MaterialTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) { QaChecklist() }
+            }
+        }
+
+        fun result(label: String) =
+            compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag("qa-setup.welcome")))
+
+        fun selectProfile(from: String, to: String) {
+            compose.onNodeWithText(from, substring = false).performScrollTo().performClick()
+            compose.onNodeWithText(to, substring = false).performClick()
+        }
+
+        selectProfile("This device", "Compact phone")
+        result("Pass").performScrollTo().performClick().assertIsSelected()
+        restoration.emulateSavedInstanceStateRestore()
+        result("Pass").performScrollTo().assertIsSelected()
+
+        selectProfile("Compact phone", "Large phone")
+        result("Pending").performScrollTo().performClick().assertIsSelected()
+        selectProfile("Large phone", "Compact phone")
+        result("Pass").performScrollTo().assertIsSelected()
+        result("Pending").performClick()
+    }
 
     private fun verifyLayout(width: Int, height: Int, fontScale: Float) {
         compose.setContent {

@@ -35,6 +35,10 @@ Network, malformed catalog or version mismatch leaves working local rules intact
 - **Components** FilterCatalog, SettingsScreen, QuietBoxViewModel, QuietBoxRepository.
 - **Tests and scenarios** Version, preserve and classify regression tests; offline failure scenario. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Sender research publication
+
+[PR #9](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/9) records owner acceptance of the Rule Intelligence v0.4 research baseline for a limited rollout. Ongoing research does not gate the 2.9 app merge. Publish vetted public sender rules in a separate catalog PR. Installed clients should receive the supported data through Filter updates in Settings with their existing APK. The catalog change carries rule data only, with no SMS bodies, research export or manual file import. Verify that the published catalog is accepted by the client and test classification on existing and newly received synthetic SMS.
+
 ## Current behavior
 
 WorkManager runs each accepted refresh or apply operation after you leave Settings. The app stores the preview for review and reports the outcome or failure reason. Android shows it on a separate **Filter catalog updates** channel when allowed. QuietBox also displays the result in an **OK** dialog.

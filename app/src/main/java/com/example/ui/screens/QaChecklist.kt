@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -87,7 +88,7 @@ fun QaChecklist() {
     cases.forEach { item ->
         val id = item.substringBefore('|')
         val description = item.substringAfter('|')
-        Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(vertical = 8.dp)) {
+        Column(Modifier.testTag("qa-$id").widthIn(max = 720.dp).fillMaxWidth().padding(vertical = 8.dp)) {
             Text(description, style = MaterialTheme.typography.bodyLarge)
             val current = status(id)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

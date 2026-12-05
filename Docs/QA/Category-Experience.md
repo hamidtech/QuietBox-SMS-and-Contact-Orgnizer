@@ -6,7 +6,7 @@ Run the matrix on the exact commit used to build the candidate. Use synthetic SM
 
 | Phase | Acceptance scenario | Required evidence |
 | --- | --- | --- |
-| 1. Inbox navigation | Select a category without scrolling sideways through all categories. Keep at most four shortcuts, including All Messages. Tap an active scope again to scroll to the newest conversation. Return from a thread to the prior position. Keep Spam and Archived reachable independently. | Compose or emulator interaction, plus TalkBack and large text |
+| 1. Inbox navigation | Select a category without scrolling sideways through all categories. Offer All and Unread as explicit Inbox scopes alongside category navigation. Tap an active scope again to scroll to the newest conversation. Return from a thread to the prior position. Keep Spam and Archived reachable independently. | Compose or emulator interaction, plus TalkBack and large text |
 | 2. Picker and Explorer | Browse a five-level fixture, search for a leaf from the root, open and return from a branch, validate counts and use the same picker when moving conversations. | Host hierarchy fixture, Compose or emulator interaction, RTL and LTR review |
 | 3. Hierarchy | Reject malformed taxonomy and preserve local fallback. Count a thread once when two assigned descendants share a parent. Rename a label and retain existing category rules. | Host provider, aggregation and legacy-compatibility cases |
 | 4. Personalization | Change preset without discarding per-branch choices. Hide a category and confirm messages remain accessible via All. Pin, reorder, restart and verify settings. Reset one branch and retain others. | Host persistence, emulator restart and upgrade |
@@ -19,6 +19,10 @@ Run the matrix on the exact commit used to build the candidate. Use synthetic SM
 | ID | Scenario | Pass condition |
 | --- | --- | --- |
 | QB-01 | Select a new Inbox category, then tap the active shortcut. Scroll away, open a conversation and return. | The scope changes only when requested. A repeat tap goes to newest. Returning from chat restores the prior position and independent filters. |
+| QB-09 | Switch All → Unread → a named category, then reselect each active scope while scrolled. | At most one Inbox scope is active. Repeating selection returns to the first visible conversation and retains the scope. |
+| QB-10 | Rapidly change category, including a scope with zero results. Repeat with Android animations disabled. | The latest selection wins. Populated switches do not flash a loading placeholder. Empty states are reachable, and disabled animations are respected. |
+| QB-11 | Seed a conversation with an older categorized SMS and a newer clean SMS. Open the older message’s category and receive a third SMS. | Category membership remains discoverable, and the Inbox row shows the latest eligible message without opening the thread. Check draft indicators and archived/spam separation. |
+| QB-12 | Pin and repeatedly open a category, then browse and search the picker in RTL and LTR. | Each visible category has a clear label and navigable path. The root has no duplicated Recent group. |
 | QB-02 | Send from the open chat with the keyboard visible, then during a later test read old history when an SMS arrives. | The sent bubble is above the composer and keyboard. An arrival preserves the old-history position. |
 | QB-03 | Send two synthetic inbound messages while their conversation is open. | Both arrive in place once and need no navigation refresh. Repeat while the previous message is being marked read. |
 | QB-04 | Delete from an expanded alert while another conversation's alert is visible. | Only the affected alert is updated or removed. No extra delete notification is posted. |
@@ -53,7 +57,7 @@ Capture equivalent baseline and candidate Inbox states, picker, deep Explorer br
 | Visual asset validator | Passed. This validates packaged asset references and resources. |
 | Research-output source scan | Passed with [the source scanner](../../.github/scripts/check-research-export.py). APK inspection and emulator interaction need a built candidate. |
 | Host fixtures | [Category tests](../../app/src/test/java/com/example/CategoryExperienceTest.kt) cover graph traversal, unique counts, invalid providers, filters and serialization. [Conversation projection tests](../../app/src/test/java/com/example/CategoryConversationIndexTest.kt) exercise scoped and cross-folder search, archived and spam rows, unread counts, synthetic intent and SIM metadata. [Reply tests](../../app/src/test/java/com/example/SmsReplyTest.kt) cover first-line and legacy excerpts. Fixture presence is source evidence. |
-| Android build, Lint and emulator | See the candidate CI run before release. |
+| Android build, Lint and emulator | [The rc.5 run](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47490023584) passed on head `2b7f448`. A new run on the final head is required for the follow-up regressions. |
 | Performance, screenshots and device accessibility | Record results against a successfully built candidate. |
 
 ## Synthetic host measurements

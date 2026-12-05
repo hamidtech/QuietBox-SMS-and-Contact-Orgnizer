@@ -5,7 +5,7 @@ The Inbox remains the starting point for conversations. A category selector hold
 | Destination | Primary task | Context on return |
 | --- | --- | --- |
 | Inbox | Read previews, search and apply frequent filters | Preserve the current scope, filters and scroll position on return from chat. Tapping the active category again goes to the newest conversations. |
-| Picker | Find a category by search, hierarchy, pins or recent use | Show the selected path and keep the current choice when dismissed. |
+| Picker | Find a category by search or hierarchy | Show the selected path and keep the current choice when dismissed. |
 | Explorer | Browse roots, drill down, see counts and manage presentation | Preserve the branch while returning from an action. Nested search reaches any depth. |
 | Settings | Manage categories, display defaults and notification rules | Show inherited settings and actionable system channel links where relevant. |
 
@@ -27,12 +27,16 @@ flowchart TD
 
 | Surface | Reference layout | Interaction states |
 | --- | --- | --- |
-| Inbox | Header and search, current category, short row of frequent filters, conversations | All Messages and up to three user shortcuts remain one action away. Show active criteria, current search scope and an empty-state recovery action. |
-| Modal picker | Title, search, All Messages, favorites, recent categories and branch results | Show a full category context when search matches nested items. When browsing, identify the current branch and provide a route back. Selected and unread labels remain usable with large text. |
+| Inbox | Header and search, current category, short row of frequent filters, conversations | All and Unread have separate shortcuts. Smart Views has its own button beside the category row. Show active criteria, current search scope and an empty-state recovery action. |
+| Modal picker | Title, search, system scopes and branch results | Show a full category context when search matches nested items. When browsing, identify the current branch and provide a route back. Selected and unread labels remain usable with large text. |
 | Explorer | Search above root cards, then one-column detail rows | Expose child navigation, view messages and manage through explicit controls. Pinning, hiding and adjusting order provide immediate feedback. |
 | Advanced filters and Smart Views | Summarize current criteria, result count and apply or save actions | Keep filter chips individually clearable. Provide a distinct recovery path for missing categories and unavailable intent data. |
 
 The previous flat row mixed taxonomy, contact status, unread state and system folders in one horizontal list. The new layout gives the current category a stable position and reserves a limited shortcut area. Explore and search keep the remainder of the hierarchy reachable. These layout descriptions are wireframes. Actual before/after screenshots and device results belong with the corresponding build evidence. [Test matrix](../QA/Category-Experience.md)
+
+## Follow-up acceptance
+
+The selected scope stays active on a repeat tap, and the list returns to its first conversation. A populated scope change transitions directly to updated results. When system animations are disabled, the new scope appears immediately. The picker presents one browse result per category. The Inbox preview follows the newest eligible SMS in a matching thread. See the [regression matrix](../QA/Category-Experience.md#regression-checks) for the candidate acceptance cases.
 
 ## Accessibility
 

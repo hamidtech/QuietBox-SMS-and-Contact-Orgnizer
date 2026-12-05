@@ -91,15 +91,18 @@ internal fun CategoryPicker(
     onDismiss: () -> Unit,
     onChoose: (String?) -> Unit,
     onExplore: (() -> Unit)? = null,
-    allowed: Set<String>? = null
+    allowed: Set<String>? = null,
+    onUnread: (() -> Unit)? = null
 ) {
     var parent by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val locale = LocalConfiguration.current.locales[0]
-    val pinnedLabel = stringResource(R.string.qbc_pinned)
-    val recentLabel = stringResource(R.string.qbc_recent)
-    val rows = remember(hierarchy, parent, query, state.preferences, allowed, locale) {
-        hierarchy.categoryRows(parent, query, state.preferences, allowed != null, allowed, locale)
+    val rows = remember(hierarchy, parent, query, state, allowed, locale) {
+        val visible = hierarchy.categoryRows(parent, query, state.preferences, allowed != null, allowed, locale)
+        if (parent == null && query.isBlank() && allowed == null) {
+            val shortcuts = (state.preferences.pinned + state.recent).distinct().withIndex().associate { it.value to it.index }
+            visible.sortedBy { shortcuts[it.id] ?: Int.MAX_VALUE }
+        } else visible
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -110,23 +113,12 @@ internal fun CategoryPicker(
                         TextButton(onClick = { onChoose(null) }) {
                             Text(if (allowed == null) stringResource(R.string.qbc_all_messages) else stringResource(R.string.qbc_automatic))
                         }
+                        onUnread?.let { TextButton(onClick = it) { Text(stringResource(R.string.qb_unread)) } }
                         onExplore?.let { TextButton(onClick = it) { Text(stringResource(R.string.qbc_explore_categories)) } }
                     }
                     parent?.let { id ->
                         TextButton(onClick = { parent = hierarchy.node(id)?.parentId }) {
                             Text(hierarchy.categoryPath(id, locale), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-                if (parent == null && query.isBlank() && allowed == null) {
-                    listOf(pinnedLabel to state.preferences.pinned, recentLabel to state.recent).forEach { (label, ids) ->
-                        val shortcuts = ids.distinct().filterNot { it in state.preferences.hidden }.mapNotNull(hierarchy::node)
-                            .filter { it.enabled }.take(4)
-                        if (shortcuts.isNotEmpty()) item(key = label) {
-                            Text(label, style = MaterialTheme.typography.labelLarge)
-                            for (node in shortcuts) {
-                                CategoryChoice(node, node.categoryName(locale), hierarchy.categoryPath(node.id, locale), selected, counts[node.id], true, onChoose, null)
-                            }
                         }
                     }
                 }

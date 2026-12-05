@@ -76,4 +76,5 @@
     <string name="welcome_smart_inbox_title">Make the Inbox yours</string>
     <string name="welcome_smart_inbox_description">Pin the categories you use most. Combine filters, then save them as a Smart View to get back to the same set of messages in one tap.</string>
     <string name="welcome_pinned_categories">Pinned categories</string>
+    <string name="qbc_draft_preview">Draft · %1$s</string>
 </resources>

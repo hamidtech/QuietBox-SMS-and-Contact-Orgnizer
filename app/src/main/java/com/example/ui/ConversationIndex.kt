@@ -47,6 +47,8 @@ class ConversationIndex private constructor(
     private val threads: Map<String, List<Entry>>,
     val taxonomy: CategoryTaxonomy
 ) {
+    private val latestInboxPreview = all.associateBy(ConversationPreview::key)
+
     fun containsThread(key: String): Boolean = threads.containsKey(key)
 
     fun previews(categoryId: String?): List<ConversationPreview> =
@@ -193,9 +195,11 @@ class ConversationIndex private constructor(
                     coroutine.ensureActive()
                     entry.spam == filter.spam && search.matches(entry.body)
                 })
-            preview.takeIf { matchesText }
+            if (!matchesText) return@mapNotNull null
+            val latest = if (!filter.spam && categoryIds != null && !messageScoped) latestInboxPreview[row.key] else null
+            if (latest == null) preview else preview.copy(body = latest.body, time = latest.time)
         }
-        return if (messageScoped) matches.sortedByDescending(ConversationPreview::time) else matches
+        return if (messageScoped || categoryIds != null) matches.sortedByDescending(ConversationPreview::time) else matches
     }
 
     suspend fun search(categoryId: String?, query: String, mode: SearchMatch = SearchMatch.CONTAINS): List<ConversationPreview> {

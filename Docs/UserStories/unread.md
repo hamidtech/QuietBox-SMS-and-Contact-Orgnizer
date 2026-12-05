@@ -7,7 +7,7 @@
 | Actor | Android device owner using QuietBox |
 | User goal | See an accurate count of unread legitimate messages. |
 | Preconditions | SMS provider and local index can be observed. |
-| Trigger | Open Unread filter or mark a thread read. |
+| Trigger | Open the Unread Inbox scope or mark a thread read. |
 
 ## Main flow
 
@@ -27,7 +27,8 @@ An unavailable provider or worker delay must not fabricate a read state.
 
 1. Spam does not contribute to ordinary Unread.
 2. Provider changes reconcile.
-3. badge/weight or count communicates unread beyond color.
+3. Badge, weight or count communicates unread beyond color.
+4. Selecting Unread opens the scope. Selecting it again retains Unread and returns to the first conversation.
 
 ## Related components and tests
 

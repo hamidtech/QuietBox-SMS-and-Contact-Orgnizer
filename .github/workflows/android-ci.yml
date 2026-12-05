@@ -2,7 +2,7 @@ name: Android CI & APK Build
 
 on:
   push:
-    branches: [main, 'feature/category-experience', 'preview/quietbox-2.9.0-rc.5']
+    branches: [main, 'feature/category-experience', 'preview/quietbox-2.9.0-rc.6']
   pull_request:
     branches: [main, 'preview/quietbox-2.9.0']
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
     name: Build, Lint & Test
     runs-on: ubuntu-latest
     env:
-      CATEGORY_RELEASE_CANDIDATE: ${{ github.ref == 'refs/heads/preview/quietbox-2.9.0-rc.5' }}
+      CATEGORY_RELEASE_CANDIDATE: ${{ github.ref == 'refs/heads/preview/quietbox-2.9.0-rc.6' }}
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -102,7 +102,7 @@ jobs:
           python3 .github/scripts/check-research-export.py "$apk"
           if [[ "$CATEGORY_RELEASE_CANDIDATE" == "true" ]]; then
             badging="$("$aapt2" dump badging "$apk")"
-            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='24' versionName='2.9.0-rc.5'"* ]]
+            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='25' versionName='2.9.0-rc.6'"* ]]
           fi
           permissions="$("$aapt2" dump permissions "$apk")"
           if [[ "$permissions" == *android.permission.REQUEST_INSTALL_PACKAGES* ]]; then
@@ -160,10 +160,38 @@ jobs:
             app/schemas/
           if-no-files-found: ignore
 
+      - name: Upload current Android emulator test results
+        if: always() && steps.android_changes.outputs.needed == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-emulator-api-36-test-results
+          path: app/build/outputs/androidTest-results/connected/
+          if-no-files-found: ignore
+
       - name: Upload Android visual checkpoints
         if: always() && steps.android_changes.outputs.needed == 'true'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: quietbox-visual-evidence
           path: build/visual-evidence/
+          if-no-files-found: ignore
+
+
+      - name: Verify adaptive UI on the minimum supported Android
+        id: minimum_android
+        if: steps.android_changes.outputs.needed == 'true'
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 24
+          target: default
+          arch: x86_64
+          script: |
+            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.AppIdentityTest,com.example.QaChecklistUiTest --stacktrace
+
+      - name: Upload minimum Android emulator test results
+        if: always() && steps.minimum_android.outcome != 'skipped' && steps.minimum_android.outcome != ''
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-emulator-api-24-test-results
+          path: app/build/outputs/androidTest-results/connected/
           if-no-files-found: ignore

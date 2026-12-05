@@ -71,6 +71,26 @@ class CategoryConversationIndexTest {
     }
 
     @Test
+    fun categoryMembershipUsesHistoryButShowsTheLatestInboxMessage() = runBlocking {
+        val taxonomy = taxonomy(fixtureNodes) { input ->
+            CategoryClassification(setOf(if (input.body == "invoice") "one" else "two"), rulesetVersion = "fixture")
+        }
+        val index = ConversationIndex.build(
+            listOf(
+                message(1, "FixtureAlpha", "invoice", timestamp = 1),
+                message(2, "FixtureAlpha", "new reply", timestamp = 2, read = true),
+                message(3, "FixtureAlpha", "hidden spam", timestamp = 3, spam = true)
+            ),
+            emptyList(), emptyList(), emptyList(), taxonomy = taxonomy
+        )
+        val rows = index.filterPreviews(CategoryFilter(categoryId = "one"), taxonomy.hierarchy, ConversationOrganization())
+        val row = rows.single()
+        assertEquals("new reply", row.body)
+        assertEquals(2L, row.time)
+        assertEquals(1, row.unreadCount)
+    }
+
+    @Test
     fun buildsAndSwitchesViewsAtSyntheticScale() = runBlocking {
         for (size in listOf(1_000, 5_000, 30_000, 50_000, 100_000)) {
             val categoryCount = if (size <= 5_000) 500 else 1_000

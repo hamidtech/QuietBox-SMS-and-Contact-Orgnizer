@@ -26,10 +26,14 @@ sequenceDiagram
     participant Index as Conversation index
     User->>Picker: Search or open a branch
     Picker-->>User: Show category paths and counts
-    User->>Picker: Select category
-    Picker->>Inbox: Update category constraint
-    Inbox->>Index: Apply compiled criteria
-    Index-->>Inbox: Return matching conversations
+    User->>Picker: Select All, Unread or a category
+    Picker->>Inbox: Choose scope
+    alt Same scope
+        Inbox->>Inbox: Scroll to first conversation
+    else New scope
+        Inbox->>Index: Apply compiled criteria
+        Index-->>Inbox: Return matches with latest eligible previews
+    end
 ```
 
 ## Save and reopen a Smart View

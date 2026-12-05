@@ -28,7 +28,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `notification-actions` | Notification reply, delete, mark as read and spam review | Implemented | Act on the intended message directly from the shade | [Story](../UserStories/notification-actions.md) · [Diagram](../SequenceDiagrams/notification-actions.md) |
 | `undo` | Undo and recovery | Implemented | Undo a destructive or classification action for the correct scope | [Story](../UserStories/undo.md) · [Diagram](../SequenceDiagrams/undo.md) |
 | `pinning` | Pinning and conversation preferences | Implemented | Keep an important thread easy to find | [Story](../UserStories/pinning.md) · [Diagram](../SequenceDiagrams/pinning.md) |
-| `unread` | Unread management | Implemented | See an accurate count of unread legitimate messages | [Story](../UserStories/unread.md) · [Diagram](../SequenceDiagrams/unread.md) |
+| `unread` | Unread management | Implemented | Open a dedicated Inbox scope and see an accurate count of unread legitimate messages | [Story](../UserStories/unread.md) · [Diagram](../SequenceDiagrams/unread.md) |
 | `calls` | Calls and dialer handoff | Implemented | Call an actual number from contact context | [Story](../UserStories/calls.md) · [Diagram](../SequenceDiagrams/calls.md) |
 | `backup-restore` | Local backup and restore | Implemented | Move QuietBox configuration without exporting my inbox | [Story](../UserStories/backup-restore.md) · [Diagram](../SequenceDiagrams/backup-restore.md) |
 | `settings` | Settings and privacy | Implemented | Control app appearance, action defaults and privacy. Record QA observations by device profile. | [Story](../UserStories/settings.md) · [Diagram](../SequenceDiagrams/settings.md) |

@@ -76,4 +76,5 @@
     <string name="welcome_smart_inbox_title">صندوق پیام‌ها را به سلیقهٔ خودت بچین</string>
     <string name="welcome_smart_inbox_description">دسته‌های پرکاربرد را سنجاق کن. فیلترها را ترکیب کن و به‌عنوان نمای هوشمند ذخیره کن تا با یک لمس دوباره به همان پیام‌ها برسی.</string>
     <string name="welcome_pinned_categories">دسته‌های سنجاق‌شده</string>
+    <string name="qbc_draft_preview">پیش‌نویس · %1$s</string>
 </resources>
