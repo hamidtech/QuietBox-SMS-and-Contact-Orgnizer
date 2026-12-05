@@ -40,7 +40,7 @@ class WelcomeScreenTest {
     @Test
     fun `feature registry has stable unique identities and decodable bundled animations`() {
         val features = WelcomeFeature.entries
-        assertEquals(listOf("conversations", "cleanup", "contacts", "categories"), features.map { it.id })
+        assertEquals(listOf("conversations", "cleanup", "contacts", "categories", "smart-inbox"), features.map { it.id })
         assertEquals(3, features.count { it.animation != null })
         for (feature in features) {
             assertTrue(context.getString(feature.title).isNotBlank())

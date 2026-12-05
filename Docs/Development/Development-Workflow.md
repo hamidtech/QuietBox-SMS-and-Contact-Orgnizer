@@ -14,9 +14,9 @@ python3 .github/scripts/validate-docs.py
 
 The release build uses R8 for code and resource optimization. The emulator smoke test installs that release build using the ephemeral Android debug key from the CI runner. Keep the Android application ID and signing certificate stable across updates and preserve component names referenced by pending alarms and WorkManager jobs.
 
-For private category research, pass `-PquietboxPreview=true` to a local APK build to enable selected conversation export. The preview version is `2.9.0-rc.1` (`versionCode` 20). Standard builds leave the export disabled. Test with synthetic SMS and review JSON before sharing. See the [preview acceptance scenarios](../QA/Preview-Acceptance.md).
+Use `feature/category-experience` for the independent category experience draft pull request. Its base is `preview/quietbox-2.9.0`. For the GitHub distribution, `-PquietboxPreview=true` selects `2.9.0-rc.3` (version code 22). Check the built manifest against all previously distributed APKs before publishing. [Category Experience acceptance](../QA/Category-Experience.md)
 
-Only configure release signing in a private environment. The build accepts `KEYSTORE_PATH`, `STORE_PASSWORD` and `KEY_PASSWORD`; the alias is `upload`. Keep the keystore, passwords and device data outside repository files and CI logs.
+The owner-maintained [signing workflow on main](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/main/.github/workflows/manual-apk-signing.yml) uses the existing repository secrets. Run the Android quality gates on the category branch, then use a `preview/` ref at the same verified commit if the trusted signing workflow requires a preview source run. Verify the resulting APK's package, version, checksum and certificate before sharing it. Keep the current stable release marked Latest and keep previously published tags and APKs intact. The separate research branch has no role in this build path.
 
 ## Definition of done
 

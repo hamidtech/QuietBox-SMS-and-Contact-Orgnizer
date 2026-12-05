@@ -12,7 +12,7 @@
 ## Main flow
 
 1. Select the original message and show a short quote in the composer. During a swipe, the bubble, reaction control and metadata move horizontally together. On release or cancellation, it returns to its original position, with motion when enabled.
-2. Send an ordinary SMS with the new text and a readable excerpt of up to 48 characters.
+2. Send an ordinary SMS with the new text and a readable excerpt of up to 48 characters from the first line.
 3. Show an interactive quote when a single earlier message matches at the same endpoint. Tap the card to clear active chat filters, scroll to the original and briefly highlight it.
 
 ## Alternative flows
@@ -27,7 +27,7 @@ The original may be missing, deleted or repeated in the conversation. Show the q
 
 1. The long-press action and swipe select the same source message.
 2. Interactive links remain within the conversation and respect the exact endpoint.
-3. Uncertain matches retain the quote without claiming a relationship.
+3. Uncertain matches retain the visible quote. Previously sent quotes using flattened excerpts remain eligible for unambiguous matching.
 4. A vertical list scroll leaves the message unquoted. A cancelled horizontal swipe returns the full row to rest.
 
 ## Related components and tests

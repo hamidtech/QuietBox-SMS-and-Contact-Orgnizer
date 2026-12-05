@@ -11,8 +11,8 @@ val playDistribution = providers.gradleProperty("quietboxDistribution").orElse("
   it == "play"
 }.get()
 
-val previewBuild = providers.gradleProperty("quietboxPreview").map { it.toBooleanStrict() }.orElse(false).get()
-require(!previewBuild || !playDistribution) { "QuietBox preview tools are available only in GitHub builds." }
+val previewVersion = providers.gradleProperty("quietboxPreview").map { it.toBooleanStrict() }.orElse(false).get()
+require(!previewVersion || !playDistribution) { "QuietBox release candidates are available only in GitHub builds." }
 
 android {
   namespace = "com.example"
@@ -22,9 +22,8 @@ android {
     applicationId = "com.aistudio.quietbox.mvtqrw"
     minSdk = 24
     targetSdk = 36
-    versionCode = if (previewBuild) 20 else 19
-    versionName = if (previewBuild) "2.9.0-rc.1" else "2.8.1"
-    buildConfigField("boolean", "QUIETBOX_PREVIEW", previewBuild.toString())
+    versionCode = if (previewVersion) 25 else 19
+    versionName = if (previewVersion) "2.9.0-rc.6" else "2.8.1"
     buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -106,6 +105,9 @@ dependencies {
   testImplementation(libs.androidx.core)
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
+  androidTestImplementation(platform(libs.androidx.compose.bom))
+  androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+  debugImplementation("androidx.compose.ui:ui-test-manifest")
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.runner)
   "ksp"(libs.androidx.room.compiler)

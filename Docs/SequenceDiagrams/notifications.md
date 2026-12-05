@@ -10,9 +10,10 @@ sequenceDiagram
     participant Alerts as LocalNotificationHelper
     participant OS as NotificationManager
     Receiver->>Repo: Evaluate incoming message
+    Repo->>Repo: Resolve per-field alert policy
     Repo->>Alerts: Request eligible conversation alert
     Alerts->>Alerts: Resolve contact name or sender address
-    Alerts->>Alerts: Build chronological MessagingStyle
+    Alerts->>Alerts: Build chronological expanded SMS text
     Alerts->>OS: Post stable endpoint notification
 ```
 

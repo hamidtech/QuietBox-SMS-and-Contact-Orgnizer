@@ -25,7 +25,6 @@ internal const val ACTION_REPLY_SMS = "com.example.quietbox.REPLY_SMS"
 internal const val ACTION_DELETE_SMS = "com.example.quietbox.DELETE_SMS"
 internal const val ACTION_MARK_SMS_READ = "com.example.quietbox.MARK_SMS_READ"
 internal const val ACTION_COPY_SMS_OTP = "com.example.quietbox.COPY_SMS_OTP"
-internal const val ACTION_UNDO_NOTIFICATION_DELETE = "com.example.quietbox.UNDO_NOTIFICATION_DELETE"
 internal const val ACTION_UNDO_SPAM = "com.example.quietbox.UNDO_SPAM"
 internal const val REPLY_TEXT = "sms_reply"
 
@@ -33,7 +32,7 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         if (action !in setOf(ACTION_REPLY_SMS, ACTION_DELETE_SMS, ACTION_COPY_SMS_OTP,
-                ACTION_UNDO_NOTIFICATION_DELETE, ACTION_UNDO_SPAM, ACTION_MARK_SMS_READ)
+                ACTION_UNDO_SPAM, ACTION_MARK_SMS_READ)
         ) return
 
         val app = context.applicationContext
@@ -48,26 +47,9 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                 val target = data.lastPathSegment ?: return@launch
                 val database = QuietBoxDatabase.getInstance(app)
                 val dao = database.quietBoxDao()
-                when (action) {
-                    ACTION_UNDO_NOTIFICATION_DELETE -> {
-                        val rows = dao.getPendingSms(target)
-                        if (dao.undoPendingSms(target, System.currentTimeMillis()) > 0) {
-                            alerts.clearNotificationDeleteFeedback(target)
-                            for (row in rows) {
-                                val sms = readIncoming(app, row.externalSmsId, row.receivedAtMillis)
-                                if (sms != null && !sms.isRead) {
-                                    alerts.showIncomingSms(row.externalSmsId, SmsSyncRepository(app).resolveContactName(sms.address),
-                                        sms.address, sms.body, row.receivedAtMillis,
-                                        spamCandidateEligible = SpamCandidateWorkflow.isEligible(app, sms.address), alert = false)
-                                }
-                            }
-                        }
-                        return@launch
-                    }
-                    ACTION_UNDO_SPAM -> {
-                        if (SpamCandidateWorkflow.undo(app, target)) alerts.clearSpamFeedback(target)
-                        return@launch
-                    }
+                if (action == ACTION_UNDO_SPAM) {
+                    if (SpamCandidateWorkflow.undo(app, target)) alerts.clearSpamFeedback(target)
+                    return@launch
                 }
 
                 val id = target.toLongOrNull() ?: return@launch
@@ -94,8 +76,8 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                         } else alerts.showSmsNotice("Could not mark SMS as read", "Open the conversation to try again.")
                     }
                     ACTION_DELETE_SMS -> {
-                        val batch = UUID.randomUUID().toString()
-                        val deadline = System.currentTimeMillis() + PendingSmsDeletes.NOTIFICATION_WINDOW_MILLIS
+                        val batch = PendingSmsDeletes.NOTIFICATION_BATCH_PREFIX + UUID.randomUUID()
+                        val deadline = System.currentTimeMillis() + PendingSmsDeletes.WINDOW_MILLIS
                         val deletion = PendingSmsDeletion(id, batch, sms.address, date, deadline)
                         val staged = database.withTransaction {
                             if (dao.insertPendingSms(listOf(deletion)).single() == -1L) false
@@ -105,7 +87,6 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                             }
                         }
                         if (!staged) return@launch
-                        alerts.showNotificationDeleteUndo(batch, sms.address, deadline)
                         alerts.cancelIncomingSms(id)
                     }
                     ACTION_COPY_SMS_OTP -> {
@@ -123,8 +104,7 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 when (action) {
                     ACTION_REPLY_SMS -> alerts.showSmsNotice("Could not complete quick reply", "Open QuietBox to check the conversation.")
-                    ACTION_DELETE_SMS -> alerts.showSmsNotice("Could not queue deletion", "The SMS remains in your inbox.")
-                    ACTION_UNDO_NOTIFICATION_DELETE, ACTION_UNDO_SPAM ->
+                    ACTION_UNDO_SPAM ->
                         alerts.showSmsNotice("Could not undo the change", "Open QuietBox to check the conversation.")
                 }
             } finally {

@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FormatPaint
+import androidx.compose.material.icons.outlined.Wallpaper
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -42,10 +45,10 @@ internal fun ChatWallpaperSettings(options: ChatOptions, update: (ChatOptions) -
         }
     }
     SettingChoice("Chat background", options.wallpaper, ChatWallpaper.entries.filter { it != ChatWallpaper.PHOTO || options.wallpaperUri != null },
-        ChatWallpaper::label) { update(options.copy(wallpaper = it)) }
+        ChatWallpaper::label, Icons.Outlined.Wallpaper) { update(options.copy(wallpaper = it)) }
     TextButton(onClick = { photo.launch(arrayOf("image/*")) }) { Text("Choose wallpaper photo") }
     if (error) Text("QuietBox could not keep access to this photo.", color = MaterialTheme.colorScheme.error)
-    SettingChoice("Outgoing bubble color", options.bubbleTone, ChatBubbleTone.entries, ChatBubbleTone::label) {
+    SettingChoice("Outgoing bubble color", options.bubbleTone, ChatBubbleTone.entries, ChatBubbleTone::label, Icons.Outlined.FormatPaint) {
         update(options.copy(bubbleTone = it))
     }
     Box(Modifier.fillMaxWidth().height(96.dp)) {
