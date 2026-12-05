@@ -205,8 +205,8 @@ fun ContactsScreen(
                 ) {
                     item {
                         SettingsLink(
-                            "Duplicate contacts",
-                            "Review and link matching records.",
+                            stringResource(com.example.R.string.qb_duplicate_title),
+                            stringResource(com.example.R.string.qb_duplicate_description),
                             icon = com.example.R.drawable.qb_feature_contacts,
                             onClick = onOpenDuplicates
                         )

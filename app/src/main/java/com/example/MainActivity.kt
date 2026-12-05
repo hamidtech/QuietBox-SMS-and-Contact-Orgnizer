@@ -735,6 +735,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             DuplicateContactsScreen(
                                 contacts = contactsState.allContacts,
                                 writable = contactsState.hasWritePermission,
+                                loading = contactsState.isLoading,
                                 busy = linking,
                                 undoCount = undoCount,
                                 onPermissionResult = viewModel::onContactsPermissionUpdated,

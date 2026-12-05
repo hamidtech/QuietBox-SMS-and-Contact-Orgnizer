@@ -159,16 +159,25 @@ fun SmsComposer(
     }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var starredOnly by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+    val filtering = search.isNotBlank() || starredOnly
+    val currentScheduled by rememberUpdatedState(if (filtering || readOnly) emptyList() else scheduled)
+    val currentFiltering by rememberUpdatedState(filtering)
     var scheduledToReveal by remember(recipient) { mutableStateOf<String?>(null) }
     var sentMessageToReveal by rememberSaveable { mutableStateOf<Long?>(null) }
     val reactionModel by produceState<ChatReactionIndex?>(null, history) {
         val updated = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { indexChatReactions(history) }
-        val wasAtBottom = list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0
+        val latestIndex = currentScheduled.size
+        val wasAtBottom = list.firstVisibleItemIndex < latestIndex ||
+            (list.firstVisibleItemIndex == latestIndex && list.firstVisibleItemScrollOffset == 0)
         val newLatest = updated.messages.firstOrNull()?.id
-        if (wasAtBottom && scheduledToReveal == null && sentMessageToReveal == null &&
+        if (wasAtBottom && !list.isScrollInProgress && !currentFiltering &&
+            scheduledToReveal == null && sentMessageToReveal == null &&
             newLatest != null && newLatest != value?.messages?.firstOrNull()?.id
         ) {
-            list.requestScrollToItem(0)
+            list.requestScrollToItem(latestIndex)
         }
         value = updated
     }
@@ -211,9 +220,6 @@ fun SmsComposer(
         if (line != null && lines.none { it.id == line }) line = null
     }
     var numberMenu by remember { mutableStateOf(false) }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
-    var starredOnly by rememberSaveable { mutableStateOf(false) }
-    var search by rememberSaveable { mutableStateOf("") }
     var searchMode by rememberSaveable(defaultSearch) { mutableStateOf(defaultSearch) }
     val matcher = remember(search, searchMode) { MessageSearch(search, searchMode) }
     val clipboard = LocalClipboardManager.current
@@ -223,7 +229,6 @@ fun SmsComposer(
         search = ""
         keyboard?.hide()
     }
-    val filtering = search.isNotBlank() || starredOnly
     val filterRequest = remember(messages, matcher, starredOnly, starred) { Any() }
     val matches by produceState<Pair<Any, List<DeviceSmsMessage>>?>(null, filterRequest) {
         if (!filtering || !matcher.valid) return@produceState
@@ -395,29 +400,29 @@ fun SmsComposer(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-                    if (contact != null && contact.phones.distinctBy(DeviceSms::numberKey).size > 1) {
-                        val byOperator = contact.phones.distinctBy(DeviceSms::numberKey).groupingBy {
-                            com.example.domain.IranianMobileOperators.identify(it)?.badge
-                        }.eachCount()
-                        Box {
-                            AssistChip(onClick = { numberMenu = true }, enabled = !sending, label = { Text(stringResource(R.string.qb_to_number, operator?.badge?.takeIf { byOperator[it] == 1 } ?: android.text.BidiFormatter.getInstance().unicodeWrap(recipient))) })
-                            DropdownMenu(numberMenu, onDismissRequest = { numberMenu = false }) {
-                                contact.phones.distinctBy(DeviceSms::numberKey).forEach { number ->
-                                    val allocation = com.example.domain.IranianMobileOperators.identify(number)
-                                    DropdownMenuItem(text = {
-                                        Column {
-                                            if (allocation != null && byOperator[allocation.badge] == 1) {
-                                                Text(allocation.badge)
-                                            } else {
-                                                Text(android.text.BidiFormatter.getInstance().unicodeWrap(number))
-                                                allocation?.let { Text(it.badge, style = MaterialTheme.typography.labelSmall) }
+                        if (contact != null && contact.phones.distinctBy(DeviceSms::numberKey).size > 1) {
+                            val byOperator = contact.phones.distinctBy(DeviceSms::numberKey).groupingBy {
+                                com.example.domain.IranianMobileOperators.identify(it)?.badge
+                            }.eachCount()
+                            Box {
+                                AssistChip(onClick = { numberMenu = true }, enabled = !sending, label = { Text(stringResource(R.string.qb_to_number, operator?.badge?.takeIf { byOperator[it] == 1 } ?: android.text.BidiFormatter.getInstance().unicodeWrap(recipient))) })
+                                DropdownMenu(numberMenu, onDismissRequest = { numberMenu = false }) {
+                                    contact.phones.distinctBy(DeviceSms::numberKey).forEach { number ->
+                                        val allocation = com.example.domain.IranianMobileOperators.identify(number)
+                                        DropdownMenuItem(text = {
+                                            Column {
+                                                if (allocation != null && byOperator[allocation.badge] == 1) {
+                                                    Text(allocation.badge)
+                                                } else {
+                                                    Text(android.text.BidiFormatter.getInstance().unicodeWrap(number))
+                                                    allocation?.let { Text(it.badge, style = MaterialTheme.typography.labelSmall) }
+                                                }
                                             }
-                                        }
-                                    }, onClick = { numberMenu = false; if (number != recipient) onSwitchRecipient(number) })
+                                        }, onClick = { numberMenu = false; if (number != recipient) onSwitchRecipient(number) })
+                                    }
                                 }
                             }
                         }
-                    }
                     }
                     FilledTonalIconToggleButton(
                         checked = searchOpen,
@@ -566,23 +571,24 @@ fun SmsComposer(
                 }
             }
             if (showLatest && displayed.isNotEmpty() && !filtering) {
-                Box(Modifier.align(AbsoluteAlignment.BottomRight).padding(12.dp)) {
-                    val jumpLabel = if (unreadCount == 0) stringResource(R.string.qb_latest_message)
-                        else androidx.compose.ui.res.pluralStringResource(R.plurals.qb_latest_message_unread, unreadCount, unreadCount)
+                val jumpLabel = if (unreadCount == 0) stringResource(R.string.qb_latest_message)
+                    else androidx.compose.ui.res.pluralStringResource(R.plurals.qb_latest_message_unread, unreadCount, unreadCount)
+                BadgedBox(
+                    modifier = Modifier.align(AbsoluteAlignment.BottomRight).padding(12.dp),
+                    badge = {
+                        if (unreadCount > 0) Badge {
+                            Text(if (unreadCount > 99) "99+" else java.text.NumberFormat.getIntegerInstance().format(unreadCount),
+                                Modifier.clearAndSetSemantics {})
+                        }
+                    }
+                ) {
                     SmallFloatingActionButton(onClick = {
                         scope.launch {
                             if (options.messageMotion) list.animateScrollToItem(latestMessageIndex)
                             else list.scrollToItem(latestMessageIndex)
                         }
                     }) {
-                        BadgedBox(badge = {
-                            if (unreadCount > 0) Badge {
-                                Text(if (unreadCount > 99) "99+" else java.text.NumberFormat.getIntegerInstance().format(unreadCount),
-                                    Modifier.clearAndSetSemantics {})
-                            }
-                        }) {
-                            Icon(Icons.Default.KeyboardArrowDown, jumpLabel)
-                        }
+                        Icon(Icons.Default.KeyboardArrowDown, jumpLabel)
                     }
                 }
             }

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qb_duplicate_title">مخاطب‌های تکراری</string>
+    <string name="qb_duplicate_description">بررسی و پیوند دادن مخاطب‌های مشابه.</string>
+    <string name="qb_duplicate_phone">شماره تلفن</string>
+    <string name="qb_duplicate_email">ایمیل</string>
+    <string name="qb_duplicate_name">نام</string>
+    <string name="qb_duplicate_access">برای بررسی مخاطب‌های تکراری، دسترسی به مخاطب‌ها را فعال کنید.</string>
+    <string name="qb_duplicate_undo">واگرد</string>
+    <string name="qb_duplicate_selected">%1$d انتخاب شده</string>
+    <string name="qb_duplicate_clear">پاک کردن انتخاب</string>
+    <string name="qb_duplicate_review_selected">بررسی انتخاب‌ها</string>
+    <string name="qb_duplicate_checking">در حال بررسی مخاطب‌ها…</string>
+    <string name="qb_duplicate_empty">مخاطب تکراری پیشنهادی وجود ندارد.</string>
+    <string name="qb_duplicate_select_pair">انتخاب %1$s</string>
+    <string name="qb_duplicate_confirmation">اندروید مخاطب‌ها را پیوند می‌دهد و حساب‌های مبدأ را حفظ می‌کند. تا پنج ثانیه می‌توانید پیوند را لغو کنید.</string>
+    <string name="qb_duplicate_link">پیوند مخاطب‌ها</string>
+    <string name="qb_duplicate_write">اجازه ویرایش</string>
+    <string name="qb_duplicate_cancel">لغو</string>
+    <plurals name="qb_duplicate_linked">
+        <item quantity="one">%1$d جفت پیوند خورد</item>
+        <item quantity="other">%1$d جفت پیوند خورد</item>
+    </plurals>
+    <plurals name="qb_duplicate_review_title">
+        <item quantity="one">این مخاطب‌ها پیوند بخورند؟</item>
+        <item quantity="other">%1$d جفت پیوند بخورد؟</item>
+    </plurals>
+</resources>
