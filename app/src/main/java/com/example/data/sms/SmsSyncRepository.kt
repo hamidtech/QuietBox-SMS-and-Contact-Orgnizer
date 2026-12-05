@@ -17,7 +17,8 @@ import kotlinx.coroutines.withContext
 
 data class SmsSyncResult(
     val newlyImportedCount: Int,
-    val totalScannedCount: Int
+    val totalScannedCount: Int,
+    val subscriptionIds: Map<Long, Int> = emptyMap()
 )
 
 class SmsSyncRepository(private val context: Context) {
@@ -85,7 +86,7 @@ class SmsSyncRepository(private val context: Context) {
             if (variants == null) "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_INBOX}"
             else "${Telephony.Sms.ADDRESS} IN (${variants.joinToString(",") { "?" }})",
             variants?.toTypedArray(),
-            "${Telephony.Sms.DATE} DESC"
+            "${Telephony.Sms.DATE} DESC, ${Telephony.Sms._ID} DESC"
         )?.use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
@@ -120,6 +121,7 @@ class SmsSyncRepository(private val context: Context) {
         val becameRead = mutableListOf<Long>()
         val becameUnread = mutableListOf<Long>()
         val presentIds = mutableSetOf<Long>()
+        val subscriptionIds = mutableMapOf<Long, Int>()
         val confirmedSpamToMarkRead = mutableListOf<Long>()
         var newlyImported = 0
         var scanned = 0
@@ -130,7 +132,8 @@ class SmsSyncRepository(private val context: Context) {
             Telephony.Sms.ADDRESS,
             Telephony.Sms.BODY,
             Telephony.Sms.DATE,
-            Telephony.Sms.READ
+            Telephony.Sms.READ,
+            Telephony.Sms.SUBSCRIPTION_ID
         )
 
         context.contentResolver.query(
@@ -145,12 +148,17 @@ class SmsSyncRepository(private val context: Context) {
             val bodyIdx = cursor.getColumnIndex(Telephony.Sms.BODY)
             val dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE)
             val readIdx = cursor.getColumnIndex(Telephony.Sms.READ)
+            val subscriptionIdx = cursor.getColumnIndex(Telephony.Sms.SUBSCRIPTION_ID)
 
             while (cursor.moveToNext()) {
                 if (idIdx < 0 || bodyIdx < 0) continue
                 scanned++
                 val smsId = cursor.getLong(idIdx)
                 presentIds += smsId
+                if (subscriptionIdx >= 0 && !cursor.isNull(subscriptionIdx)) {
+                    val subscriptionId = cursor.getInt(subscriptionIdx)
+                    if (subscriptionId >= 0) subscriptionIds[smsId] = subscriptionId
+                }
                 val isRead = readIdx >= 0 && cursor.getInt(readIdx) != 0
                 if (smsId in existingIds) {
                     if (readIdx >= 0 && isRead != (smsId in existingRead)) {
@@ -186,7 +194,7 @@ class SmsSyncRepository(private val context: Context) {
         }
 
         for (id in confirmedSpamToMarkRead) markDeviceSmsRead(id)
-        return SmsSyncResult(newlyImportedCount = newlyImported, totalScannedCount = scanned)
+        return SmsSyncResult(newlyImportedCount = newlyImported, totalScannedCount = scanned, subscriptionIds = subscriptionIds)
     }
 
     /**

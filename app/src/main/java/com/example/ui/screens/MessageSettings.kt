@@ -1,5 +1,18 @@
 package com.example.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Preview
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Animation
+import androidx.compose.material.icons.outlined.ViewCarousel
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.SentimentSatisfied
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Reply
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -24,25 +37,25 @@ import kotlinx.coroutines.launch
 fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
     com.example.ui.components.ChatWallpaperSettings(options, update)
     SettingToggle("Swipe to reply in chat", "Swipe a message bubble to quote it in your reply.",
-        options.swipeReply) { update(options.copy(swipeReply = it)) }
+        options.swipeReply, Icons.Outlined.Reply) { update(options.copy(swipeReply = it)) }
     SettingChoice("Message metadata", options.messageMetadata, com.example.domain.MessageMetadata.entries,
-        com.example.domain.MessageMetadata::label) { update(options.copy(messageMetadata = it)) }
+        com.example.domain.MessageMetadata::label, Icons.Outlined.Badge) { update(options.copy(messageMetadata = it)) }
     Text("Operator names use the original number prefix. Ported numbers may use a different network.",
         style = MaterialTheme.typography.bodySmall)
     SettingToggle("Conversation menu icons", "Show common actions in an icon row when you hold a conversation.",
-        options.iconMenus) { update(options.copy(iconMenus = it)) }
-    SettingChoice("Quick reaction", options.reaction, SmsReaction.compatible, { "${it.emoji} ${it.label}" }) {
+        options.iconMenus, Icons.Outlined.MoreHoriz) { update(options.copy(iconMenus = it)) }
+    SettingChoice("Quick reaction", options.reaction, SmsReaction.compatible, { "${it.emoji} ${it.label}" }, Icons.Outlined.SentimentSatisfied) {
         update(options.copy(reaction = it))
     }
-    SettingChoice("Reaction gesture", options.gesture, ReactionGesture.entries.filterNot { it == ReactionGesture.LONG_PRESS }, ReactionGesture::label) {
+    SettingChoice("Reaction gesture", options.gesture, ReactionGesture.entries.filterNot { it == ReactionGesture.LONG_PRESS }, ReactionGesture::label, Icons.Outlined.TouchApp) {
         update(options.copy(gesture = it))
     }
     Text("QuietBox attaches supported quoted SMS reactions to the original message when it can identify it.",
         style = MaterialTheme.typography.bodySmall)
     HorizontalDivider()
-    SettingToggle("Page transitions", "Animate navigation between screens.", options.pageMotion) { update(options.copy(pageMotion = it)) }
-    SettingToggle("Message motion", "Animate new messages and status changes.", options.messageMotion) { update(options.copy(messageMotion = it)) }
-    SettingToggle("Reaction motion", "Animate reaction badges.", options.reactionMotion) { update(options.copy(reactionMotion = it)) }
+    SettingToggle("Page transitions", "Animate navigation between screens.", options.pageMotion, Icons.Outlined.ViewCarousel) { update(options.copy(pageMotion = it)) }
+    SettingToggle("Message motion", "Animate new messages and status changes.", options.messageMotion, Icons.Outlined.Animation) { update(options.copy(messageMotion = it)) }
+    SettingToggle("Reaction motion", "Animate reaction badges.", options.reactionMotion, Icons.Outlined.AutoAwesome) { update(options.copy(reactionMotion = it)) }
     var showPreview by remember { mutableStateOf(true) }
     var showReaction by remember { mutableStateOf(true) }
     var showMessage by remember { mutableStateOf(true) }
@@ -99,9 +112,9 @@ fun FilterUpdateSettings(installed: FilterCatalog?, working: Boolean, workRevisi
         }
     }
     Text("Installed catalog: ${installed?.version ?: "Bundled defaults"}", style = MaterialTheme.typography.bodySmall)
-    SettingToggle("Keep my changes", "Preserve your edited rules and categories.", preserve) { preserve = it }
-    SettingToggle("Preview before applying", "Review the downloaded rules and sender lists.", preview) { preview = it }
-    SettingToggle("Reclassify existing messages", "Apply the new filters to old SMS and keep your manual spam labels.", reapply) { reapply = it }
+    SettingToggle("Keep my changes", "Preserve your edited rules and categories.", preserve, Icons.Outlined.Save) { preserve = it }
+    SettingToggle("Preview before applying", "Review the downloaded rules and sender lists.", preview, Icons.Outlined.Preview) { preview = it }
+    SettingToggle("Reclassify existing messages", "Apply the new filters to old SMS and keep your manual spam labels.", reapply, Icons.Outlined.Sync) { reapply = it }
     Button(enabled = !working, onClick = { worker.enqueue(context, false, preview, emptySet(), preserve, reapply) }) {
         Text("Refresh from GitHub")
     }
@@ -194,7 +207,7 @@ fun TrashSettings(
         title = { Text("${rows.size} old verification messages") },
         text = {
             Column {
-                SettingToggle("Group by sender", "Select matching codes by sender.", grouped) { grouped = it }
+                SettingToggle("Group by sender", "Select matching codes by sender.", grouped, Icons.Outlined.Groups) { grouped = it }
                 TextButton(onClick = { selected = if (selected.size == rows.size) emptySet() else rows.map { it.id }.toSet() }) {
                     Text(if (selected.size == rows.size) "Clear selection" else "Select all")
                 }

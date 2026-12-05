@@ -4,7 +4,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 
 | ID | Feature | Lifecycle | User need | Journey |
 | --- | --- | --- | --- | --- |
-| `first-launch` | First launch and Welcome | Implemented | Understand QuietBox and preview automatic categories before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) · [Artwork](../DesignSystem/Illustration-Guidelines.md) |
+| `first-launch` | First launch and Welcome | Implemented | Understand QuietBox and preview automatic categories and Inbox personalization before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) · [Artwork](../DesignSystem/Illustration-Guidelines.md) |
 | `interactive-tutorial` | Interactive Tutorial | Research only | Learn QuietBox through real controls at my own pace | [Story](../UserStories/interactive-tutorial.md) · [Diagram](../SequenceDiagrams/interactive-tutorial.md) |
 | `permissions` | Permission management | Implemented | Review SMS data use before consent and recover required or optional Android access | [Story](../UserStories/permissions.md) · [Diagram](../SequenceDiagrams/permissions.md) |
 | `default-sms` | Default SMS app setup | Implemented | Read and manage actual device SMS in QuietBox | [Story](../UserStories/default-sms.md) · [Diagram](../SequenceDiagrams/default-sms.md) |
@@ -22,16 +22,16 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `sender-classification` | Sender-based classification | Implemented | Classify future messages from this precise sender | [Story](../UserStories/sender-classification.md) · [Diagram](../SequenceDiagrams/sender-classification.md) |
 | `persian-model` | Persian promotional SMS model | Implemented | Review likely Persian promotional messages without uploading inbox data | [Story](../UserStories/persian-model.md) · [Diagram](../SequenceDiagrams/persian-model.md) |
 | `model-feedback` | User feedback and learning | Implemented | Correct a spam suggestion and improve later local results | [Story](../UserStories/model-feedback.md) · [Diagram](../SequenceDiagrams/model-feedback.md) |
-| `categories` | Category management | Implemented | Group related messages and decide whether movement applies to future SMS | [Story](../UserStories/categories.md) · [Diagram](../SequenceDiagrams/categories.md) |
+| `categories` | Category management | Implemented | Group related messages and decide whether movement applies to future SMS | [Story](../UserStories/categories.md) · [Diagram](../SequenceDiagrams/categories.md) · [Category Experience acceptance](../QA/Category-Experience.md) |
 | `otp` | Verification codes and copy | Implemented | Recognize and copy a real verification code quickly | [Story](../UserStories/otp.md) · [Diagram](../SequenceDiagrams/otp.md) |
 | `notifications` | Grouped conversation notifications | Implemented | See recent messages together and understand their source | [Story](../UserStories/notifications.md) · [Diagram](../SequenceDiagrams/notifications.md) |
 | `notification-actions` | Notification reply, delete, mark as read and spam review | Implemented | Act on the intended message directly from the shade | [Story](../UserStories/notification-actions.md) · [Diagram](../SequenceDiagrams/notification-actions.md) |
 | `undo` | Undo and recovery | Implemented | Undo a destructive or classification action for the correct scope | [Story](../UserStories/undo.md) · [Diagram](../SequenceDiagrams/undo.md) |
 | `pinning` | Pinning and conversation preferences | Implemented | Keep an important thread easy to find | [Story](../UserStories/pinning.md) · [Diagram](../SequenceDiagrams/pinning.md) |
-| `unread` | Unread management | Implemented | See an accurate count of unread legitimate messages | [Story](../UserStories/unread.md) · [Diagram](../SequenceDiagrams/unread.md) |
+| `unread` | Unread management | Implemented | Open a dedicated Inbox scope and see an accurate count of unread legitimate messages | [Story](../UserStories/unread.md) · [Diagram](../SequenceDiagrams/unread.md) |
 | `calls` | Calls and dialer handoff | Implemented | Call an actual number from contact context | [Story](../UserStories/calls.md) · [Diagram](../SequenceDiagrams/calls.md) |
 | `backup-restore` | Local backup and restore | Implemented | Move QuietBox configuration without exporting my inbox | [Story](../UserStories/backup-restore.md) · [Diagram](../SequenceDiagrams/backup-restore.md) |
-| `settings` | Settings and privacy | Implemented | Control app appearance, action defaults and privacy | [Story](../UserStories/settings.md) · [Diagram](../SequenceDiagrams/settings.md) |
+| `settings` | Settings and privacy | Implemented | Control app appearance, action defaults and privacy. Record QA observations by device profile. | [Story](../UserStories/settings.md) · [Diagram](../SequenceDiagrams/settings.md) |
 | `source-health` | Source Health Dashboard | Implemented | Understand where contacts came from and identify important cleanup issues | [Story](../UserStories/source-health.md) · [Diagram](../SequenceDiagrams/source-health.md) |
 | `app-update` | Application update | Implemented | Check for a newer stable GitHub release and open its page, or open the listing from a Play-configured build | [Story](../UserStories/app-update.md) · [Diagram](../SequenceDiagrams/app-update.md) |
 | `errors` | Error handling and recovery | Cross-cutting | Understand failures and retain a useful next action | [Story](../UserStories/errors.md) · [Diagram](../SequenceDiagrams/errors.md) |
@@ -42,6 +42,15 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `shared-catalog` | Shared filter catalog | Implemented | Review and apply updated categories and filtering rules | [Story](../UserStories/shared-catalog.md) · [Diagram](../SequenceDiagrams/shared-catalog.md) |
 | `message-reply` | Reply to a specific SMS | Implemented | Answer a message with a readable quote and a link when unambiguous | [Story](../UserStories/message-reply.md) · [Diagram](../SequenceDiagrams/message-reply.md) |
 | `local-sms-groups` | Local SMS batch view | Implemented | Review separately sent SMS in one local group | [Story](../UserStories/local-sms-groups.md) · [Diagram](../SequenceDiagrams/local-sms-groups.md) |
+
+## 2.9.0 preview review scope
+
+| Journey | Acceptance target |
+| --- | --- |
+| [Notifications](../UserStories/notifications.md) | Keep the saved name or sender address visible when an unlocked notification expands, including on Samsung One UI. |
+| [Inbox](../UserStories/inbox.md) | Place each day divider above its first displayed SMS. Preserve category, filter and scroll state on return from chat. |
+| [Categories](../UserStories/categories.md) | Verify the seven phases against the [Category Experience matrix](../QA/Category-Experience.md). |
+| [Settings](../UserStories/settings.md) | Group related destinations, give all destinations clear icons with labels, and preserve search and navigation. |
 
 ## 2.8.1 review scope
 

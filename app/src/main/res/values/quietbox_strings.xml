@@ -66,4 +66,10 @@
     <string name="qb_disclosure_continue">Continue</string>
     <string name="qb_map_disclosure_title">Open the online map?</string>
     <string name="qb_map_disclosure">OpenStreetMap receives the areas you browse and standard connection information, including your IP address, to load map tiles. This picker does not request your current location.</string>
+    <string name="qb_settings_group_messaging">Messaging</string>
+    <string name="qb_settings_group_organization">Organization</string>
+    <string name="qb_settings_group_app">App &amp; data</string>
+    <string name="qb_search_settings">Search settings</string>
+    <string name="qb_replay_welcome">Replay welcome</string>
+    <string name="qb_settings_no_results">No matching settings</string>
 </resources>

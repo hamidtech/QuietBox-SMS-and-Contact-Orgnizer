@@ -14,6 +14,7 @@ class QuietBoxUpdates(private val context: Context) {
         internal const val API = "https://api.github.com/repos/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/latest"
         private const val MAX_APK_BYTES = 100L * 1024 * 1024
         private val RELEASE_TAG = Regex("v[0-9]+[.][0-9]+([.][0-9]+)?")
+        private val INSTALLED_PREVIEW = Regex("(v?[0-9]+[.][0-9]+[.][0-9]+)-rc[.][1-9][0-9]*")
         private val SHA256 = Regex("[a-f0-9]{64}")
 
         fun isNewer(tag: String, current: String): Boolean {
@@ -22,12 +23,13 @@ class QuietBoxUpdates(private val context: Context) {
                 else parts.map { it.toIntOrNull()?.takeIf { n -> n >= 0 } }.takeIf { it.none { n -> n == null } }
             }
             val remote = version(tag) ?: return false
-            val installed = version(current) ?: return false
+            val preview = INSTALLED_PREVIEW.matchEntire(current)
+            val installed = version(preview?.groupValues?.get(1) ?: current) ?: return false
             for (i in 0..2) {
                 val diff = (remote.getOrNull(i) ?: 0).compareTo(installed.getOrNull(i) ?: 0)
                 if (diff != 0) return diff > 0
             }
-            return false
+            return preview != null
         }
 
         internal fun releasePage(json: JSONObject, current: String): String? {

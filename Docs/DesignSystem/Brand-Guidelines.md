@@ -23,6 +23,8 @@ Concept 08 from the [supplied design board](References/Master-Logo-Concept-08.we
 | Android status bar | Use the small white alpha silhouette. Let the system set its tint. |
 | UI controls | Use the appropriate feature icon or a Material action glyph. Keep text accessible through the surrounding control. |
 
+Settings uses the [semantic glyph mapping](Iconography.md#settings-rows) with theme tint and accompanying labels.
+
 Keep the Q tail, speech bubble and three-dot spacing intact. Avoid stretching the mark, redrawing it from a raster crop, adding effects, substituting a typing animation, or using the logo as a button's only accessible label. Gradients are limited to identity assets where they support the selected reference.
 
 ---

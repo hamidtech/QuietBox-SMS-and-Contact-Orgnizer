@@ -10,8 +10,10 @@ import androidx.core.content.ContextCompat
 import androidx.room.withTransaction
 import com.example.data.local.FilterRuleEntity
 import com.example.data.local.QuietBoxDatabase
+import com.example.data.local.QuietBoxRepository
 import com.example.data.local.UserPreferencesRepository
 import com.example.domain.CandidateClassification
+import com.example.domain.FilterEvaluationResult
 import com.example.domain.MessagePriority
 import com.example.domain.RuleAction
 import com.example.domain.RuleTarget
@@ -175,13 +177,11 @@ object SpamCandidateWorkflow {
             if (changed) {
                 store.edit().remove(operationId).apply()
                 if (!job.read) {
-                    val prefs = UserPreferencesRepository(context)
-                    if (DeviceSms.numberKey(current.address) !in prefs.organization.first().muted) {
-                        LocalNotificationHelper(context).showIncomingSms(current.id,
-                            SmsSyncRepository(context).resolveContactName(current.address),
+                    val priority = runCatching { MessagePriority.valueOf(job.priority) }.getOrDefault(MessagePriority.NORMAL)
+                    QuietBoxRepository(dao, UserPreferencesRepository(context), LocalNotificationHelper(context), context)
+                        .notifyIncomingSms(current.id, SmsSyncRepository(context).resolveContactName(current.address),
                             current.address, current.body, current.receivedAt,
-                            spamCandidateEligible = isEligible(context, current.address), alert = false)
-                    }
+                            FilterEvaluationResult(priority, job.ruleId, job.ruleName, job.reason, false), alert = false)
                 }
             }
             changed

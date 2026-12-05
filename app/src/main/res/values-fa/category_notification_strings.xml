@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qb_sms_policy_global">سیاست پیش‌فرض پیامک</string>
+    <string name="qb_sms_policy_categories">اعلان دسته‌ها</string>
+    <string name="qb_sms_policy_categories_detail">ارث‌بری یا تغییر سیاست اعلان برای هر دسته.</string>
+    <string name="qb_sms_policy_search">جست‌وجوی دسته‌ها</string>
+    <string name="qb_sms_policy_no_results">دسته‌ای یافت نشد</string>
+    <string name="qb_sms_policy_conversation">اعلان این گفت‌وگو</string>
+    <string name="qb_sms_policy_sender">اعلان این فرستنده</string>
+    <string name="qb_sms_policy_enabled">اعلان‌ها</string>
+    <string name="qb_sms_policy_preview">پیش‌نمایش پیام</string>
+    <string name="qb_sms_policy_mute">بی‌صدا کردن اعلان</string>
+    <string name="qb_sms_policy_mute_detail">پیام‌ها دریافت می‌شوند و کوایت‌باکس برای آن‌ها اعلان نمی‌فرستد.</string>
+    <string name="qb_sms_policy_system_controls">صدا، لرزش و اهمیت را در تنظیمات اعلان اندروید مدیریت کنید.</string>
+    <string name="qb_sms_policy_sound">صدا</string>
+    <string name="qb_sms_policy_vibration">لرزش</string>
+    <string name="qb_sms_policy_importance">اهمیت</string>
+    <string name="qb_sms_policy_inherit">ارث‌بری</string>
+    <string name="qb_sms_policy_inherit_with_value">ارث‌بری (%1$s)</string>
+    <string name="qb_sms_policy_on">روشن</string>
+    <string name="qb_sms_policy_off">خاموش</string>
+    <string name="qb_sms_policy_low">کم</string>
+    <string name="qb_sms_policy_default">پیش‌فرض</string>
+    <string name="qb_sms_policy_high">زیاد</string>
+    <string name="qb_sms_policy_save">ذخیره</string>
+    <string name="qb_sms_policy_cancel">لغو</string>
+    <string name="qb_sms_policy_save_error">ذخیره تنظیمات اعلان انجام نشد. دوباره تلاش کنید.</string>
+    <string name="qb_sms_policy_intents">اعلان بر اساس نوع پیام</string>
+</resources>

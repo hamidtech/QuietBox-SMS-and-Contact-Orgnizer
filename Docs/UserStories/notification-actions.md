@@ -37,7 +37,7 @@ Dismiss stale actions when target no longer exists; guard repeated intents; pres
 
 ## Current behavior
 
-The shade labels the read action **Read latest** when it contains multiple messages. The action affects only that latest SMS and refreshes the remaining alert entries. Android may show only three actions. When Reply or Copy code, Delete and Mark as read occupy those slots, use **Spam candidate** from the Inbox conversation’s long-press menu for an eligible sender.
+The shade labels the read action **Read latest** when it contains multiple messages. The action affects only that latest SMS and refreshes the remaining alert entries. Android may show only three actions. QuietBox requests Copy code or Reply first, then Mark as read, then Spam candidate when eligible, then Delete. The device can change presentation or omit an action. Inbox provides in-app Delete and Spam candidate. A shade deletion updates the affected alert and leaves the staged message in Settings → Trash for recovery.
 
 ---
 
