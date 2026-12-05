@@ -498,3 +498,32 @@ adb("shell", f"am start -W -a android.intent.action.SENDTO -d smsto:15551234567 
 wait_for_node("Message", "content-desc", exact=True)
 wait_for_text(persian)
 capture_visual("15-composer-persian")
+
+# Exercise the release layout code with Android's actual window dimensions.
+# Use the same synthetic history seeded above and restore the runner's display settings.
+try:
+    adb("shell", "wm", "density", "160")
+    for name, size in (
+        ("compact", "320x640"),
+        ("large-phone", "480x900"),
+        ("landscape", "700x360"),
+        ("tablet", "800x1100"),
+    ):
+        adb("shell", "wm", "size", size)
+        adb("shell", "am", "force-stop", PACKAGE)
+        adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+        wait_for_text("QuietBox", exact=True)
+        wait_for_node("Settings", "content-desc", exact=True)
+        capture_visual(f"qa-{name}-inbox")
+        tap_description("Choose category")
+        wait_for_text("Iranian banks", exact=True)
+        capture_visual(f"qa-{name}-picker")
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        wait_for_text("QuietBox", exact=True)
+        adb("shell", f"am start -W -a android.intent.action.SENDTO -d smsto:15551234567 --es sms_body {shlex.quote(persian)}")
+        wait_for_node("Message", "content-desc", exact=True)
+        wait_for_text(persian)
+        capture_visual(f"qa-{name}-composer")
+finally:
+    adb("shell", "wm", "size", "reset")
+    adb("shell", "wm", "density", "reset")
