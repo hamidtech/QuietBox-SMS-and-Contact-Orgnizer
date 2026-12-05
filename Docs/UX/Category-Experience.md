@@ -38,6 +38,10 @@ The previous flat row mixed taxonomy, contact status, unread state and system fo
 
 The selected scope stays active on a repeat tap, and the list returns to its first conversation. A populated scope change transitions directly to updated results. When system animations are disabled, the new scope appears immediately. The picker presents one browse result per category. The Inbox preview follows the newest eligible SMS in a matching thread. See the [regression matrix](../QA/Category-Experience.md#regression-checks) for the candidate acceptance cases.
 
+## Next preview acceptance
+
+Put All, Unread and Category in that order. Treat category, Contacts, Non-Contacts, Spam and Archived as exclusive quick browsing scopes. Compose criteria intentionally in advanced filters and saved views. The fixed sparkle button opens a dedicated Smart Views page with live counts, creation and editing. Pinning a conversation brings it into view after the updated ordering is available.
+
 ## Accessibility
 
 Use QuietBox's Material theme colors and type scales for defaults, selected rows and errors. Pair counts and selection with speech-readable text or semantics. Ensure individual row actions are discoverable with TalkBack and remain distinguishable from navigation. Prefer 48 dp interaction targets and allow long names and breadcrumbs to truncate or wrap without hiding the active scope. Verify focus order, dismissal, RTL and LTR with large text, light and dark themes and a real keyboard. [Design system](../DesignSystem/README.md)

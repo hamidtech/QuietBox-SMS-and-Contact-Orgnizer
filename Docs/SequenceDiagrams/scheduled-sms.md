@@ -7,12 +7,12 @@ sequenceDiagram
     actor User
     participant UI as Schedule dialog
     participant VM as QuietBoxViewModel
-    participant Schedule as ScheduledSms worker
+    participant Schedule as WorkManager job
     participant Send as DeviceSms
     User->>UI: Set date and time
     UI->>VM: Confirm recipient, body and SIM
     VM->>Schedule: Persist and enqueue work
-    Schedule->>Send: Submit at eligible time
+    Schedule->>Send: Submit when Android runs eligible work
     Send->>UI: Refresh message state
 ```
 

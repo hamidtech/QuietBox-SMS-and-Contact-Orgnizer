@@ -169,9 +169,12 @@ fun ConversationsScreen(
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
     var smartOpen by rememberSaveable { mutableStateOf(false) }
     var activeSmartId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingPinnedConversation by rememberSaveable { mutableStateOf<String?>(null) }
     fun chooseCategory(id: String?, unread: Boolean = false) {
-        val next = filter.copy(categoryId = id, spam = false, unread = true.takeIf { unread },
-            archive = if (filter.archive == ArchiveScope.ARCHIVED) ArchiveScope.ACTIVE else filter.archive)
+        val next = filter.copy(
+            categoryId = id, spam = false, unread = true.takeIf { unread },
+            knownContact = null, archive = ArchiveScope.ACTIVE
+        )
         animateScrollToTop = next == filter && activeSmartId == null
         filter = next
         activeSmartId = null
@@ -189,6 +192,11 @@ fun ConversationsScreen(
     val contactFilter = filter.knownContact
     var requestedContactFilter by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var requestedSmartId by rememberSaveable { mutableStateOf<String?>(null) }
+    fun chooseContact(known: Boolean?) {
+        filter = filter.copy(categoryId = null, knownContact = known, spam = false, archive = ArchiveScope.ACTIVE)
+        activeSmartId = null
+        scrollRequest++
+    }
     val context = LocalContext.current
     val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         onContactsPermission()
@@ -201,7 +209,7 @@ fun ConversationsScreen(
                 searchOpen = filter.query.isNotBlank()
                 scrollRequest++
             } else if (requestedContactFilter != null) {
-                filter = filter.copy(knownContact = requestedContactFilter)
+                chooseContact(requestedContactFilter)
             }
         }
         requestedContactFilter = null
@@ -217,7 +225,7 @@ fun ConversationsScreen(
                 smartOpen = false
                 scrollRequest++
             } else if (requestedContactFilter != null) {
-                filter = filter.copy(knownContact = requestedContactFilter)
+                chooseContact(requestedContactFilter)
             }
             requestedContactFilter = null
             requestedSmartId = null
@@ -247,14 +255,17 @@ fun ConversationsScreen(
     }
     var menuKey by remember { mutableStateOf<String?>(null) }
     val request = filter.copy(query = query)
-    val results by produceState<Pair<CategoryFilter, List<ConversationPreview>>?>(null, index, request, hierarchy, organization, contactsGranted) {
+    val results by produceState<RankedConversations?>(null, index, request, hierarchy, organization, contactsGranted) {
         if (query.isNotEmpty()) delay(120)
-        if (index != null) value = request to withContext(Dispatchers.Default) {
-            if (request.knownContact != null && !contactsGranted) emptyList()
-            else index.filterPreviews(request, hierarchy, organization)
+        if (index != null) {
+            val rows = withContext(Dispatchers.Default) {
+                if (request.knownContact != null && !contactsGranted) emptyList()
+                else index.filterPreviews(request, hierarchy, organization)
+            }
+            value = RankedConversations(request, organization.pinned, rows)
         }
     }
-    val previews = if (index == null) null else results?.takeIf { it.first == request }?.second
+    val previews = if (index == null) null else results?.takeIf { it.filter == request }?.rows
     LaunchedEffect(scrollRequest, previews != null) {
         if (scrollRequest > 0 && previews != null) {
             if (animateScrollToTop) listState.animateScrollToItem(0) else listState.scrollToItem(0)
@@ -264,6 +275,7 @@ fun ConversationsScreen(
     }
     LaunchedEffect(request) {
         clearSelection()
+        pendingPinnedConversation = null
     }
 
     val unmatchedDrafts = remember(index, drafts, request) {
@@ -276,6 +288,14 @@ fun ConversationsScreen(
                     matcher.valid && (matcher.matches(address) || matcher.matches(body))
             }
         }
+    }
+    LaunchedEffect(pendingPinnedConversation, results, unmatchedDrafts.size) {
+        val pinnedKey = pendingPinnedConversation ?: return@LaunchedEffect
+        val ranked = results ?: return@LaunchedEffect
+        if (ranked.filter != request || pinnedKey !in ranked.pinned) return@LaunchedEffect
+        val position = ranked.rows.indexOfFirst { it.key == pinnedKey }
+        if (position >= 0) listState.animateScrollToItem(unmatchedDrafts.size + position)
+        pendingPinnedConversation = null
     }
     val smartCounts by produceState(emptyMap<String, CategoryCount>(), smartOpen, index, hierarchy, organization,
         categoryNavigation.smartViews, contactsGranted) {
@@ -319,7 +339,10 @@ fun ConversationsScreen(
         searchOpen = filter.query.isNotBlank()
         scrollRequest++
     }
-    if (smartOpen) SmartViewsSheet(categoryNavigation, request, smartCounts, { smartOpen = false }, ::openSmart, updateNavigation)
+    if (smartOpen) {
+        SmartViewsPage(categoryNavigation, request, smartCounts, { smartOpen = false }, ::openSmart, updateNavigation)
+        return
+    }
 
     Column(Modifier.fillMaxSize()) {
         if (selecting) {
@@ -404,8 +427,13 @@ fun ConversationsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         item {
-                            InboxChip(stringResource(R.string.qb_all), filter.categoryId == null && !filter.spam && !unreadOnly && !archive && activeSmartId == null,
+                            InboxChip(stringResource(R.string.qb_all), filter.categoryId == null && contactFilter == null && !filter.spam && !unreadOnly && !archive && activeSmartId == null,
                                 palette, CategoryColor.BLUE, { chooseCategory(null) }, counts[null]?.unread ?: 0)
+                        }
+                        item {
+                            InboxChip(stringResource(R.string.qb_unread),
+                                unreadOnly && filter.categoryId == null && !filter.spam && !archive && activeSmartId == null,
+                                palette, CategoryColor.BLUE, { chooseCategory(null, unread = true) })
                         }
                         item {
                             FilterChip(
@@ -423,11 +451,6 @@ fun ConversationsScreen(
                                     if (compactCategoryPicker && selectedCategory != null) stateDescription = selectedCategory
                                 }
                             )
-                        }
-                        item {
-                            InboxChip(stringResource(R.string.qb_unread),
-                                unreadOnly && filter.categoryId == null && !filter.spam && !archive && activeSmartId == null,
-                                palette, CategoryColor.BLUE, { chooseCategory(null, unread = true) })
                         }
                         items(pinnedCategories.take(3), key = { "category:${it.id}" }) { node ->
                             InboxChip(node.categoryName(locale), filter.categoryId == node.id && !filter.spam && activeSmartId == null,
@@ -455,15 +478,14 @@ fun ConversationsScreen(
                                 contactsPermission.launch(Manifest.permission.READ_CONTACTS)
                             }
                         } else {
-                            filter = filter.copy(knownContact = if (contactFilter == known) null else known)
-                            activeSmartId = null
+                            chooseContact(if (contactFilter == known) null else known)
                         }
                     }, icon = if (known) R.drawable.qb_feature_contacts else null)
             }
             item {
                 InboxChip(stringResource(R.string.qbc_spam), filter.spam, palette, CategoryColor.AMBER, {
                     animateScrollToTop = filter.spam && activeSmartId == null
-                    filter = filter.copy(spam = true, categoryId = null, unread = null)
+                    filter = filter.copy(spam = true, categoryId = null, unread = null, knownContact = null, archive = ArchiveScope.ACTIVE)
                     activeSmartId = null
                     scrollRequest++
                 }, counts["spam"]?.unread ?: 0, icon = categoryFeatureIcon("spam"))
@@ -471,7 +493,7 @@ fun ConversationsScreen(
             item {
                 InboxChip(stringResource(R.string.qbc_archived), archive && !filter.spam, palette, CategoryColor.BLUE, {
                     animateScrollToTop = archive && !filter.spam && activeSmartId == null
-                    filter = filter.copy(spam = false, categoryId = null, unread = null, archive = ArchiveScope.ARCHIVED)
+                    filter = filter.copy(spam = false, categoryId = null, unread = null, knownContact = null, archive = ArchiveScope.ARCHIVED)
                     activeSmartId = null
                     scrollRequest++
                 }, icon = R.drawable.qb_feature_archive)
@@ -551,7 +573,7 @@ fun ConversationsScreen(
                         modifier = Modifier.combinedClickable(enabled = !selecting, onClick = { onOpenChat(address, false) })
                     )
                 }
-                items(results?.second.orEmpty(), key = { it.key }) { preview ->
+                items(results?.rows.orEmpty(), key = { it.key }) { preview ->
                     val spamView = preview.isSpam
                     val swipe = rememberUpdatedState<(InboxSwipe) -> Unit> { action ->
                         when (action) {
@@ -678,6 +700,7 @@ fun ConversationsScreen(
                                         }
                                     }
                                     addAction(if (preview.key in organization.pinned) "Unpin" else "Pin", Icons.Default.PushPin) {
+                                        pendingPinnedConversation = preview.key.takeUnless { it in organization.pinned }
                                         onFlag(preview.address, ConversationFlag.PINNED)
                                     }
                                     addAction(if (preview.key in organization.muted) "Unmute" else "Mute", Icons.Default.NotificationsOff) {
@@ -769,6 +792,12 @@ fun ConversationsScreen(
         }
     }
 }
+
+private data class RankedConversations(
+    val filter: CategoryFilter,
+    val pinned: Set<String>,
+    val rows: List<ConversationPreview>
+)
 
 private data class FilterRemoval(val label: String, val clear: () -> CategoryFilter)
 

@@ -38,6 +38,10 @@ Show loading, no conversation or access recovery states as appropriate.
 - **Components** ConversationsScreen, ConversationIndex, QuietBoxViewModel.
 - **Tests and scenarios** Unit indexing and mixed spam/clean tests; emulator Inbox and filter checks. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Next preview acceptance
+
+Verify that pinning a conversation brings it into view after the pin is applied, within the current Inbox scope. In a conversation, show an unread-arrival count beside **Go to latest message** while the reader stays in older history. Update read status and the count after the reader sees the incoming messages. Keep the requested position across arrivals. See the [handoff](../Development/Handoff.md#approved-work-for-the-next-preview) for companion chat layout and composer checks.
+
 ## Current behavior
 
 Inbox places date and time at the lower edge of each row. The context menu follows the long press and fits the viewport, opening above or below as space allows. Users can choose an icon row or a text list for the same actions. In an SMS conversation, **Go to latest message** appears as the user scrolls away from the newest end, with the button placed above the composer. New arrivals leave someone reading older messages in place. The local group history remains a batch view.

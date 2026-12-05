@@ -43,6 +43,9 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import com.example.ui.screens.dialNumber
 import com.example.ui.screens.ChatNotificationScope
 import com.example.ui.screens.ChatNotificationSettings
@@ -74,12 +77,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.data.sms.DeviceSms
 import com.example.data.sms.DeviceSmsMessage
 import com.example.domain.DeviceContact
@@ -115,7 +122,7 @@ fun SmsComposer(
     options: ChatOptions,
     defaultSearch: SearchMatch,
     starred: Set<Long>,
-    firstUnread: Long?,
+    onVisibleMessages: (Set<Long>) -> Unit,
     onStar: (Long) -> Unit,
     onDelete: (DeviceSmsMessage) -> Unit,
     onSend: (String, String, Int?, (Long) -> Unit) -> Unit,
@@ -152,20 +159,54 @@ fun SmsComposer(
     }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var starredOnly by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+    val filtering = search.isNotBlank() || starredOnly
+    val currentScheduled by rememberUpdatedState(if (filtering || readOnly) emptyList() else scheduled)
+    val currentFiltering by rememberUpdatedState(filtering)
     var scheduledToReveal by remember(recipient) { mutableStateOf<String?>(null) }
     var sentMessageToReveal by rememberSaveable { mutableStateOf<Long?>(null) }
-    val reactionModel by produceState<Pair<List<DeviceSmsMessage>, Map<Long?, DeviceSmsMessage>>?>(null, history) {
+    val reactionModel by produceState<ChatReactionIndex?>(null, history) {
         val updated = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { indexChatReactions(history) }
-        val wasAtBottom = list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0
-        val newLatest = updated.first.firstOrNull()?.id
-        if (wasAtBottom && scheduledToReveal == null && sentMessageToReveal == null &&
-            newLatest != null && newLatest != value?.first?.firstOrNull()?.id
+        val latestIndex = currentScheduled.size
+        val wasAtBottom = list.firstVisibleItemIndex < latestIndex ||
+            (list.firstVisibleItemIndex == latestIndex && list.firstVisibleItemScrollOffset == 0)
+        val newLatest = updated.messages.firstOrNull()?.id
+        if (wasAtBottom && !list.isScrollInProgress && !currentFiltering &&
+            scheduledToReveal == null && sentMessageToReveal == null &&
+            newLatest != null && newLatest != value?.messages?.firstOrNull()?.id
         ) {
-            list.requestScrollToItem(0)
+            list.requestScrollToItem(latestIndex)
         }
         value = updated
     }
-    val (messages, likes) = reactionModel ?: (emptyList<DeviceSmsMessage>() to emptyMap())
+    val messages = reactionModel?.messages.orEmpty()
+    val likes = reactionModel?.reactions.orEmpty()
+    val unreadByBubble = reactionModel?.unreadByBubble.orEmpty()
+    val unreadCount = remember(unreadByBubble, readOnly) { if (readOnly) 0 else unreadByBubble.values.sumOf { it.size } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val currentVisibleCallback by rememberUpdatedState(onVisibleMessages)
+    val currentUnreadByBubble by rememberUpdatedState(unreadByBubble)
+    LaunchedEffect(lifecycle, list, recipient, readOnly) {
+        if (readOnly || recipient.isBlank()) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            snapshotFlow {
+                val layout = list.layoutInfo
+                if (list.isScrollInProgress) return@snapshotFlow emptySet()
+                layout.visibleItemsInfo.asSequence()
+                    .filter { item ->
+                        val shown = minOf(item.offset + item.size, layout.viewportEndOffset) -
+                            maxOf(item.offset, layout.viewportStartOffset)
+                        val viewSize = layout.viewportEndOffset - layout.viewportStartOffset
+                        shown > 0 && shown * 2 >= minOf(item.size, viewSize)
+                    }
+                    .mapNotNull { item -> item.key as? Long }
+                    .flatMap { id -> currentUnreadByBubble[id].orEmpty().asSequence() }
+                    .toSet()
+            }.collect { ids -> if (ids.isNotEmpty()) currentVisibleCallback(ids) }
+        }
+    }
     val context = LocalContext.current
     var lines by remember(context) { mutableStateOf(DeviceSms.activeLines(context)) }
     var line by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -179,9 +220,6 @@ fun SmsComposer(
         if (line != null && lines.none { it.id == line }) line = null
     }
     var numberMenu by remember { mutableStateOf(false) }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
-    var starredOnly by rememberSaveable { mutableStateOf(false) }
-    var search by rememberSaveable { mutableStateOf("") }
     var searchMode by rememberSaveable(defaultSearch) { mutableStateOf(defaultSearch) }
     val matcher = remember(search, searchMode) { MessageSearch(search, searchMode) }
     val clipboard = LocalClipboardManager.current
@@ -191,7 +229,6 @@ fun SmsComposer(
         search = ""
         keyboard?.hide()
     }
-    val filtering = search.isNotBlank() || starredOnly
     val filterRequest = remember(messages, matcher, starredOnly, starred) { Any() }
     val matches by produceState<Pair<Any, List<DeviceSmsMessage>>?>(null, filterRequest) {
         if (!filtering || !matcher.valid) return@produceState
@@ -360,43 +397,47 @@ fun SmsComposer(
                 }
             }
             if (initialRecipient.isNotBlank()) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (contact != null && contact.phones.distinctBy(DeviceSms::numberKey).size > 1) {
-                        val byOperator = contact.phones.distinctBy(DeviceSms::numberKey).groupingBy {
-                            com.example.domain.IranianMobileOperators.identify(it)?.badge
-                        }.eachCount()
-                        Box {
-                            AssistChip(onClick = { numberMenu = true }, enabled = !sending, label = { Text(stringResource(R.string.qb_to_number, operator?.badge?.takeIf { byOperator[it] == 1 } ?: android.text.BidiFormatter.getInstance().unicodeWrap(recipient))) })
-                            DropdownMenu(numberMenu, onDismissRequest = { numberMenu = false }) {
-                                contact.phones.distinctBy(DeviceSms::numberKey).forEach { number ->
-                                    val allocation = com.example.domain.IranianMobileOperators.identify(number)
-                                    DropdownMenuItem(text = {
-                                        Column {
-                                            if (allocation != null && byOperator[allocation.badge] == 1) {
-                                                Text(allocation.badge)
-                                            } else {
-                                                Text(android.text.BidiFormatter.getInstance().unicodeWrap(number))
-                                                allocation?.let { Text(it.badge, style = MaterialTheme.typography.labelSmall) }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                        if (contact != null && contact.phones.distinctBy(DeviceSms::numberKey).size > 1) {
+                            val byOperator = contact.phones.distinctBy(DeviceSms::numberKey).groupingBy {
+                                com.example.domain.IranianMobileOperators.identify(it)?.badge
+                            }.eachCount()
+                            Box {
+                                AssistChip(onClick = { numberMenu = true }, enabled = !sending, label = { Text(stringResource(R.string.qb_to_number, operator?.badge?.takeIf { byOperator[it] == 1 } ?: android.text.BidiFormatter.getInstance().unicodeWrap(recipient))) })
+                                DropdownMenu(numberMenu, onDismissRequest = { numberMenu = false }) {
+                                    contact.phones.distinctBy(DeviceSms::numberKey).forEach { number ->
+                                        val allocation = com.example.domain.IranianMobileOperators.identify(number)
+                                        DropdownMenuItem(text = {
+                                            Column {
+                                                if (allocation != null && byOperator[allocation.badge] == 1) {
+                                                    Text(allocation.badge)
+                                                } else {
+                                                    Text(android.text.BidiFormatter.getInstance().unicodeWrap(number))
+                                                    allocation?.let { Text(it.badge, style = MaterialTheme.typography.labelSmall) }
+                                                }
                                             }
-                                        }
-                                    }, onClick = { numberMenu = false; if (number != recipient) onSwitchRecipient(number) })
+                                        }, onClick = { numberMenu = false; if (number != recipient) onSwitchRecipient(number) })
+                                    }
                                 }
                             }
                         }
                     }
-                    FilterChip(selected = searchOpen, onClick = { searchOpen = !searchOpen; if (!searchOpen) search = "" },
-                        label = { Text("Search chat") })
-                    FilterChip(selected = starredOnly, onClick = { starredOnly = !starredOnly }, label = { Text("Starred") })
-                }
-            }
-            if (!searchOpen && !starredOnly && firstUnread != null) {
-                TextButton(onClick = {
-                    val index = displayed.indexOfFirst { it.id == firstUnread }
-                    if (index >= 0) scope.launch {
-                        if (options.messageMotion) list.animateScrollToItem(index + visibleScheduled.size)
-                        else list.scrollToItem(index + visibleScheduled.size)
+                    FilledTonalIconToggleButton(
+                        checked = searchOpen,
+                        onCheckedChange = { searchOpen = it; if (!it) search = "" }
+                    ) {
+                        Icon(Icons.Default.Search, stringResource(R.string.qb_search_chat))
                     }
-                }, modifier = Modifier.padding(horizontal = 12.dp)) { Text("First unread") }
+                    FilledTonalIconToggleButton(
+                        checked = starredOnly,
+                        onCheckedChange = { starredOnly = it }
+                    ) {
+                        Icon(if (starredOnly) Icons.Default.Star else Icons.Outlined.StarBorder,
+                            stringResource(R.string.qb_chat_starred))
+                    }
+                }
             }
             HorizontalDivider(color = colors.outlineVariant)
             if (initialRecipient.isBlank()) {
@@ -530,15 +571,26 @@ fun SmsComposer(
                 }
             }
             if (showLatest && displayed.isNotEmpty() && !filtering) {
-                SmallFloatingActionButton(
-                    onClick = {
+                val jumpLabel = if (unreadCount == 0) stringResource(R.string.qb_latest_message)
+                    else androidx.compose.ui.res.pluralStringResource(R.plurals.qb_latest_message_unread, unreadCount, unreadCount)
+                BadgedBox(
+                    modifier = Modifier.align(AbsoluteAlignment.BottomRight).padding(12.dp),
+                    badge = {
+                        if (unreadCount > 0) Badge {
+                            Text(if (unreadCount > 99) "99+" else java.text.NumberFormat.getIntegerInstance().format(unreadCount),
+                                Modifier.clearAndSetSemantics {})
+                        }
+                    }
+                ) {
+                    SmallFloatingActionButton(onClick = {
                         scope.launch {
                             if (options.messageMotion) list.animateScrollToItem(latestMessageIndex)
                             else list.scrollToItem(latestMessageIndex)
                         }
-                    },
-                    modifier = Modifier.align(AbsoluteAlignment.BottomRight).padding(12.dp)
-                ) { Icon(Icons.Default.KeyboardArrowDown, "Go to latest message") }
+                    }) {
+                        Icon(Icons.Default.KeyboardArrowDown, jumpLabel)
+                    }
+                }
             }
             }
             if (searchOpen) Row(
@@ -615,7 +667,6 @@ fun SmsComposer(
                                         val sentBody = body
                                         if (isGroup) confirmGroup = true
                                         else onSend(recipient, sentBody, line) { sentId ->
-                                            keyboard?.hide()
                                             search = ""
                                             starredOnly = false
                                             sentMessageToReveal = sentId
@@ -648,9 +699,13 @@ fun SmsComposer(
     }
 }
 
-internal fun indexChatReactions(
-    history: List<DeviceSmsMessage>
-): Pair<List<DeviceSmsMessage>, Map<Long?, DeviceSmsMessage>> {
+internal data class ChatReactionIndex(
+    val messages: List<DeviceSmsMessage>,
+    val reactions: Map<Long?, DeviceSmsMessage>,
+    val unreadByBubble: Map<Long, List<Long>>
+)
+
+internal fun indexChatReactions(history: List<DeviceSmsMessage>): ChatReactionIndex {
     val incomingIds = history.asSequence().filter { it.isIncoming }.map { it.id }.toSet()
     val reactions = history.filter { !it.isFailed && it.reactionTo in incomingIds }.associateBy { it.id }.toMutableMap()
     val incomingLinks = com.example.data.sms.SmsTapbacks.links(history)
@@ -658,7 +713,9 @@ internal fun indexChatReactions(
         incomingLinks[incoming.id]?.let { reactions[incoming.id] = incoming.copy(reactionTo = it.id) }
     }
     val latest = reactions.values.sortedByDescending { it.dateMillis }.distinctBy { it.reactionTo }.associateBy { it.reactionTo }
-    return history.filterNot { it.id in reactions } to latest
+    val unread = history.asSequence().filter { it.isIncoming && !it.isRead }
+        .groupBy({ reactions[it.id]?.reactionTo ?: it.id }, DeviceSmsMessage::id)
+    return ChatReactionIndex(history.filterNot { it.id in reactions }, latest, unread)
 }
 
 @Composable
@@ -776,8 +833,7 @@ private fun MessageBubble(
                         ReplyQuoteCard(reply.excerpt, onJump = onJumpToReply)
                         Spacer(Modifier.height(4.dp))
                     }
-                    Text(reply?.message ?: message.body,
-                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                    SmsBodyText(reply?.message ?: message.body)
                 }
             }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false; showLines = false }) {

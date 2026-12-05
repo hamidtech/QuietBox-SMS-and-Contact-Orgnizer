@@ -93,12 +93,13 @@ class DataSafetyTest {
             Telephony.Sms.MESSAGE_TYPE_SENT, number, true)
         val received = com.example.data.sms.DeviceSmsMessage(3, quote, 10,
             Telephony.Sms.MESSAGE_TYPE_INBOX, number, true)
-        val (messages, reactions) = com.example.ui.components.indexChatReactions(listOf(received, sent))
+        val (messages, reactions, unread) = com.example.ui.components.indexChatReactions(listOf(received.copy(isRead = false), sent))
         assertEquals(listOf(1L), messages.map { it.id })
         assertEquals(3L, reactions[1L]?.id)
+        assertEquals(mapOf(1L to listOf(3L)), unread)
         val duplicate = sent.copy(id = 2, dateMillis = 7)
         assertEquals(listOf(3L, 2L, 1L),
-            com.example.ui.components.indexChatReactions(listOf(received, duplicate, sent)).first.map { it.id })
+            com.example.ui.components.indexChatReactions(listOf(received, duplicate, sent)).messages.map { it.id })
     }
 
     @Test

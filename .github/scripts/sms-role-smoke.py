@@ -292,7 +292,7 @@ tap_description("Choose category")
 tap("Iranian banks", exact=True)
 wait_for_text("QuietBoxBankSenderSmoke", exact=True)
 tap_description("Smart views")
-tap("Save current filters", exact=True)
+tap_description("Create smart view")
 tap("Name", exact=True)
 adb("shell", "input", "text", "BankSmokeView")
 tap("Save", exact=True)
@@ -360,10 +360,13 @@ tap("Dark", exact=True)
 wait_for_text("Appearance preview", exact=True)
 capture_visual("08-appearance-dark")
 tap_description("Back")
-tap_settings_item("Message categories")
+tap_settings_item("Categories & filters")
 wait_for_text("Add category", exact=True)
 wait_for_text("Iranian banks", exact=True)
 capture_visual("09-categories-dark")
+tap("Filter updates", exact=True)
+wait_for_text("Refresh from GitHub", exact=True)
+tap_description("Back")
 tap_description("Back")
 tap_settings_item("Cleanup & blocking")
 tap("Open Cleanup", exact=True)
@@ -376,7 +379,6 @@ for page, label in (
     ("Local backup", "Create local backup"),
     ("Inbox & startup", "Start screen"),
     ("Chat & reactions", "Chat background"),
-    ("Filter updates", "Refresh from GitHub"),
     ("Trash & verification codes", "Scan old codes"),
     ("Scheduled messages", "No scheduled messages"),
 ):

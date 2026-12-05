@@ -127,7 +127,7 @@ fun ContactsScreen(
     onBulkDeleteSelected: (Set<Long>) -> Unit,
     onBlockContactSender: (DeviceContact) -> Unit,
     onOpenSms: (String) -> Unit,
-    onLinkContacts: (DeviceContact, DeviceContact) -> Unit,
+    onOpenDuplicates: () -> Unit,
     onBuildExportJson: suspend () -> String,
     onExportJsonToUri: (Uri, String, String) -> Unit,
     onSelectStaleThreshold: (StaleInactivityThreshold) -> Unit,
@@ -204,12 +204,12 @@ fun ContactsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
-                        ContactMergeSuggestions(uiState.allContacts, uiState.hasWritePermission,
-                            onRequestWrite = {
-                                requestOrOpenPermissionSettings(context, Manifest.permission.WRITE_CONTACTS) {
-                                    permissionLauncher.launch(arrayOf(Manifest.permission.WRITE_CONTACTS))
-                                }
-                            }, onLink = onLinkContacts)
+                        SettingsLink(
+                            stringResource(com.example.R.string.qb_duplicate_title),
+                            stringResource(com.example.R.string.qb_duplicate_description),
+                            icon = com.example.R.drawable.qb_feature_contacts,
+                            onClick = onOpenDuplicates
+                        )
                     }
                     // Header
                     item {

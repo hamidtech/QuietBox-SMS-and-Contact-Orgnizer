@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qb_duplicate_title">Duplicate contacts</string>
+    <string name="qb_duplicate_description">Review and link matching records.</string>
+    <string name="qb_duplicate_phone">Phone</string>
+    <string name="qb_duplicate_email">Email</string>
+    <string name="qb_duplicate_name">Name</string>
+    <string name="qb_duplicate_access">Allow contacts access to review duplicate suggestions.</string>
+    <string name="qb_duplicate_undo">Undo</string>
+    <string name="qb_duplicate_selected">%1$d selected</string>
+    <string name="qb_duplicate_clear">Clear</string>
+    <string name="qb_duplicate_review_selected">Review selected</string>
+    <string name="qb_duplicate_checking">Checking contacts…</string>
+    <string name="qb_duplicate_empty">No duplicate contact suggestions.</string>
+    <string name="qb_duplicate_select_pair">Select %1$s</string>
+    <string name="qb_duplicate_confirmation">Android links the records and keeps their source accounts. Undo is available for five seconds.</string>
+    <string name="qb_duplicate_link">Link contacts</string>
+    <string name="qb_duplicate_write">Allow editing</string>
+    <string name="qb_duplicate_cancel">Cancel</string>
+    <plurals name="qb_duplicate_linked">
+        <item quantity="one">%1$d pair linked</item>
+        <item quantity="other">%1$d pairs linked</item>
+    </plurals>
+    <plurals name="qb_duplicate_review_title">
+        <item quantity="one">Link these contacts?</item>
+        <item quantity="other">Link %1$d pairs?</item>
+    </plurals>
+</resources>

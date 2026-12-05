@@ -1,13 +1,9 @@
 package com.example.data.sms
 
-import android.app.AlarmManager
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.net.Uri
-import android.os.Build
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -42,7 +38,6 @@ enum class ScheduledSmsStatus {
 
 object SmsSchedule {
     private const val STORE = "scheduled_sms"
-    internal const val SEND = "com.example.quietbox.SEND_SCHEDULED_SMS"
     internal const val ID = "sms_id"
 
     private val submitting = mutableSetOf<String>()
@@ -63,9 +58,6 @@ object SmsSchedule {
     fun list(context: Context): List<ScheduledSms> =
         prefs(context).all.values.mapNotNull(::decode).sortedBy { it.sendAt }
 
-    fun exactAvailable(context: Context): Boolean =
-        Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-
     @Synchronized
     fun schedule(context: Context, recipient: String, body: String, whenMillis: Long, subscriptionId: Int? = null): String {
         check(DeviceSms.isDefault(context)) { "Set QuietBox as your default SMS app first." }
@@ -82,14 +74,6 @@ object SmsSchedule {
         return sms.id
     }
 
-    private fun alarmIntent(context: Context, id: String): PendingIntent =
-        PendingIntent.getBroadcast(
-            context, 0,
-            Intent(context, ScheduledSmsReceiver::class.java)
-                .setAction(SEND).setData(Uri.parse("quietbox-scheduled://sms/$id")),
-            PendingIntent.FLAG_IMMUTABLE
-        )
-
     private fun arm(context: Context, sms: ScheduledSms) {
         val delay = (sms.sendAt - System.currentTimeMillis()).coerceAtLeast(0)
         val request = OneTimeWorkRequestBuilder<ScheduledSmsWorker>()
@@ -97,14 +81,6 @@ object SmsSchedule {
             .setInputData(workDataOf(ID to sms.id))
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(STORE + sms.id, ExistingWorkPolicy.KEEP, request)
-        if (exactAvailable(context)) {
-            try {
-                context.getSystemService(AlarmManager::class.java)
-                    .setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, sms.sendAt, alarmIntent(context, sms.id))
-            } catch (_: SecurityException) {
-                // A just-revoked alarm permission leaves the durable worker in place.
-            }
-        }
     }
 
     private fun save(context: Context, sms: ScheduledSms) {
@@ -121,7 +97,6 @@ object SmsSchedule {
     fun cancel(context: Context, id: String) {
         if (decode(prefs(context).getString(id, null))?.status == ScheduledSmsStatus.SUBMITTING) return
         remove(context, id)
-        context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context, id))
         WorkManager.getInstance(context).cancelUniqueWork(STORE + id)
     }
 
@@ -179,11 +154,7 @@ class ScheduledSmsReceiver : BroadcastReceiver() {
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                when (intent.action) {
-                    SmsSchedule.SEND -> intent.data?.lastPathSegment?.let { SmsSchedule.dispatch(context, it) }
-                    Intent.ACTION_BOOT_COMPLETED -> SmsSchedule.restore(context)
-                    AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> SmsSchedule.restore(context)
-                }
+                if (intent.action == Intent.ACTION_BOOT_COMPLETED) SmsSchedule.restore(context)
             } finally {
                 result.finish()
             }

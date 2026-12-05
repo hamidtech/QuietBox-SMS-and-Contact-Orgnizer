@@ -28,6 +28,9 @@ data object BlocklistRoute
 data object ContactsRoute
 
 @Serializable
+data object DuplicateContactsRoute
+
+@Serializable
 data object FiltersRoute
 
 @Serializable

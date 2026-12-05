@@ -14,7 +14,7 @@ enum class ReactionFormat(val label: String) {
 
 @Serializable
 enum class ChatWallpaper(val label: String) {
-    NONE("None"), DOODLES("Doodles"), GRADIENT("Rings"), GRID("Grid"), PHOTO("Photo")
+    NONE("None"), DOODLES("Doodles"), GRADIENT("Rings"), GRID("Grid"), PHOTO("Photo"), HEART_DOODLES("Heart doodles")
 }
 
 @Serializable
