@@ -4,7 +4,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 
 | ID | Feature | Lifecycle | User need | Journey |
 | --- | --- | --- | --- | --- |
-| `first-launch` | First launch and Welcome | Implemented | Understand QuietBox and preview automatic categories before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) · [Artwork](../DesignSystem/Illustration-Guidelines.md) |
+| `first-launch` | First launch and Welcome | Implemented | Understand QuietBox and preview automatic categories and Inbox personalization before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) · [Artwork](../DesignSystem/Illustration-Guidelines.md) |
 | `interactive-tutorial` | Interactive Tutorial | Research only | Learn QuietBox through real controls at my own pace | [Story](../UserStories/interactive-tutorial.md) · [Diagram](../SequenceDiagrams/interactive-tutorial.md) |
 | `permissions` | Permission management | Implemented | Review SMS data use before consent and recover required or optional Android access | [Story](../UserStories/permissions.md) · [Diagram](../SequenceDiagrams/permissions.md) |
 | `default-sms` | Default SMS app setup | Implemented | Read and manage actual device SMS in QuietBox | [Story](../UserStories/default-sms.md) · [Diagram](../SequenceDiagrams/default-sms.md) |

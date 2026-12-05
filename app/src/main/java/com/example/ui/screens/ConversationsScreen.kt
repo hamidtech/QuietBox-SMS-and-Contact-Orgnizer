@@ -33,6 +33,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Label
@@ -365,18 +367,6 @@ fun ConversationsScreen(
             SearchModeMenu(mode) { filter = filter.copy(searchMatch = it); activeSmartId = null }
             LaunchedEffect(Unit) { searchFocus.requestFocus() }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { pickerOpen = true }, modifier = Modifier.weight(1f)) {
-                val activeName = categoryNavigation.smartViews.firstOrNull { it.id == activeSmartId }?.name
-                val categoryName = filter.categoryId?.let { id ->
-                    hierarchy.categoryPath(id, locale).takeIf { it.isNotBlank() } ?: stringResource(R.string.qbc_unavailable)
-                }
-                Text(activeName ?: if (filter.spam) stringResource(R.string.qbc_spam) else categoryName ?: stringResource(R.string.qbc_all_messages),
-                    Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.Default.Label, contentDescription = null)
-            }
-            TextButton(onClick = { explorerOpen = true }) { Text(stringResource(R.string.qbc_explore)) }
-        }
         if (pickerOpen) {
             CategoryPicker(hierarchy, categoryNavigation, filter.categoryId, counts, { pickerOpen = false },
                 ::chooseCategory, { pickerOpen = false; explorerOpen = true })
@@ -385,24 +375,56 @@ fun ConversationsScreen(
             .filterNot { it in categoryNavigation.preferences.hidden }
             .mapNotNull(hierarchy::node).filter { it.enabled }
         val pinnedViews = categoryNavigation.smartViews.filter { it.pinned }.sortedBy { it.sortOrder }
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                InboxChip(stringResource(R.string.qb_all), filter.categoryId == null && !filter.spam && activeSmartId == null,
-                    palette, CategoryColor.BLUE, { chooseCategory(null) }, counts[null]?.unread ?: 0)
+        val selectedCategory = filter.categoryId?.let { hierarchy.categoryPath(it, locale).ifBlank { null } }
+        val categoryPickerLabel = stringResource(R.string.qbc_choose_category)
+        val categoryLabel = selectedCategory ?: stringResource(R.string.qbc_categories)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalIconButton(onClick = { smartOpen = true }) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.qbc_smart_views))
+                }
+                VerticalDivider(Modifier.padding(horizontal = 4.dp).height(24.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant)
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    LazyRow(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        item {
+                            InboxChip(stringResource(R.string.qb_all), filter.categoryId == null && !filter.spam && activeSmartId == null,
+                                palette, CategoryColor.BLUE, { chooseCategory(null) }, counts[null]?.unread ?: 0)
+                        }
+                        item {
+                            FilterChip(
+                                selected = selectedCategory != null && !filter.spam && activeSmartId == null,
+                                onClick = { pickerOpen = true },
+                                label = {
+                                    Text(categoryLabel, Modifier.widthIn(max = 132.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                },
+                                trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+                                modifier = Modifier.semantics { contentDescription = categoryPickerLabel }
+                            )
+                        }
+                        items(pinnedCategories.take(3), key = { "category:${it.id}" }) { node ->
+                            InboxChip(node.categoryName(locale), filter.categoryId == node.id && !filter.spam && activeSmartId == null,
+                                palette, categories.firstOrNull { it.id == node.id }?.color ?: CategoryColor.BLUE,
+                                { chooseCategory(node.id) }, counts[node.id]?.unread ?: 0)
+                        }
+                        items(pinnedViews.take((3 - pinnedCategories.size).coerceAtLeast(0)), key = { "view:${it.id}" }) { view ->
+                            val color = CategoryColor.entries.firstOrNull { it.name == view.colorKey } ?: CategoryColor.BLUE
+                            InboxChip(view.name, activeSmartId == view.id, palette, color, { openSmart(view) })
+                        }
+                        if (pinnedCategories.size > 3) {
+                            item { TextButton(onClick = { pickerOpen = true }) { Text(stringResource(R.string.qbc_more)) } }
+                        }
+                    }
+                }
             }
-            items(pinnedCategories.take(3), key = { "category:${it.id}" }) { node ->
-                InboxChip(node.categoryName(locale), filter.categoryId == node.id && !filter.spam && activeSmartId == null,
-                    palette, categories.firstOrNull { it.id == node.id }?.color ?: CategoryColor.BLUE,
-                    { chooseCategory(node.id) }, counts[node.id]?.unread ?: 0)
-            }
-            items(pinnedViews.take((3 - pinnedCategories.size).coerceAtLeast(0)), key = { "view:${it.id}" }) { view ->
-                val color = CategoryColor.entries.firstOrNull { it.name == view.colorKey } ?: CategoryColor.BLUE
-                InboxChip(view.name, activeSmartId == view.id, palette, color, { openSmart(view) })
-            }
-            if (pinnedCategories.size > 3) {
-                item { TextButton(onClick = { pickerOpen = true }) { Text(stringResource(R.string.qbc_more)) } }
-            }
-            item { TextButton(onClick = { smartOpen = true }) { Text(stringResource(R.string.qbc_smart_views)) } }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {

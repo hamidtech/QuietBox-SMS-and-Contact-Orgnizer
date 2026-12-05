@@ -11,11 +11,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.net.Uri
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
-import android.graphics.Typeface
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
@@ -233,10 +228,7 @@ class LocalNotificationHelper(private val context: Context) {
         entries.forEach { entry ->
             val sender = Person.Builder().setName(entry.sender.ifBlank { entry.address }.ifBlank { "Unknown sender" })
                 .setKey(DeviceSms.numberKey(entry.address)).build()
-            // Some notification shades suppress participant labels in expanded one-to-one chats.
-            val text = if (entry.preview) entry.body else "New SMS"
-            val expandedText = if (entry.id == latest.id) expandedSmsText(senderName, text) else text
-            style.addMessage(expandedText, entry.date, sender)
+            style.addMessage(if (entry.preview) entry.body else "New SMS", entry.date, sender)
         }
         val otp = latest.body.takeIf { latest.preview }?.let(VerificationCode::find)
         val message = NotificationCompat.Builder(context, channel)
@@ -304,15 +296,6 @@ class LocalNotificationHelper(private val context: Context) {
         try {
             NotificationManagerCompat.from(context).notify(tag, 0, message.build())
         } catch (_: SecurityException) {
-        }
-    }
-
-    private fun expandedSmsText(sender: String, body: String): CharSequence {
-        val heading = android.text.BidiFormatter.getInstance().unicodeWrap(sender)
-        return SpannableStringBuilder(heading).apply {
-            setSpan(RelativeSizeSpan(0.85f), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            append('\n').append(body)
         }
     }
 
