@@ -13,7 +13,7 @@
 
 1. Build notification for normalized endpoint.
 2. Append eligible messages in chronological order. Replace the alert if its channel changes.
-3. Post using Android's MessagingStyle.
+3. Post with the sender as the title and chronological SMS text in the expanded body.
 
 ## Alternative flows
 

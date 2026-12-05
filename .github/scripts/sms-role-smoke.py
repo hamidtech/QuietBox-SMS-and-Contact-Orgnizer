@@ -469,14 +469,14 @@ wait_for_text("Contact Cleaner", exact=True)
 wait_for_text("Enable Local Contacts Access", present=False)
 print("Verified the incoming SMS notification with Focus alerts disabled. Verified SMS role, receive, send, delete/undo, the IME layout, selectable reactions, scheduled draft/cancel, category chips, delivery ticks, draft restoration, backup creation, and Settings navigation.")
 
-# Multiple SMS from one source must update the same MessagingStyle conversation notification.
+# Multiple SMS from one source must update the same conversation notification.
 adb("shell", "input", "keyevent", "KEYCODE_HOME")
 adb("emu", "sms", "send", "15557654321", "QuietBox grouped first")
 adb("emu", "sms", "send", "15557654321", "QuietBox grouped second")
 for _ in range(15):
     notification_dump = adb("shell", "dumpsys", "notification", "--noredact")
     if all(value in notification_dump for value in ("incoming-sms-15557654321", "QuietBox grouped first",
-                                                     "QuietBox grouped second", "android.messages")):
+                                                     "QuietBox grouped second", "android.bigText")):
         break
     time.sleep(1)
 else:
