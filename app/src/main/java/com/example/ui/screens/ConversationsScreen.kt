@@ -406,11 +406,6 @@ fun ConversationsScreen(
                                 palette, CategoryColor.BLUE, { chooseCategory(null) }, counts[null]?.unread ?: 0)
                         }
                         item {
-                            InboxChip(stringResource(R.string.qb_unread),
-                                unreadOnly && filter.categoryId == null && !filter.spam && !archive && activeSmartId == null,
-                                palette, CategoryColor.BLUE, { chooseCategory(null, unread = true) })
-                        }
-                        item {
                             FilterChip(
                                 selected = selectedCategory != null && !filter.spam && activeSmartId == null,
                                 onClick = { pickerOpen = true },
@@ -420,6 +415,11 @@ fun ConversationsScreen(
                                 trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
                                 modifier = Modifier.semantics { contentDescription = categoryPickerLabel }
                             )
+                        }
+                        item {
+                            InboxChip(stringResource(R.string.qb_unread),
+                                unreadOnly && filter.categoryId == null && !filter.spam && !archive && activeSmartId == null,
+                                palette, CategoryColor.BLUE, { chooseCategory(null, unread = true) })
                         }
                         items(pinnedCategories.take(3), key = { "category:${it.id}" }) { node ->
                             InboxChip(node.categoryName(locale), filter.categoryId == node.id && !filter.spam && activeSmartId == null,
