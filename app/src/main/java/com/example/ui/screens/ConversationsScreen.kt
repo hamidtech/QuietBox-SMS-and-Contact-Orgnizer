@@ -573,7 +573,7 @@ fun ConversationsScreen(
                         modifier = Modifier.combinedClickable(enabled = !selecting, onClick = { onOpenChat(address, false) })
                     )
                 }
-                items(results?.second.orEmpty(), key = { it.key }) { preview ->
+                items(results?.rows.orEmpty(), key = { it.key }) { preview ->
                     val spamView = preview.isSpam
                     val swipe = rememberUpdatedState<(InboxSwipe) -> Unit> { action ->
                         when (action) {
