@@ -42,9 +42,15 @@ internal fun smsBodyLinks(body: String): List<SmsBodyLink> {
     val text = SpannableString(body)
     LinkifyCompat.addLinks(text, Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES or Linkify.PHONE_NUMBERS)
     val standard = text.getSpans(0, text.length, URLSpan::class.java).mapNotNull { span ->
+        val start = text.getSpanStart(span)
+        val end = text.getSpanEnd(span)
         val uri = Uri.parse(span.url).normalizeScheme()
-        if (uri.scheme in smsLinkSchemes) SmsBodyLink(text.getSpanStart(span), text.getSpanEnd(span), uri)
-        else null
+        if (uri.scheme !in smsLinkSchemes) return@mapNotNull null
+        if (uri.scheme == "https" || uri.scheme == "http") {
+            val trimmed = body.substring(start, end).trimEnd('.', ',', '،', '؛', '!')
+            val punctuation = end - start - trimmed.length
+            SmsBodyLink(start, end - punctuation, Uri.parse(uri.toString().dropLast(punctuation)))
+        } else SmsBodyLink(start, end, uri)
     }
     val geo = geoLink.findAll(body).mapNotNull { match ->
         val raw = match.value.trimEnd('.', '،', '؛', '!', ')', ']', '>')
