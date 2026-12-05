@@ -72,6 +72,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -384,6 +385,7 @@ fun ConversationsScreen(
         val selectedCategory = filter.categoryId?.let { hierarchy.categoryPath(it, locale).ifBlank { null } }
         val categoryPickerLabel = stringResource(R.string.qbc_choose_category)
         val categoryLabel = selectedCategory ?: stringResource(R.string.qbc_categories)
+        val compactCategoryPicker = LocalConfiguration.current.screenWidthDp < 360
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp),
@@ -410,10 +412,16 @@ fun ConversationsScreen(
                                 selected = selectedCategory != null && !filter.spam && activeSmartId == null,
                                 onClick = { pickerOpen = true },
                                 label = {
-                                    Text(categoryLabel, Modifier.widthIn(max = 132.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (compactCategoryPicker) Icon(Icons.Default.Label, contentDescription = null)
+                                    else Text(categoryLabel, Modifier.widthIn(max = 132.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 },
-                                trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
-                                modifier = Modifier.semantics { contentDescription = categoryPickerLabel }
+                                trailingIcon = if (compactCategoryPicker) null else {
+                                    { Icon(Icons.Default.ArrowDropDown, contentDescription = null) }
+                                },
+                                modifier = Modifier.semantics {
+                                    contentDescription = categoryPickerLabel
+                                    if (compactCategoryPicker && selectedCategory != null) stateDescription = selectedCategory
+                                }
                             )
                         }
                         item {
