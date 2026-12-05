@@ -39,10 +39,10 @@
     <string name="qb_section_trash_detail">بازیابی پیام‌ها یا پاک‌کردن کدهای قدیمی</string>
     <string name="qb_section_cleanup">پاک‌سازی و مسدودسازی</string>
     <string name="qb_section_cleanup_detail">هرزنامه، سوایپ، فهرست مسدود و قواعد</string>
-    <string name="qb_section_categories">دسته‌های پیام</string>
-    <string name="qb_section_categories_detail">فیلتر بر اساس کلیدواژه و فرستنده</string>
+    <string name="qb_section_categories">دسته‌بندی‌ها و فیلترها</string>
+    <string name="qb_section_categories_detail">قواعد دسته‌بندی، نمایش و کاتالوگ مشترک</string>
     <string name="qb_section_scheduled">پیام‌های زمان‌بندی‌شده</string>
-    <string name="qb_section_scheduled_detail">پیامک‌های آتی و هشدار دقیق</string>
+    <string name="qb_section_scheduled_detail">پیامک‌های زمان‌بندی‌شده</string>
     <string name="qb_section_focus">تمرکز و مخاطبین</string>
     <string name="qb_section_focus_detail">حالت تمرکز و پاک‌سازی مخاطبین</string>
     <string name="qb_section_notifications">اعلان‌ها</string>
@@ -78,4 +78,6 @@
     <string name="qb_search_settings">جستجو در تنظیمات</string>
     <string name="qb_replay_welcome">نمایش دوبارهٔ راهنمای شروع</string>
     <string name="qb_settings_no_results">تنظیم همخوانی پیدا نشد</string>
+    <string name="qb_scheduled_timing_note">ممکن است اندروید پیامک زمان‌بندی‌شده را بعد از زمان انتخابی ارسال کند.</string>
+    <string name="qb_catalog_manage_rules">مدیریت قواعد فیلتر</string>
 </resources>

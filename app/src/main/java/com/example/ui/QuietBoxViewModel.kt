@@ -424,8 +424,6 @@ class QuietBoxViewModel(
     private val incomingSubscriptionIds = MutableStateFlow<Map<Long, Int>>(emptyMap())
     private val _conversation = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
     val conversation = _conversation.asStateFlow()
-    private val _firstUnread = MutableStateFlow<Long?>(null)
-    val firstUnread = _firstUnread.asStateFlow()
     private val _sending = MutableStateFlow(false)
     val sending = _sending.asStateFlow()
     private val _sendError = MutableStateFlow<String?>(null)
@@ -455,7 +453,7 @@ class QuietBoxViewModel(
         }
         viewModelScope.launch {
             for (change in chatChanges) {
-                _draftRecipient.value?.takeIf(String::isNotBlank)?.let { loadConversation(it, markRead = false) }
+                _draftRecipient.value?.takeIf(String::isNotBlank)?.let { loadConversation(it) }
             }
         }
         viewModelScope.launch {
@@ -549,7 +547,6 @@ class QuietBoxViewModel(
         recipientChanged = body.isNotEmpty()
         _newDraftTo.value = ""
         _groupDraftRecipients.value = emptyList()
-        _firstUnread.value = null
         _initialSmsBody.value = body
         _conversationLoading.value = recipient.isNotBlank()
         _conversation.value = emptyList()
@@ -666,7 +663,7 @@ class QuietBoxViewModel(
         _conversation.value = emptyList()
     }
 
-    private suspend fun loadConversation(address: String, markRead: Boolean = true) {
+    private suspend fun loadConversation(address: String) {
         val generation = draftGeneration
         fun isCurrent() = generation == draftGeneration && _draftRecipient.value == address
 
@@ -681,27 +678,39 @@ class QuietBoxViewModel(
                     if (spamOnly) emptyList() else contact?.phones.orEmpty())
                 if (!isCurrent()) return@withLock
 
-                val spam = confirmedSpamIds.value
-                if (_firstUnread.value == null && !spamOnly) {
-                    _firstUnread.value = messages.lastOrNull { it.isIncoming && !it.isRead && it.id !in spam }?.id
-                }
                 _conversation.value = messages
-                _conversationLoading.value = false
-                // The Inbox sync reconciles Room and provider read state before we mark arrivals read.
-                if (!markRead) return@withLock
-                for (message in messages) {
-                    if (!isCurrent()) break
-                    if (!message.isRead && message.isIncoming && (message.id in spam) == spamOnly &&
-                        smsSyncRepository.markDeviceSmsRead(message.id)
-                    ) {
-                        smsDao.markDeviceSmsRead(message.id)
-                        notificationHelper.cancelIncomingSms(message.id)
-                    }
-                }
             } catch (_: SecurityException) {
                 _smsPermissionVersion.value += 1
             } finally {
                 if (isCurrent()) _conversationLoading.value = false
+            }
+        }
+    }
+
+    fun markVisibleSmsRead(ids: Set<Long>) {
+        val generation = draftGeneration
+        viewModelScope.launch {
+            conversationLoad.withLock {
+                if (generation != draftGeneration || _spamHistoryOnly.value) return@withLock
+                val unread = _conversation.value.filter { it.id in ids && it.isIncoming && !it.isRead }
+                val marked = mutableSetOf<Long>()
+                try {
+                    for (message in unread) {
+                        if (generation != draftGeneration) break
+                        if (smsSyncRepository.markDeviceSmsRead(message.id)) {
+                            smsDao.markDeviceSmsRead(message.id)
+                            notificationHelper.cancelIncomingSms(message.id)
+                            marked.add(message.id)
+                        }
+                    }
+                } catch (_: SecurityException) {
+                    _smsPermissionVersion.value += 1
+                }
+                if (generation == draftGeneration && marked.isNotEmpty()) {
+                    _conversation.update { rows ->
+                        rows.map { if (it.id in marked) it.copy(isRead = true) else it }
+                    }
+                }
             }
         }
     }
@@ -1303,17 +1312,63 @@ class QuietBoxViewModel(
     }
 
     // Contacts Cleaner & Manager actions
-    fun linkContacts(first: DeviceContact, second: DeviceContact) {
+    private val _contactLinkPending = MutableStateFlow(false)
+    val contactLinkPending = _contactLinkPending.asStateFlow()
+    private val _contactLinkUndoCount = MutableStateFlow(0)
+    val contactLinkUndoCount = _contactLinkUndoCount.asStateFlow()
+    private var contactLinkUndo = emptyList<com.example.data.contacts.ContactLinkChange>()
+    private var contactLinkExpiry = 0L
+
+    fun linkContacts(pairs: List<Pair<DeviceContact, DeviceContact>>) {
+        if (_contactLinkPending.value || _contactLinkUndoCount.value != 0) return
+        _contactLinkPending.value = true
         viewModelScope.launch {
             try {
-                contactRepository.linkContacts(first, second)
+                val changes = contactRepository.linkContacts(pairs)
+                contactLinkUndo = changes
+                contactLinkExpiry = android.os.SystemClock.elapsedRealtime() + 5_000L
+                _contactLinkUndoCount.value = changes.size
                 refreshContacts()
-                _snackbarMessages.emit("Contact records linked.")
+                launch {
+                    delay(5_000L)
+                    if (contactLinkUndo === changes) clearContactLinkUndo()
+                }
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                _snackbarMessages.emit(error.message ?: "Could not link contact records.")
+                _snackbarMessages.emit("Could not link contacts. Refresh the suggestions and try again.")
+            } finally {
+                _contactLinkPending.value = false
             }
         }
+    }
+
+    fun undoContactLinks() {
+        if (_contactLinkPending.value || contactLinkUndo.isEmpty()) return
+        if (android.os.SystemClock.elapsedRealtime() >= contactLinkExpiry) {
+            clearContactLinkUndo()
+            return
+        }
+        val changes = contactLinkUndo
+        _contactLinkPending.value = true
+        viewModelScope.launch {
+            try {
+                contactRepository.undoContactLinks(changes)
+                clearContactLinkUndo()
+                refreshContacts()
+                _snackbarMessages.emit("Contact links undone.")
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                clearContactLinkUndo()
+                _snackbarMessages.emit("Could not undo contact links. The contact records may have changed.")
+            } finally {
+                _contactLinkPending.value = false
+            }
+        }
+    }
+
+    private fun clearContactLinkUndo() {
+        contactLinkUndo = emptyList()
+        _contactLinkUndoCount.value = 0
     }
 
     val contactsAccess = _contactsPermissionVersion.map { contactRepository.hasReadContactsPermission() }

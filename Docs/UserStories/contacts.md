@@ -34,6 +34,10 @@ Permission denial prompts recovery; hidden selections require explicit inclusion
 - **Components** ContactsScreen, ContactRepository, QuietBoxViewModel.
 - **Tests and scenarios** Data-safety checks and permission smoke; real device account sync pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Next preview acceptance
+
+The Contacts surface opens a dedicated Duplicate Contacts page. Inspect the reason and source accounts for each suggestion. Confirm one pair or select multiple pairs that share no underlying record. A successful link displays an Undo action for five seconds. Undo restores the prior Android aggregation state. Check stale records and provider permission changes before applying or undoing a batch.
+
 ## Current behavior
 
 In Contact Cleaner, open **Review duplicate contacts**. Suggestions compare normalized names, numbers and emails. Review both records, the reason for the suggestion and each source account. **Link contacts** requires Contacts edit access and asks Android to aggregate the reviewed raw records while preserving both source accounts. QuietBox rechecks that the source records still exist before requesting the link.

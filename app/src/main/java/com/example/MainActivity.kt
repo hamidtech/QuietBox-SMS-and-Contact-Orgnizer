@@ -111,6 +111,7 @@ import com.example.ui.components.DeleteUndoNotice
 import com.example.ui.components.QuietBoxArtwork
 import com.example.domain.InboxBucket
 import com.example.ui.navigation.BlocklistRoute
+import com.example.ui.navigation.DuplicateContactsRoute
 import com.example.ui.navigation.ContactsRoute
 import com.example.ui.navigation.FiltersRoute
 import com.example.ui.navigation.FocusRoute
@@ -118,6 +119,7 @@ import com.example.ui.navigation.InboxRoute
 import com.example.ui.navigation.InsightsRoute
 import com.example.ui.navigation.QuietBoxTopDestination
 import com.example.ui.screens.BlocklistScreen
+import com.example.ui.screens.DuplicateContactsScreen
 import com.example.ui.screens.ContactsScreen
 import com.example.ui.screens.FiltersScreen
 import com.example.ui.screens.FocusScreen
@@ -230,7 +232,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val focusSessions by viewModel.focusSessions.collectAsStateWithLifecycle()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
     val organization by viewModel.organization.collectAsStateWithLifecycle()
-    val firstUnread by viewModel.firstUnread.collectAsStateWithLifecycle()
     val draftRecipient by viewModel.draftRecipient.collectAsStateWithLifecycle()
     val initialSmsBody by viewModel.initialSmsBody.collectAsStateWithLifecycle()
     val conversation by viewModel.conversation.collectAsStateWithLifecycle()
@@ -288,7 +289,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
         }
     }
     val topLevelVisible = currentDestination?.let {
-        !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>() && !it.hasRoute<SettingsDetailRoute>()
+        !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>() &&
+            !it.hasRoute<SettingsDetailRoute>() && !it.hasRoute<DuplicateContactsRoute>()
     } ?: true
     LaunchedEffect(draftRecipient != null, smsAccess.isDefault, smsAccess.canRead) {
         if (draftRecipient != null && smsAccess.isDefault && smsAccess.canRead &&
@@ -529,7 +531,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     options = prefs.chat,
                                     defaultSearch = prefs.searchMatch,
                                     starred = organization.starred,
-                                    firstUnread = firstUnread,
+                                    onVisibleMessages = viewModel::markVisibleSmsRead,
                                     onStar = viewModel::toggleStar,
                                     onDelete = viewModel::stageDeviceDelete,
                                     onSend = viewModel::sendSms,
@@ -590,6 +592,15 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                         }
                                     }
                                     SettingsSection.CATEGORIES -> {
+                                        SettingsLink(
+                                            stringResource(R.string.qb_section_filter_updates),
+                                            stringResource(R.string.qb_section_filter_updates_detail),
+                                            vector = SettingsSection.FILTER_UPDATES.icon
+                                        ) { navController.navigate(SettingsDetailRoute(SettingsSection.FILTER_UPDATES.name)) }
+                                        SettingsLink(
+                                            stringResource(R.string.qb_catalog_manage_rules),
+                                            vector = SettingsSection.FILTER_UPDATES.icon
+                                        ) { navController.navigate(FiltersRoute) }
                                         CategoryDisplaySettings()
                                         CategorySettings(
                                             categories, prefs.chipPalette, viewModel::saveCategory,
@@ -705,7 +716,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onBulkDeleteSelected = viewModel::bulkDeleteSelectedContacts,
                                 onBlockContactSender = viewModel::blockContactInQuietBox,
                                 onOpenSms = { viewModel.openSmsDraft(it) },
-                                onLinkContacts = viewModel::linkContacts,
+                                onOpenDuplicates = { navController.navigate(DuplicateContactsRoute) },
                                 onBuildExportJson = viewModel::buildContactsJsonExport,
                                 onExportJsonToUri = viewModel::writeJsonToUri,
                                 onSelectStaleThreshold = viewModel::setStaleThreshold,
@@ -715,6 +726,22 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onClearStaleSelection = viewModel::clearStaleSelection,
                                 onBuildStaleBackupJson = viewModel::buildStaleCleanupJsonExport,
                                 onExecuteOneClickCleanup = viewModel::executeOneClickStaleCleanup
+                            )
+                        }
+                        composable<DuplicateContactsRoute> {
+                            val contactsState by viewModel.contactsUiState.collectAsStateWithLifecycle()
+                            val linking by viewModel.contactLinkPending.collectAsStateWithLifecycle()
+                            val undoCount by viewModel.contactLinkUndoCount.collectAsStateWithLifecycle()
+                            DuplicateContactsScreen(
+                                contacts = contactsState.allContacts,
+                                writable = contactsState.hasWritePermission,
+                                busy = linking,
+                                undoCount = undoCount,
+                                onPermissionResult = viewModel::onContactsPermissionUpdated,
+                                onRequestRefresh = viewModel::onContactsPermissionUpdated,
+                                onLink = viewModel::linkContacts,
+                                onUndo = viewModel::undoContactLinks,
+                                onBack = { navController.popBackStack() }
                             )
                         }
                         composable<FiltersRoute> {

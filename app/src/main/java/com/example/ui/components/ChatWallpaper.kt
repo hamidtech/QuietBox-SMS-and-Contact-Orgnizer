@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -117,6 +118,25 @@ internal fun ChatWallpaperBackground(options: ChatOptions, modifier: Modifier) {
                     for (dot in -1..1) {
                         drawCircle(ink, radius = unit * .19f, center = center + Offset(dot * unit * .55f, 0f))
                     }
+                }
+            }
+        }
+        ChatWallpaper.HEART_DOODLES -> Canvas(modifier.background(colors.surfaceContainerLow)) {
+            val step = 52.dp.toPx()
+            val unit = 8.dp.toPx()
+            val ink = colors.onSurface.copy(alpha = .10f)
+            val stroke = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round)
+            for (row in 0..(size.height / step).toInt()) {
+                for (column in 0..(size.width / step).toInt()) {
+                    val x = (column + if (row % 2 == 0) .28f else .72f) * step
+                    val y = (row + .5f) * step
+                    val heart = Path().apply {
+                        moveTo(x, y + unit)
+                        cubicTo(x - unit * 2, y - unit * .35f, x - unit * .65f, y - unit * 1.65f, x, y - unit * .55f)
+                        cubicTo(x + unit * .65f, y - unit * 1.65f, x + unit * 2, y - unit * .35f, x, y + unit)
+                        close()
+                    }
+                    drawPath(heart, ink, style = stroke)
                 }
             }
         }

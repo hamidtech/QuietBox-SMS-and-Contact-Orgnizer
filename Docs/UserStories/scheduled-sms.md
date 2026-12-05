@@ -12,8 +12,8 @@
 ## Main flow
 
 1. Save exact destination and text.
-2. Schedule Android work and permitted exact alarm.
-3. Submit when due and record result.
+2. Enqueue persistent WorkManager work for the requested time.
+3. Submit when Android runs the eligible work and record the result.
 
 ## Alternative flows
 
@@ -21,13 +21,15 @@ Cancel from conversation or Settings; switch SIM before confirming.
 
 ## Failure scenarios
 
-Android can defer work; missing role, invalid SIM or failed send surfaces a failure; scheduling does not imply delivery.
+Android may defer delivery of WorkManager jobs under battery and background restrictions. If the SMS role or selected SIM becomes unavailable, or the send fails, the user sees the outcome. The carrier separately determines delivery.
 
 ## Acceptance criteria
 
 1. Schedule persists independently of UI.
 2. Cancel removes pending work.
 3. Actual send uses stable selected address and SIM.
+4. The Android package and scheduling flow require no exact-alarm permission or settings prompt.
+5. A pending queue entry created on an older version remains actionable after in-place upgrade and does not send twice.
 
 ## Related components and tests
 

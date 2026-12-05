@@ -98,7 +98,7 @@ class DataSafetyTest {
         assertEquals(3L, reactions[1L]?.id)
         val duplicate = sent.copy(id = 2, dateMillis = 7)
         assertEquals(listOf(3L, 2L, 1L),
-            com.example.ui.components.indexChatReactions(listOf(received, duplicate, sent)).first.map { it.id })
+            com.example.ui.components.indexChatReactions(listOf(received, duplicate, sent)).messages.map { it.id })
     }
 
     @Test

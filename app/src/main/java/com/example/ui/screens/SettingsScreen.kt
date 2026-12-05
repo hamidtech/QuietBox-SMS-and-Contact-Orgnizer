@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.GppBad
 import androidx.compose.material.icons.outlined.Swipe
@@ -64,10 +63,8 @@ import com.example.data.local.AppFont
 import com.example.data.local.ThemeMode
 import com.example.data.sms.ScheduledSms
 import com.example.data.sms.ScheduledSmsStatus
-import com.example.data.sms.SmsSchedule
 import com.example.ui.components.scheduledSmsLabel
 import com.example.ui.components.SmsNotificationAccess
-import android.provider.Settings
 import android.text.format.DateFormat
 import java.util.Date
 import com.example.data.local.SwipeDelete
@@ -117,12 +114,13 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
         val welcome = stringResource(R.string.qb_replay_welcome)
         val showWelcome = welcome.contains(needle, ignoreCase = true) ||
             "welcome onboarding introduction راهنما شروع".contains(needle, ignoreCase = true)
-        val matches = SettingsSection.entries.filter { section ->
+        val matches = SettingsSection.entries.filterNot { it == SettingsSection.FILTER_UPDATES }.filter { section ->
             val keywords = when (section) {
                 SettingsSection.CONVERSATIONS -> "reply quote reaction chat wallpaper"
                 SettingsSection.APPEARANCE -> "color background wallpaper theme"
                 SettingsSection.NOTIFICATIONS -> "banner heads-up vibration mark read popup"
                 SettingsSection.TRASH -> "otp verification restore undo delete"
+                SettingsSection.CATEGORIES -> "catalog update refresh filters github قواعد بروزرسانی کاتالوگ"
                 SettingsSection.INBOX, SettingsSection.CLEANUP -> "swipe search inbox bulk filter sender"
                 else -> ""
             }
@@ -306,15 +304,7 @@ fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.doma
         }
     }
     val context = LocalContext.current
-    var exact by remember { mutableStateOf(SmsSchedule.exactAvailable(context)) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        exact = SmsSchedule.exactAvailable(context)
-    }
-    if (Build.VERSION.SDK_INT >= 31 && !exact) {
-        SettingsLink("Allow exact alarms", "Without this permission, Android may send later than the selected time.", vector = Icons.Outlined.Alarm) {
-            permission.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
-        }
-    }
+    Text(stringResource(R.string.qb_scheduled_timing_note), style = MaterialTheme.typography.bodySmall)
     if (items.isEmpty()) Text("No scheduled messages", style = MaterialTheme.typography.bodyMedium)
     items.forEach { item ->
         val date = Date(item.sendAt)

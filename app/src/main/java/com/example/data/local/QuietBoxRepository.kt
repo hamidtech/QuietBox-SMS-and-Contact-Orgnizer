@@ -90,6 +90,7 @@ class QuietBoxRepository(
         result: FilterEvaluationResult, reactionEmoji: String? = null, alert: Boolean = true
     ) {
         if (!DeviceSms.isDefault(context) || !notificationHelper.hasNotificationPermission()) return
+        if (dao.findIndexedMessage(id)?.isRead == true) return
         val key = DeviceSms.numberKey(address)
         val organization = prefsRepo.organization.first()
         if (!shouldNotifyIncomingSms(result)) return
@@ -133,6 +134,8 @@ class QuietBoxRepository(
             alert = alert,
             urgent = result.priority == MessagePriority.URGENT,
             spamCandidateEligible = reactionEmoji == null && SpamCandidateWorkflow.isEligible(context, address))
+        // The chat may have displayed the SMS while this notification was being prepared.
+        if (dao.findIndexedMessage(id)?.isRead == true) notificationHelper.cancelIncomingSms(id)
     }
 
     private data class FilterSnapshot(

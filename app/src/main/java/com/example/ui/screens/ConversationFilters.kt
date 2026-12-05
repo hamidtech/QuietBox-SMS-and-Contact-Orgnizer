@@ -1,10 +1,18 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,6 +26,7 @@ import com.example.domain.CategoryColor
 import com.example.domain.CategoryFilter
 import com.example.domain.CategorySearchScope
 import com.example.domain.SmartView
+import kotlinx.serialization.json.Json
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -129,7 +138,7 @@ internal fun ConversationFilters(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SmartViewsSheet(
+internal fun SmartViewsPage(
     state: CategoryNavigationState,
     current: CategoryFilter,
     counts: Map<String, CategoryCount>,
@@ -137,71 +146,119 @@ internal fun SmartViewsSheet(
     onActivate: (SmartView) -> Unit,
     update: ((CategoryNavigationState) -> CategoryNavigationState) -> Unit
 ) {
-    var editing by remember { mutableStateOf<SmartView?>(null) }
+    var editing by rememberSaveable(stateSaver = smartViewEditorSaver) { mutableStateOf<SmartView?>(null) }
     var deleting by remember { mutableStateOf<SmartView?>(null) }
+    BackHandler(onBack = onDismiss)
     fun replace(view: SmartView) {
         update { state ->
             state.copy(smartViews = (state.smartViews.filterNot { it.id == view.id } + view).sortedBy { it.sortOrder })
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 510.dp).padding(horizontal = 16.dp)) {
-            item {
-                Text(stringResource(R.string.qbc_smart_views), style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = {
-                    editing = SmartView(UUID.randomUUID().toString(), "", current,
+    Column(Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text(stringResource(R.string.qbc_smart_views)) },
+            navigationIcon = {
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.qbc_back))
+                }
+            },
+            actions = {
+                IconButton(onClick = {
+                    editing = SmartView(
+                        id = UUID.randomUUID().toString(),
+                        name = "",
+                        filterDefinition = current,
                         sortOrder = (state.smartViews.maxOfOrNull { it.sortOrder } ?: 0) + 1,
-                        createdAt = System.currentTimeMillis())
-                }) { Text(stringResource(R.string.qbc_save_current)) }
+                        createdAt = System.currentTimeMillis()
+                    )
+                }) { Icon(Icons.Default.Add, stringResource(R.string.qbc_create_view)) }
+            },
+            windowInsets = WindowInsets(0, 0, 0, 0)
+        )
+        if (state.smartViews.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.qbc_no_smart_views), style = MaterialTheme.typography.bodyLarge)
             }
+        }
+        LazyColumn(
+            Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             items(state.smartViews.sortedBy { it.sortOrder }, key = { it.id }) { view ->
                 val copyName = stringResource(R.string.qbc_copy_name, view.name)
                 var menu by remember { mutableStateOf(false) }
-                ListItem(
-                    headlineContent = { Text(view.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { counts[view.id]?.let { Text(stringResource(R.string.qbc_counts, it.conversations, it.unread)) } },
-                    leadingContent = {
+                val tint = when (view.colorKey) {
+                    CategoryColor.ROSE.name -> MaterialTheme.colorScheme.tertiary
+                    CategoryColor.GREEN.name -> MaterialTheme.colorScheme.secondary
+                    else -> MaterialTheme.colorScheme.primary
+                }
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(view.iconKey?.takeIf { it in smartViewIcons } ?: smartViewIcons.first(),
-                            color = if (view.colorKey == CategoryColor.ROSE.name) MaterialTheme.colorScheme.tertiary
-                            else if (view.colorKey == CategoryColor.GREEN.name) MaterialTheme.colorScheme.secondary
-                            else MaterialTheme.colorScheme.primary)
-                    },
-                    trailingContent = {
-                        TextButton(onClick = { menu = true }) { Text(stringResource(R.string.qbc_options)) }
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem({ Text(stringResource(R.string.qbc_edit)) }, { menu = false; editing = view })
-                            DropdownMenuItem({ Text(stringResource(R.string.qbc_use_current)) }, { menu = false; editing = view.copy(filterDefinition = current) })
-                            DropdownMenuItem({ Text(if (view.pinned) stringResource(R.string.qbc_unpin) else stringResource(R.string.qbc_pin)) }, {
-                                menu = false; replace(view.copy(pinned = !view.pinned, updatedAt = System.currentTimeMillis()))
-                            })
-                            DropdownMenuItem({ Text(stringResource(R.string.qbc_move_first)) }, {
-                                menu = false
-                                update { currentState ->
-                                    val arranged = listOf(view) + currentState.smartViews.sortedBy { it.sortOrder }.filterNot { it.id == view.id }
-                                    currentState.copy(smartViews = arranged.mapIndexed { index, entry -> entry.copy(sortOrder = index) })
+                            color = tint, style = MaterialTheme.typography.titleLarge)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(view.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                if (view.pinned) {
+                                    Icon(Icons.Default.PushPin, stringResource(R.string.qbc_pinned),
+                                        Modifier.padding(start = 4.dp).size(16.dp), tint = tint)
                                 }
-                            })
-                            DropdownMenuItem({ Text(stringResource(R.string.qbc_duplicate)) }, {
-                                menu = false
-                                val now = System.currentTimeMillis()
-                                editing = view.copy(id = UUID.randomUUID().toString(), name = copyName.take(60),
-                                    createdAt = now, pinned = false, sortOrder = (state.smartViews.maxOfOrNull { it.sortOrder } ?: 0) + 1)
-                            })
-                            DropdownMenuItem({ Text(stringResource(R.string.qbc_delete)) }, { menu = false; deleting = view })
+                            }
+                            counts[view.id]?.let { count ->
+                                Text(stringResource(R.string.qbc_counts, count.conversations, count.unread),
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { menu = true }) {
+                                Icon(Icons.Default.MoreVert, stringResource(R.string.qbc_options))
+                            }
+                            DropdownMenu(menu, { menu = false }) {
+                                DropdownMenuItem({ Text(stringResource(R.string.qbc_edit)) }, { menu = false; editing = view })
+                                DropdownMenuItem({ Text(stringResource(R.string.qbc_use_current)) }, { menu = false; editing = view.copy(filterDefinition = current) })
+                                DropdownMenuItem({ Text(if (view.pinned) stringResource(R.string.qbc_unpin) else stringResource(R.string.qbc_pin)) }, {
+                                    menu = false; replace(view.copy(pinned = !view.pinned, updatedAt = System.currentTimeMillis()))
+                                })
+                                DropdownMenuItem({ Text(stringResource(R.string.qbc_move_first)) }, {
+                                    menu = false
+                                    update { currentState ->
+                                        val arranged = listOf(view) + currentState.smartViews.sortedBy { it.sortOrder }.filterNot { it.id == view.id }
+                                        currentState.copy(smartViews = arranged.mapIndexed { index, entry -> entry.copy(sortOrder = index) })
+                                    }
+                                })
+                                DropdownMenuItem({ Text(stringResource(R.string.qbc_duplicate)) }, {
+                                    menu = false
+                                    val now = System.currentTimeMillis()
+                                    editing = view.copy(id = UUID.randomUUID().toString(), name = copyName.take(60),
+                                        createdAt = now, pinned = false, sortOrder = (state.smartViews.maxOfOrNull { it.sortOrder } ?: 0) + 1)
+                                })
+                                DropdownMenuItem({ Text(stringResource(R.string.qbc_delete)) }, { menu = false; deleting = view })
+                            }
                         }
                     }
-                )
-                TextButton(onClick = { onActivate(view) }) { Text(stringResource(R.string.qbc_preview, view.name), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    TextButton(onClick = { onActivate(view) }, modifier = Modifier.align(Alignment.End).padding(end = 8.dp)) {
+                        Text(stringResource(R.string.qbc_preview, view.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
     }
     editing?.let { view ->
-        var name by remember(view.id) { mutableStateOf(view.name) }
-        var icon by remember(view.id) { mutableStateOf(view.iconKey ?: smartViewIcons.first()) }
-        var color by remember(view.id) { mutableStateOf(view.colorKey ?: CategoryColor.BLUE.name) }
+        var name by rememberSaveable(view.id) { mutableStateOf(view.name) }
+        var icon by rememberSaveable(view.id) { mutableStateOf(view.iconKey ?: smartViewIcons.first()) }
+        var color by rememberSaveable(view.id) { mutableStateOf(view.colorKey ?: CategoryColor.BLUE.name) }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text(stringResource(R.string.qbc_edit_view)) },
+            title = {
+                val exists = state.smartViews.any { it.id == view.id }
+                Text(stringResource(if (exists) R.string.qbc_edit_view else R.string.qbc_create_view))
+            },
             text = {
                 Column {
                     OutlinedTextField(name, { name = it.take(60) }, label = { Text(stringResource(R.string.qbc_name)) }, singleLine = true)
@@ -236,5 +293,10 @@ internal fun SmartViewsSheet(
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.qbc_cancel)) } })
     }
 }
+
+private val smartViewEditorSaver = Saver<SmartView?, String>(
+    save = { view -> view?.let { Json.encodeToString(it) } },
+    restore = { json -> runCatching { Json.decodeFromString<SmartView>(json) }.getOrNull() }
+)
 
 private val smartViewIcons = listOf("★", "◆", "●")
