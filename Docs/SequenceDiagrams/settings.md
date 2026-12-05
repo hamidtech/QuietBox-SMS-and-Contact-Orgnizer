@@ -29,6 +29,20 @@ sequenceDiagram
     Settings->>Destination: Open the selected section
 ```
 
+## Record a QA result
+
+```mermaid
+sequenceDiagram
+    actor Tester
+    participant Settings as QuietBox Settings
+    participant Checklist as QA checklist
+    Tester->>Settings: Open QA checklist
+    Settings->>Checklist: Show selectable profiles
+    Tester->>Checklist: Select device profile
+    Tester->>Checklist: Record an observed outcome
+    Checklist-->>Tester: Show result for this profile
+```
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

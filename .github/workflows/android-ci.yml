@@ -2,7 +2,7 @@ name: Android CI & APK Build
 
 on:
   push:
-    branches: [main, 'feature/category-experience', 'preview/quietbox-2.9.0-rc.4']
+    branches: [main, 'feature/category-experience', 'preview/quietbox-2.9.0-rc.5']
   pull_request:
     branches: [main, 'preview/quietbox-2.9.0']
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
     name: Build, Lint & Test
     runs-on: ubuntu-latest
     env:
-      CATEGORY_RELEASE_CANDIDATE: ${{ github.ref == 'refs/heads/preview/quietbox-2.9.0-rc.4' }}
+      CATEGORY_RELEASE_CANDIDATE: ${{ github.ref == 'refs/heads/preview/quietbox-2.9.0-rc.5' }}
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -102,7 +102,7 @@ jobs:
           python3 .github/scripts/check-research-export.py "$apk"
           if [[ "$CATEGORY_RELEASE_CANDIDATE" == "true" ]]; then
             badging="$("$aapt2" dump badging "$apk")"
-            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='23' versionName='2.9.0-rc.4'"* ]]
+            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='24' versionName='2.9.0-rc.5'"* ]]
           fi
           permissions="$("$aapt2" dump permissions "$apk")"
           if [[ "$permissions" == *android.permission.REQUEST_INSTALL_PACKAGES* ]]; then

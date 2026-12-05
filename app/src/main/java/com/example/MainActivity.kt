@@ -558,6 +558,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             SettingsPage(stringResource(section.title), onBack = { navController.popBackStack() }) {
                                 when (section) {
                                     SettingsSection.BACKUP -> BackupSettings()
+                                    SettingsSection.QA -> com.example.ui.screens.QaChecklist()
                                     SettingsSection.INBOX -> {
                                         SettingChoice("Start screen", if (prefs.home == HomePage.CALLS) HomePage.MESSAGES else prefs.home,
                                             HomePage.entries.filterNot { it == HomePage.CALLS }, HomePage::label, Icons.Outlined.Home, viewModel::setHome)

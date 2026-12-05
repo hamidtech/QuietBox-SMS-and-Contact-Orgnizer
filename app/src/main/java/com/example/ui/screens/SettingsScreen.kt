@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -93,6 +94,7 @@ enum class SettingsSection(val title: Int, val detail: Int, val group: SettingsG
     APPEARANCE(R.string.qb_section_appearance, R.string.qb_section_appearance_detail, SettingsGroup.APP, Icons.Outlined.DarkMode),
     PRIVACY(R.string.qb_section_privacy, R.string.qb_section_privacy_detail, SettingsGroup.APP, Icons.Outlined.Lock),
     BACKUP(R.string.qb_section_backup, R.string.qb_section_backup_detail, SettingsGroup.APP, Icons.Outlined.Backup),
+    QA(R.string.qa_title, R.string.qa_detail, SettingsGroup.APP, Icons.Outlined.Checklist),
     ABOUT(R.string.qb_section_about, R.string.qb_section_about_detail, SettingsGroup.APP, Icons.Outlined.Info)
 }
 

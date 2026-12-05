@@ -31,7 +31,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `unread` | Unread management | Implemented | See an accurate count of unread legitimate messages | [Story](../UserStories/unread.md) · [Diagram](../SequenceDiagrams/unread.md) |
 | `calls` | Calls and dialer handoff | Implemented | Call an actual number from contact context | [Story](../UserStories/calls.md) · [Diagram](../SequenceDiagrams/calls.md) |
 | `backup-restore` | Local backup and restore | Implemented | Move QuietBox configuration without exporting my inbox | [Story](../UserStories/backup-restore.md) · [Diagram](../SequenceDiagrams/backup-restore.md) |
-| `settings` | Settings and privacy | Implemented | Control app appearance, action defaults and privacy | [Story](../UserStories/settings.md) · [Diagram](../SequenceDiagrams/settings.md) |
+| `settings` | Settings and privacy | Implemented | Control app appearance, action defaults and privacy. Record QA observations by device profile. | [Story](../UserStories/settings.md) · [Diagram](../SequenceDiagrams/settings.md) |
 | `source-health` | Source Health Dashboard | Implemented | Understand where contacts came from and identify important cleanup issues | [Story](../UserStories/source-health.md) · [Diagram](../SequenceDiagrams/source-health.md) |
 | `app-update` | Application update | Implemented | Check for a newer stable GitHub release and open its page, or open the listing from a Play-configured build | [Story](../UserStories/app-update.md) · [Diagram](../SequenceDiagrams/app-update.md) |
 | `errors` | Error handling and recovery | Cross-cutting | Understand failures and retain a useful next action | [Story](../UserStories/errors.md) · [Diagram](../SequenceDiagrams/errors.md) |
