@@ -14,7 +14,6 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
-import androidx.core.app.Person
 import com.example.data.sms.ACTION_MARK_SMS_READ
 import com.example.data.sms.ACTION_DELETE_SMS
 import com.example.data.sms.ACTION_REPLY_SMS
@@ -222,14 +221,11 @@ class LocalNotificationHelper(private val context: Context) {
         if (!hasNotificationPermission() || entries.isEmpty()) return
         val latest = entries.last()
         val senderName = latest.sender.ifBlank { latest.address }.ifBlank { "Unknown sender" }
-        val style = NotificationCompat.MessagingStyle(Person.Builder().setName("You").build())
-            .setConversationTitle(senderName)
-            .setGroupConversation(false)
-        entries.forEach { entry ->
-            val sender = Person.Builder().setName(entry.sender.ifBlank { entry.address }.ifBlank { "Unknown sender" })
-                .setKey(DeviceSms.numberKey(entry.address)).build()
-            style.addMessage(if (entry.preview) entry.body else "New SMS", entry.date, sender)
-        }
+        val preview = if (latest.preview) latest.body else "New SMS"
+        val expandedPreview = entries.joinToString("\n") { if (it.preview) it.body else "New SMS" }
+        val style = NotificationCompat.BigTextStyle()
+            .setBigContentTitle(senderName)
+            .bigText(expandedPreview)
         val otp = latest.body.takeIf { latest.preview }?.let(VerificationCode::find)
         val message = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_quietbox)
@@ -242,7 +238,7 @@ class LocalNotificationHelper(private val context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicSmsNotification(channel))
             .setContentTitle(senderName)
-            .setContentText(if (latest.preview) latest.body else "New SMS")
+            .setContentText(preview)
             .setStyle(style)
             .setWhen(latest.date)
             .setShowWhen(true)
