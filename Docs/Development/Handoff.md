@@ -45,6 +45,10 @@ The independent Rule Intelligence v0.4 package passed checksum verification for 
 
 The bundled Persian classifier reproduced with `python3 training/persian_sms/train.py --check`. It detected all 18 spam examples in the held-out synthetic set and 6 of 15 in the development stress set. Both splits had zero false positives. These are synthetic fixtures. An independent labeled corpus and the existing-installation Refresh and Apply flow are still needed to measure broader performance.
 
+## Open product backlog
+
+- [ ] Remove the in-app QA checklist from Settings, including its entry in Settings search and the screen it opens. Keep repository QA documentation and automated release checks. After implementation, update tester instructions and the automation that currently opens the in-app checklist.
+
 ## Verification to record
 
 Use **Settings → QA checklist** with synthetic conversations and contacts. Record individual results and blockers for each fixture and profile. Link the CI run for the current candidate separately from physical device checks.
