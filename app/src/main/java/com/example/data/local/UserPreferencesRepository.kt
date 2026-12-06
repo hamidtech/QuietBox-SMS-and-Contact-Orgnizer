@@ -2,6 +2,7 @@ package com.example.data.local
 
 import android.content.Context
 import android.content.pm.PackageManager
+import com.example.domain.CategoryNotificationPolicies
 import com.example.domain.ChatOptions
 import com.example.domain.SearchMatch
 import com.example.data.updates.FilterCatalog
@@ -118,6 +119,39 @@ data class FocusAndPrivacyPrefs(
 }
 
 class UserPreferencesRepository(private val context: Context) {
+    private val categoryNavigationKey = stringPreferencesKey("category_navigation_v1")
+
+    private fun readCategoryNavigation(prefs: Preferences): CategoryNavigationState =
+        prefs[categoryNavigationKey]?.let {
+            runCatching { organizationJson.decodeFromString<CategoryNavigationState>(it) }.getOrNull()
+        } ?: CategoryNavigationState()
+
+    val categoryNavigation: Flow<CategoryNavigationState> =
+        context.dataStore.data.map(::readCategoryNavigation).distinctUntilChanged()
+
+    suspend fun updateCategoryNavigation(transform: (CategoryNavigationState) -> CategoryNavigationState) {
+        context.dataStore.edit { prefs ->
+            prefs[categoryNavigationKey] = organizationJson.encodeToString(transform(readCategoryNavigation(prefs)))
+        }
+    }
+
+
+    private val notificationPolicyKey = stringPreferencesKey("category_notification_policies_v1")
+
+    val notificationPolicies: Flow<CategoryNotificationPolicies> = context.dataStore.data
+        .map { readNotificationPolicies(it[notificationPolicyKey]) }
+        .distinctUntilChanged()
+
+    suspend fun updateNotificationPolicies(transform: (CategoryNotificationPolicies) -> CategoryNotificationPolicies) {
+        context.dataStore.edit { prefs ->
+            val updated = transform(readNotificationPolicies(prefs[notificationPolicyKey]))
+            prefs[notificationPolicyKey] = organizationJson.encodeToString(CategoryNotificationPolicies.serializer(), updated)
+        }
+    }
+
+    private fun readNotificationPolicies(encoded: String?): CategoryNotificationPolicies =
+        encoded?.let { runCatching { organizationJson.decodeFromString(CategoryNotificationPolicies.serializer(), it) }.getOrNull() }
+            ?: CategoryNotificationPolicies()
 
     private object Keys {
         val FOCUS_END_TIME = longPreferencesKey("focus_end_time")
@@ -511,8 +545,15 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[if (left) Keys.INBOX_LEFT else Keys.INBOX_RIGHT] = action.name }
     }
 
-    suspend fun restoreBackup(config: FocusAndPrivacyPrefs, categories: List<SmsCategory>, organization: ConversationOrganization, catalog: FilterCatalog?) {
+    suspend fun restoreBackup(
+        config: FocusAndPrivacyPrefs,
+        categories: List<SmsCategory>,
+        organization: ConversationOrganization,
+        catalog: FilterCatalog?,
+        navigation: CategoryNavigationState? = null
+    ) {
         context.dataStore.edit { prefs ->
+            navigation?.let { prefs[categoryNavigationKey] = organizationJson.encodeToString(it) }
             prefs[Keys.THEME_MODE] = config.appearance.mode.name
             prefs[Keys.ACCENT] = config.appearance.accent.name
             prefs[Keys.FONT] = config.appearance.font.name

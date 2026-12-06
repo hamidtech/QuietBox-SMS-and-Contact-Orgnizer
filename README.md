@@ -21,7 +21,7 @@ If Android shows a Play Protect warning during installation, check the exact mes
 
 | Area | What QuietBox supports |
 | --- | --- |
-| SMS management | Conversations, local search, automatic sender categories for matching SMS, Unread, pinning, per-number drafts, quoted replies, SIM choice, scheduled sending and available carrier delivery reports. [Inbox](Docs/UserStories/inbox.md) · [Send SMS](Docs/UserStories/send-sms.md) · [Scheduled SMS](Docs/UserStories/scheduled-sms.md) |
+| SMS management | Conversations, local search, automatic sender categories for matching SMS, Unread, pinning, per-number drafts, quoted replies, SIM choice, scheduled sending and available carrier delivery reports. [Inbox](Docs/UserStories/inbox.md) · [Categories](Docs/UserStories/categories.md) · [Send SMS](Docs/UserStories/send-sms.md) · [Scheduled SMS](Docs/UserStories/scheduled-sms.md) |
 | Contact management | Find and edit device contacts, choose a recipient number, review duplicate links and export or remove selected contact records. [Contacts](Docs/UserStories/contacts.md) · [Multiple numbers](Docs/UserStories/multiple-numbers.md) |
 | Cleanup | Review selected messages, stage deletions with Undo, scan verification codes and manage incoming sender or keyword rules. [Message Cleanup](Docs/UserStories/cleanup.md) · [Verification codes](Docs/UserStories/otp.md) |
 | Persian spam detection | Bundled offline classifier with local feedback, candidate review and explicit rules. [Persian model](Docs/UserStories/persian-model.md) · [Model feedback](Docs/UserStories/model-feedback.md) |

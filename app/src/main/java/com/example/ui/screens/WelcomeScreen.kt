@@ -33,6 +33,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -87,7 +91,8 @@ internal enum class WelcomeFeature(
         R.raw.welcome_cleanup, R.drawable.ic_welcome_cleanup, R.drawable.ic_welcome_cleanup_dark),
     CONTACTS("contacts", R.string.welcome_contacts_title, R.string.welcome_contacts_description,
         R.raw.welcome_contacts, R.drawable.ic_welcome_contacts, R.drawable.ic_welcome_contacts_dark),
-    CATEGORIES("categories", R.string.welcome_categories_title, R.string.welcome_categories_description)
+    CATEGORIES("categories", R.string.welcome_categories_title, R.string.welcome_categories_description),
+    SMART_INBOX("smart-inbox", R.string.welcome_smart_inbox_title, R.string.welcome_smart_inbox_description)
 }
 
 private enum class WelcomeCategory(val id: String, @StringRes val label: Int, val color: CategoryColor) {
@@ -218,10 +223,10 @@ internal fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (feature == WelcomeFeature.CATEGORIES) {
-                        WelcomeCategoryCloud()
-                    } else {
-                        WelcomeIllustration(feature, allowsMotion && pager.settledPage == index)
+                    when (feature) {
+                        WelcomeFeature.CATEGORIES -> WelcomeCategoryCloud()
+                        WelcomeFeature.SMART_INBOX -> WelcomeSmartInbox()
+                        else -> WelcomeIllustration(feature, allowsMotion && pager.settledPage == index)
                     }
                     Text(
                         stringResource(feature.title), Modifier.semantics { heading() },
@@ -268,6 +273,37 @@ private fun WelcomeCategoryCloud() {
                 ) {
                     Icon(painterResource(categoryFeatureIcon(category.id)), null, Modifier.size(16.dp))
                     Text(stringResource(category.label), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WelcomeSmartInbox() {
+    val colors = MaterialTheme.colorScheme
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        listOf(
+            Icons.Default.PushPin to R.string.welcome_pinned_categories,
+            Icons.Default.FilterList to R.string.qbc_filters,
+            Icons.Default.AutoAwesome to R.string.qbc_smart_views
+        ).forEach { (icon, label) ->
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

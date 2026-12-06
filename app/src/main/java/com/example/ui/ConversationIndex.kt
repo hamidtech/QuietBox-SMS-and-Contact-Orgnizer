@@ -6,7 +6,15 @@ import com.example.data.sms.DeviceSmsMessage
 import com.example.domain.DeviceContact
 import com.example.domain.CandidateClassification
 import com.example.domain.isConfirmedSpam
+import com.example.domain.ArchiveScope
+import com.example.domain.CategoryClassificationInput
+import com.example.domain.CategoryFilter
+import com.example.domain.CategoryFilterRow
+import com.example.domain.CategoryHierarchy
 import com.example.domain.CategoryMove
+import com.example.domain.CategorySearchScope
+import com.example.domain.CategoryTaxonomy
+import com.example.domain.ConversationOrganization
 import com.example.domain.MessageSearch
 import com.example.domain.SearchMatch
 import com.example.domain.SmsCategory
@@ -27,36 +35,200 @@ data class ConversationPreview(
     val unreadCount: Int = 0,
     val knownContact: Boolean = false,
     val incomingSmsId: Long? = null,
-    val categoryIds: List<String> = emptyList()
+    val categoryIds: List<String> = emptyList(),
+    val isSpam: Boolean = false
 )
+
+data class CategoryConversationCount(val conversations: Int, val unread: Int)
 
 class ConversationIndex private constructor(
     private val all: List<ConversationPreview>,
     private val categories: Map<String, List<ConversationPreview>>,
-    private val threads: Map<String, List<Entry>>
+    private val threads: Map<String, List<Entry>>,
+    val taxonomy: CategoryTaxonomy
 ) {
+    private val latestInboxPreview = all.associateBy(ConversationPreview::key)
+
     fun containsThread(key: String): Boolean = threads.containsKey(key)
 
     fun previews(categoryId: String?): List<ConversationPreview> =
         if (categoryId == null) all else categories[categoryId].orEmpty()
 
+    suspend fun previewsFor(categoryIds: Set<String>): List<ConversationPreview> {
+        if (categoryIds.size == 1) return previews(categoryIds.first())
+        val coroutine = currentCoroutineContext()
+        val latestByKey = mutableMapOf<String, ConversationPreview>()
+        categoryIds.forEach { id ->
+            previews(id).forEach { row ->
+                coroutine.ensureActive()
+                val existing = latestByKey[row.key]
+                if (existing == null || row.time > existing.time) latestByKey[row.key] = row
+            }
+        }
+        return latestByKey.values.map { latest ->
+            coroutine.ensureActive()
+            val unread = threads[latest.key].orEmpty().count { entry ->
+                coroutine.ensureActive()
+                entry.unread && !entry.spam && entry.classifiedAs.any { it in categoryIds }
+            }
+            latest.copy(unread = unread > 0, unreadCount = unread)
+        }.sortedByDescending { it.time }
+    }
+
+    suspend fun categoryCounts(
+        hierarchy: CategoryHierarchy,
+        organization: ConversationOrganization,
+        archive: ArchiveScope
+    ): Map<String?, CategoryConversationCount> {
+        val coroutine = currentCoroutineContext()
+        val total = mutableMapOf<String?, Int>()
+        val unread = mutableMapOf<String?, Int>()
+        val ancestors = mutableMapOf<String, List<String>>()
+        val conversationCategories = mutableSetOf<String>()
+        val messageCategories = mutableSetOf<String>()
+        for (row in all) {
+            coroutine.ensureActive()
+            if (archive != ArchiveScope.ALL && (row.key in organization.archived) != (archive == ArchiveScope.ARCHIVED)) continue
+            total[null] = (total[null] ?: 0) + 1
+            unread[null] = (unread[null] ?: 0) + row.unreadCount
+            conversationCategories.clear()
+            for (entry in threads[row.key].orEmpty()) {
+                coroutine.ensureActive()
+                if (entry.classifiedAs.isEmpty()) continue
+                messageCategories.clear()
+                for (id in entry.classifiedAs) {
+                    messageCategories.addAll(ancestors.getOrPut(id) {
+                        if (hierarchy.node(id) == null) emptyList()
+                        else listOf(id) + hierarchy.ancestors(id).map { it.id }
+                    })
+                }
+                conversationCategories.addAll(messageCategories)
+                if (entry.unread) for (id in messageCategories) unread[id] = (unread[id] ?: 0) + 1
+            }
+            for (id in conversationCategories) total[id] = (total[id] ?: 0) + 1
+        }
+        val spam = previews("spam")
+        total["spam"] = spam.size
+        unread["spam"] = spam.sumOf(ConversationPreview::unreadCount)
+        return total.mapValues { (id, count) -> CategoryConversationCount(count, unread[id] ?: 0) }
+    }
+
+    suspend fun filterPreviews(
+        filter: CategoryFilter,
+        hierarchy: CategoryHierarchy,
+        organization: ConversationOrganization
+    ): List<ConversationPreview> {
+        val search = MessageSearch(filter.query, filter.searchMatch)
+        if (!search.valid) return emptyList()
+        val allMessages = filter.searchScope == CategorySearchScope.ALL_MESSAGES && filter.query.isNotBlank()
+        if (allMessages) {
+            val anywhere = filter.copy(categoryId = null, archive = ArchiveScope.ALL)
+            val normal = matchPreviews(anywhere.copy(spam = false), hierarchy, organization, search)
+            val spam = matchPreviews(anywhere.copy(spam = true), hierarchy, organization, search)
+            val rows = (normal + spam).sortedByDescending { it.time }.distinctBy { it.key }
+            return prioritizePinned(rows, organization.pinned)
+        }
+        val isSpam = filter.spam || filter.categoryId == "spam"
+        val current = if (isSpam) filter.copy(categoryId = null, archive = ArchiveScope.ALL, spam = true) else filter
+        return prioritizePinned(matchPreviews(current, hierarchy, organization, search), organization.pinned)
+    }
+
+    private fun prioritizePinned(rows: List<ConversationPreview>, pinned: Set<String>): List<ConversationPreview> =
+        if (pinned.isEmpty()) rows else rows.sortedByDescending { it.key in pinned }
+
+    private suspend fun matchPreviews(
+        filter: CategoryFilter,
+        hierarchy: CategoryHierarchy,
+        organization: ConversationOrganization,
+        search: MessageSearch
+    ): List<ConversationPreview> {
+        val coroutine = currentCoroutineContext()
+        val sender = filter.sender?.takeIf(String::isNotBlank)?.let(DeviceSms::numberKey)
+        val compiled = filter.copy(query = "", sender = sender, fromMillis = null, toMillis = null,
+            messageIntent = null, simId = null).compile(hierarchy)
+        val categoryIds = compiled.categoryIds
+        val rows = when {
+            filter.spam -> previews("spam")
+            categoryIds != null -> previewsFor(categoryIds)
+            else -> all
+        }
+        val messageScoped = filter.fromMillis != null || filter.toMillis != null ||
+            filter.messageIntent != null || filter.simId != null
+        val matches = rows.mapNotNull { row ->
+            coroutine.ensureActive()
+            val entries = threads[row.key].orEmpty()
+            val restricted = if (messageScoped) {
+                entries.filter { entry ->
+                    coroutine.ensureActive()
+                    entry.spam == filter.spam &&
+                        (categoryIds == null || entry.classifiedAs.any { it in categoryIds }) &&
+                        (filter.fromMillis == null || entry.time >= filter.fromMillis) &&
+                        (filter.toMillis == null || entry.time <= filter.toMillis) &&
+                        (filter.messageIntent == null || entry.intent == filter.messageIntent) &&
+                        (filter.simId == null || entry.simId == filter.simId)
+                }
+            } else null
+            val preview = if (restricted == null) row else {
+                val latest = restricted.maxByOrNull(Entry::time) ?: return@mapNotNull null
+                val unread = if (filter.spam) 0 else restricted.count(Entry::unread)
+                val incomingId = restricted.asSequence().filter { it.id != null }.maxByOrNull(Entry::time)?.id
+                row.copy(
+                    body = latest.body, time = latest.time, unread = unread > 0,
+                    unreadCount = unread, incomingSmsId = incomingId
+                )
+            }
+            val allowed = compiled.matches(
+                CategoryFilterRow(
+                    categoryIds = row.categoryIds,
+                    unread = preview.unread,
+                    knownContact = row.knownContact,
+                    archived = row.key in organization.archived,
+                    spam = filter.spam,
+                    pinned = row.key in organization.pinned,
+                    sender = row.key,
+                    time = preview.time,
+                    searchText = ""
+                )
+            )
+            val matchesText = allowed && (filter.query.isBlank() || search.matches(row.key) || search.matches(row.name) ||
+                (restricted ?: entries).any { entry ->
+                    coroutine.ensureActive()
+                    entry.spam == filter.spam && search.matches(entry.body)
+                })
+            if (!matchesText) return@mapNotNull null
+            val latest = if (!filter.spam && categoryIds != null && !messageScoped) latestInboxPreview[row.key] else null
+            if (latest == null) preview else preview.copy(body = latest.body, time = latest.time)
+        }
+        return if (messageScoped || categoryIds != null) matches.sortedByDescending(ConversationPreview::time) else matches
+    }
+
     suspend fun search(categoryId: String?, query: String, mode: SearchMatch = SearchMatch.CONTAINS): List<ConversationPreview> {
+        return searchRows(previews(categoryId), categoryId == "spam", query, mode)
+    }
+
+    suspend fun searchRows(rows: List<ConversationPreview>, spam: Boolean, query: String, mode: SearchMatch): List<ConversationPreview> {
         val matcher = MessageSearch(query, mode)
         if (!matcher.valid) return emptyList()
-        val rows = previews(categoryId)
         if (query.isBlank()) return rows
         val coroutine = currentCoroutineContext()
         return rows.filter { row ->
             coroutine.ensureActive()
             matcher.matches(row.key) || matcher.matches(row.name) ||
-                threads[row.key].orEmpty().any { it.spam == (categoryId == "spam") && matcher.matches(it.body) }
+                threads[row.key].orEmpty().any {
+                    coroutine.ensureActive()
+                    it.spam == spam && matcher.matches(it.body)
+                }
         }
     }
 
     private data class Entry(
         val address: String, val name: String, val body: String, val time: Long,
         val unread: Boolean, val spam: Boolean, val id: Long? = null, val category: String? = null
-    )
+    ) {
+        var classifiedAs: Set<String> = emptySet()
+        var intent: String? = null
+        var simId: Int? = null
+    }
 
     companion object {
         suspend fun build(
@@ -64,7 +236,9 @@ class ConversationIndex private constructor(
             contacts: List<DeviceContact>, categories: List<SmsCategory>,
             legacyMoves: Map<String, String> = emptyMap(),
             oneTimeMoves: Map<String, CategoryMove> = emptyMap(),
-            rules: Map<String, String> = emptyMap()
+            rules: Map<String, String> = emptyMap(),
+            taxonomy: CategoryTaxonomy = CategoryTaxonomy.resolve(categories),
+            incomingSubscriptionIds: Map<Long, Int> = emptyMap()
         ): ConversationIndex {
             val coroutine = currentCoroutineContext()
             val byNumber = mutableMapOf<String, DeviceContact>()
@@ -86,15 +260,22 @@ class ConversationIndex private constructor(
             incoming.forEach {
                 put(Entry(it.senderHandle, it.sender, it.body, it.receivedAtMillis, !it.isRead,
                     isConfirmedSpam(it.priority, it.filterReason), it.externalSmsId,
-                    CandidateClassification.assignedCategory(it.filterReason)))
+                    CandidateClassification.assignedCategory(it.filterReason)).apply {
+                    simId = it.externalSmsId?.let(incomingSubscriptionIds::get)
+                })
             }
-            outgoing.forEach { put(Entry(it.address, it.address, it.body, it.dateMillis, false, false)) }
+            outgoing.forEach { message ->
+                put(Entry(message.address, message.address, message.body, message.dateMillis, false, false).apply {
+                    simId = message.subscriptionId
+                })
+            }
 
             val results = linkedMapOf<String, MutableList<ConversationPreview>>("spam" to mutableListOf())
             val matchers = categories.associate { category ->
                 results[category.id] = mutableListOf()
                 category.id to SmsCategoryMatcher(category)
             }
+            fun knownAssignment(id: String?): String? = id?.takeIf { taxonomy.hierarchy.node(it) != null }
             val keywordMatchers = matchers.filterValues { it.hasKeywords }
             val exactMatches = mutableMapOf<String, List<String>>()
             val all = ArrayList<ConversationPreview>(threads.size)
@@ -109,7 +290,7 @@ class ConversationIndex private constructor(
                 fun preview(entry: Entry, count: Int, categories: List<String> = emptyList()) = ConversationPreview(
                     key, entry.address, name, contact?.photoUri, entry.body, entry.time, count > 0, count,
                     knownContact = contact != null, incomingSmsId = if (entry.spam) entry.id else incomingId,
-                    categoryIds = categories
+                    categoryIds = categories, isSpam = entry.spam
                 )
                 val matches = mutableMapOf<String, Entry>()
                 val counts = mutableMapOf<String, Int>()
@@ -121,9 +302,18 @@ class ConversationIndex private constructor(
                         return@entryLoop
                     }
                     val move = oneTimeMoves[key]?.takeIf { entry.time <= it.beforeOrAt }?.category
-                    val assigned = (entry.category ?: move ?: rules[key] ?: legacyMoves[key])?.takeIf { it in matchers }
-                    if (assigned != null) matched.add(assigned)
-                    else {
+                    val assigned = knownAssignment(entry.category) ?: knownAssignment(move) ?:
+                        knownAssignment(rules[key]) ?: knownAssignment(legacyMoves[key])
+                    val external = taxonomy.snapshot?.let {
+                        taxonomy.classification(CategoryClassificationInput(entry.address, entry.body))
+                    }
+                    entry.intent = external?.messageIntent
+                    if (assigned != null) {
+                        matched.add(assigned)
+                    } else if (external != null && (external.categoryIds.isNotEmpty() || external.organizationId != null)) {
+                        matched.addAll(external.categoryIds)
+                        external.organizationId?.let(matched::add)
+                    } else {
                         matched.addAll(exactMatches.getOrPut(entry.address) {
                             val sender = normalizedSmsSender(entry.address)
                             val exact = matchers.filterValues { it.matchesSender(sender) }.keys
@@ -135,6 +325,7 @@ class ConversationIndex private constructor(
                             keywordMatchers.forEach { (id, matcher) -> if (matcher.matchesWords(words)) matched.add(id) }
                         }
                     }
+                    if (matched.isNotEmpty()) entry.classifiedAs = matched
                     for (id in matched) {
                         if ((matches[id]?.time ?: Long.MIN_VALUE) < entry.time) matches[id] = entry
                         if (entry.unread) counts[id] = (counts[id] ?: 0) + 1
@@ -146,13 +337,14 @@ class ConversationIndex private constructor(
                 }
                 matches.forEach { (id, entry) ->
                     val badges = if (id == "spam") listOf(id) else listOf(id) + matchedCategories.filterNot { it == id }
-                    results.getValue(id).add(preview(entry, counts[id] ?: 0, badges))
+                    results.getOrPut(id, ::mutableListOf).add(preview(entry, counts[id] ?: 0, badges))
                 }
             }
             return ConversationIndex(
                 all.sortedByDescending { it.time },
                 results.mapValues { (_, rows) -> rows.sortedByDescending { it.time } },
-                threads
+                threads,
+                taxonomy
             )
         }
     }

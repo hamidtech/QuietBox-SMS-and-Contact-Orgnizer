@@ -17,6 +17,8 @@ sequenceDiagram
 
 During chat, the **Go to latest message** action is placed above the composer when the newest SMS is out of view. A new arrival while reading older SMS leaves the reader in place. The user story records alternative flows, platform constraints and failure behavior.
 
+Day dividers use the displayed messages' local dates. The reversed chat list places each divider visually above the first message of that date.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

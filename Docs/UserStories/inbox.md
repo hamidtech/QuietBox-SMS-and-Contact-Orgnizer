@@ -12,7 +12,7 @@
 ## Main flow
 
 1. Read latest eligible thread previews.
-2. Switch between All, Unread, Contacts and categories.
+2. Choose All, Unread or a named category scope. Apply contact and advanced filters where needed.
 3. Open a conversation.
 
 ## Alternative flows
@@ -28,6 +28,10 @@ Show loading, no conversation or access recovery states as appropriate.
 1. Pinned threads stay identifiable.
 2. Unread is identifiable without color.
 3. A spam row cannot conceal a clean sibling.
+4. A day divider appears above the first displayed SMS of that local day, including the newest day and filtered results.
+5. The current category and quick filters remain selected on return from a chat. Tapping the active scope again returns to the newest conversations.
+
+6. Switching a populated scope animates when allowed by Android. Category membership and the latest eligible preview text remain distinct.
 
 ## Related components and tests
 

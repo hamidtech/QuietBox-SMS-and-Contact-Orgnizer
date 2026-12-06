@@ -30,8 +30,11 @@ import com.example.domain.ConversationOrganization
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Label
@@ -39,7 +42,6 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import com.example.ui.components.SpamCandidateActivity
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -70,11 +72,22 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.CategoryColor
 import com.example.domain.SmsCategory
+import com.example.domain.ArchiveScope
+import com.example.domain.CategoryFilter
+import com.example.domain.CategorySearchScope
+import com.example.domain.CategoryTaxonomy
+import com.example.domain.SmartView
+import com.example.data.local.CategoryNavigationState
+import com.example.data.sms.DeviceSms
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.saveable.Saver
+import kotlinx.serialization.json.Json
 import com.example.ui.components.ContactAvatar
 import com.example.ui.components.SmsAccessGuide
 import com.example.ui.components.SmsNotificationAccess
@@ -114,95 +127,199 @@ fun ConversationsScreen(
     onPermissionResult: () -> Unit,
     onOpenChat: (String, Boolean) -> Unit,
     onRestoreSpam: (Long) -> Unit,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    onManageCategories: () -> Unit,
+    onCategoryPolicy: (String) -> Unit,
+    categoryNavigation: CategoryNavigationState,
+    updateNavigation: ((CategoryNavigationState) -> CategoryNavigationState) -> Unit
 ) {
     val role = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onPermissionResult() }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onPermissionResult() }
-    var search by rememberSaveable { mutableStateOf("") }
+    val defaultTaxonomy = remember(categories) { CategoryTaxonomy.resolve(categories) }
+    val taxonomy = index?.taxonomy ?: defaultTaxonomy
+    val hierarchy = taxonomy.hierarchy
+    val locale = LocalConfiguration.current.locales[0]
+    val initialFilter = remember(categoryAtLaunch, unreadAtLaunch, defaultSearch) {
+        CategoryFilter(
+            categoryId = categoryAtLaunch?.takeUnless { it == "spam" },
+            unread = true.takeIf { unreadAtLaunch },
+            spam = categoryAtLaunch == "spam",
+            searchMatch = defaultSearch
+        )
+    }
+    var filter by rememberSaveable(unreadAtLaunch, categoryAtLaunch, stateSaver = categoryFilterSaver) {
+        mutableStateOf(initialFilter)
+    }
+    LaunchedEffect(defaultSearch) {
+        if (filter.query.isBlank()) filter = filter.copy(searchMatch = defaultSearch)
+    }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
     fun closeSearch() {
         searchOpen = false
-        search = ""
+        filter = filter.copy(query = "")
     }
     BackHandler(searchOpen) { closeSearch() }
-    var categoryId by rememberSaveable(categoryAtLaunch) { mutableStateOf(categoryAtLaunch) }
-    val selectedId = categoryId?.takeIf { id -> id == "spam" || categories.any { it.id == id } }
-    val query = search.trim()
-    var mode by rememberSaveable(defaultSearch) { mutableStateOf(defaultSearch) }
-    val invalidSearch = remember(query, mode) { !MessageSearch(query, mode).valid }
-    val request = ConversationSearch(index, selectedId, query, mode)
-    val searched by produceState<Pair<ConversationSearch, List<ConversationPreview>>?>(null, request) {
-        if (query.isNotEmpty() && index != null && !invalidSearch) {
-            delay(120)
-            value = request to withContext(Dispatchers.Default) { index.search(selectedId, query, mode) }
+    val listState = rememberLazyListState()
+    var scrollRequest by remember { mutableIntStateOf(0) }
+    var animateScrollToTop by remember { mutableStateOf(false) }
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var explorerOpen by rememberSaveable { mutableStateOf(false) }
+    var explorerParent by rememberSaveable { mutableStateOf<String?>(null) }
+    var advancedOpen by rememberSaveable { mutableStateOf(false) }
+    var smartOpen by rememberSaveable { mutableStateOf(false) }
+    var activeSmartId by rememberSaveable { mutableStateOf<String?>(null) }
+    fun chooseCategory(id: String?, unread: Boolean = false) {
+        val next = filter.copy(categoryId = id, spam = false, unread = true.takeIf { unread },
+            archive = if (filter.archive == ArchiveScope.ARCHIVED) ArchiveScope.ACTIVE else filter.archive)
+        animateScrollToTop = next == filter && activeSmartId == null
+        filter = next
+        activeSmartId = null
+        pickerOpen = false
+        scrollRequest++
+        id?.let {
+            updateNavigation { state -> state.copy(recent = (listOf(id) + state.recent).distinct().take(12)) }
         }
     }
-    val categoryPreviews = when {
-        invalidSearch -> emptyList()
-        query.isEmpty() -> index?.previews(selectedId)
-        else -> searched?.takeIf { it.first == request }?.second
-    }
-    var archive by rememberSaveable { mutableStateOf(false) }
-    var unreadOnly by rememberSaveable(unreadAtLaunch) { mutableStateOf(unreadAtLaunch) }
-    var contactFilter by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val query = filter.query.trim()
+    val mode = filter.searchMatch
+    val invalidSearch = remember(query, mode) { !MessageSearch(query, mode).valid }
+    val unreadOnly = filter.unread == true
+    val archive = filter.archive == ArchiveScope.ARCHIVED
+    val contactFilter = filter.knownContact
     var requestedContactFilter by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var requestedSmartId by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         onContactsPermission()
-        if (granted && requestedContactFilter != null) {
-            categoryId = null
-            unreadOnly = false
-            archive = false
-            contactFilter = requestedContactFilter
+        if (granted) {
+            val savedView = categoryNavigation.smartViews.firstOrNull { it.id == requestedSmartId }
+            if (savedView != null) {
+                filter = savedView.filterDefinition
+                activeSmartId = savedView.id
+                smartOpen = false
+                searchOpen = filter.query.isNotBlank()
+                scrollRequest++
+            } else if (requestedContactFilter != null) {
+                filter = filter.copy(knownContact = requestedContactFilter)
+            }
         }
         requestedContactFilter = null
+        requestedSmartId = null
     }
-    LaunchedEffect(contactsGranted) { if (!contactsGranted) contactFilter = null }
+    LaunchedEffect(contactsGranted) {
+        if (contactsGranted) {
+            val pending = categoryNavigation.smartViews.firstOrNull { it.id == requestedSmartId }
+            if (pending != null) {
+                filter = pending.filterDefinition
+                activeSmartId = pending.id
+                searchOpen = filter.query.isNotBlank()
+                smartOpen = false
+                scrollRequest++
+            } else if (requestedContactFilter != null) {
+                filter = filter.copy(knownContact = requestedContactFilter)
+            }
+            requestedContactFilter = null
+            requestedSmartId = null
+        }
+    }
     var trashAddresses by remember { mutableStateOf<List<String>?>(null) }
     var moveAddresses by remember { mutableStateOf<List<String>?>(null) }
     var moveCategory by remember { mutableStateOf<SmsCategory?>(null) }
     var selecting by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var selected by remember { mutableStateOf<Map<String, ConversationPreview>>(emptyMap()) }
     fun clearSelection() {
         selecting = false
         selected = emptyMap()
     }
     fun toggle(preview: ConversationPreview) {
-        selected = if (preview.key in selected) selected - preview.key else selected + (preview.key to preview.address)
+        selected = if (preview.key in selected) selected - preview.key else selected + (preview.key to preview)
     }
     BackHandler(selecting) { clearSelection() }
     val direction = LocalLayoutDirection.current
     val startToEnd = if (direction == LayoutDirection.Ltr) rightSwipe else leftSwipe
     val endToStart = if (direction == LayoutDirection.Ltr) leftSwipe else rightSwipe
-    val counts = remember(index, categories, organization.archived, archive) {
-        (listOf(null, "spam") + categories.map { it.id }).associateWith { id ->
-            index?.previews(id).orEmpty().sumOf {
-                if ((it.key in organization.archived) == archive) it.unreadCount else 0
-            }
+    val counts by produceState(emptyMap<String?, CategoryCount>(), index, hierarchy, organization.archived, filter.archive) {
+        value = withContext(Dispatchers.Default) {
+            index?.categoryCounts(hierarchy, organization, filter.archive)
+                ?.mapValues { (_, count) -> CategoryCount(count.conversations, count.unread) }.orEmpty()
         }
     }
-    val contactCounts = remember(index, organization.archived, archive) {
-        index?.previews(null).orEmpty().filter { (it.key in organization.archived) == archive }
-            .groupingBy { it.knownContact }.fold(0) { count, row -> count + row.unreadCount }
-    }
     var menuKey by remember { mutableStateOf<String?>(null) }
-    val previews = remember(categoryPreviews, organization.archived, organization.pinned, archive, unreadOnly, contactFilter, selectedId) {
-        categoryPreviews?.filter {
-            (selectedId == "spam" || (it.key in organization.archived) == archive) && (!unreadOnly || it.unread) &&
-                (contactFilter == null || it.knownContact == contactFilter)
-        }?.let { rows -> if (organization.pinned.isEmpty()) rows else rows.sortedByDescending { it.key in organization.pinned } }
+    val request = filter.copy(query = query)
+    val results by produceState<Pair<CategoryFilter, List<ConversationPreview>>?>(null, index, request, hierarchy, organization, contactsGranted) {
+        if (query.isNotEmpty()) delay(120)
+        if (index != null) value = request to withContext(Dispatchers.Default) {
+            if (request.knownContact != null && !contactsGranted) emptyList()
+            else index.filterPreviews(request, hierarchy, organization)
+        }
+    }
+    val previews = if (index == null) null else results?.takeIf { it.first == request }?.second
+    LaunchedEffect(scrollRequest, previews != null) {
+        if (scrollRequest > 0 && previews != null) {
+            if (animateScrollToTop) listState.animateScrollToItem(0) else listState.scrollToItem(0)
+            animateScrollToTop = false
+            scrollRequest = 0
+        }
+    }
+    LaunchedEffect(request) {
+        clearSelection()
     }
 
-    val unmatchedDrafts = remember(index, drafts, selectedId, unreadOnly, contactFilter, archive, query, mode) {
-        if (index == null || selectedId != null || unreadOnly || contactFilter != null || archive) emptyMap()
+    val unmatchedDrafts = remember(index, drafts, request) {
+        if (index == null || request.copy(query = "", searchMatch = SearchMatch.CONTAINS,
+                searchScope = CategorySearchScope.CURRENT_VIEW) != CategoryFilter()) emptyMap()
         else {
             val matcher = MessageSearch(query, mode)
             drafts.filter { (address, body) ->
-                !index.containsThread(address) && matcher.valid && (matcher.matches(address) || matcher.matches(body))
+                !index.containsThread(DeviceSms.numberKey(address)) &&
+                    matcher.valid && (matcher.matches(address) || matcher.matches(body))
             }
         }
     }
+    val smartCounts by produceState(emptyMap<String, CategoryCount>(), smartOpen, index, hierarchy, organization,
+        categoryNavigation.smartViews, contactsGranted) {
+        if (smartOpen && index != null) value = withContext(Dispatchers.Default) {
+            categoryNavigation.smartViews.associate { view ->
+                val rows = if (view.filterDefinition.knownContact != null && !contactsGranted) emptyList()
+                    else index.filterPreviews(view.filterDefinition, hierarchy, organization)
+                view.id to CategoryCount(rows.size, rows.sumOf { it.unreadCount })
+            }
+        }
+    }
+    if (explorerOpen) {
+        CategoryExplorer(hierarchy, categoryNavigation, counts, explorerParent,
+            { explorerParent = it }, { explorerOpen = false },
+            { chooseCategory(it); explorerOpen = false }, onManageCategories, onCategoryPolicy, updateNavigation)
+        return
+    }
+    val simLines = remember(advancedOpen, context) { if (advancedOpen) DeviceSms.activeLines(context) else emptyList() }
+    if (advancedOpen) ConversationFilters(filter, taxonomy.supportedIntents, simLines, { advancedOpen = false }, {
+        filter = it
+        activeSmartId = null
+        advancedOpen = false
+        scrollRequest++
+    }, {
+        filter = CategoryFilter(searchMatch = mode)
+        activeSmartId = null
+        advancedOpen = false
+        scrollRequest++
+    })
+    fun openSmart(view: SmartView) {
+        if (view.filterDefinition.knownContact != null && !contactsGranted) {
+            requestedSmartId = view.id
+            requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
+                contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+            }
+            return
+        }
+        filter = view.filterDefinition
+        activeSmartId = view.id
+        smartOpen = false
+        searchOpen = filter.query.isNotBlank()
+        scrollRequest++
+    }
+    if (smartOpen) SmartViewsSheet(categoryNavigation, request, smartCounts, { smartOpen = false }, ::openSmart, updateNavigation)
 
     Column(Modifier.fillMaxSize()) {
         if (selecting) {
@@ -211,9 +328,9 @@ fun ConversationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("${selected.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = { selected = selected + previews.orEmpty().associate { it.key to it.address } }) { Text("Select all") }
-                TextButton(onClick = { moveAddresses = selected.values.toList() }, enabled = selected.isNotEmpty()) { Text("Move") }
-                TextButton(onClick = { trashAddresses = selected.values.toList() }, enabled = selected.isNotEmpty()) { Text("Delete") }
+                TextButton(onClick = { selected = selected + previews.orEmpty().filterNot { it.isSpam }.associateBy { it.key } }) { Text("Select all") }
+                TextButton(onClick = { moveAddresses = selected.values.map { it.address } }, enabled = selected.isNotEmpty()) { Text("Move") }
+                TextButton(onClick = { trashAddresses = selected.values.map { it.address } }, enabled = selected.isNotEmpty()) { Text("Delete") }
                 TextButton(onClick = ::clearSelection) { Text("Done") }
             }
         } else TopAppBar(
@@ -250,84 +367,161 @@ fun ConversationsScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            QuietBoxSearch(search, { search = it }, stringResource(R.string.qb_search_inbox), Modifier.weight(1f),
+            QuietBoxSearch(filter.query, { filter = filter.copy(query = it); activeSmartId = null }, stringResource(R.string.qb_search_inbox), Modifier.weight(1f),
                 error = if (invalidSearch) stringResource(R.string.qb_bad_regex) else null,
                 focusRequester = searchFocus)
-            SearchModeMenu(mode) { mode = it }
+            SearchModeMenu(mode) { filter = filter.copy(searchMatch = it); activeSmartId = null }
             LaunchedEffect(Unit) { searchFocus.requestFocus() }
         }
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                InboxChip(stringResource(R.string.qb_all), selectedId == null && !unreadOnly && !archive && contactFilter == null,
-                    palette, CategoryColor.BLUE, {
-                        categoryId = null
-                        unreadOnly = false
-                        archive = false
-                        contactFilter = null
-                    }, counts[null] ?: 0)
-            }
-            item {
-                InboxChip(stringResource(R.string.qb_unread), unreadOnly, palette, CategoryColor.BLUE, {
-                    categoryId = null
-                    archive = false
-                    contactFilter = null
-                    unreadOnly = true
-                }, counts[null] ?: 0)
-            }
-            items(listOf(true, false)) { known ->
-                InboxChip(if (known) stringResource(R.string.qb_contacts) else stringResource(R.string.qb_non_contacts), contactFilter == known, palette, CategoryColor.BLUE, {
-                    if (!contactsGranted) {
-                        requestedContactFilter = known
-                        requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
-                            contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+        if (pickerOpen) {
+            CategoryPicker(hierarchy, categoryNavigation, filter.categoryId, counts, { pickerOpen = false },
+                { chooseCategory(it) }, { pickerOpen = false; explorerOpen = true },
+                onUnread = { chooseCategory(null, unread = true) })
+        }
+        val pinnedCategories = categoryNavigation.preferences.pinned
+            .filterNot { it in categoryNavigation.preferences.hidden }
+            .mapNotNull(hierarchy::node).filter { it.enabled }
+        val pinnedViews = categoryNavigation.smartViews.filter { it.pinned }.sortedBy { it.sortOrder }
+        val selectedCategory = filter.categoryId?.let { hierarchy.categoryPath(it, locale).ifBlank { null } }
+        val categoryPickerLabel = stringResource(R.string.qbc_choose_category)
+        val categoryLabel = selectedCategory ?: stringResource(R.string.qbc_categories)
+        val compactCategoryPicker = LocalConfiguration.current.screenWidthDp < 360
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalIconButton(onClick = { smartOpen = true }) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.qbc_smart_views))
+                }
+                VerticalDivider(Modifier.padding(horizontal = 4.dp).height(24.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant)
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    LazyRow(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        item {
+                            InboxChip(stringResource(R.string.qb_all), filter.categoryId == null && !filter.spam && !unreadOnly && !archive && activeSmartId == null,
+                                palette, CategoryColor.BLUE, { chooseCategory(null) }, counts[null]?.unread ?: 0)
                         }
-                    } else {
-                        categoryId = null
-                        unreadOnly = false
-                        archive = false
-                        contactFilter = known
+                        item {
+                            FilterChip(
+                                selected = selectedCategory != null && !filter.spam && activeSmartId == null,
+                                onClick = { pickerOpen = true },
+                                label = {
+                                    if (compactCategoryPicker) Icon(Icons.Default.Label, contentDescription = null)
+                                    else Text(categoryLabel, Modifier.widthIn(max = 132.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                },
+                                trailingIcon = if (compactCategoryPicker) null else {
+                                    { Icon(Icons.Default.ArrowDropDown, contentDescription = null) }
+                                },
+                                modifier = Modifier.semantics {
+                                    contentDescription = categoryPickerLabel
+                                    if (compactCategoryPicker && selectedCategory != null) stateDescription = selectedCategory
+                                }
+                            )
+                        }
+                        item {
+                            InboxChip(stringResource(R.string.qb_unread),
+                                unreadOnly && filter.categoryId == null && !filter.spam && !archive && activeSmartId == null,
+                                palette, CategoryColor.BLUE, { chooseCategory(null, unread = true) })
+                        }
+                        items(pinnedCategories.take(3), key = { "category:${it.id}" }) { node ->
+                            InboxChip(node.categoryName(locale), filter.categoryId == node.id && !filter.spam && activeSmartId == null,
+                                palette, categories.firstOrNull { it.id == node.id }?.color ?: CategoryColor.BLUE,
+                                { chooseCategory(node.id) }, counts[node.id]?.unread ?: 0)
+                        }
+                        items(pinnedViews.take((3 - pinnedCategories.size).coerceAtLeast(0)), key = { "view:${it.id}" }) { view ->
+                            val color = CategoryColor.entries.firstOrNull { it.name == view.colorKey } ?: CategoryColor.BLUE
+                            InboxChip(view.name, activeSmartId == view.id, palette, color, { openSmart(view) })
+                        }
+                        if (pinnedCategories.size > 3) {
+                            item { TextButton(onClick = { pickerOpen = true }) { Text(stringResource(R.string.qbc_more)) } }
+                        }
                     }
-                }, if (contactsGranted) contactCounts[known] ?: 0 else 0,
-                    icon = if (known) R.drawable.qb_feature_contacts else null)
+                }
+            }
+        }
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(listOf(true, false)) { known ->
+                InboxChip(if (known) stringResource(R.string.qb_contacts) else stringResource(R.string.qb_non_contacts),
+                    contactFilter == known, palette, CategoryColor.BLUE, {
+                        if (!contactsGranted) {
+                            requestedContactFilter = known
+                            requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
+                                contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                            }
+                        } else {
+                            filter = filter.copy(knownContact = if (contactFilter == known) null else known)
+                            activeSmartId = null
+                        }
+                    }, icon = if (known) R.drawable.qb_feature_contacts else null)
             }
             item {
-                InboxChip("Spam", selectedId == "spam", palette, CategoryColor.AMBER, {
-                    categoryId = "spam"
-                    unreadOnly = false
-                    contactFilter = null
-                    archive = false
-                }, counts["spam"] ?: 0, icon = categoryFeatureIcon("spam"))
-            }
-            items(categories, key = { it.id }) { category ->
-                InboxChip(category.name, selectedId == category.id, palette, category.color, {
-                    categoryId = category.id
-                    unreadOnly = false
-                    contactFilter = null
-                    archive = false
-                }, counts[category.id] ?: 0, icon = categoryFeatureIcon(category.id))
+                InboxChip(stringResource(R.string.qbc_spam), filter.spam, palette, CategoryColor.AMBER, {
+                    animateScrollToTop = filter.spam && activeSmartId == null
+                    filter = filter.copy(spam = true, categoryId = null, unread = null)
+                    activeSmartId = null
+                    scrollRequest++
+                }, counts["spam"]?.unread ?: 0, icon = categoryFeatureIcon("spam"))
             }
             item {
-                InboxChip("Archived", archive, palette, CategoryColor.BLUE, {
-                    categoryId = null
-                    unreadOnly = false
-                    contactFilter = null
-                    archive = !archive
+                InboxChip(stringResource(R.string.qbc_archived), archive && !filter.spam, palette, CategoryColor.BLUE, {
+                    animateScrollToTop = archive && !filter.spam && activeSmartId == null
+                    filter = filter.copy(spam = false, categoryId = null, unread = null, archive = ArchiveScope.ARCHIVED)
+                    activeSmartId = null
+                    scrollRequest++
                 }, icon = R.drawable.qb_feature_archive)
             }
+            item { TextButton(onClick = { advancedOpen = true }) { Text(stringResource(R.string.qbc_filters)) } }
+        }
+        if (filter.query.isNotBlank() || filter.unread == false || filter.pinnedOnly || filter.sender != null ||
+            filter.fromMillis != null || filter.toMillis != null || filter.archive == ArchiveScope.ALL ||
+            !filter.includeDescendants || filter.messageIntent != null || filter.simId != null
+        ) {
+            val searchLabel = if (filter.searchScope == CategorySearchScope.ALL_MESSAGES)
+                R.string.qbc_search_all else R.string.qbc_search_current
+            val activeFilters = listOfNotNull(
+                FilterRemoval(stringResource(searchLabel)) { filter.copy(query = "") }.takeIf { filter.query.isNotBlank() },
+                FilterRemoval(stringResource(R.string.qbc_read)) { filter.copy(unread = null) }.takeIf { filter.unread == false },
+                FilterRemoval(stringResource(R.string.qbc_pinned)) { filter.copy(pinnedOnly = false) }.takeIf { filter.pinnedOnly },
+                FilterRemoval(stringResource(R.string.qbc_sender)) { filter.copy(sender = null) }.takeIf { filter.sender != null },
+                FilterRemoval(stringResource(R.string.qbc_date_range)) { filter.copy(fromMillis = null, toMillis = null) }
+                    .takeIf { filter.fromMillis != null || filter.toMillis != null },
+                FilterRemoval(stringResource(R.string.qbc_all_archive)) { filter.copy(archive = ArchiveScope.ACTIVE) }
+                    .takeIf { filter.archive == ArchiveScope.ALL },
+                FilterRemoval(stringResource(R.string.qbc_category_only)) { filter.copy(includeDescendants = true) }
+                    .takeIf { !filter.includeDescendants },
+                filter.messageIntent?.let { FilterRemoval(it) { filter.copy(messageIntent = null) } },
+                FilterRemoval("SIM") { filter.copy(simId = null) }.takeIf { filter.simId != null }
+            )
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(activeFilters) { active ->
+                    InputChip(selected = true, onClick = { filter = active.clear(); activeSmartId = null },
+                        label = { Text(active.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        trailingIcon = {
+                            Icon(Icons.Default.Close, stringResource(R.string.qbc_remove_filter, active.label), Modifier.size(16.dp))
+                        })
+                }
+            }
+        }
+        if (previews != null && request != CategoryFilter(searchMatch = mode)) {
+            Text(stringResource(R.string.qbc_results, previews.size + unmatchedDrafts.size), Modifier.padding(horizontal = 16.dp),
+                style = MaterialTheme.typography.labelMedium)
         }
         if (invalidSearch) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                TextButton(onClick = { search = "" }) { Text(stringResource(R.string.qb_reset_search)) }
+                TextButton(onClick = { filter = filter.copy(query = "") }) { Text(stringResource(R.string.qb_reset_search)) }
             }
-        } else if (previews == null) {
+        } else if (results == null || index == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(28.dp))
             }
-        } else if (previews.isEmpty() && unmatchedDrafts.isEmpty()) {
-            val emptyInbox = search.isBlank() && selectedId == null && !archive && !unreadOnly && contactFilter == null
+        } else if (previews?.isEmpty() == true && unmatchedDrafts.isEmpty()) {
+            val emptyInbox = request == CategoryFilter(searchMatch = mode)
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (emptyInbox) {
@@ -335,11 +529,18 @@ fun ConversationsScreen(
                     } else {
                         QuietBoxArtwork(R.drawable.ill_empty_search, R.drawable.ill_empty_search_dark, Modifier.size(132.dp))
                     }
-                    Text(stringResource(if (emptyInbox) R.string.qb_no_conversations else R.string.qb_no_matches))
+                    if (contactFilter != null && !contactsGranted) {
+                        TextButton(onClick = {
+                            requestedContactFilter = contactFilter
+                            requestOrOpenPermissionSettings(context, Manifest.permission.READ_CONTACTS) {
+                                contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                            }
+                        }) { Text(stringResource(R.string.qbc_contacts_required)) }
+                    } else Text(stringResource(if (emptyInbox) R.string.qb_no_conversations else R.string.qb_no_matches))
                 }
             }
         } else {
-            LazyColumn(Modifier.fillMaxWidth()) {
+            LazyColumn(Modifier.fillMaxWidth(), state = listState) {
                 items(unmatchedDrafts.entries.toList(), key = { "draft:" + it.key }) { (address, draft) ->
                     ListItem(
                         headlineContent = { Text(address) },
@@ -350,8 +551,8 @@ fun ConversationsScreen(
                         modifier = Modifier.combinedClickable(enabled = !selecting, onClick = { onOpenChat(address, false) })
                     )
                 }
-                items(previews, key = { it.key }) { preview ->
-                    val spamView = selectedId == "spam"
+                items(results?.second.orEmpty(), key = { it.key }) { preview ->
+                    val spamView = preview.isSpam
                     val swipe = rememberUpdatedState<(InboxSwipe) -> Unit> { action ->
                         when (action) {
                             InboxSwipe.TRASH -> trashAddresses = listOf(preview.address)
@@ -368,8 +569,8 @@ fun ConversationsScreen(
                     Box {
                     SwipeToDismissBox(
                         state = state,
-                        enableDismissFromStartToEnd = !selecting && !spamView && startToEnd != InboxSwipe.OFF && (startToEnd != InboxSwipe.READ || preview.incomingSmsId != null),
-                        enableDismissFromEndToStart = !selecting && !spamView && endToStart != InboxSwipe.OFF && (endToStart != InboxSwipe.READ || preview.incomingSmsId != null),
+                        enableDismissFromStartToEnd = previews != null && !selecting && !spamView && startToEnd != InboxSwipe.OFF && (startToEnd != InboxSwipe.READ || preview.incomingSmsId != null),
+                        enableDismissFromEndToStart = previews != null && !selecting && !spamView && endToStart != InboxSwipe.OFF && (endToStart != InboxSwipe.READ || preview.incomingSmsId != null),
                         backgroundContent = {
                             val leading = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
                             val action = if (leading) startToEnd else endToStart
@@ -393,14 +594,15 @@ fun ConversationsScreen(
                         }
                     ) {
                     Row(
-                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).then(
-                            if (selecting) Modifier.toggleable(
+                        Modifier.animateItem().fillMaxWidth().background(MaterialTheme.colorScheme.surface).then(
+                            if (selecting && !spamView) Modifier.toggleable(
                                 value = preview.key in selected, role = Role.Checkbox, onValueChange = { toggle(preview) }
                             ) else Modifier.pointerInput(preview.key) {
                                 awaitEachGesture { touch = awaitFirstDown(requireUnconsumed = false).position }
                             }.combinedClickable(
-                                onClick = { onOpenChat(preview.address, spamView) },
-                                onLongClick = { menuKey = preview.key },
+                                enabled = previews != null,
+                                onClick = { if (!selecting) onOpenChat(preview.address, spamView) },
+                                onLongClick = { if (!selecting) menuKey = preview.key },
                                 onLongClickLabel = "Conversation options"
                             )
                         )
@@ -408,7 +610,7 @@ fun ConversationsScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (selecting) Checkbox(checked = preview.key in selected, onCheckedChange = null)
+                        if (selecting && !spamView) Checkbox(checked = preview.key in selected, onCheckedChange = null)
                         else ContactAvatar(
                             preview.name, preview.photoUri, Modifier.size(44.dp)
                         )
@@ -421,12 +623,17 @@ fun ConversationsScreen(
                                 if (preview.key in organization.pinned) Icon(Icons.Default.PushPin, "Pinned",
                                     Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                                 preview.categoryIds.take(2).forEach { id ->
-                                    Icon(painterResource(categoryFeatureIcon(id)), categories.firstOrNull { it.id == id }?.name ?: "Spam",
-                                        Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    val label = if (id == "spam") stringResource(R.string.qbc_spam)
+                                        else hierarchy.node(id)?.categoryName(locale)
+                                    if (label != null) {
+                                        Icon(painterResource(categoryFeatureIcon(id)), label, Modifier.size(14.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                             }
                             val draft = drafts[preview.key].takeUnless { spamView }
-                            val snippet = if (draft.isNullOrBlank()) preview.body else "Draft · $draft"
+                            val snippet = if (draft.isNullOrBlank()) preview.body
+                                else stringResource(R.string.qbc_draft_preview, preview.body)
                             Text(snippet.lineSequence().joinToString(" "), maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
                                 color = if (draft.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
@@ -531,23 +738,16 @@ fun ConversationsScreen(
     }
     moveAddresses?.let { addresses ->
         val category = moveCategory
-        if (category == null) AlertDialog(
-            onDismissRequest = { moveAddresses = null },
-            title = { Text("Move to category") },
-            text = {
-                LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                    item { TextButton(onClick = {
-                        moveAddresses = null
-                        clearSelection()
-                        onMove(addresses, null, false)
-                    }) { Text("Automatic") } }
-                    items(categories, key = { it.id }) { option ->
-                        TextButton(onClick = { moveCategory = option }) { Text(option.name) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { moveAddresses = null }) { Text("Cancel") } }
-        ) else {
+        if (category == null) {
+            val allowed = remember(categories) { categories.map { it.id }.toSet() }
+            CategoryPicker(hierarchy, categoryNavigation, null, counts, { moveAddresses = null }, { id ->
+                if (id == null) {
+                    moveAddresses = null
+                    clearSelection()
+                    onMove(addresses, null, false)
+                } else moveCategory = categories.firstOrNull { it.id == id }
+            }, allowed = allowed)
+        } else {
             fun applyMove(asRule: Boolean) {
                 moveCategory = null
                 moveAddresses = null
@@ -570,7 +770,12 @@ fun ConversationsScreen(
     }
 }
 
-private data class ConversationSearch(val index: ConversationIndex?, val category: String?, val query: String, val mode: SearchMatch)
+private data class FilterRemoval(val label: String, val clear: () -> CategoryFilter)
+
+private val categoryFilterSaver = Saver<CategoryFilter, String>(
+    save = { Json.encodeToString(it) },
+    restore = { runCatching { Json.decodeFromString<CategoryFilter>(it) }.getOrNull() }
+)
 
 private class ConversationPopupPosition(private val touch: Offset, private val margin: Int) : PopupPositionProvider {
     override fun calculatePosition(
@@ -590,3 +795,4 @@ private class ConversationPopupPosition(private val touch: Offset, private val m
 }
 
 private data class ConversationAction(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val run: () -> Unit)
+

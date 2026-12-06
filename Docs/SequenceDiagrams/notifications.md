@@ -10,12 +10,14 @@ sequenceDiagram
     participant Alerts as LocalNotificationHelper
     participant OS as NotificationManager
     Receiver->>Repo: Evaluate incoming message
+    Repo->>Repo: Resolve per-field alert policy
     Repo->>Alerts: Request eligible conversation alert
-    Alerts->>Alerts: Build chronological MessagingStyle
+    Alerts->>Alerts: Resolve contact name or sender address
+    Alerts->>Alerts: Build chronological expanded SMS text
     Alerts->>OS: Post stable endpoint notification
 ```
 
-When an existing SMS channel lacks the importance or vibration setting for an alert, the user can review it from Inbox or Notifications settings.
+Android controls how the system header appears. The private conversation notification carries the sender's identity for the expanded view, and the public lock-screen version continues to respect privacy settings. When an existing SMS channel lacks the importance or vibration setting for an alert, the user can review it from Inbox or Notifications settings.
 
 ```mermaid
 sequenceDiagram

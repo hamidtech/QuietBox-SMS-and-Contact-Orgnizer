@@ -12,8 +12,8 @@
 ## Main flow
 
 1. Build notification for normalized endpoint.
-2. Append eligible messages in chronological order while the endpoint still uses the same channel.
-3. Post using Android's MessagingStyle.
+2. Append eligible messages in chronological order. Replace the alert if its channel changes.
+3. Post with the sender as the title and chronological SMS text in the expanded body.
 
 ## Alternative flows
 
@@ -29,6 +29,7 @@ Permission denial, DND, channel muting or lock-screen privacy restrict presentat
 2. The action targets the exact latest message and correct address.
 3. New SMS and urgent channels start at high importance with vibration enabled. Existing channel choices are preserved.
 4. The settings link opens Android controls when the channel needs attention. Android controls final heads-up and vibration behavior.
+5. On an unlocked phone with previews enabled, identify each sender by the saved name or by its address in both collapsed and expanded alerts.
 
 ## Related components and tests
 
@@ -37,7 +38,7 @@ Permission denial, DND, channel muting or lock-screen privacy restrict presentat
 
 ## Current behavior
 
-On Android 8 and later, **Categories** in Android notification settings contains a channel for each QuietBox category. Each channel uses its category’s name. An explicit assignment wins, followed by sender, prefix and other matching rules in order. The message uses one channel, including the fallback SMS or urgent channel when it has no category match. If a new SMS changes the channel for its endpoint, QuietBox replaces the preceding alert with the new channel. The expanded notification uses the sender and text, subject to Android privacy controls. See the [Tapback behavior](../UX/Shared-Controls-and-Conversation-Actions.md#iphone-tapback-over-sms) for supported reactions.
+On Android 8 and later, **Categories** in Android notification settings contains the built-in and any previously created category channels. Each alert uses a single eligible channel. A match without its own channel can fall back to the SMS or urgent channel. The expanded notification shows the sender above the latest text, subject to app preview settings and Android privacy controls. [Policy precedence](../Architecture/Category-Experience.md#android-notification-policy) See the [Tapback behavior](../UX/Shared-Controls-and-Conversation-Actions.md#iphone-tapback-over-sms) for supported reactions.
 
 ---
 

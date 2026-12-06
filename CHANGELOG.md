@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.9.0-rc.3 · Release candidate
+
+### Added
+
+- Browse and search the Inbox category hierarchy, pin shortcuts, and choose how branches appear.
+- Combine category, contact, unread, date, sender and conversation controls. Save a reusable Smart View and pin it for quick access.
+- Set an alert policy for a category and its descendants. Conversation settings can override inherited defaults. Android still controls channel-level behavior.
+
+### Changed
+
+- Group related Settings destinations and give each destination a distinctive leading icon.
+- Keep quick filters independent when switching Inbox categories. Selecting the active scope again returns to the newest conversation.
+
+### Fixed
+
+- Carry the contact name or sender address in the expanded conversation notification.
+- Update a conversation with incoming SMS while it stays open and reveal newly sent SMS above the composer.
+- Place chat day dividers above the first message for their displayed local date.
+- Limit outbound SMS reply quotes to the first line while retaining the original-message link in QuietBox.
+
 ## 2.8.1
 
 ### Added

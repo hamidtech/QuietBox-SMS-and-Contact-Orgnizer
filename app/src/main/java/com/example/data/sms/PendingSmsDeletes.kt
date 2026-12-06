@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 object PendingSmsDeletes {
     const val WINDOW_MILLIS = 5 * 60_000L
-    const val NOTIFICATION_WINDOW_MILLIS = 5_000L
+    const val NOTIFICATION_BATCH_PREFIX = "notification-"
     private const val BATCH = "batch"
 
     fun schedule(context: Context, batch: String, deadline: Long): Operation {
@@ -56,14 +56,15 @@ object PendingSmsDeletes {
                 removed.map(PendingSmsDeletion::externalSmsId).chunked(400)
                     .forEach { dao.deleteIndexedSms(it) }
                 dao.clearPendingSms(batch)
-                LocalNotificationHelper(context).clearNotificationDeleteFeedback(batch)
                 Result.success()
             } catch (exception: RuntimeException) {
                 if (exception is kotlinx.coroutines.CancellationException) throw exception
                 dao.clearPendingSms(batch)
-                LocalNotificationHelper(context).showSmsNotice(
-                    "SMS deletion interrupted", "Remaining messages are available in your inbox."
-                )
+                if (!batch.startsWith(NOTIFICATION_BATCH_PREFIX)) {
+                    LocalNotificationHelper(context).showSmsNotice(
+                        "SMS deletion interrupted", "Remaining messages are available in your inbox."
+                    )
+                }
                 Result.failure()
             }
         }
