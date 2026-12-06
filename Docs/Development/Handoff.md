@@ -5,7 +5,7 @@
 - [PR #9](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/9) merged into the 2.9 preview as `1109172`. [PR #7](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/7) targets main and remains draft at this checkpoint.
 - Android CI and documentation CI completed successfully for the PR #7 preview head. The rc.6 preview build also passed its Android CI. These executions establish the checked behavior of their respective commits. They do not cover the next preview branch. [Integration Android CI](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47518692110) · [Integration docs CI](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47518692128) · [rc.6 Android CI](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47515914338)
 - Signed candidate identity and real-device in-place upgrade have separate evidence requirements. Use the existing permanent signing key through GitHub Actions. Record the verified APK application ID, version, certificate fingerprint and SHA-256 against the exact candidate before sharing it. Follow the [release checklist](../QA/Release-Checklist.md).
-- Research export must remain absent from source, built APK and app routes. [PR #8](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/8) stays outside the release path.
+- [PR #8](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/8) was closed without merging. Its export work remains on its original branch. The source and APK checks on the release path verify the absence of Research Export.
 - The Rule Intelligence research baseline is sufficient for a limited rollout. [Catalog v3](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/11) was merged to main as `4dd3d97`. It carries vetted exact sender classifications and uses the installed app’s update flow. Verify an existing installation receives the rules and can classify newly received SMS and, where requested, existing SMS.
 
 ## Approved work for the next preview
@@ -30,6 +30,18 @@ Each entry is an acceptance target. Record the implementation commit and relevan
 | 14 | Heart doodles | Apply the approved heart artwork and check legibility in light and dark themes. |
 | 15 | Chat action placement | Place Search and Starred on the right, and keep the operator control in its current position. |
 | 16 | New messages while scrolled | Show the incoming count beside the jump-to-latest action. Reconcile read state and the count after the incoming messages are viewed. |
+
+## Category navigation review
+
+The [approved category Inbox decision](../UX/Category-Inbox-Decision.md) supersedes the previous direct sparkle shortcut to Smart Views. On the category review branch, retest sparkle → Explorer → category Inbox, Back restoring the same Explorer parent, All messages returning to All, and independent All, Unread and Spam access. Retest Smart Views through its Explorer utility and verify that opening a category does not apply a rule. Runtime evidence belongs with the exact candidate and remains pending until a run is recorded.
+
+The `preview/quietbox-2.9.0-rc.8` candidate starts from rc.7. It adds the separate category Inbox, shared Persian and English entry alignment, and a local Spam learning view. Owner review of category navigation gates integration into main. The signing workflow remains on main and uses the existing release key.
+
+## Research evidence
+
+The independent Rule Intelligence v0.4 package passed checksum verification for 22 files and all 14 reference matcher tests. Catalog v3 contains the 29 reviewed exact mappings, including 22 additions. One legacy sender remains ambiguous across Bank and Promotions. Keep quarantined senders and disabled suggestions out of automatic rollout until they have independent labels.
+
+The bundled Persian classifier reproduced with `python3 training/persian_sms/train.py --check`. It detected all 18 spam examples in the held-out synthetic set and 6 of 15 in the development stress set. Both splits had zero false positives. These are synthetic fixtures. An independent labeled corpus and the existing-installation Refresh and Apply flow are still needed to measure broader performance.
 
 ## Verification to record
 

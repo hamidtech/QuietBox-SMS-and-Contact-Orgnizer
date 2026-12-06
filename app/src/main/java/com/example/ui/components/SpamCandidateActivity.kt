@@ -25,6 +25,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +70,11 @@ class SpamCandidateActivity : ComponentActivity() {
                     loading = false
                 }
                 val message = source
+                val categoryName = categories.firstOrNull { it.id == category }?.name
+                val targetLabel = categoryName ?: stringResource(R.string.qb_spam_destination)
+                val saveFailed = stringResource(R.string.qb_spam_review_save_failed)
+                val spamSaved = stringResource(R.string.qb_spam_review_spam_saved)
+                val categorySaved = stringResource(R.string.qb_spam_review_category_saved, targetLabel)
                 val suggestions = remember(message) { CandidateClassification.words(message?.body.orEmpty()).take(12) }
                 val terms = selected.split('|').filter(String::isNotBlank)
                 val keywords = (terms + listOfNotNull(custom.trim().takeIf(String::isNotBlank))).distinct()
@@ -88,8 +95,11 @@ class SpamCandidateActivity : ComponentActivity() {
                                     Text("Sender type alone does not indicate spam or fraud.", style = MaterialTheme.typography.bodySmall)
                                 }
                                 Text(message.body, style = MaterialTheme.typography.bodyMedium, maxLines = 5)
-                                CandidateChoice("Based on sender", !usingKeywords) { usingKeywords = false; category = "spam" }
-                                CandidateChoice("Based on keywords", usingKeywords) { usingKeywords = true }
+                                CandidateChoice(stringResource(R.string.qb_spam_exact_sender), !usingKeywords) {
+                                    usingKeywords = false
+                                    category = "spam"
+                                }
+                                CandidateChoice(stringResource(R.string.qb_spam_all_terms), usingKeywords) { usingKeywords = true }
                                 if (usingKeywords) {
                                     suggestions.forEach { word ->
                                         CandidateChoice(word, word in terms) {
@@ -101,10 +111,13 @@ class SpamCandidateActivity : ComponentActivity() {
                                     Text("Choose specific words or one phrase. Future messages must contain every selected term.",
                                         style = MaterialTheme.typography.bodySmall)
                                     TextButton(onClick = { dropdown = true }) {
-                                        Text("Category · ${categories.firstOrNull { it.id == category }?.name ?: "Spam"}")
+                                        Text(stringResource(R.string.qb_spam_match_destination, targetLabel))
                                     }
                                     DropdownMenu(dropdown, onDismissRequest = { dropdown = false }) {
-                                        DropdownMenuItem(text = { Text("Spam") }, onClick = { category = "spam"; dropdown = false })
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.qb_spam_destination)) },
+                                            onClick = { category = "spam"; dropdown = false }
+                                        )
                                         categories.forEach { option ->
                                             DropdownMenuItem(text = { Text(option.name) },
                                                 onClick = { category = option.id; dropdown = false })
@@ -115,6 +128,11 @@ class SpamCandidateActivity : ComponentActivity() {
                                         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall
                                     )
                                 }
+                                Text(
+                                    if (categoryName != null) stringResource(R.string.qb_spam_review_category_effect, categoryName)
+                                    else stringResource(R.string.qb_spam_review_spam_effect),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                                 status?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                             }
                         }
@@ -131,8 +149,11 @@ class SpamCandidateActivity : ComponentActivity() {
                                 saving = false
                                 reviewed = result != null
                                 undoOperation = result?.operationId?.takeIf { fromNotification && category != "spam" }
-                                status = if (result == null) "Could not apply the rule. This message may have changed."
-                                    else if (category == "spam") "Moved to Spam." else "Message classified and marked read."
+                                status = when {
+                                    result == null -> saveFailed
+                                    category == "spam" -> spamSaved
+                                    else -> categorySaved
+                                }
                             }
                         }) { Text("Apply rule") }
                     },

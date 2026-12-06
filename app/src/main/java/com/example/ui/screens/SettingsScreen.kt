@@ -121,7 +121,8 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
                 SettingsSection.NOTIFICATIONS -> "banner heads-up vibration mark read popup"
                 SettingsSection.TRASH -> "otp verification restore undo delete"
                 SettingsSection.CATEGORIES -> "catalog update refresh filters github قواعد بروزرسانی کاتالوگ"
-                SettingsSection.INBOX, SettingsSection.CLEANUP -> "swipe search inbox bulk filter sender"
+                SettingsSection.CLEANUP -> "swipe search bulk filter sender spam learning feedback block هرزنامه یادگیری مسدود"
+                SettingsSection.INBOX -> "swipe search inbox"
                 else -> ""
             }
             listOf(stringResource(section.title), stringResource(section.detail), keywords)
@@ -262,7 +263,7 @@ fun <T> SettingChoice(
 @Composable
 fun CleanupSettings(prefs: FocusAndPrivacyPrefs, onSwipeDelete: (SwipeDelete) -> Unit, onPersianSpam: (Boolean) -> Unit) {
     SettingChoice("Swipe to delete in Cleanup", prefs.swipeDelete, SwipeDelete.entries, SwipeDelete::label, Icons.Outlined.Swipe, onSwipeDelete)
-    SettingToggle("Persian spam detection", "Adapts to your Spam and Clean labels on this device.",
+    SettingToggle(stringResource(R.string.qb_spam_detection), stringResource(R.string.qb_spam_detection_detail),
         prefs.persianSpamEnabled, Icons.Outlined.GppBad, onPersianSpam)
 }
 

@@ -92,6 +92,7 @@ import com.example.ui.screens.SettingsLink
 import com.example.domain.SearchMatch
 import com.example.ui.screens.AppearanceSettings
 import com.example.ui.screens.CleanupSettings
+import com.example.ui.screens.SpamLearningSettings
 import com.example.ui.screens.CategorySettings
 import com.example.ui.screens.CategoryNotificationSettings
 import com.example.ui.screens.CategoryDisplaySettings
@@ -114,6 +115,7 @@ import com.example.ui.navigation.BlocklistRoute
 import com.example.ui.navigation.DuplicateContactsRoute
 import com.example.ui.navigation.ContactsRoute
 import com.example.ui.navigation.FiltersRoute
+import com.example.ui.navigation.CategoryRulesRoute
 import com.example.ui.navigation.FocusRoute
 import com.example.ui.navigation.InboxRoute
 import com.example.ui.navigation.InsightsRoute
@@ -290,7 +292,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     }
     val topLevelVisible = currentDestination?.let {
         !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>() &&
-            !it.hasRoute<SettingsDetailRoute>() && !it.hasRoute<DuplicateContactsRoute>()
+            !it.hasRoute<SettingsDetailRoute>() && !it.hasRoute<DuplicateContactsRoute>() &&
+            !it.hasRoute<CategoryRulesRoute>()
     } ?: true
     LaunchedEffect(draftRecipient != null, smsAccess.isDefault, smsAccess.canRead) {
         if (draftRecipient != null && smsAccess.isDefault && smsAccess.canRead &&
@@ -587,7 +590,12 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     )
                                     SettingsSection.CLEANUP -> {
                                         CleanupSettings(prefs, viewModel::setSwipeDelete, viewModel::setPersianSpamEnabled)
-                                        SettingsLink("Open Cleanup", "Search by sender or text, delete messages, or manage rules.", icon = R.drawable.qb_feature_cleanup) {
+                                        SpamLearningSettings(filterRules, prefs.persianSpamEnabled)
+                                        SettingsLink(
+                                            stringResource(R.string.qb_spam_open_cleanup),
+                                            stringResource(R.string.qb_spam_open_cleanup_detail),
+                                            icon = R.drawable.qb_feature_cleanup
+                                        ) {
                                             navController.navigate(BlocklistRoute)
                                         }
                                     }
@@ -598,9 +606,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                             vector = SettingsSection.FILTER_UPDATES.icon
                                         ) { navController.navigate(SettingsDetailRoute(SettingsSection.FILTER_UPDATES.name)) }
                                         SettingsLink(
-                                            stringResource(R.string.qb_catalog_manage_rules),
-                                            vector = SettingsSection.FILTER_UPDATES.icon
-                                        ) { navController.navigate(FiltersRoute) }
+                                            stringResource(R.string.qb_category_assignment_rules),
+                                            stringResource(R.string.qb_category_assignment_rules_detail),
+                                            vector = SettingsSection.CATEGORIES.icon
+                                        ) { navController.navigate(CategoryRulesRoute) }
                                         CategoryDisplaySettings()
                                         CategorySettings(
                                             categories, prefs.chipPalette, viewModel::saveCategory,
@@ -745,9 +754,23 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onBack = { navController.popBackStack() }
                             )
                         }
+                        composable<CategoryRulesRoute> {
+                            FiltersScreen(
+                                rules = filterRules.filter {
+                                    it.action == com.example.domain.RuleAction.ASSIGN_CATEGORY.name
+                                },
+                                categoriesOnly = true,
+                                categoryNames = categories.associate { it.id to it.name },
+                                onSaveRule = viewModel::saveRule,
+                                onToggleRule = viewModel::toggleRuleEnabled,
+                                onDeleteRule = viewModel::deleteRule,
+                                onNavigateBack = { navController.popBackStack() }
+                            )
+                        }
                         composable<FiltersRoute> {
                             FiltersScreen(
                                 rules = filterRules,
+                                categoryNames = categories.associate { it.id to it.name },
                                 onSaveRule = viewModel::saveRule,
                                 onToggleRule = viewModel::toggleRuleEnabled,
                                 onDeleteRule = viewModel::deleteRule,

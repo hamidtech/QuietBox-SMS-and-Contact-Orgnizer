@@ -37,10 +37,10 @@
     <string name="qb_section_filter_updates_detail">دریافت قواعد و فهرست فرستنده‌ها از گیت‌هاب</string>
     <string name="qb_section_trash">زباله‌دان و کدهای تأیید</string>
     <string name="qb_section_trash_detail">بازیابی پیام‌ها یا پاک‌کردن کدهای قدیمی</string>
-    <string name="qb_section_cleanup">پاک‌سازی و مسدودسازی</string>
-    <string name="qb_section_cleanup_detail">هرزنامه، سوایپ، فهرست مسدود و قواعد</string>
-    <string name="qb_section_categories">دسته‌بندی‌ها و فیلترها</string>
-    <string name="qb_section_categories_detail">قواعد دسته‌بندی، نمایش و کاتالوگ مشترک</string>
+    <string name="qb_section_cleanup">هرزنامه و مسدودسازی</string>
+    <string name="qb_section_cleanup_detail">تشخیص هرزنامه، یادگیری محلی و پاک‌سازی</string>
+    <string name="qb_section_categories">دسته‌بندی پیام‌ها</string>
+    <string name="qb_section_categories_detail">گروه‌بندی صندوق ورودی، قواعد دسته و کاتالوگ</string>
     <string name="qb_section_scheduled">پیام‌های زمان‌بندی‌شده</string>
     <string name="qb_section_scheduled_detail">پیامک‌های زمان‌بندی‌شده</string>
     <string name="qb_section_focus">تمرکز و مخاطبین</string>

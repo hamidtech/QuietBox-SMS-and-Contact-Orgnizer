@@ -34,6 +34,9 @@ data object DuplicateContactsRoute
 data object FiltersRoute
 
 @Serializable
+data object CategoryRulesRoute
+
+@Serializable
 data object FocusRoute
 
 @Serializable

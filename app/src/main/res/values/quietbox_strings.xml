@@ -37,10 +37,10 @@
     <string name="qb_section_filter_updates_detail">Update rules and sender lists from GitHub</string>
     <string name="qb_section_trash">Trash &amp; verification codes</string>
     <string name="qb_section_trash_detail">Restore messages or clean old codes</string>
-    <string name="qb_section_cleanup">Cleanup &amp; blocking</string>
-    <string name="qb_section_cleanup_detail">Spam detection, swipe, blocklist, and rules</string>
-    <string name="qb_section_categories">Categories &amp; filters</string>
-    <string name="qb_section_categories_detail">Category rules, display and shared catalog</string>
+    <string name="qb_section_cleanup">Spam &amp; blocking</string>
+    <string name="qb_section_cleanup_detail">Spam detection, local learning, and cleanup</string>
+    <string name="qb_section_categories">Message categories</string>
+    <string name="qb_section_categories_detail">Inbox grouping, category rules, and catalog</string>
     <string name="qb_section_scheduled">Scheduled messages</string>
     <string name="qb_section_scheduled_detail">Upcoming SMS</string>
     <string name="qb_section_focus">Focus &amp; contacts</string>

@@ -68,3 +68,5 @@ data class SpamFeedback(
     val isSpam: Boolean,
     val recordedAtMillis: Long
 )
+
+data class SpamFeedbackCounts(val spam: Int, val clean: Int)

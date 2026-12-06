@@ -175,6 +175,13 @@ interface QuietBoxDao {
     @Query("SELECT * FROM spam_feedback ORDER BY recordedAtMillis DESC LIMIT 200")
     suspend fun getSpamFeedback(): List<SpamFeedback>
 
+    @Query("""
+        SELECT COUNT(CASE WHEN isSpam = 1 THEN 1 END) AS spam,
+               COUNT(CASE WHEN isSpam = 0 THEN 1 END) AS clean
+        FROM (SELECT isSpam FROM spam_feedback ORDER BY recordedAtMillis DESC LIMIT 200)
+    """)
+    fun observeSpamFeedbackCounts(): Flow<SpamFeedbackCounts>
+
     @Query("DELETE FROM spam_feedback WHERE messageId NOT IN (SELECT messageId FROM spam_feedback ORDER BY recordedAtMillis DESC LIMIT 200)")
     suspend fun trimSpamFeedback()
 

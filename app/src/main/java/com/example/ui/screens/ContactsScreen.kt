@@ -75,6 +75,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import com.example.ui.components.QuietBoxFormInput
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -1082,6 +1084,7 @@ private fun BulkEditContactsSheet(
                 onValueChange = { phonePrefix = it },
                 label = "Prepend Country Code (if missing +)",
                 hint = "e.g., +1",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1102,6 +1105,7 @@ private fun BulkEditContactsSheet(
                 onValueChange = { emailDomain = it },
                 label = "Fill Missing Emails With Domain",
                 hint = "e.g., company.com",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
