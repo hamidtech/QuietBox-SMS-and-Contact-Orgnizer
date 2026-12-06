@@ -69,7 +69,7 @@ class CategoryExperienceUiTest {
         compose.setContent {
             MaterialTheme {
                 CategoryExplorer(hierarchy, state, emptyMap(), parent = "node-5",
-                    onParent = {}, onBack = {}, onChoose = {}, onManage = {}, onPolicy = {},
+                    onParent = {}, onBack = {}, onChoose = {}, onSmartViews = {}, onManage = {}, onPolicy = {},
                     update = { state = it(state) })
             }
         }

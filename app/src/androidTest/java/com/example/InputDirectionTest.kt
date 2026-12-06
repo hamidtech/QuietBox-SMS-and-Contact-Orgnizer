@@ -83,7 +83,8 @@ class InputDirectionTest {
 
     private fun editAndCheck(label: String, text: String, direction: ResolvedTextDirection): TextLayoutResult {
         val input = compose.onNode(hasContentDescription(label) and hasSetTextAction())
-        input.performTextReplacement(text).assertTextEquals(text)
+        input.performTextReplacement(text)
+        input.assertTextEquals(text)
         val results = mutableListOf<TextLayoutResult>()
         input.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
         val layout = results.single()

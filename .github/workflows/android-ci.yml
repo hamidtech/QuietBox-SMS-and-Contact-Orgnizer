@@ -70,7 +70,7 @@ jobs:
           if [[ "$CATEGORY_RELEASE_CANDIDATE" == "true" ]]; then
             version+=("-PquietboxPreview=true")
           fi
-          gradle "${version[@]}" :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:assembleDebug --stacktrace
+          gradle "${version[@]}" :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
 
       - name: Enable KVM for the Android emulator
         if: steps.android_changes.outputs.needed == 'true'
