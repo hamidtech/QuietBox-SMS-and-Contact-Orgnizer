@@ -31,13 +31,13 @@
     </string-array>
     <string-array name="qa_inbox_cases">
         <item>inbox.navigation|Switch All, Unread, Contacts, Non-Contacts, Spam and Archive. Verify counts and the visible selected state.</item>
-        <item>inbox.category|Open the category selector and Explorer, navigate a nested category, pin or hide it and verify changes after restart.</item>
+        <item>inbox.category|Open Explorer from the sparkle, browse a subcategory and verify its read and unread conversations. Check Back returns to the same branch and All messages returns to Inbox.</item>
         <item>inbox.smart|Save, rename, duplicate, pin, reorder and remove a Smart View. Compare its results against the same manual filters.</item>
         <item>inbox.search|Try Persian and Latin queries, empty or invalid patterns, current and all-message scope, then clear search.</item>
         <item>inbox.actions|Exercise swipe, long-press and multi-select for read, move, archive, delete, cancel and undo as available.</item>
         <item>inbox.rules|Create a sender rule from a move, edit or remove it, and verify sync success, offline failure, and recovery.</item>
         <item>inbox.load|Switch filters rapidly with a large sample history. Check search, scroll and back navigation for stalls.</item>
-        <item>inbox.scope|From a scrolled Inbox, select All, Unread and a pinned category. Re-select each active choice and verify it stays selected and returns to the first row.</item>
+        <item>inbox.scope|From a scrolled Inbox, select All and Unread in turn. Re-select each and verify it stays selected and returns to the first row. From Unread, open a category and verify read conversations are included.</item>
         <item>inbox.preview|Use a thread whose newest SMS belongs to another category. Check that the eligible thread shows its newest SMS text and timestamp in both views.</item>
         <item>inbox.empty|Open an empty category and a search with no matches. Verify the message explains the state and the controls let you return to All.</item>
         <item>inbox.catalog|Refresh the published category catalog. Confirm an existing sender is reclassified and a local override remains in effect. Repeat offline and verify the previous catalog still works.</item>
@@ -77,7 +77,7 @@
         <item>tools.no-research-export|Check that Settings, the Inbox menus and multi-select actions offer no research conversation export.</item>
     </string-array>
     <string-array name="qa_ui_cases">
-        <item>ui.sizes|On a narrow phone, large phone, landscape, split screen and tablet, check the Inbox, chat, picker, Welcome and Settings for clipping or overlap.</item>
+        <item>ui.sizes|On a narrow phone, large phone, landscape, split screen and tablet, check Inbox, chat, Explorer, Welcome and Settings for clipping or overlap.</item>
         <item>ui.direction|Repeat the main flows in Persian RTL and English LTR. Include long names, URLs, emoji and mixed digits.</item>
         <item>ui.theme|Check contrast and selected, disabled, empty, loading, and error states in light and dark themes.</item>
         <item>ui.talkback|Use TalkBack and keyboard navigation. Check labels, focus order, modal dismissal and controls independent of color.</item>
@@ -85,7 +85,7 @@
         <item>ui.resume|Rotate or resize with the keyboard open, then background and reopen. Verify navigation, draft and scroll state.</item>
         <item>ui.motion|Change categories rapidly, then turn off Android animations and repeat. Verify feedback appears promptly, input remains responsive and motion respects the system setting.</item>
         <item>ui.targets|Tap icon controls near their edges. Verify at least 48 dp touch targets and no accidental activation of adjacent actions.</item>
-        <item>ui.focus-return|With TalkBack, open and dismiss the category selector, recipient picker, Settings search and delete confirmation. Verify meaningful labels and that focus returns to the initiating control.</item>
+        <item>ui.focus-return|With TalkBack, open and exit Category Explorer, the recipient picker, Settings search and delete confirmation. Verify meaningful labels and that focus returns to the initiating control.</item>
         <item>ui.insets|Use gesture and three-button navigation with the keyboard open. Verify the last row, composer, confirm and cancel actions remain visible and operable.</item>
     </string-array>
 </resources>
