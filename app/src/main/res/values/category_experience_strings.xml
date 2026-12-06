@@ -13,6 +13,7 @@
     <string name="qbc_manage">Manage</string>
     <string name="qbc_options_category">Options for this category</string>
     <string name="qbc_view_messages">View messages</string>
+    <string name="qbc_subcategories">Subcategories</string>
     <string name="qbc_notifications">Notifications</string>
     <string name="qbc_unpin">Unpin</string>
     <string name="qbc_pin">Pin</string>

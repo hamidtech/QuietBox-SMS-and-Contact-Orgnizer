@@ -52,6 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.example.R
+import com.example.domain.CandidateClassification
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.local.FilterRuleEntity
@@ -66,6 +69,8 @@ import com.example.ui.theme.LocalQuietBoxColors
 @Composable
 fun FiltersScreen(
     rules: List<FilterRuleEntity>,
+    categoryNames: Map<String, String> = emptyMap(),
+    categoriesOnly: Boolean = false,
     onSaveRule: (
         name: String,
         target: RuleTarget,
@@ -85,7 +90,7 @@ fun FiltersScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (!categoriesOnly) ExtendedFloatingActionButton(
                 onClick = { showCreateSheet = true },
                 icon = { Icon(Icons.Filled.Add, contentDescription = "Add filter rule") },
                 text = { Text("New Rule") },
@@ -136,11 +141,14 @@ fun FiltersScreen(
                             }
                             Column {
                                 Text(
-                                    text = "Smart Filters",
+                                    text = if (!categoriesOnly) "Smart Filters"
+                                        else stringResource(R.string.qb_category_assignment_rules),
                                     style = MaterialTheme.typography.headlineMedium
                                 )
                                 Text(
-                                    text = "${rules.count { it.isEnabled }} active local rules • Evaluated on-device",
+                                    text = if (!categoriesOnly)
+                                        "${rules.count { it.isEnabled }} active local rules • Evaluated on-device"
+                                    else stringResource(R.string.qb_category_assignment_rules_detail),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -149,9 +157,13 @@ fun FiltersScreen(
                     }
                 }
 
+                if (categoriesOnly && rules.isEmpty()) {
+                    item { Text(stringResource(R.string.qb_category_assignment_rules_empty)) }
+                }
                 items(items = rules, key = { it.id }) { rule ->
                     FilterRuleCard(
                         rule = rule,
+                        categoryName = CandidateClassification.savedRule(rule)?.categoryId?.let { categoryNames[it] },
                         onToggle = { enabled -> onToggleRule(rule, enabled) },
                         onDelete = { onDeleteRule(rule) }
                     )
@@ -289,12 +301,14 @@ fun FiltersScreen(
 @Composable
 private fun FilterRuleCard(
     rule: FilterRuleEntity,
+    categoryName: String?,
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit
 ) {
     val ext = LocalQuietBoxColors.current
     val action = RuleAction.fromNameOrDefault(rule.action)
     val target = RuleTarget.fromNameOrDefault(rule.target)
+    val review = CandidateClassification.savedRule(rule)
 
     val actionPriority = when (action) {
         RuleAction.PRIORITIZE_URGENT -> MessagePriority.URGENT
@@ -324,11 +338,18 @@ private fun FilterRuleCard(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                     Text(
-                        text = rule.name,
+                        text = when {
+                            review == null -> rule.name
+                            review.categoryId != null -> categoryName
+                                ?: stringResource(R.string.qb_category_assignment_target_unknown, review.categoryId)
+                            target == RuleTarget.EXACT_SENDER -> stringResource(R.string.qb_spam_exact_sender)
+                            else -> stringResource(R.string.qb_spam_all_terms)
+                        },
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        text = "${target.label} • ${action.label}",
+                        text = if (review != null) stringResource(R.string.qb_spam_rule_origin)
+                            else "${target.label} • ${action.label}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -347,6 +368,7 @@ private fun FilterRuleCard(
                 ) {
                     Text(
                         text = when {
+                            review != null -> review.terms.joinToString(" · ")
                             !rule.isRegex -> rule.pattern
                             com.example.domain.FilterEngine.supportsRuleRegex(rule.pattern) -> "REGEX: ${rule.pattern}"
                             else -> "REGEX · inactive (unsupported): ${rule.pattern}"

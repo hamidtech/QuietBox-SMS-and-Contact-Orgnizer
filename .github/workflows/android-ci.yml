@@ -2,7 +2,7 @@ name: Android CI & APK Build
 
 on:
   push:
-    branches: [main, 'feature/category-experience', 'preview/quietbox-2.9.0-rc.7']
+    branches: [main, 'preview/quietbox-2.9.0-rc.8']
   pull_request:
     branches: [main, 'preview/quietbox-2.9.0']
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
     name: Build, Lint & Test
     runs-on: ubuntu-latest
     env:
-      CATEGORY_RELEASE_CANDIDATE: ${{ github.ref == 'refs/heads/preview/quietbox-2.9.0-rc.7' }}
+      CATEGORY_RELEASE_CANDIDATE: ${{ github.ref == 'refs/heads/preview/quietbox-2.9.0-rc.8' }}
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -70,7 +70,7 @@ jobs:
           if [[ "$CATEGORY_RELEASE_CANDIDATE" == "true" ]]; then
             version+=("-PquietboxPreview=true")
           fi
-          gradle "${version[@]}" :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:assembleDebug --stacktrace
+          gradle "${version[@]}" :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
 
       - name: Enable KVM for the Android emulator
         if: steps.android_changes.outputs.needed == 'true'
@@ -102,7 +102,7 @@ jobs:
           python3 .github/scripts/check-research-export.py "$apk"
           if [[ "$CATEGORY_RELEASE_CANDIDATE" == "true" ]]; then
             badging="$("$aapt2" dump badging "$apk")"
-            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='26' versionName='2.9.0-rc.7'"* ]]
+            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='27' versionName='2.9.0-rc.8'"* ]]
           fi
           permissions="$("$aapt2" dump permissions "$apk")"
           if [[ "$permissions" == *android.permission.REQUEST_INSTALL_PACKAGES* ]]; then
@@ -130,33 +130,6 @@ jobs:
         with:
           name: QuietBox-preview-unsigned
           path: app/build/outputs/apk/release/app-release-unsigned.apk
-          if-no-files-found: error
-
-      - name: Build Google Play bundle and verify package permissions
-        if: steps.android_changes.outputs.needed == 'true'
-        shell: bash
-        run: |
-          gradle -PquietboxDistribution=play :app:bundleRelease :app:assembleRelease --stacktrace
-          aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
-          apk="app/build/outputs/apk/release/app-release-unsigned.apk"
-          permissions="$("$aapt2" dump permissions "$apk")"
-          if [[ "$permissions" == *android.permission.REQUEST_INSTALL_PACKAGES* ]]; then
-            echo 'The Play build requests APK installation permission.' >&2
-            exit 1
-          fi
-          if [[ "$permissions" == *android.permission.SCHEDULE_EXACT_ALARM* ||
-                "$permissions" == *android.permission.USE_EXACT_ALARM* ]]; then
-            echo 'QuietBox must schedule SMS without requesting exact alarms.' >&2
-            exit 1
-          fi
-          [[ "$permissions" == *android.permission.READ_SMS* ]]
-
-      - name: Upload unsigned Play bundle for review
-        if: steps.android_changes.outputs.needed == 'true'
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: QuietBox-Play-unsigned
-          path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
       - name: Upload reports

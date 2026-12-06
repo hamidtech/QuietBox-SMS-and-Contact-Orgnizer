@@ -1,12 +1,13 @@
 # Category Experience navigation
 
-The Inbox remains the starting point for conversations. A category selector holds the current scope and opens a quick picker. The Explorer supports browsing the full hierarchy, while Settings owns rules and defaults.
+The Inbox remains the starting point for conversations. The sparkle button opens Category Explorer, with saved Smart Views available as a utility. The category selector also offers quick access. Settings owns rules and defaults. [Category Inbox decision](Category-Inbox-Decision.md)
 
 | Destination | Primary task | Context on return |
 | --- | --- | --- |
 | Inbox | Read previews, search and apply frequent filters | Preserve the current scope, filters and scroll position on return from chat. Tapping the active category again goes to the newest conversations. |
 | Picker | Find a category by search or hierarchy | Show the selected path and keep the current choice when dismissed. |
-| Explorer | Browse roots, drill down, see counts and manage presentation | Preserve the branch while returning from an action. Nested search reaches any depth. |
+| Explorer | Browse roots, drill down, see counts and manage presentation | Preserve the branch while returning from its category Inbox. Nested search reaches any depth. |
+| Category Inbox | Browse read and unread conversations for a category | Back returns to the Explorer parent. All messages returns to the main Inbox. |
 | Settings | Manage categories, display defaults and notification rules | Show inherited settings and actionable system channel links where relevant. |
 
 ## Interaction map
@@ -16,18 +17,18 @@ flowchart TD
     Inbox --> Picker["Category picker"]
     Inbox --> Filters["Advanced filters"]
     Inbox --> Chat
-    Picker --> Explorer["Category Explorer"]
-    Explorer --> CategorySettings["Category settings"]
-    Explorer --> Inbox
-    Filters --> Views["Saved Smart Views"]
-    Chat --> Inbox
+    Inbox --> Explorer["Category Explorer"]
+    Explorer --> CategoryInbox["Category Inbox"]
+    CategoryInbox -->|Back| Explorer
+    CategoryInbox -->|All messages| Inbox
+    Explorer --> Views["Saved Smart Views"]
 ```
 
 ## Layout and states
 
 | Surface | Reference layout | Interaction states |
 | --- | --- | --- |
-| Inbox | Header and search, current category, short row of frequent filters, conversations | All and Unread have separate shortcuts. Smart Views has its own button beside the category row. Show active criteria, current search scope and an empty-state recovery action. |
+| Inbox | Header and search, current category, short row of frequent filters, conversations | All and Unread have separate shortcuts. The sparkle button beside the category row opens the Explorer. Show active criteria, current search scope and an empty-state recovery action. |
 | Modal picker | Title, search, system scopes and branch results | Show a full category context when search matches nested items. When browsing, identify the current branch and provide a route back. Selected and unread labels remain usable with large text. |
 | Explorer | Search above root cards, then one-column detail rows | Expose child navigation, view messages and manage through explicit controls. Pinning, hiding and adjusting order provide immediate feedback. |
 | Advanced filters and Smart Views | Summarize current criteria, result count and apply or save actions | Keep filter chips individually clearable. Provide a distinct recovery path for missing categories and unavailable intent data. |
@@ -40,7 +41,7 @@ The selected scope stays active on a repeat tap, and the list returns to its fir
 
 ## Next preview acceptance
 
-Put All, Unread and Category in that order. Treat category, Contacts, Non-Contacts, Spam and Archived as exclusive quick browsing scopes. Compose criteria intentionally in advanced filters and saved views. The fixed sparkle button opens a dedicated Smart Views page with live counts, creation and editing. Pinning a conversation brings it into view after the updated ordering is available.
+Put All, Unread and Category in that order. Treat category, Contacts, Non-Contacts, Spam and Archived as exclusive quick browsing scopes. Compose criteria intentionally in advanced filters and saved views. Explorer provides access to the dedicated Smart Views page with live counts, creation and editing. Pinning a conversation brings it into view after the updated ordering is available.
 
 ## Accessibility
 

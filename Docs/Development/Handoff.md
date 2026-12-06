@@ -5,7 +5,7 @@
 - [PR #9](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/9) merged into the 2.9 preview as `1109172`. [PR #7](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/7) targets main and remains draft at this checkpoint.
 - Android CI and documentation CI completed successfully for the PR #7 preview head. The rc.6 preview build also passed its Android CI. These executions establish the checked behavior of their respective commits. They do not cover the next preview branch. [Integration Android CI](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47518692110) · [Integration docs CI](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47518692128) · [rc.6 Android CI](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47515914338)
 - Signed candidate identity and real-device in-place upgrade have separate evidence requirements. Use the existing permanent signing key through GitHub Actions. Record the verified APK application ID, version, certificate fingerprint and SHA-256 against the exact candidate before sharing it. Follow the [release checklist](../QA/Release-Checklist.md).
-- Research export must remain absent from source, built APK and app routes. [PR #8](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/8) stays outside the release path.
+- [PR #8](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/8) was closed without merging. Its export work remains on its original branch. The source and APK checks on the release path verify the absence of Research Export.
 - The Rule Intelligence research baseline is sufficient for a limited rollout. [Catalog v3](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/11) was merged to main as `4dd3d97`. It carries vetted exact sender classifications and uses the installed app’s update flow. Verify an existing installation receives the rules and can classify newly received SMS and, where requested, existing SMS.
 
 ## Approved work for the next preview
@@ -14,22 +14,53 @@ Each entry is an acceptance target. Record the implementation commit and relevan
 
 | ID | Change | Acceptance target |
 | --- | --- | --- |
-| 1 | Standalone Smart Views | The fixed sparkle button opens a dedicated page with view cards, current counts and a path to create or edit a reusable view. |
-| 2 | Inbox scope order | Show All, Unread and Category in that order. Keep the shortcuts legible in a compact RTL or LTR layout. |
-| 3 | Pin a conversation | Once pinning takes effect, bring that conversation into view within the active Inbox scope. |
-| 4 | Keyboard after send | Sending from a focused composer keeps it focused and the keyboard available for the next message. |
-| 5 | Addresses in chat | Support actionable web, phone, email and maps text, with readable fallback when Android cannot handle the destination. |
-| 6 | Settings audit | Exercise every top-level destination by browse and search, across appearance, RTL, large text and permission states. |
-| 7 | Repository housekeeping | Review unclear files first. Remove only items whose redundant or temporary status is established. |
-| 8 | Sender catalog | Publish vetted sender rules through a separate catalog PR. Verify update on an existing APK through the supported in-app route. |
-| 9 | Scheduled SMS | Persist with WorkManager, omit the exact-alarm permission and related prompt, and allow for Android background scheduling delays. Verify existing queue upgrade, send and cancel. |
-| 10 | Handoff continuity | Update this document with implementation status, exact test evidence, open limitations and distributions. |
-| 11 | Categories and Filters | Share the category and filter logic across entry points and Settings. Verify consistent sources, previews and application behavior. |
-| 12 | Duplicate contacts | Open a dedicated review page, see match reason and accounts, link individual or non-overlapping bulk pairs, and reverse a recent action within five seconds. |
-| 13 | Exclusive quick scopes | Choose one quick browsing scope at a time. Exercise category, Contacts, Non-Contacts, Spam and Archived, and separately verify supported combinations in advanced filters and saved views. |
-| 14 | Heart doodles | Apply the approved heart artwork and check legibility in light and dark themes. |
-| 15 | Chat action placement | Place Search and Starred on the right, and keep the operator control in its current position. |
-| 16 | New messages while scrolled | Show the incoming count beside the jump-to-latest action. Reconcile read state and the count after the incoming messages are viewed. |
+| 1 | Standalone Smart Views | The fixed sparkle button opens a dedicated page with view cards, current counts and a path to create or edit a reusable view. · [#29](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/29) |
+| 2 | Inbox scope order | Show All, Unread and Category in that order. Keep the shortcuts legible in a compact RTL or LTR layout. · [#28](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/28) |
+| 3 | Pin a conversation | Once pinning takes effect, bring that conversation into view within the active Inbox scope. · [#31](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/31) |
+| 4 | Keyboard after send | Sending from a focused composer keeps it focused and the keyboard available for the next message. · [#32](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/32) |
+| 5 | Addresses in chat | Support actionable web, phone, email and maps text, with readable fallback when Android cannot handle the destination. · [#33](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/33) |
+| 6 | Settings audit | Exercise every top-level destination by browse and search, across appearance, RTL, large text and permission states. · [#19](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/19) |
+| 7 | Repository housekeeping | Review unclear files first. Remove only items whose redundant or temporary status is established. · [#72](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/72) |
+| 8 | Sender catalog | Publish vetted sender rules through a separate catalog PR. Verify update on an existing APK through the supported in-app route. · [#17](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/17) |
+| 9 | Scheduled SMS | Persist with WorkManager, omit the exact-alarm permission and related prompt, and allow for Android background scheduling delays. Verify existing queue upgrade, send and cancel. · [#38](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/38) |
+| 10 | Handoff continuity | Update this document with implementation status, exact test evidence, open limitations and distributions. · [#26](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/26) |
+| 11 | Categories and Filters | Share the category and filter logic across entry points and Settings. Verify consistent sources, previews and application behavior. · [#39](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/39) |
+| 12 | Duplicate contacts | Open a dedicated review page, see match reason and accounts, link individual or non-overlapping bulk pairs, and reverse a recent action within five seconds. · [#34](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/34) |
+| 13 | Exclusive quick scopes | Choose one quick browsing scope at a time. Exercise category, Contacts, Non-Contacts, Spam and Archived, and separately verify supported combinations in advanced filters and saved views. · [#28](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/28) |
+| 14 | Heart doodles | Apply the approved heart artwork and check legibility in light and dark themes. · [#35](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/35) |
+| 15 | Chat action placement | Place Search and Starred on the right, and keep the operator control in its current position. · [#36](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/36) |
+| 16 | New messages while scrolled | Show the incoming count beside the jump-to-latest action. Reconcile read state and the count after the incoming messages are viewed. · [#37](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/37) |
+
+## Category navigation review
+
+The [approved category Inbox decision](../UX/Category-Inbox-Decision.md) supersedes the previous direct sparkle shortcut to Smart Views. On the category review branch, retest sparkle → Explorer → category Inbox, Back restoring the same Explorer parent, All messages returning to All, and independent All, Unread and Spam access. Retest Smart Views through its Explorer utility and verify that opening a category does not apply a rule. Runtime evidence belongs with the exact candidate and remains pending until a run is recorded.
+
+The `preview/quietbox-2.9.0-rc.8` candidate starts from rc.7. It adds the separate category Inbox, shared Persian and English entry alignment, and a local Spam learning view. Owner review of category navigation gates integration into main. The signing workflow remains on main and uses the existing release key.
+
+The signed rc.8 APK was built from `5d96a8821c43c24eea2209199dc01f8786463dee`. Its application ID is `com.aistudio.quietbox.mvtqrw` and its version code is `27`. The CI run passed host tests, Lint, the APK permission and Research Export checks, API 36 instrumentation and app smoke, and API 24 instrumentation. The trusted signing run verified the permanent certificate. The downloaded APK matched the generated SHA-256 `052183200b8e7b7ae7d6ef648e6fdaf7e0a53d83804294ee8718a601f7fdb8e8`. Physical-device in-place upgrade, carrier behavior and owner feedback on Categories are pending. [Android CI](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47623393308) · [Signing run](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47625182211)
+
+## Research evidence
+
+The independent Rule Intelligence v0.4 package passed checksum verification for 22 files and all 14 reference matcher tests. Catalog v3 contains the 29 reviewed exact mappings, including 22 additions. One legacy sender remains ambiguous across Bank and Promotions. Keep quarantined senders and disabled suggestions out of automatic rollout until they have independent labels.
+
+The bundled Persian classifier reproduced with `python3 training/persian_sms/train.py --check`. It detected all 18 spam examples in the held-out synthetic set and 6 of 15 in the development stress set. Both splits had zero false positives. These are synthetic fixtures. An independent labeled corpus and the existing-installation Refresh and Apply flow are still needed to measure broader performance.
+
+## Open product backlog
+
+GitHub Issues tracks actionable backlog items. Before adding one, check open and closed issues for duplicates. Link the issue to its implementation PR and verification evidence. Close completed work with its release or preview scope, and track any outstanding device verification or owner approval separately.
+
+- [#14](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/14) Remove the in-app QA checklist from Settings.
+- [#15](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/15) Approve the new Category Explorer and category inbox on device.
+- [#16](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/16) Validate the signed 2.9 upgrade and device-only regressions.
+- [#17](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/17) Verify Catalog v3 Refresh and Apply on an existing QuietBox installation.
+- [#18](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/18) Evaluate Rule Intelligence and the Persian spam model on independent labeled data.
+- [#19](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/19) Finish the Settings UX audit across all destinations.
+- [#20](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/20) Integrate the approved QuietBox 2.9 preview.
+- [#21](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/21) Review and approve the interactive onboarding tutorial.
+- [#72](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/72) Audit remaining repository and preview artifacts for redundancy.
+- [#10](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/10) Verify collapsed and expanded sender previews on Samsung One UI.
+
+[Closed implementation history](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues?q=is%3Aissue+is%3Aclosed) links completed work to its PR, release notes or test evidence.
 
 ## Verification to record
 
@@ -37,8 +68,8 @@ Use **Settings → QA checklist** with synthetic conversations and contacts. Rec
 
 | Environment | Coverage | Candidate evidence |
 | --- | --- | --- |
-| Host tests, release build and Lint | Classifier and projections, data migration, Android packaging, and Research Export inspection | Pending for the next preview. |
-| Android API 24 and API 36 emulator | Compose interaction and compact, large, landscape and tablet layouts. On the supported API, test default SMS role and synthetic receive, send, notification, archive and delete flows. | Pending for the next preview. |
+| Host tests, release build and Lint | Classifier and projections, data migration, Android packaging, and Research Export inspection | Passed on the signed rc.8 source commit. |
+| Android API 24 and API 36 emulator | Compose interaction and compact, large, landscape and tablet layouts. On the supported API, test default SMS role and synthetic receive, send, notification, archive and delete flows. | Passed on the signed rc.8 source commit. |
 | Physical Android devices | Signed upgrade, real contact-account linking, carrier and dual SIM, keyboard and TalkBack, Samsung alert delivery and lock-screen visibility | Pending until recorded by device, OS, locale and settings. |
 | Catalog update in an existing installation | Validation, staged rollout, optional reclassification and retained local rules | Published as catalog v3. Existing-device Refresh, Apply and reclassification are pending verification. |
 

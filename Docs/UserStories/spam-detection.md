@@ -17,7 +17,7 @@
 
 ## Alternative flows
 
-Review a candidate or restore items from Spam; keep legitimate parts of a mixed conversation.
+Open Spam to review or restore classified items. Legitimate parts of a mixed conversation remain available in their normal scopes. Opening a normal category only changes the displayed list. See [Spam Candidate review](spam-candidate.md) for choosing an explicit rule.
 
 ## Failure scenarios
 

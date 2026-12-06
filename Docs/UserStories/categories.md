@@ -45,7 +45,7 @@ Invalid or missing category cannot break All; cleanup and protected spam remain 
 | Smart Views | Reopen a useful combination of filters at any time. | Save, preview, edit, duplicate, pin, reorder and delete its definition. Keep SMS and rules when the definition is removed. |
 | Notifications | Set an alert policy once and override the branches that need it. | Resolve per-field inheritance, preserve Android controls and deliver at most one logical SMS alert. |
 
-Review the [navigation and interaction guide](../UX/Category-Experience.md) and [acceptance matrix](../QA/Category-Experience.md) for test scope. Welcome continues to show automatic grouping examples. The new picker and Explorer belong to Inbox after access setup. The Smart Views page extends the saved-filter flow described in Welcome.
+Review the [navigation and interaction guide](../UX/Category-Experience.md) and [acceptance matrix](../QA/Category-Experience.md) for test scope. Welcome continues to show automatic grouping examples. The picker and Explorer belong to Inbox after access setup. Choosing a category from Explorer opens a fresh category Inbox with read and unread eligible conversations. Back resumes the same Explorer branch. All messages returns to the main Inbox. See the [category Inbox decision](../UX/Category-Inbox-Decision.md) for the relationship to Smart Views and Spam.
 
 ## Related components and tests
 

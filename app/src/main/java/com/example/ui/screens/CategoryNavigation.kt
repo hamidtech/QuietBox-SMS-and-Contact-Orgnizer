@@ -78,7 +78,8 @@ private fun CategoryHierarchy.categoryRows(
                 ancestor.id in preferences.hidden ||
                     (query.isBlank() && preferences.branches[ancestor.id] == BranchDisplay.MERGED)
             }))
-    }.sortedBy { order[it.id] ?: Int.MAX_VALUE }
+    }.sortedWith(compareBy<CategoryNode> { browseAll && it.id !in preferences.pinned }
+        .thenBy { order[it.id] ?: Int.MAX_VALUE })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -146,7 +147,8 @@ private fun CategoryChoice(
     selectable: Boolean,
     onChoose: (String) -> Unit,
     onDrill: (() -> Unit)?,
-    showSelection: Boolean = true
+    showSelection: Boolean = true,
+    drillLabel: Int = R.string.qbc_open
 ) {
     ListItem(
         headlineContent = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -156,7 +158,7 @@ private fun CategoryChoice(
         },
         leadingContent = if (selectable && showSelection) ({ RadioButton(selected == node.id, onClick = null) }) else null,
         trailingContent = if (onDrill != null) ({
-            TextButton(onClick = onDrill) { Text(stringResource(R.string.qbc_open)) }
+            TextButton(onClick = onDrill) { Text(stringResource(drillLabel)) }
         }) else null,
         modifier = when {
             !selectable -> Modifier
@@ -176,6 +178,7 @@ internal fun CategoryExplorer(
     onParent: (String?) -> Unit,
     onBack: () -> Unit,
     onChoose: (String) -> Unit,
+    onSmartViews: () -> Unit,
     onManage: () -> Unit,
     onPolicy: (String) -> Unit,
     update: ((CategoryNavigationState) -> CategoryNavigationState) -> Unit
@@ -202,22 +205,37 @@ internal fun CategoryExplorer(
             windowInsets = WindowInsets(0, 0, 0, 0)
         )
         QuietBoxSearch(query, { query = it }, stringResource(R.string.qbc_search_categories), Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (preset in CategoryDisplayPreset.entries) {
-                FilterChip(preset == prefs.preset, { changePreferences { it.copy(preset = preset) } },
-                    label = { Text(preset.label()) })
+        if (parent == null) {
+            TextButton(onClick = onSmartViews, modifier = Modifier.padding(horizontal = 12.dp)) {
+                Text(stringResource(R.string.qbc_smart_views))
             }
         }
-        LazyColumn(Modifier.fillMaxWidth()) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+            if (parent != null && query.isBlank()) {
+                item {
+                    TextButton(onClick = { onChoose(parent) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text(stringResource(R.string.qbc_view_messages))
+                    }
+                }
+            }
             if (rows.isEmpty()) item { Text(stringResource(R.string.qbc_no_categories), Modifier.padding(16.dp)) }
             if (parent == null && query.isBlank()) {
                 items(rows.chunked(2), key = { it.first().id }) { pair ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         pair.forEach { node ->
-                            OutlinedCard(onClick = { onParent(node.id) }, modifier = Modifier.weight(1f)) {
+                            OutlinedCard(onClick = { onChoose(node.id) }, modifier = Modifier.weight(1f)) {
                                 Column(Modifier.padding(12.dp)) {
                                     Text(node.categoryName(locale), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     counts[node.id]?.let { Text(stringResource(R.string.qbc_short_counts, it.conversations, it.unread)) }
+                                    if (hierarchy.childrenOf(node.id).any { it.enabled }) {
+                                        TextButton(onClick = { onParent(node.id) }) {
+                                            Text(stringResource(R.string.qbc_subcategories))
+                                        }
+                                    } else {
+                                        TextButton(onClick = { options = node.id }) {
+                                            Text(stringResource(R.string.qbc_options))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -227,8 +245,15 @@ internal fun CategoryExplorer(
                 }
             } else {
                 items(rows, key = { it.id }) { node ->
+                    val branch = hierarchy.childrenOf(node.id).any { it.enabled }
+                    val drill: () -> Unit = if (branch) {
+                        { onParent(node.id); query = "" }
+                    } else {
+                        { options = node.id }
+                    }
                     CategoryChoice(node, node.categoryName(locale), hierarchy.categoryPath(node.id, locale), null, counts[node.id], true,
-                        { options = it }, { onParent(node.id); query = "" }, showSelection = false)
+                        onChoose, drill, showSelection = false,
+                        drillLabel = if (branch) R.string.qbc_subcategories else R.string.qbc_options)
                 }
             }
             parent?.let { id ->

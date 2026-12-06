@@ -13,6 +13,7 @@
     <string name="qbc_manage">مدیریت</string>
     <string name="qbc_options_category">گزینه‌های این دسته</string>
     <string name="qbc_view_messages">مشاهدهٔ پیام‌ها</string>
+    <string name="qbc_subcategories">زیردسته‌ها</string>
     <string name="qbc_notifications">اعلان‌ها</string>
     <string name="qbc_unpin">برداشتن سنجاق</string>
     <string name="qbc_pin">سنجاق کردن</string>

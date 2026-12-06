@@ -20,6 +20,7 @@ import com.example.R
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.CategoryNavigationState
+import com.example.ui.components.quietBoxInputDirection
 import com.example.data.sms.DeviceSms
 import com.example.domain.ArchiveScope
 import com.example.domain.CategoryColor
@@ -35,7 +36,9 @@ import java.util.Locale
 import java.util.UUID
 
 private fun parseDate(value: String): Date? {
-    val date = value.trim()
+    val date = buildString {
+        value.trim().forEach { append(it.digitToIntOrNull()?.digitToChar() ?: it) }
+    }
     if (!date.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}"))) return null
     val position = ParsePosition(0)
     return dateFormatter().parse(date, position)?.takeIf { position.index == date.length }
@@ -66,6 +69,8 @@ internal fun ConversationFilters(
     val endDate = parseDate(end)
     val datesValid = (start.isBlank() || startDate != null) && (end.isBlank() || endDate != null) &&
         (startDate == null || endDate == null || !endDate.before(startDate))
+    val inputStyle = MaterialTheme.typography.bodyLarge.quietBoxInputDirection()
+    val dateStyle = MaterialTheme.typography.bodyLarge.quietBoxInputDirection(fixedLtr = true)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 550.dp).padding(horizontal = 16.dp)) {
             item {
@@ -97,11 +102,11 @@ internal fun ConversationFilters(
                     }
                 }
                 OutlinedTextField(draft.sender.orEmpty(), { draft = draft.copy(sender = it.takeIf(String::isNotBlank)) },
-                    Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.qbc_sender)) }, singleLine = true)
+                    Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.qbc_sender)) }, singleLine = true, textStyle = inputStyle)
                 OutlinedTextField(start, { start = it }, Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.qbc_date_start)) }, singleLine = true, isError = start.isNotBlank() && startDate == null)
+                    label = { Text(stringResource(R.string.qbc_date_start)) }, singleLine = true, isError = start.isNotBlank() && startDate == null, textStyle = dateStyle)
                 OutlinedTextField(end, { end = it }, Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.qbc_date_end)) }, singleLine = true, isError = !datesValid)
+                    label = { Text(stringResource(R.string.qbc_date_end)) }, singleLine = true, isError = !datesValid, textStyle = dateStyle)
                 if (supportedIntents.isEmpty()) {
                     Text(stringResource(R.string.qbc_intent_unavailable), Modifier.padding(vertical = 8.dp))
                 }
@@ -261,7 +266,8 @@ internal fun SmartViewsPage(
             },
             text = {
                 Column {
-                    OutlinedTextField(name, { name = it.take(60) }, label = { Text(stringResource(R.string.qbc_name)) }, singleLine = true)
+                    OutlinedTextField(name, { name = it.take(60) }, label = { Text(stringResource(R.string.qbc_name)) }, singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.quietBoxInputDirection())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (choice in smartViewIcons) FilterChip(icon == choice, { icon = choice }, label = { Text(choice) })
                     }

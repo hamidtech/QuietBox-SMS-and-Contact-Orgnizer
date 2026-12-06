@@ -36,6 +36,24 @@ sequenceDiagram
     end
 ```
 
+## Browse through Category Explorer
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Explorer as Category Explorer
+    participant Inbox as Category Inbox
+    User->>Explorer: Open sparkle, browse to category
+    Explorer->>Inbox: Open fresh read and unread scope
+    alt Back
+        User->>Inbox: Use toolbar or Android Back
+        Inbox->>Explorer: Restore previous parent
+    else All messages
+        User->>Inbox: Select All messages
+        Inbox-->>User: Show main Inbox with All selected
+    end
+```
+
 ## Save and reopen a Smart View
 
 ```mermaid
