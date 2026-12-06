@@ -37,6 +37,8 @@ The [approved category Inbox decision](../UX/Category-Inbox-Decision.md) superse
 
 The `preview/quietbox-2.9.0-rc.8` candidate starts from rc.7. It adds the separate category Inbox, shared Persian and English entry alignment, and a local Spam learning view. Owner review of category navigation gates integration into main. The signing workflow remains on main and uses the existing release key.
 
+The signed rc.8 APK was built from `5d96a8821c43c24eea2209199dc01f8786463dee`. Its application ID is `com.aistudio.quietbox.mvtqrw` and its version code is `27`. The CI run passed host tests, Lint, the APK permission and Research Export checks, API 36 instrumentation and app smoke, and API 24 instrumentation. The trusted signing run verified the permanent certificate. The downloaded APK matched the generated SHA-256 `052183200b8e7b7ae7d6ef648e6fdaf7e0a53d83804294ee8718a601f7fdb8e8`. Physical-device in-place upgrade, carrier behavior and owner feedback on Categories are pending. [Android CI](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47623393308) · [Signing run](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/47625182211)
+
 ## Research evidence
 
 The independent Rule Intelligence v0.4 package passed checksum verification for 22 files and all 14 reference matcher tests. Catalog v3 contains the 29 reviewed exact mappings, including 22 additions. One legacy sender remains ambiguous across Bank and Promotions. Keep quarantined senders and disabled suggestions out of automatic rollout until they have independent labels.
@@ -49,8 +51,8 @@ Use **Settings → QA checklist** with synthetic conversations and contacts. Rec
 
 | Environment | Coverage | Candidate evidence |
 | --- | --- | --- |
-| Host tests, release build and Lint | Classifier and projections, data migration, Android packaging, and Research Export inspection | Pending for the next preview. |
-| Android API 24 and API 36 emulator | Compose interaction and compact, large, landscape and tablet layouts. On the supported API, test default SMS role and synthetic receive, send, notification, archive and delete flows. | Pending for the next preview. |
+| Host tests, release build and Lint | Classifier and projections, data migration, Android packaging, and Research Export inspection | Passed on the signed rc.8 source commit. |
+| Android API 24 and API 36 emulator | Compose interaction and compact, large, landscape and tablet layouts. On the supported API, test default SMS role and synthetic receive, send, notification, archive and delete flows. | Passed on the signed rc.8 source commit. |
 | Physical Android devices | Signed upgrade, real contact-account linking, carrier and dual SIM, keyboard and TalkBack, Samsung alert delivery and lock-screen visibility | Pending until recorded by device, OS, locale and settings. |
 | Catalog update in an existing installation | Validation, staged rollout, optional reclassification and retained local rules | Published as catalog v3. Existing-device Refresh, Apply and reclassification are pending verification. |
 
