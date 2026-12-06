@@ -14,22 +14,22 @@ Each entry is an acceptance target. Record the implementation commit and relevan
 
 | ID | Change | Acceptance target |
 | --- | --- | --- |
-| 1 | Standalone Smart Views | The fixed sparkle button opens a dedicated page with view cards, current counts and a path to create or edit a reusable view. |
-| 2 | Inbox scope order | Show All, Unread and Category in that order. Keep the shortcuts legible in a compact RTL or LTR layout. |
-| 3 | Pin a conversation | Once pinning takes effect, bring that conversation into view within the active Inbox scope. |
-| 4 | Keyboard after send | Sending from a focused composer keeps it focused and the keyboard available for the next message. |
-| 5 | Addresses in chat | Support actionable web, phone, email and maps text, with readable fallback when Android cannot handle the destination. |
-| 6 | Settings audit | Exercise every top-level destination by browse and search, across appearance, RTL, large text and permission states. |
-| 7 | Repository housekeeping | Review unclear files first. Remove only items whose redundant or temporary status is established. |
-| 8 | Sender catalog | Publish vetted sender rules through a separate catalog PR. Verify update on an existing APK through the supported in-app route. |
-| 9 | Scheduled SMS | Persist with WorkManager, omit the exact-alarm permission and related prompt, and allow for Android background scheduling delays. Verify existing queue upgrade, send and cancel. |
-| 10 | Handoff continuity | Update this document with implementation status, exact test evidence, open limitations and distributions. |
-| 11 | Categories and Filters | Share the category and filter logic across entry points and Settings. Verify consistent sources, previews and application behavior. |
-| 12 | Duplicate contacts | Open a dedicated review page, see match reason and accounts, link individual or non-overlapping bulk pairs, and reverse a recent action within five seconds. |
-| 13 | Exclusive quick scopes | Choose one quick browsing scope at a time. Exercise category, Contacts, Non-Contacts, Spam and Archived, and separately verify supported combinations in advanced filters and saved views. |
-| 14 | Heart doodles | Apply the approved heart artwork and check legibility in light and dark themes. |
-| 15 | Chat action placement | Place Search and Starred on the right, and keep the operator control in its current position. |
-| 16 | New messages while scrolled | Show the incoming count beside the jump-to-latest action. Reconcile read state and the count after the incoming messages are viewed. |
+| 1 | Standalone Smart Views | The fixed sparkle button opens a dedicated page with view cards, current counts and a path to create or edit a reusable view. · [#29](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/29) |
+| 2 | Inbox scope order | Show All, Unread and Category in that order. Keep the shortcuts legible in a compact RTL or LTR layout. · [#28](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/28) |
+| 3 | Pin a conversation | Once pinning takes effect, bring that conversation into view within the active Inbox scope. · [#31](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/31) |
+| 4 | Keyboard after send | Sending from a focused composer keeps it focused and the keyboard available for the next message. · [#32](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/32) |
+| 5 | Addresses in chat | Support actionable web, phone, email and maps text, with readable fallback when Android cannot handle the destination. · [#33](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/33) |
+| 6 | Settings audit | Exercise every top-level destination by browse and search, across appearance, RTL, large text and permission states. · [#19](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/19) |
+| 7 | Repository housekeeping | Review unclear files first. Remove only items whose redundant or temporary status is established. · [#72](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/72) |
+| 8 | Sender catalog | Publish vetted sender rules through a separate catalog PR. Verify update on an existing APK through the supported in-app route. · [#17](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/17) |
+| 9 | Scheduled SMS | Persist with WorkManager, omit the exact-alarm permission and related prompt, and allow for Android background scheduling delays. Verify existing queue upgrade, send and cancel. · [#38](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/38) |
+| 10 | Handoff continuity | Update this document with implementation status, exact test evidence, open limitations and distributions. · [#26](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/26) |
+| 11 | Categories and Filters | Share the category and filter logic across entry points and Settings. Verify consistent sources, previews and application behavior. · [#39](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/39) |
+| 12 | Duplicate contacts | Open a dedicated review page, see match reason and accounts, link individual or non-overlapping bulk pairs, and reverse a recent action within five seconds. · [#34](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/34) |
+| 13 | Exclusive quick scopes | Choose one quick browsing scope at a time. Exercise category, Contacts, Non-Contacts, Spam and Archived, and separately verify supported combinations in advanced filters and saved views. · [#28](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/28) |
+| 14 | Heart doodles | Apply the approved heart artwork and check legibility in light and dark themes. · [#35](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/35) |
+| 15 | Chat action placement | Place Search and Starred on the right, and keep the operator control in its current position. · [#36](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/36) |
+| 16 | New messages while scrolled | Show the incoming count beside the jump-to-latest action. Reconcile read state and the count after the incoming messages are viewed. · [#37](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/37) |
 
 ## Category navigation review
 
@@ -47,7 +47,20 @@ The bundled Persian classifier reproduced with `python3 training/persian_sms/tra
 
 ## Open product backlog
 
-- [ ] Remove the in-app QA checklist from Settings, including its entry in Settings search and the screen it opens. Keep repository QA documentation and automated release checks. After implementation, update tester instructions and the automation that currently opens the in-app checklist.
+GitHub Issues tracks actionable backlog items. Before adding one, check open and closed issues for duplicates. Link the issue to its implementation PR and verification evidence. Close completed work with its release or preview scope, and track any outstanding device verification or owner approval separately.
+
+- [#14](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/14) Remove the in-app QA checklist from Settings.
+- [#15](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/15) Approve the new Category Explorer and category inbox on device.
+- [#16](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/16) Validate the signed 2.9 upgrade and device-only regressions.
+- [#17](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/17) Verify Catalog v3 Refresh and Apply on an existing QuietBox installation.
+- [#18](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/18) Evaluate Rule Intelligence and the Persian spam model on independent labeled data.
+- [#19](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/19) Finish the Settings UX audit across all destinations.
+- [#20](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/20) Integrate the approved QuietBox 2.9 preview.
+- [#21](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/21) Review and approve the interactive onboarding tutorial.
+- [#72](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/72) Audit remaining repository and preview artifacts for redundancy.
+- [#10](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/10) Verify collapsed and expanded sender previews on Samsung One UI.
+
+[Closed implementation history](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues?q=is%3Aissue+is%3Aclosed) links completed work to its PR, release notes or test evidence.
 
 ## Verification to record
 
