@@ -39,7 +39,7 @@ This is the authoritative consolidated backlog from the owner's Dots conversatio
 | D15 | Lock-screen privacy | Approved: configurable sensitive-content visibility, subject to Android restrictions. |
 | D16 | Chat Bubbles | Approved: optional, off by default; feasibility/OEM coverage required. |
 | D17 | Quick Message widget | Approved, refined: user chooses recipient or favorites from device contacts, name/photo; opens exact conversation ready to type, no automatic sending. |
-| D18 | Read for multi-number contacts | OPEN: owner requests explanation and discussion; number-level vs aggregated contact conversation scope not decided. |
+| D18 | Read for multi-number contacts | Approved (2026-12-07): Read marks all unread SMS across all numbers belonging to the same contact, not only the number that triggered the notification. |
 | D19 | Delete on grouped notification | Approved: support explicit latest vs all choices, safely and clearly. Exact presentation/default not decided; no silent bulk deletion. |
 | D20 | Rule precedence | OPEN: deeper owner discussion required; no final precedence change. |
 | D21 | Sender identity vs message intent | Approved: keep separate and integrate with previously discussed Category Detail experience. |
@@ -68,7 +68,7 @@ The owner also approved ALL technical backlog items that did not require a produ
 
 ## 4. Notification 2.0 (N)
 
-- **N01 [P1, owner backlog 1, D18] Read.** Replace Read Latest/Mark as read with one label Read. Mark all unread messages in the intended notification conversation (not merely the last ID or the limited visible notification entries), update Provider READ/SEEN, Room, badges and notification consistently. For normal single-number threads, scope is approved. Multi-number aggregation remains gated by D18; safe implementation must never mark unrelated numbers/threads or newer messages unintentionally. Define concurrent-arrival boundary and test > notification history cap, dismissed notification, multiple senders and normalized number variants.
+- **N01 [P1, owner backlog 1, D18] Read.** Replace Read Latest/Mark as read with one label Read. Mark all unread messages in the intended notification conversation (not merely the last ID or the limited visible notification entries), update Provider READ/SEEN, Room, badges and notification consistently. For a known multi-number contact, Read covers all unread SMS across all numbers belonging to that same contact, as approved in D18. For an unsaved sender, limit scope to its own normalized address. Reconcile all affected notifications and unread counters; never mark unrelated contacts or newer messages unintentionally. Define concurrent-arrival boundary and test > notification history cap, dismissed notification, multiple senders and normalized number variants.
 - **N02 [P1, owner backlog 2] Known sender Spam eligibility.** A non-contact sender recognized by a verified catalog/category, trusted sender mapping or explicit user sender rule must not receive a Spam suggestion simply for being absent from Contacts. Distinguish trusted identity vs text-only guess; respect manual rules, confirmed spam and permissions. Revalidate eligibility at action/review time and after changing categories. Don't prevent intentional manual Spam from chat when appropriate. Current isEligible checks Contacts but not known category identity; notifyIncomingSms computes categories without passing that into eligibility.
 - **N03 [P2, owner backlog 3] Compact Spam label.** Replace Spam Candidate and Spam candidate (latest) in notification action with Spam. Action opens review, never silently spams. No repeated suggestion for already confirmed spam; clarify that the selected latest message is the review target when grouped.
 - **N04 [P2, owner backlog 5] Contact avatar.** Display actual device contact photo if available; otherwise QuietBox app branding as large/avatar fallback. Preserve monochrome small status-bar icon. Review collapsed/expanded, heads-up, AOD, lock-screen redaction, missing Contacts permission, invalid photo and cached avatar changes.
@@ -81,8 +81,8 @@ The owner also approved ALL technical backlog items that did not require a produ
 - **N11 [P2/P3, D17] Quick Message home-screen widget.** Configure a specific contact/number or contact favorites; show name or photo, fallback initials/brand, handle multiple numbers explicitly. Tap launches exact chat with composer ready and draft preserved; never auto-send. Support resize, theme, RTL and privacy, missing permission/contact, removed favorite and number changes. Android widget/shortcut design research before selecting implementation.
 - **N12 [P1] Physical notification QA.** Samsung and at least one other OEM if available; collapsed/expanded, lockscreen/AOD, simultaneous messages, quick reply, Read, Delete, OTP, notification channels, mute, vibration, Focus and DND. Assess silent/vibrate with wired/USB/Bluetooth audio and route changes; respect OS behavior, do not implement private audio bypass without separate approval.
 
-### D18 — decision brief (do not finalize)
-Example: one device contact named Ali has number A and number B. A notification for A arrives while B has unread messages. A number-level Read marks only A; an aggregate contact-level Read marks A and B if the UI treats them as one conversation. A merged visual chat does not necessarily mean a merged transport thread. Determine scope of grouped chat, local contact linking, notification key, unread badge, read boundary and whether the UI exposes an explicit all-numbers option. Recommended safe default for discussion: notification-specific number only; optional deliberate all-numbers action in contact context. Owner has not approved this default.
+### D18 — approved contact-level Read semantics
+Example: one contact named Ali has number A with 3 unread messages and number B with 2 unread messages. Tapping Read on the notification for A marks all 5 messages read, updates both numbers' notification state and the aggregate Inbox badge. Apply the same behavior when tapping Read on B. Resolve contact membership using existing verified contact/linked-contact identity and normalized numbers, not matching names or weak guesses. If membership cannot be established, use only the known sender address and never touch an unrelated contact. Define and test the concurrent-arrival boundary. This decision applies to Read only; Reply, Call, Send and Delete retain their separately specified target/scope.
 
 ## 5. Conversation UX 2.0 (C)
 
@@ -159,7 +159,7 @@ Every implementation issue must identify its automated tests and device-only tes
 | SP-09 | Already confirmed Spam: no duplicate suggestion. |
 | SP-10 | Multiple same-sender messages: one Read action. |
 | SP-11 | Read: all intended unread messages, even beyond notification cap. |
-| SP-12 | Other conversations unchanged; multi-number D18 gate. |
+| SP-12 | All numbers of the same contact marked read (e.g. 3 + 2 unread become 0 + 0); unrelated contacts unchanged; all affected notifications and badges reconciled. |
 | SP-13 | Persian message: per-section RTL. |
 | SP-14 | English message: per-section LTR. |
 | SP-15 | Mixed Persian/English/number/link/OTP: readable bidi. |
@@ -176,7 +176,7 @@ Every implementation issue must identify its automated tests and device-only tes
 - Intelligence & Data: Spam vs Urgent conflict; bank sender with promotional message; incorrect OTP candidate; contact rename/number change; rule rollback; backup/restore failure; interrupted catalog update; signed APK upgrade preserving data.
 
 ### Q03 — Additional 3.0 acceptance
-- D01 design review artifacts and explicit selected design; D18/D20/D23 resolution records; no hidden decision substitutions.
+- D01 design review artifacts and explicit selected design; D18 approved behavior verification and D20/D23 resolution records; no hidden decision substitutions.
 - Multi-select and bulk scope boundaries; Send Delay cancellation; SMS segment count parity; overdue notification Send Now/Delete and no double-send; native notification fallback; widgets/bubbles off/default/privacy behavior.
 - Rule Basic/Advanced roundtrip; sender identity vs intent; scope selection; weekly review only after approved design; privacy controls, encrypted backup/restore, role recovery.
 - Performance budgets and before/after evidence; memory/battery tests; no misleading status. Confirm full release APK lacks Research Export and exact-alarm permission unless owner explicitly changes policy.
@@ -187,7 +187,7 @@ Every implementation issue must identify its automated tests and device-only tes
 | Phase | Work | Gate |
 |---|---|---|
 | 0 | Reconcile current branches, existing issues, RC.8 integration, Catalog v3 and issue-first docs; establish baseline | Owner approval for merging previews; no regression |
-| 1 | R01–R07, N01–N03, N06/N08/N09, P05/P06, essential Q | P0/P1 reliability, no lost data/notification or unsafe retry; D18 only blocks ambiguous multi-number scope |
+| 1 | R01–R07, N01–N03, N06/N08/N09, P05/P06, essential Q | P0/P1 reliability, no lost data/notification or unsafe retry; D18 contact-level Read is approved; verify identity and isolation |
 | 2 | Notifications 2.0, C02–C08, I01–I09, S01 | Preserve core behavior and UI consistency; present D01 designs and implement only approved variant |
 | 3 | T01–T06 (start early where dependencies require), I08 performance/progress, S08 | Measured improvement with safety checks |
 | 4 | S02–S09, D20/D23 design decisions, advanced rule system | Owner signoff on precedence and weekly workflow; independent model evidence |
