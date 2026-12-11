@@ -11,6 +11,9 @@
 - Add contact avatars to SMS notifications, catalog progress, grouped notification deletion confirmation and a dedicated spam-review page.
 - Keep QA controls out of production Settings; mark sensitive clipboard content.
 - Development CI identifies its unsigned test build as 3.0.0-alpha.1 (28).
+- Add persistent timed mute and dated future-only category assignments.
+- Add optional encrypted local backup, opt-in SMS archive and non-transmitting historical restore.
+- Add device-authenticated app lock, Basic/Advanced rule matching previews and lighter SMS synchronization.
 - Changes are development work, not a released or verified APK; see [handoff](Docs/Development/Handoff.md) for test evidence and remaining checks.
 
 ## 2.9.0-rc.3 · Release candidate

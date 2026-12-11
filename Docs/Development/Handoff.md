@@ -1,5 +1,17 @@
 # QuietBox release and backlog handoff
 
+## 3.0 follow-up implementation — 2026-12-11
+
+CI #157 (ce47d6f) failed Kotlin compilation: nullable LongArray.orEmpty() in NotificationDeleteActivity was invalid; emulator tests did not run. The follow-up fixes those compile errors and includes further increments:
+
+- a2fe0ec: nullable primitive arrays corrected; timed mute (1h/8h/24h/always), explicit existing/future/all conversation category scope.
+- 1ca89d2: optional encrypted backup, versioned AES-GCM/PBKDF2 format, separate opt-in SMS history, exact-content multiplicity-aware restore. Inbox/sent/failed rows can be restored; queued/outbox/provider drafts remain archive-only. No transmission on restore. Notification policies included; app drafts, schedules, contacts and full transactional config rollback remain open. 32 MB/100k row limits. API 24 encryption portability requires testing. Interrupted restore is incremental rather than atomic.
+- bc43613: app lock using system biometric/device credential authentication on API 30+, device credential on older Android, with protected main/spam/delete activities and FLAG_SECURE. Real device authentication, permission removal/recovery and notification actions remain to verify.
+- b63f282: Basic/Advanced rule impact preview, different-action overlap evidence on up to 10,000 indexed messages; no precedence change. Preserve prior future-only assignments as a dated timeline. No complete history/rollback yet.
+- Follow-up sync: metadata-only full reconciliation and batched body loading for new SMS; avoid treating failed cursors as empty inboxes and retain concurrent index insertions where observed. Full pagination, incremental observer path, benchmarks and proof of race safety are still pending.
+
+All changes are provisional until CI and acceptance tests. The D01/D20/D23 gates remain open. No signed release or merge. Other outstanding work includes per-contact SIM, native conversation notifications/bubbles, widget, message-level category assignment, advanced rule history/rollback, remaining search/date/OTP filters, independent model validation, full backup metadata, accessibility/physical device/upgrade verification.
+
 ## 3.0 integrated development batch — 2026-12-11
 
 The owner requested implementation before one consolidated test checkpoint. Work packages #79–#100 were registered before coding; existing #14, #17, #18, #21, #75–#77 are reused. The following entries are **implemented increments, not accepted or complete work packages**. No issue is closed without acceptance evidence.
