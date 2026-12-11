@@ -153,7 +153,7 @@ adb("shell", "input", "keyevent", "KEYCODE_HOME")
 adb("emu", "sms", "send", "15551234567", "QuietBoxSmoke")
 for _ in range(15):
     notifications = adb("shell", "dumpsys", "notification", "--noredact")
-    if all(value in notifications for value in ("incoming-sms-15551234567", "QuietBoxSmoke", "Spam candidate", "Reply", "Mark as read")):
+    if all(value in notifications for value in ("incoming-sms-15551234567", "QuietBoxSmoke", "Spam", "Reply", "Mark as read")):
         break
     time.sleep(1)
 else:

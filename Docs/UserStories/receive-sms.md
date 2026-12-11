@@ -12,22 +12,22 @@
 ## Main flow
 
 1. Decode and join parts.
-2. Persist provider SMS.
-3. Classify locally and reconcile UI.
-4. Alert if eligible.
+2. Attempt bounded local classification.
+3. Persist provider SMS even if classification is unavailable; index a real classification when available.
+4. Resolve notification policy and alert if eligible. Classification or optional reaction/index failures must not by themselves skip the alert attempt.
 
 ## Alternative flows
 
-Confirmed spam may bypass notification; notification permission denial still stores the SMS.
+Confirmed spam may bypass notification; notification permission denial still stores the SMS. On classifier failure, use a notification-only normal decision with no unsolicited Spam action and preserve resolved category/sender/conversation policies. Later provider reconciliation can classify an unindexed SMS.
 
 ## Failure scenarios
 
-Provider insert failure cannot be reported as a saved message; unsupported MMS remains out of scope.
+Provider insert failure cannot be reported as a saved message; unsupported MMS remains out of scope. If policy resolution itself fails, the receiver may issue a generic processing notice without SMS content; complete failure recovery and verification of explicit block/mute policies during degraded processing remain tracked in #75.
 
 ## Acceptance criteria
 
 1. Message is present once and has correct address.
-2. classification runs before an eligible alert.
+2. Bounded classification timeout or exception does not prevent the eligible notification attempt; parent cancellation is not swallowed.
 3. System and local read states reconcile.
 
 ## Related components and tests

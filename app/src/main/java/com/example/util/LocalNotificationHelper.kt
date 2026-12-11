@@ -278,8 +278,7 @@ class LocalNotificationHelper(private val context: Context) {
             val candidate = PendingIntent.getActivity(
                 context, 0, SpamCandidateActivity.intent(context, latest.id, receivedAt = latest.date), PendingIntent.FLAG_IMMUTABLE
             )
-            val label = if (entries.size > 1) "Spam candidate (latest)" else "Spam candidate"
-            message.addAction(NotificationCompat.Action.Builder(0, label, candidate)
+            message.addAction(NotificationCompat.Action.Builder(0, "Spam", candidate)
                 .setAuthenticationRequired(true).setShowsUserInterface(true).build())
         }
 

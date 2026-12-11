@@ -175,7 +175,7 @@ class ExampleRobolectricTest {
 
         notifications.showIncomingSms(42, "MCI", "MCI", "Service message", 1235, spamCandidateEligible = true)
         val shortCode = manager.activeNotifications.single { it.tag == "incoming-sms-mci" }.notification
-        assertEquals(listOf("Mark as read", "Spam candidate", "Delete"), shortCode.actions.map { it.title.toString() })
+        assertEquals(listOf("Mark as read", "Spam", "Delete"), shortCode.actions.map { it.title.toString() })
         notifications.showIncomingSms(44, "", "15551230000", "Unknown contact", 1237)
         val unknownContact = manager.activeNotifications.single { it.tag == "incoming-sms-15551230000" }.notification
         assertEquals("Unknown contact", unknownContact.extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString())

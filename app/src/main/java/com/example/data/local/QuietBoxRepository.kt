@@ -87,7 +87,8 @@ class QuietBoxRepository(
 
     suspend fun notifyIncomingSms(
         id: Long, sender: String, address: String, body: String, receivedAt: Long,
-        result: FilterEvaluationResult, reactionEmoji: String? = null, alert: Boolean = true
+        result: FilterEvaluationResult, reactionEmoji: String? = null, alert: Boolean = true,
+        allowSpamCandidate: Boolean = true
     ) {
         if (!DeviceSms.isDefault(context) || !notificationHelper.hasNotificationPermission()) return
         if (dao.findIndexedMessage(id)?.isRead == true) return
@@ -133,7 +134,7 @@ class QuietBoxRepository(
             policy = policy,
             alert = alert,
             urgent = result.priority == MessagePriority.URGENT,
-            spamCandidateEligible = reactionEmoji == null && SpamCandidateWorkflow.isEligible(context, address))
+            spamCandidateEligible = allowSpamCandidate && reactionEmoji == null && SpamCandidateWorkflow.isEligible(context, address))
         // The chat may have displayed the SMS while this notification was being prepared.
         if (dao.findIndexedMessage(id)?.isRead == true) notificationHelper.cancelIncomingSms(id)
     }

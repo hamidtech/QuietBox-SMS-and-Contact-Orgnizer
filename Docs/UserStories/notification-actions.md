@@ -7,7 +7,7 @@
 | Actor | Android device owner using QuietBox |
 | User goal | Act on the intended message directly from the shade. |
 | Preconditions | An eligible notification has an identifiable target and role granted. |
-| Trigger | Tap Reply, Delete, Mark as read or Spam candidate when available. |
+| Trigger | Tap Reply, Delete, Mark as read or Spam when available. |
 
 ## Main flow
 
@@ -37,7 +37,7 @@ Dismiss stale actions when target no longer exists; guard repeated intents; pres
 
 ## Current behavior
 
-The shade labels the read action **Read latest** when it contains multiple messages. The action affects only that latest SMS and refreshes the remaining alert entries. Android may show only three actions. QuietBox requests Copy code or Reply first, then Mark as read, then Spam candidate when eligible, then Delete. The device can change presentation or omit an action. Inbox provides in-app Delete and Spam candidate. A shade deletion updates the affected alert and leaves the staged message in Settings → Trash for recovery.
+The shade labels the read action **Read latest** when it contains multiple messages. The action affects only that latest SMS and refreshes the remaining alert entries. Android may show only three actions. QuietBox requests Copy code or Reply first, then Mark as read, then Spam when eligible, then Delete. The device can change presentation or omit an action. Inbox provides in-app Delete and Spam candidate. A shade deletion updates the affected alert and leaves the staged message in Settings → Trash for recovery.
 
 ---
 

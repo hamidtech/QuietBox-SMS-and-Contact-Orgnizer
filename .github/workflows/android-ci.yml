@@ -2,7 +2,7 @@ name: Android CI & APK Build
 
 on:
   push:
-    branches: [main, 'preview/quietbox-2.9.0-rc.8']
+    branches: [main, 'preview/quietbox-2.9.0-rc.8', 'development/quietbox-3.0']
   pull_request:
     branches: [main, 'preview/quietbox-2.9.0']
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
         run: python3 .github/scripts/check-research-export.py
 
       - name: Validate release candidate documentation
-        if: env.CATEGORY_RELEASE_CANDIDATE == 'true'
+        if: env.CATEGORY_RELEASE_CANDIDATE == 'true' || github.ref == 'refs/heads/development/quietbox-3.0'
         run: python3 .github/scripts/validate-docs.py
 
       - uses: actions/setup-java@v6.3.0
