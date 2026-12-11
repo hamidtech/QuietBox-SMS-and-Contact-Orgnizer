@@ -113,5 +113,6 @@ dependencies {
   debugImplementation("androidx.compose.ui:ui-test-manifest")
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.runner)
+  androidTestImplementation(libs.kotlinx.coroutines.test)
   "ksp"(libs.androidx.room.compiler)
 }

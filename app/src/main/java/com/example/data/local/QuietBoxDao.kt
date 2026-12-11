@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Transaction
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -295,10 +296,27 @@ interface QuietBoxDao {
     suspend fun incrementRuleHitCount(id: Long)
 
     @Query("""
-        UPDATE inbox_messages SET priority = :priority, filterReason = :reason, matchedRuleId = :ruleId, matchedRuleName = :ruleName
-        WHERE id = :id AND filterReason NOT LIKE '%manually%' AND filterReason NOT LIKE 'Spam candidate%'
+        UPDATE inbox_messages
+        SET priority = :priority, filterReason = :reason, matchedRuleId = :ruleId, matchedRuleName = :ruleName
+        WHERE id = :id AND externalSmsId IS :providerId
+            AND priority = :previousPriority AND filterReason = :previousReason
+            AND matchedRuleId IS :previousRuleId AND matchedRuleName IS :previousRuleName
+            AND externalSmsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions)
+            AND filterReason NOT LIKE '%manually%' AND filterReason NOT LIKE 'Spam candidate%'
     """)
-    suspend fun updateCatalogClassification(id: Long, priority: String, reason: String, ruleId: Long?, ruleName: String?)
+    suspend fun updateCatalogClassification(
+        id: Long, providerId: Long?, previousPriority: String, previousReason: String, previousRuleId: Long?,
+        previousRuleName: String?, priority: String, reason: String, ruleId: Long?, ruleName: String?
+    )
+
+    @Transaction
+    suspend fun applyCatalogClassifications(updates: List<CatalogClassificationUpdate>) {
+        for ((sms, result) in updates) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            updateCatalogClassification(sms.id, sms.externalSmsId, sms.priority, sms.filterReason, sms.matchedRuleId,
+                sms.matchedRuleName, result.priority.name, result.reason, result.matchedRuleId, result.matchedRuleName)
+        }
+    }
 
     @Transaction
     suspend fun installCatalogRules(incoming: List<FilterRuleEntity>, baseline: Map<String, FilterRuleEntity>, preserve: Boolean) {
@@ -352,3 +370,8 @@ interface QuietBoxDao {
     @Query("DELETE FROM focus_sessions")
     suspend fun deleteAllFocusSessions()
 }
+
+data class CatalogClassificationUpdate(
+    val message: InboxMessageEntity,
+    val result: com.example.domain.FilterEvaluationResult
+)

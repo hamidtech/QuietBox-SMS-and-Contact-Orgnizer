@@ -103,7 +103,7 @@ fun FilterUpdateSettings(installed: FilterCatalog?, working: Boolean, workRevisi
     var downloaded by remember { mutableStateOf<FilterCatalog?>(null) }
     var preserve by remember { mutableStateOf(true) }
     var reapply by remember { mutableStateOf(false) }
-    var preview by remember { mutableStateOf(true) }
+    var showChanges by remember { mutableStateOf(true) }
     var packages by remember { mutableStateOf(emptySet<String>()) }
     val worker = com.example.data.updates.CatalogUpdateWorker
     LaunchedEffect(workRevision, working) {
@@ -117,9 +117,9 @@ fun FilterUpdateSettings(installed: FilterCatalog?, working: Boolean, workRevisi
     }
     Text("Installed catalog: ${installed?.version ?: "Bundled defaults"}", style = MaterialTheme.typography.bodySmall)
     SettingToggle("Keep my changes", "Preserve your edited rules and categories.", preserve, Icons.Outlined.Save) { preserve = it }
-    SettingToggle("Preview before applying", "Review the downloaded rules and sender lists.", preview, Icons.Outlined.Preview) { preview = it }
+    SettingToggle("Show catalog changes", "Show the downloaded rule and sender-list changes.", showChanges, Icons.Outlined.Preview) { showChanges = it }
     SettingToggle("Reclassify existing messages", "Apply the new filters to old SMS and keep your manual spam labels.", reapply, Icons.Outlined.Sync) { reapply = it }
-    Button(enabled = !working, onClick = { worker.enqueue(context, false, preview, emptySet(), preserve, reapply) }) {
+    Button(enabled = !working, onClick = { worker.enqueue(context, false, emptySet(), preserve, reapply) }) {
         Text("Refresh from GitHub")
     }
     if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -135,14 +135,14 @@ fun FilterUpdateSettings(installed: FilterCatalog?, working: Boolean, workRevisi
         }
         val ruleChanges = catalogDiff(installed?.rules?.associateBy { it.name }, catalog.rules.associateBy { it.name })
         val categoryChanges = catalogDiff(installed?.categories?.associateBy { it.id }, catalog.categories.associateBy { it.id })
-        if (preview) ruleChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
-        if (preview) categoryChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (showChanges) ruleChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (showChanges) categoryChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
         val before = installed?.allowedSenders.orEmpty().toSet()
         val after = catalog.allowedSenders.toSet()
         if (before != after) Text("Allowed senders: +${(after - before).size} / −${(before - after).size}", style = MaterialTheme.typography.bodySmall)
         if (ruleChanges.isEmpty() && categoryChanges.isEmpty() && before == after) Text("No changes to the installed catalog.")
         Button(enabled = !working && (catalog.packages.isEmpty() || packages.isNotEmpty()), onClick = {
-            worker.enqueue(context, true, preview, packages, preserve, reapply)
+            worker.enqueue(context, true, packages, preserve, reapply)
         }) { Text("Apply catalog") }
         TextButton(enabled = !working, onClick = {
             worker.clearPreview(context)

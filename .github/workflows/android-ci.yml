@@ -87,6 +87,7 @@ jobs:
           done
 
       - name: Enable KVM for the Android emulator
+        id: kvm
         if: steps.android_changes.outputs.needed == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
@@ -180,7 +181,7 @@ jobs:
 
       - name: Verify adaptive UI on the minimum supported Android
         id: minimum_android
-        if: steps.android_changes.outputs.needed == 'true'
+        if: ${{ !cancelled() && steps.kvm.outcome == 'success' }}
         uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           api-level: 24

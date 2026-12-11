@@ -132,6 +132,39 @@ class DataSafetyTest {
     }
 
     @Test
+    fun catalogReclassificationPreservesRowsChangedAfterEvaluation() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val fixture = com.example.data.local.InboxMessageEntity(
+                sender = "Sample", senderHandle = "2025550145", platform = "GOOGLE_MESSAGES", subject = "",
+                body = "Synthetic message", priority = "NORMAL", matchedRuleId = null, matchedRuleName = null,
+                filterReason = "Original reason", externalSmsId = 41L
+            )
+            val first = fixture.copy(id = dao.insertMessage(fixture))
+            val neighbor = fixture.copy(externalSmsId = 42L)
+            val second = neighbor.copy(id = dao.insertMessage(neighbor))
+            val thirdFixture = fixture.copy(externalSmsId = 43L)
+            val third = thirdFixture.copy(id = dao.insertMessage(thirdFixture))
+            val matching = com.example.domain.FilterEvaluationResult(
+                priority = com.example.domain.MessagePriority.SPAM, matchedRuleId = 4L,
+                matchedRuleName = "Sample rule", reason = "Catalog match", blockedDuringFocus = false
+            )
+            dao.categorizeSmsMessages(listOf(second.id), "NORMAL", "Changed manually")
+            dao.updateMessagePriority(third.id, "NORMAL", "New evidence")
+            dao.applyCatalogClassifications(listOf(first, second, third).map {
+                com.example.data.local.CatalogClassificationUpdate(it, matching)
+            })
+            assertEquals("Catalog match", dao.findIndexedMessage(41L)?.filterReason)
+            assertEquals("Changed manually", dao.findIndexedMessage(42L)?.filterReason)
+            assertEquals("New evidence", dao.findIndexedMessage(43L)?.filterReason)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun ruleHistoryOnlyRollsBackTheCurrentRevision() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()

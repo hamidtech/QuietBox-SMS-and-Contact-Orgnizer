@@ -287,17 +287,22 @@ class QuietBoxRepository(
         val feedback = dao.getSpamFeedback()
         val messages = dao.observeAllMessages().first()
             .filterNot { it.filterReason.contains("manually") || it.filterReason.startsWith("Spam candidate") }
-        progress("Reclassifying existing SMS", 0, messages.size)
+        progress("Evaluating existing SMS", 0, messages.size)
         val interval = (messages.size / 100).coerceAtLeast(1)
-        messages.forEachIndexed { index, sms ->
-                kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                val result = evaluateSms(sms.sender, sms.senderHandle, sms.subject, sms.body,
-                    MessagePlatform.GOOGLE_MESSAGES, sms.receivedAtMillis, prefs, filters, feedback)
-                dao.updateCatalogClassification(sms.id, result.priority.name, result.reason, result.matchedRuleId, result.matchedRuleName)
-                if ((index + 1) % interval == 0 || index + 1 == messages.size) {
-                    progress("Reclassifying existing SMS", index + 1, messages.size)
-                }
+        val updates = messages.mapIndexedNotNull { index, sms ->
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            val result = evaluateSms(sms.sender, sms.senderHandle, sms.subject, sms.body,
+                MessagePlatform.GOOGLE_MESSAGES, sms.receivedAtMillis, prefs, filters, feedback)
+            if ((index + 1) % interval == 0 || index + 1 == messages.size) {
+                progress("Evaluating existing SMS", index + 1, messages.size)
             }
+            val changed = result.priority.name != sms.priority || result.reason != sms.filterReason ||
+                result.matchedRuleId != sms.matchedRuleId || result.matchedRuleName != sms.matchedRuleName
+            if (changed) CatalogClassificationUpdate(sms, result) else null
+        }
+        progress("Applying SMS classifications", 0, updates.size)
+        dao.applyCatalogClassifications(updates)
+        progress("Applying SMS classifications", updates.size, updates.size)
     }
 
     suspend fun reviewExistingSms() {

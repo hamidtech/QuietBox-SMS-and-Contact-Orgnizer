@@ -24,7 +24,7 @@
 - Page older conversation history, load full history on search, and use precise provider events for incremental synchronization when available.
 - Add a recent local rule-change history with guarded Undo. Back up QuietBox drafts and reviewable schedules with an opt-in SMS archive, a checksum and a restore progress marker.
 - Show the recorded classification and matched rule in Message details, alongside current sender categories, inferred intent, and available multipart callback results.
-- Reject stale or corrupt staged catalogs. Mask scheduled notifications when QuietBox authentication is enabled.
+- Reject stale or corrupt staged catalogs. Commit optional SMS reclassification in one transaction while preserving newer decisions. Mask scheduled notifications when QuietBox authentication is enabled.
 - Add an emulator provider fixture for contact-wide Read above the notification history cap. Exercise production Settings on the minimum Android version and verify Inbox Trash scope and Undo in the smoke script.
 - See [handoff](Docs/Development/Handoff.md) for test evidence and remaining checks.
 
