@@ -14,6 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -101,7 +103,7 @@ class SpamCandidateActivity : ComponentActivity() {
                 Scaffold(
                     topBar = {
                         Surface(color = MaterialTheme.colorScheme.surface) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(enabled = !saving, onClick = { finish() }) { Text("Back") }
                                 Text("Review Spam", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -110,7 +112,7 @@ class SpamCandidateActivity : ComponentActivity() {
                     },
                     bottomBar = {
                         Surface(tonalElevation = 2.dp) {
-                            Column(Modifier.fillMaxWidth().padding(16.dp),
+                            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (reviewed || message == null) {
                                     undoOperation?.let { operation ->

@@ -309,11 +309,15 @@ class LocalNotificationHelper(private val context: Context) {
                 .setAuthenticationRequired(true).setShowsUserInterface(true).build())
         }
 
-        message.addAction(NotificationCompat.Action.Builder(
-            0, if (entries.size > 1) "Delete latest" else "Delete",
-            smsAction(latest.id, latest.date, ACTION_DELETE_SMS)
-        ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_DELETE)
-            .setAuthenticationRequired(true).setShowsUserInterface(false).build())
+        val groupedDelete = entries.size > 1
+        val deleteIntent = if (groupedDelete) PendingIntent.getActivity(context, 0,
+            com.example.ui.components.NotificationDeleteActivity.intent(context,
+                entries.map { com.example.data.sms.ReadTarget(it.id, it.address, it.date) }),
+            PendingIntent.FLAG_IMMUTABLE)
+        else smsAction(latest.id, latest.date, ACTION_DELETE_SMS)
+        message.addAction(NotificationCompat.Action.Builder(0, "Delete", deleteIntent)
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_DELETE)
+            .setAuthenticationRequired(true).setShowsUserInterface(groupedDelete).build())
 
         try {
             NotificationManagerCompat.from(context).notify(tag, 0, message.build())
@@ -327,6 +331,14 @@ class LocalNotificationHelper(private val context: Context) {
         .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .build()
+
+    internal fun hasIncomingSms(id: Long): Boolean = synchronized(smsLock) {
+        runCatching {
+            context.getSystemService(NotificationManager::class.java).activeNotifications.any {
+                it.tag?.startsWith(SMS_TAG_PREFIX) == true && notificationEntries(it.notification).any { row -> row.id == id }
+            }
+        }.getOrDefault(false)
+    }
 
     fun cancelIncomingSms(id: Long) = cancelIncomingSms(setOf(id))
 

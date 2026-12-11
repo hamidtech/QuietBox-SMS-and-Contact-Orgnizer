@@ -6,16 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import androidx.core.app.RemoteInput
-import androidx.room.withTransaction
-import androidx.work.await
-import com.example.data.local.PendingSmsDeletion
 import com.example.data.local.QuietBoxDatabase
 import com.example.domain.VerificationCode
 import com.example.util.LocalNotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 internal const val ACTION_REPLY_SMS = "com.example.quietbox.REPLY_SMS"
 internal const val ACTION_DELETE_SMS = "com.example.quietbox.DELETE_SMS"
@@ -79,18 +75,9 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                         )
                     }
                     ACTION_DELETE_SMS -> {
-                        val batch = PendingSmsDeletes.NOTIFICATION_BATCH_PREFIX + UUID.randomUUID()
-                        val deadline = System.currentTimeMillis() + PendingSmsDeletes.WINDOW_MILLIS
-                        val deletion = PendingSmsDeletion(id, batch, sms.address, date, deadline)
-                        val staged = database.withTransaction {
-                            if (dao.insertPendingSms(listOf(deletion)).single() == -1L) false
-                            else {
-                                PendingSmsDeletes.schedule(app, batch, deadline).await()
-                                true
-                            }
-                        }
-                        if (!staged) return@launch
-                        alerts.cancelIncomingSms(id)
+                        val staged = stageNotificationDeletes(app, listOf(ReadTarget(id, sms.address, date)))
+                        if (staged == 0) alerts.showSmsNotice("Could not move SMS to Trash",
+                            "Open the conversation to try again.")
                     }
                     ACTION_COPY_SMS_OTP -> {
                         val code = VerificationCode.find(sms.body) ?: return@launch
@@ -105,6 +92,8 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                         alerts.showSmsNotice("Could not undo the change", "Open QuietBox to check the conversation.")
                     ACTION_MARK_SMS_READ ->
                         alerts.showSmsNotice("Could not mark all SMS as read", "Open the conversation to try again.")
+                    ACTION_DELETE_SMS ->
+                        alerts.showSmsNotice("Could not move SMS to Trash", "Open the conversation to try again.")
                 }
             } finally {
                 pending.finish()

@@ -74,6 +74,9 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".ui.components.NotificationDeleteActivity"
+            android:exported="false"
+            android:theme="@style/Theme.QuietBox" />
         <activity android:name=".ui.components.SpamCandidateActivity"
             android:exported="false"
             android:theme="@style/Theme.QuietBox" />

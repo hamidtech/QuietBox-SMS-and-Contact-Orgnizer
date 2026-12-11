@@ -83,13 +83,16 @@ class QuietBoxRepository(
     suspend fun indexedSms(ids: List<Long>): List<InboxMessageEntity> =
         ids.chunked(500).flatMap { dao.indexedSmsByLocalIds(it) }
 
-    suspend fun classifyIncomingSms(sender: String, address: String, body: String, receivedAt: Long): FilterEvaluationResult =
-        evaluateSms(sender, address, "", body, MessagePlatform.GOOGLE_MESSAGES, receivedAt, prefsRepo.prefsFlow.first())
+    suspend fun classifyIncomingSms(sender: String, address: String, body: String, receivedAt: Long,
+        includeModel: Boolean = true): FilterEvaluationResult =
+        evaluateSms(sender, address, "", body, MessagePlatform.GOOGLE_MESSAGES, receivedAt, prefsRepo.prefsFlow.first(),
+            includeModel = includeModel)
 
     suspend fun notifyIncomingSms(
         id: Long, sender: String, address: String, body: String, receivedAt: Long,
         result: FilterEvaluationResult, reactionEmoji: String? = null, alert: Boolean = true,
-        allowSpamCandidate: Boolean = true
+        allowSpamCandidate: Boolean = true,
+        forcePrivatePreview: Boolean = false
     ) {
         if (!DeviceSms.isDefault(context) || !notificationHelper.hasNotificationPermission()) return
         if (dao.findIndexedMessage(id)?.isRead == true) return
@@ -132,7 +135,7 @@ class QuietBoxRepository(
         notificationHelper.syncCategoryChannels(categories)
         notificationHelper.showIncomingSms(id, sender, address, reactionEmoji ?: body, receivedAt,
             categoryId = categories.firstOrNull { it.id in categoryIds }?.id,
-            policy = policy,
+            policy = if (forcePrivatePreview) policy.copy(preview = false) else policy,
             alert = alert,
             urgent = result.priority == MessagePriority.URGENT,
             spamCandidateEligible = allowSpamCandidate && reactionEmoji == null &&
@@ -167,7 +170,8 @@ class QuietBoxRepository(
         receivedAt: Long,
         prefs: FocusAndPrivacyPrefs,
         snapshot: FilterSnapshot? = null,
-        feedback: List<SpamFeedback>? = null
+        feedback: List<SpamFeedback>? = null,
+        includeModel: Boolean = true
     ): FilterEvaluationResult {
         val eligibleForModel = PersianSpamModel.eligible(body)
         val filters = snapshot ?: filterSnapshot()
@@ -208,7 +212,7 @@ class QuietBoxRepository(
             return decision.copy(reason = "Allowed sender")
         }
 
-        if (prefs.persianSpamEnabled && decision.priority == MessagePriority.NORMAL && decision.matchedRuleId == null && eligibleForModel &&
+        if (includeModel && prefs.persianSpamEnabled && decision.priority == MessagePriority.NORMAL && decision.matchedRuleId == null && eligibleForModel &&
             spamModel?.isSpam(body, feedback ?: dao.getSpamFeedback()) == true
         ) {
             return decision.copy(priority = MessagePriority.SPAM, reason = PersianSpamModel.FLAG_REASON)

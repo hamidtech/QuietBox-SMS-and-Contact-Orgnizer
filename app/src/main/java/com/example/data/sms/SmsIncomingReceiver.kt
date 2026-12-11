@@ -50,7 +50,12 @@ class SmsIncomingReceiver : BroadcastReceiver() {
                     repo.ensureStarterRulesSeeded()
                     repo.classifyIncomingSms(senderName, sender, body, now)
                 }
-                val read = classification?.let { isConfirmedSpam(it.priority.name, it.reason) } == true
+                // Retry the smaller explicit-rules path if optional ML timed out. A real rule
+                // result can still suppress a known spam/block alert; never index a fake normal result.
+                val rulesOnly = classification ?: optionalIncomingStep(1_000) {
+                    repo.classifyIncomingSms(senderName, sender, body, now, includeModel = false)
+                }
+                val read = rulesOnly?.let { isConfirmedSpam(it.priority.name, it.reason) } == true
                 val saved = app.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, ContentValues().apply {
                     put(Telephony.Sms.ADDRESS, sender)
                     put(Telephony.Sms.BODY, body)
@@ -87,11 +92,12 @@ class SmsIncomingReceiver : BroadcastReceiver() {
                 // With no classifier result, never offer an unsolicited spam action.
                 val posted = optionalIncomingStep(3_000) {
                     repo.notifyIncomingSms(id, senderName, sender, body, now,
-                        incomingNotificationDecision(classification), reactionEmoji = emoji,
-                        allowSpamCandidate = classification != null)
+                        incomingNotificationDecision(rulesOnly), reactionEmoji = emoji,
+                        allowSpamCandidate = classification != null,
+                        forcePrivatePreview = rulesOnly == null)
                     true
                 }
-                if (posted != true && !read) {
+                if (posted != true && !read && !alerts.hasIncomingSms(id)) {
                     // Do not expose SMS content if policy resolution itself is unavailable.
                     // This is a degraded processing notice, not a second conversation notification.
                     alerts.showSmsNotice("Incoming SMS processing did not finish", "Open QuietBox to check your messages.")
