@@ -81,10 +81,16 @@ fun FiltersScreen(
     ) -> Unit,
     onToggleRule: (FilterRuleEntity, Boolean) -> Unit,
     onDeleteRule: (FilterRuleEntity) -> Unit,
+    onSimulate: suspend (FilterRuleEntity) -> com.example.domain.RuleSimulation,
     onNavigateBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var showCreateSheet by rememberSaveable { mutableStateOf(false) }
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    var simulate by remember { mutableStateOf<FilterRuleEntity?>(null) }
+    simulate?.let { rule ->
+        RuleSimulationDialog(rule, onSimulate, onDismiss = { simulate = null })
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -157,6 +163,14 @@ fun FiltersScreen(
                     }
                 }
 
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text("Basic") })
+                        FilterChip(selected = advanced, onClick = { advanced = true }, label = { Text("Advanced") })
+                    }
+                    if (advanced) Text("Dry-run rules and inspect overlapping actions without changing messages.",
+                        style = MaterialTheme.typography.bodySmall)
+                }
                 if (categoriesOnly && rules.isEmpty()) {
                     item { Text(stringResource(R.string.qb_category_assignment_rules_empty)) }
                 }
@@ -165,7 +179,8 @@ fun FiltersScreen(
                         rule = rule,
                         categoryName = CandidateClassification.savedRule(rule)?.categoryId?.let { categoryNames[it] },
                         onToggle = { enabled -> onToggleRule(rule, enabled) },
-                        onDelete = { onDeleteRule(rule) }
+                        onDelete = { onDeleteRule(rule) },
+                        onSimulate = if (advanced) ({ simulate = rule }) else null
                     )
                 }
             }
@@ -273,6 +288,11 @@ fun FiltersScreen(
                 if (isRegex && pattern.isNotBlank() && !regexSupported) {
                     Text("This expression is not supported.", color = MaterialTheme.colorScheme.error)
                 }
+                if (advanced) TextButton(enabled = ruleName.isNotBlank() && pattern.isNotBlank() && regexSupported,
+                    onClick = {
+                        simulate = FilterRuleEntity(name = ruleName.trim(), target = target.name,
+                            pattern = pattern.trim(), isRegex = isRegex, action = action.name)
+                    }) { Text("Preview impact") }
                 Button(
                     onClick = {
                         onSaveRule(
@@ -303,7 +323,8 @@ private fun FilterRuleCard(
     rule: FilterRuleEntity,
     categoryName: String?,
     onToggle: (Boolean) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onSimulate: (() -> Unit)? = null
 ) {
     val ext = LocalQuietBoxColors.current
     val action = RuleAction.fromNameOrDefault(rule.action)
@@ -361,6 +382,11 @@ private fun FilterRuleCard(
                 )
             }
 
+            onSimulate?.let { preview ->
+                TextButton(onClick = preview) { Text("Preview impact") }
+                Text("Created: " + android.text.format.DateFormat.getDateFormat(androidx.compose.ui.platform.LocalContext.current)
+                    .format(java.util.Date(rule.createdAtMillis)), style = MaterialTheme.typography.bodySmall)
+            }
             if (rule.pattern.isNotBlank()) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant,
@@ -410,4 +436,39 @@ private fun FilterRuleCard(
             }
         }
     }
+}
+
+@Composable
+private fun RuleSimulationDialog(rule: FilterRuleEntity,
+    simulate: suspend (FilterRuleEntity) -> com.example.domain.RuleSimulation, onDismiss: () -> Unit) {
+    var result by remember(rule) { mutableStateOf<com.example.domain.RuleSimulation?>(null) }
+    var error by remember(rule) { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(rule) {
+        try { result = simulate(rule) }
+        catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            error = "Could not complete local preview."
+        }
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Rule impact preview") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(rule.name, style = MaterialTheme.typography.titleMedium)
+                val report = result
+                if (report != null) {
+                    Text("${report.matched} of ${report.scanned} messages match.")
+                    if (report.truncated) Text("Preview covers the latest 10,000 indexed messages.")
+                    if (report.conflicts.isEmpty()) Text("No different-action overlaps in this sample.")
+                    else {
+                        Text("Potential overlaps with other active rules:")
+                        report.conflicts.forEach { conflict -> Text("${conflict.name} · ${conflict.action} · ${conflict.count} messages") }
+                    }
+                    Text("Matching evidence only. Final category and notification outcome also depend on sender identity, catalog, allowlist, Focus and other policies. No rule or SMS was changed.", style = MaterialTheme.typography.bodySmall)
+                } else if (error != null) Text(error.orEmpty()) else androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+    )
 }

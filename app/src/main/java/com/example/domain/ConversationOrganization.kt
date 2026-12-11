@@ -12,7 +12,7 @@ data class ConversationOrganization(
     val categoryMoves: Map<String, CategoryMove> = emptyMap(),
     val categorySenderRules: Map<String, String> = emptyMap(),
     val muteUntil: Map<String, Long> = emptyMap(),
-    val futureCategoryMoves: Map<String, FutureCategoryMove> = emptyMap()
+    val futureCategoryMoves: Map<String, List<FutureCategoryMove>> = emptyMap()
 ) {
     fun isMuted(key: String, now: Long = System.currentTimeMillis()): Boolean =
         key in muted || (muteUntil[key] ?: 0L) > now
@@ -32,7 +32,9 @@ data class ConversationOrganization(
             futureCategoryMoves = futureCategoryMoves - keys)
         return when (scope) {
             CategoryScope.EXISTING -> copy(categoryMoves = categoryMoves + keys.associateWith { CategoryMove(category, now) })
-            CategoryScope.FUTURE -> copy(futureCategoryMoves = futureCategoryMoves + keys.associateWith { FutureCategoryMove(category, now) })
+            CategoryScope.FUTURE -> copy(futureCategoryMoves = futureCategoryMoves + keys.associateWith { key ->
+                (futureCategoryMoves[key].orEmpty().filter { it.after < now } + FutureCategoryMove(category, now))
+            })
             CategoryScope.ALL -> copy(categoryOverrides = categoryOverrides - keys, categoryMoves = categoryMoves - keys,
                 futureCategoryMoves = futureCategoryMoves - keys, categorySenderRules = categorySenderRules + keys.associateWith { category })
         }

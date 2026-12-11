@@ -103,7 +103,7 @@ class QuietBoxRepository(
         val taxonomy = CategoryTaxonomy.resolve(categories)
         val configured = (CandidateClassification.assignedCategory(result.reason)
             ?: organization.categoryMoves[key]?.takeIf { receivedAt <= it.beforeOrAt }?.category
-            ?: organization.futureCategoryMoves[key]?.takeIf { receivedAt > it.after }?.category
+            ?: organization.futureCategoryMoves[key]?.filter { receivedAt > it.after }?.maxByOrNull { it.after }?.category
             ?: organization.categorySenderRules[key] ?: organization.categoryOverrides[key])
             ?.takeIf { taxonomy.hierarchy.node(it)?.enabled == true }
         val senderKey = normalizedSmsSender(address)

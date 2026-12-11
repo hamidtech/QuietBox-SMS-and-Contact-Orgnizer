@@ -748,7 +748,7 @@ class QuietBoxViewModel(
         val legacy: Map<String, String>,
         val oneTime: Map<String, com.example.domain.CategoryMove>,
         val rules: Map<String, String>,
-        val future: Map<String, com.example.domain.FutureCategoryMove>
+        val future: Map<String, List<com.example.domain.FutureCategoryMove>>
     )
 
     private val categoryAssignments = prefsRepo.organization.map {
@@ -1267,6 +1267,11 @@ class QuietBoxViewModel(
     fun setPersianSpamEnabled(enabled: Boolean) {
         viewModelScope.launch { prefsRepo.setPersianSpamEnabled(enabled) }
     }
+
+    suspend fun simulateRule(rule: FilterRuleEntity): com.example.domain.RuleSimulation =
+        withContext(Dispatchers.Default) {
+            com.example.domain.RuleSimulator.simulate(rule, repository.activeMessages.first(), filterRules.value)
+        }
 
     fun saveRule(
         name: String,

@@ -769,6 +769,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 categoriesOnly = true,
                                 categoryNames = categories.associate { it.id to it.name },
                                 onSaveRule = viewModel::saveRule,
+                                onSimulate = viewModel::simulateRule,
                                 onToggleRule = viewModel::toggleRuleEnabled,
                                 onDeleteRule = viewModel::deleteRule,
                                 onNavigateBack = { navController.popBackStack() }
@@ -779,6 +780,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 rules = filterRules,
                                 categoryNames = categories.associate { it.id to it.name },
                                 onSaveRule = viewModel::saveRule,
+                                onSimulate = viewModel::simulateRule,
                                 onToggleRule = viewModel::toggleRuleEnabled,
                                 onDeleteRule = viewModel::deleteRule,
                                 onNavigateBack = { navController.popBackStack() }

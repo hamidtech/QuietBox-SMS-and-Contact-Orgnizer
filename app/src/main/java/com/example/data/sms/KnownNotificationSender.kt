@@ -27,7 +27,7 @@ internal fun isKnownNotificationSender(
     val key = DeviceSms.numberKey(address)
     val categoryIds = categories.mapTo(hashSetOf()) { it.id }
     val assigned = sequenceOf(
-        organization.futureCategoryMoves[key]?.takeIf { receivedAt > it.after }?.category,
+        organization.futureCategoryMoves[key]?.filter { receivedAt > it.after }?.maxByOrNull { it.after }?.category,
         organization.categorySenderRules[key],
         organization.categoryOverrides[key],
         organization.categoryMoves[key]?.takeIf { receivedAt <= it.beforeOrAt }?.category
