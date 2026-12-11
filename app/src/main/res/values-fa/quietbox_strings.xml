@@ -99,4 +99,11 @@
     <string name="qb_intent_transaction">تراکنش</string>
     <string name="qb_intent_promotion">تبلیغ</string>
     <string name="qb_intent_service">به‌روزرسانی خدمات</string>
+    <string name="qb_classification_reason">طبقه‌بندی ثبت‌شده</string>
+    <string name="qb_classification_rule">قاعده منطبق</string>
+    <string name="qb_classification_identity">دسته‌بندی‌های دقیق فرستنده</string>
+    <string name="qb_classification_catalog">نسخه کاتالوگ نصب‌شده</string>
+    <string name="qb_classification_intent">نوع پیام (تخمینی)</string>
+    <string name="qb_send_parts">وضعیت بخش‌های پیامک</string>
+    <string name="qb_send_parts_results">%1$d تأیید ارسال · %2$d ناموفق · %3$d بخش</string>
 </resources>

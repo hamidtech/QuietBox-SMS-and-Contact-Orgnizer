@@ -902,6 +902,29 @@ class QuietBoxViewModel(
     fun setAccent(accent: Accent) { viewModelScope.launch { prefsRepo.setAccent(accent) } }
     fun setAppFont(font: AppFont) { viewModelScope.launch { prefsRepo.setFont(font) } }
     fun saveCategory(category: SmsCategory) { viewModelScope.launch { prefsRepo.saveCategory(category) } }
+    suspend fun explainMessageClassification(message: DeviceSmsMessage): com.example.ui.components.SmsClassificationExplanation? =
+        withContext(Dispatchers.IO) {
+            if (!message.isIncoming) return@withContext null
+            val row = repository.findIndexedSms(message.id)?.takeIf {
+                it.senderHandle == message.address && it.receivedAtMillis == message.dateMillis
+            }
+            val categories = prefsRepo.categoriesFlow.first()
+            val assignment = prefsRepo.organization.first().messageCategories[message.id]?.takeIf {
+                it.matches(message.address, message.dateMillis)
+            }?.let { override -> categories.firstOrNull { it.id == override.category }?.name }
+            val senderKey = com.example.domain.normalizedSmsSender(message.address)
+            val identities = categories.filter { com.example.domain.SmsCategoryMatcher(it).matchesSender(senderKey) }
+                .map { it.name }
+            com.example.ui.components.SmsClassificationExplanation(
+                reason = row?.filterReason,
+                rule = row?.matchedRuleName,
+                senderCategories = identities,
+                manualCategory = assignment,
+                intent = com.example.domain.LocalMessageIntent.detect(message.body),
+                installedCatalogVersion = prefsRepo.filterCatalog.first()?.version
+            )
+        }
+
     fun assignMessageCategory(message: DeviceSmsMessage, category: String?) {
         viewModelScope.launch {
             val current = _conversation.value.firstOrNull {

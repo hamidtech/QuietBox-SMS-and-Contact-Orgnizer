@@ -544,7 +544,9 @@ class LocalNotificationHelper(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE)
         val time = android.text.format.DateFormat.getDateFormat(context).format(java.util.Date(sms.sendAt)) +
             " " + android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(sms.sendAt))
-        val preview = "To: ${sms.recipient} · Planned: $time · " +
+        val appLocked = requiresQuietBoxAuthentication(context)
+        val preview = if (appLocked) "Open QuietBox to review the scheduled message."
+        else "To: ${sms.recipient} · Planned: $time · " +
             (sms.subscriptionId?.let { id -> DeviceSms.activeLines(context).firstOrNull { it.id == id }?.label
                 ?: "Selected SIM unavailable" } ?: "Default SIM")
         val notice = NotificationCompat.Builder(context, CHANNEL_SMS)
@@ -556,13 +558,14 @@ class LocalNotificationHelper(private val context: Context) {
             .setPublicVersion(publicSmsNotification(CHANNEL_SMS))
             .setContentIntent(openConversation(0, sms.recipient))
             .setOnlyAlertOnce(true)
-            .addAction(NotificationCompat.Action.Builder(0, "Send Now",
+        if (!appLocked) {
+            notice.addAction(NotificationCompat.Action.Builder(0, "Send Now",
                 action(com.example.data.sms.SmsSchedule.SEND_NOW)).setAuthenticationRequired(true).build())
-            .addAction(NotificationCompat.Action.Builder(0, "Delete",
+            notice.addAction(NotificationCompat.Action.Builder(0, "Delete",
                 action(com.example.data.sms.SmsSchedule.DELETE_OVERDUE)).setAuthenticationRequired(true).build())
-            .build()
+        }
         try {
-            NotificationManagerCompat.from(context).notify("overdue-sms-${sms.id}", 0, notice)
+            NotificationManagerCompat.from(context).notify("overdue-sms-${sms.id}", 0, notice.build())
         } catch (_: SecurityException) { }
     }
 

@@ -277,7 +277,7 @@ internal object SendProgress {
         store(context).all.forEach { (key, value) ->
             val state = (value as? String)?.let(SmsSendParts::decode) ?: return@forEach
             val uri = Uri.parse(key)
-            reconcile(context, uri, state)
+            runCatching { reconcile(context, uri, state) }
         }
     }
 
@@ -338,8 +338,8 @@ class SmsSendResultReceiver : BroadcastReceiver() {
                 if (failures > 0 && intent.getBooleanExtra("notify_failure", false)) {
                     LocalNotificationHelper(context).showSmsNotice("Reply could not be sent", "Open QuietBox to check the conversation.")
                 }
-            } catch (_: SecurityException) {
-                // The default role changed before the result arrived.
+            } catch (_: RuntimeException) {
+                // A stored result can be reconciled later after an access or provider failure.
             } finally {
                 result.finish()
             }

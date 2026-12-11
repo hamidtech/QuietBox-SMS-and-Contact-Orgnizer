@@ -100,6 +100,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.ensureActive
 
 data class ChatReadingPosition(val messageId: Long, val offset: Int)
+
+data class SmsClassificationExplanation(
+    val reason: String?,
+    val rule: String?,
+    val senderCategories: List<String>,
+    val manualCategory: String?,
+    val intent: String?,
+    val installedCatalogVersion: Int?
+)
 private data class PendingComposerSend(val targets: List<String>, val body: String, val line: Int?, val keepGroup: Boolean)
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -146,6 +155,7 @@ fun SmsComposer(
     onReadingPosition: (String, ChatReadingPosition) -> Unit = { _, _ -> },
     onDeleteSelected: (List<DeviceSmsMessage>) -> Unit = {},
     onAssignCategory: ((DeviceSmsMessage) -> Unit)? = null,
+    explainClassification: (suspend (DeviceSmsMessage) -> SmsClassificationExplanation?)? = null,
     simPreference: com.example.domain.SimPreference = com.example.domain.SimPreference(),
     onSimPreference: (String, com.example.domain.SimPreference) -> Unit = { _, _ -> },
     focusOnOpen: Boolean = false,
@@ -734,6 +744,7 @@ fun SmsComposer(
                             onAssignCategory = onAssignCategory?.takeUnless { readOnly }?.let { assign ->
                                 { assign(message) }
                             },
+                            explainClassification = explainClassification,
                             onRetry = if (!message.isIncoming && !sending && !readOnly) ({ selected -> onRetry(message, selected) }) else null,
                             onForward = { onForward(message.body) },
                             onQuote = if (readOnly || !DeviceSms.canSendTo(message.address) || message.body.isBlank()) null else ({
@@ -1013,6 +1024,7 @@ private fun MessageBubble(
     onStar: () -> Unit,
     onDelete: () -> Unit,
     onAssignCategory: (() -> Unit)?,
+    explainClassification: (suspend (DeviceSmsMessage) -> SmsClassificationExplanation?)?,
     onRetry: ((Int?) -> Unit)?,
     onForward: () -> Unit,
     onQuote: (() -> Unit)?,
@@ -1076,7 +1088,7 @@ private fun MessageBubble(
         confirmButton = { TextButton(onClick = { confirmRetry = false; onRetry(retryLine) }) { Text("Send again") } },
         dismissButton = { TextButton(onClick = { confirmRetry = false }) { Text("Cancel") } }
     )
-    if (showDetails) SmsMessageDetails(message, like, lines, status) { showDetails = false }
+    if (showDetails) SmsMessageDetails(message, like, lines, status, explainClassification) { showDetails = false }
     var showLines by remember { mutableStateOf(false) }
     val currentReaction by rememberUpdatedState(onReact)
     val currentReply by rememberUpdatedState(onQuote)
@@ -1320,9 +1332,26 @@ private fun PopupScheduleButton(
 
 
 @Composable
-private fun SmsMessageDetails(message: DeviceSmsMessage, reaction: DeviceSmsMessage?, lines: List<DeviceSms.Line>, status: String, onClose: () -> Unit) {
+private fun SmsMessageDetails(
+    message: DeviceSmsMessage, reaction: DeviceSmsMessage?, lines: List<DeviceSms.Line>, status: String,
+    explainClassification: (suspend (DeviceSmsMessage) -> SmsClassificationExplanation?)?,
+    onClose: () -> Unit
+) {
     val context = LocalContext.current
     val unavailable = "Not available"
+    val explanation by produceState<SmsClassificationExplanation?>(null, message) {
+        try {
+            value = explainClassification?.invoke(message)
+        } catch (_: java.io.IOException) {
+            value = null
+        }
+    }
+    val sendProgress by produceState<com.example.data.sms.SmsSendParts?>(null, message) {
+        if (!message.isIncoming) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val state = com.example.data.sms.SendProgress.state(context, DeviceSms.uri(message.id))
+            state?.takeIf { it.createdAt == message.dateMillis }
+        }
+    }
     val date = DateFormat.getDateFormat(context)
     val time = DateFormat.getTimeFormat(context)
     fun format(millis: Long?): String = millis?.takeIf { it > 0 }?.let {
@@ -1349,7 +1378,25 @@ private fun SmsMessageDetails(message: DeviceSmsMessage, reaction: DeviceSmsMess
             val reactionRows = emoji?.let {
                 listOf("Reaction" to it, (if (reaction?.isIncoming == true) "Reaction received" else "Reaction sent") to format(reactionTime))
             }.orEmpty()
-            (rows + reactionRows).forEach { (label, value) ->
+            val reasons = explanation?.let { details ->
+                buildList {
+                    details.reason?.let { add(context.getString(R.string.qb_classification_reason) to it) }
+                    details.rule?.let { add(context.getString(R.string.qb_classification_rule) to it) }
+                    if (details.senderCategories.isNotEmpty()) {
+                        add(context.getString(R.string.qb_classification_identity) to details.senderCategories.joinToString())
+                    }
+                    details.manualCategory?.let { add(context.getString(R.string.qb_message_category) to it) }
+                    details.installedCatalogVersion?.let { add(context.getString(R.string.qb_classification_catalog) to it.toString()) }
+                }
+            }.orEmpty()
+            val intent = explanation?.intent?.let {
+                stringResource(R.string.qb_classification_intent) to com.example.ui.screens.messageIntentLabel(it)
+            }
+            val parts = sendProgress?.takeIf { it.total > 1 }?.let {
+                stringResource(R.string.qb_send_parts) to stringResource(R.string.qb_send_parts_results,
+                    it.acknowledged.size, it.failedParts.size, it.total)
+            }
+            (rows + reactionRows + listOfNotNull(intent, parts) + reasons).forEach { (label, value) ->
                 Column {
                     Text(label, style = MaterialTheme.typography.labelMedium)
                     Text(android.text.BidiFormatter.getInstance().unicodeWrap(value), style = MaterialTheme.typography.bodyMedium)

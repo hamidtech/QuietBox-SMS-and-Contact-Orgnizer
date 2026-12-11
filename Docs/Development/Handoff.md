@@ -17,7 +17,7 @@ Source evidence below describes 3.0 changes on the development branch. Keep thes
 | R04, R07 | #80 | Trash journal reconciles each provider identity in a Room transaction and preserves exact staged scope. Full provider failure, cancellation and cross-process concurrency cases remain. |
 | R05 | #81 | Explicit SIM choices, prior-attempt SIM retention, recovery when saved line is unavailable. SIM swaps, eSIM, permission loss and group/schedule paths need device evidence. |
 | R06 | #82 | Revision guards on edit/cancel/worker/notification actions, exact submission linkage and review-only restores. Confirm WorkManager behavior across reboot and role loss. The two-minute grace is provisional. |
-| N01 | #76 | Existing approved D18 behavior uses provider identities, a time cutoff and contact membership. Carrier/device and high-volume notification coverage remain. |
+| N01 | #76 | Existing approved D18 behavior uses provider identities, a time cutoff and contact membership. A provider instrumented fixture covers 30 unread SMS across two numbers, a separate sender and a post-cutoff message. Notification shade and physical device action coverage remain. |
 | N02, N03 | #77 | Existing checks recognize trusted exact senders and revalidate on review; Welcome uses the Spam label. Exercise saved, known, unknown and changed identities. |
 | N04, N05, N06, N07, N08, N12 | #83 | Native conversation style when Android accepts the shortcut; fallback retains sender. Active alerts re-resolve after category/policy changes. Timed mute, sender-only public preview and OTP redaction are present. Samsung, a second OEM, lock screen, AOD, audio routes and OS channel inheritance remain to exercise. |
 | N09 | #84 | Existing exact grouped snapshot supports latest/all and Trash confirmation. Staleness, count and Undo still need end-to-end notification action evidence. |
@@ -27,11 +27,11 @@ Source evidence below describes 3.0 changes on the development branch. Keep thes
 | C04, C05 | #88 | Existing encoding-aware count and cancellable delay. Selected-SIM parity, background/rotation and group scenarios need verification. |
 | I01, I02, I03, I04, I05 | #89 | Inbox adds filtered read targets, an explicit entire-Inbox confirmation, and Draft → Failed → Scheduled → last eligible preview precedence in applicable views. Verify selection, scope boundaries and swipe/empty states on device. |
 | I06, I07, I09 | #90 | One-message assignments are independent of sender rules. Intent filters use separate local content evidence. Verify Category Detail across mixed-purpose senders and device navigation. |
-| I08 | #17 | Existing catalog progress and v3 integration. Verify installed refresh, interrupted apply/recovery and preservation of local edits. |
+| I08 | #17 | Existing catalog progress and v3 integration, with validation of staged content and a downgrade guard. Verify installed refresh, interrupted apply/recovery and preservation of local edits. |
 | S01, S09 | #91 | Existing independent Spam Review. SP-01–SP-20 still require integrated scenario evidence. |
 | S02 | #92 | D20 precedence remains open. |
 | S03 | #93 | D23 weekly behavior remains open. |
-| S04, S05, S06, S07 | #94 | Existing simulator, with a bounded journal and guarded rollback for local rule creation, enable/pause and deletion. Full provenance, exceptions, catalog history and all scoped spam/block recovery cases remain. |
+| S04, S05, S06, S07 | #94 | Existing simulator, with a bounded journal and guarded rollback for local rule creation, enable/pause and deletion. Message details now show the stored reason and current exact sender categories separately from inferred intent. Full rule provenance, exceptions, catalog history and scoped spam/block recovery remain. |
 | S08 | #18 | Added the [local independent evaluator](../../training/persian_sms/README.md#independent-evaluation). A consented Persian/mixed holdout is unavailable. Synthetic results establish harness behavior only. |
 | T01, T02, T03, T04 | #95 | Keyset pages and incremental reconciliation for precise provider callbacks, with broad-event reconciliation retained. Measure UI, memory, jank and battery performance on representative hardware. Macrobenchmark and an enforced performance budget remain open. |
 | T05, T06 | #96 | Production Settings adaptive coverage and new localized notification/category/widget controls. Screen-wide localization, assistive interaction review and incremental architecture work remain open. |

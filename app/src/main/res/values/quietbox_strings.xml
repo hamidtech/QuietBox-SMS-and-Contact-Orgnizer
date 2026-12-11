@@ -93,4 +93,11 @@
     <string name="qb_intent_transaction">Transaction</string>
     <string name="qb_intent_promotion">Promotion</string>
     <string name="qb_intent_service">Service update</string>
+    <string name="qb_classification_reason">Recorded classification</string>
+    <string name="qb_classification_rule">Matched rule</string>
+    <string name="qb_classification_identity">Exact sender categories</string>
+    <string name="qb_classification_catalog">Installed catalog version</string>
+    <string name="qb_classification_intent">Message intent (estimated)</string>
+    <string name="qb_send_parts">SMS segment results</string>
+    <string name="qb_send_parts_results">%1$d sent callbacks · %2$d failed · %3$d parts</string>
 </resources>

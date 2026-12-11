@@ -34,8 +34,12 @@ class CatalogUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
             val status = if (apply || (!preview && catalog.packages.isEmpty())) {
                 val prefs = UserPreferencesRepository(context)
                 val repo = QuietBoxRepository(QuietBoxDatabase.getInstance(context).quietBoxDao(), prefs, notifier, context)
+                val installed = prefs.filterCatalog.first()
+                require(installed == null || catalog.version >= installed.version) {
+                    "This catalog is older than the installed version. Refresh before applying."
+                }
                 val selected = catalog.selecting(inputData.getStringArray("packages").orEmpty().toSet(),
-                    prefs.filterCatalog.first(), prefs.starterCategories)
+                    installed, prefs.starterCategories).validate()
                 repo.installCatalog(selected, inputData.getBoolean("preserve", true), inputData.getBoolean("reapply", false)) { stage, current, total ->
                     notifier.showCatalogProgress(stage, current.toLong(), total.toLong())
                 }
@@ -84,7 +88,7 @@ class CatalogUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
         fun clearPreview(context: Context) = previewFile(context).delete()
 
         fun readPreview(context: Context): FilterCatalog? = runCatching {
-            Json.decodeFromString(FilterCatalog.serializer(), previewFile(context).readFully().decodeToString())
+            Json.decodeFromString(FilterCatalog.serializer(), previewFile(context).readFully().decodeToString()).validate()
         }.getOrNull()
     }
 }

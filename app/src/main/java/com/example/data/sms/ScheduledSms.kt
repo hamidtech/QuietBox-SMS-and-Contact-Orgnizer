@@ -326,6 +326,11 @@ class ScheduledSmsReceiver : BroadcastReceiver() {
                     if (intent.action == SmsSchedule.SEND_NOW) SmsSchedule.sendNow(app, id, time, revision, overdueOnly = true)
                     else SmsSchedule.cancel(app, id, time, overdueOnly = true, revision = revision)
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: RuntimeException) {
+                if (DeviceSms.isDefault(context)) LocalNotificationHelper(context).showSmsNotice(
+                    "Scheduled SMS needs attention", "Open QuietBox to check your scheduled messages.")
             } finally {
                 result.finish()
             }

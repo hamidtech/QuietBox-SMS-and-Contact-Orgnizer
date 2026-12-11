@@ -578,6 +578,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     onReadingPosition = viewModel::saveReadingPosition,
                                     onDeleteSelected = viewModel::stageDeviceDeletes,
                                     onAssignCategory = { categoryMessage = it },
+                                    explainClassification = viewModel::explainMessageClassification,
                                     onDismiss = ::closeChat
                                 )
                             }
