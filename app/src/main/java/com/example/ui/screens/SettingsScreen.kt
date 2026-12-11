@@ -280,6 +280,7 @@ fun NotificationSettings(enabled: Boolean, hasPermission: Boolean, onToggle: (Bo
 @Composable
 fun PrivacySettings(redact: Boolean, onToggle: (Boolean) -> Unit, onWipe: () -> Unit) {
     var showWipe by rememberSaveable { mutableStateOf(false) }
+    com.example.ui.components.AppLockSettings()
     SettingToggle("Hide screen contents", "Block screenshots and previews in Recent apps.", redact, Icons.Outlined.VisibilityOff, onToggle)
     TextButton(onClick = { showWipe = true }) {
         Text("Clear QuietBox history", color = MaterialTheme.colorScheme.error)

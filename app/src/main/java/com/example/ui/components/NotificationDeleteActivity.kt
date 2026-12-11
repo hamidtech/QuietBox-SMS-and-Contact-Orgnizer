@@ -36,6 +36,7 @@ class NotificationDeleteActivity : ComponentActivity() {
         val snapshot = ids.indices.map { ReadTarget(ids[it], addresses[it], dates[it]) }
         setContent {
             QuietBoxTheme {
+                AppLockGate(this@NotificationDeleteActivity) {
                 var busy by remember { mutableStateOf(false) }
                 var error by remember { mutableStateOf<String?>(null) }
                 fun stage(all: Boolean) {
@@ -66,6 +67,7 @@ class NotificationDeleteActivity : ComponentActivity() {
                         TextButton(enabled = !busy, onClick = { finish() }) { Text("Cancel") }
                     } }
                 )
+                }
             }
         }
     }

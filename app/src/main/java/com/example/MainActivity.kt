@@ -148,15 +148,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val prefs by viewModel.prefs.collectAsStateWithLifecycle()
 
-            LaunchedEffect(prefs.privacyRedactOverview) {
-                if (prefs.privacyRedactOverview) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                } else {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-            }
-
-            val dark = when (prefs.appearance.mode) {
+             val dark = when (prefs.appearance.mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
@@ -168,7 +160,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
             QuietBoxTheme(dark, prefs.appearance.accent, prefs.appearance.font) {
-                WelcomeGate { QuietBoxAppShell(viewModel = viewModel) }
+                com.example.ui.components.AppLockGate(this@MainActivity, redact = prefs.privacyRedactOverview) {
+                    WelcomeGate { QuietBoxAppShell(viewModel = viewModel) }
+                }
             }
         }
     }

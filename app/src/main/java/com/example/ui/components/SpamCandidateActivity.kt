@@ -57,6 +57,7 @@ class SpamCandidateActivity : ComponentActivity() {
         val categoriesFlow = UserPreferencesRepository(this).categoriesFlow
         setContent {
             QuietBoxTheme {
+                AppLockGate(this@SpamCandidateActivity) {
                 val categories by categoriesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
                 val scope = rememberCoroutineScope()
                 var loading by remember { mutableStateOf(true) }
@@ -233,6 +234,7 @@ class SpamCandidateActivity : ComponentActivity() {
                             status?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         }
                     }
+                }
                 }
             }
         }
