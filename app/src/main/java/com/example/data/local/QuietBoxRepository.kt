@@ -10,6 +10,7 @@ import com.example.domain.CandidateClassification
 import com.example.domain.isConfirmedSpam
 import com.example.data.sms.DeviceSms
 import com.example.data.sms.SpamCandidateWorkflow
+import com.example.data.sms.optionalIncomingStep
 import com.example.domain.SmsCategoryMatcher
 import com.example.domain.SmsDirectory
 import com.example.data.updates.FilterCatalog
@@ -134,7 +135,10 @@ class QuietBoxRepository(
             policy = policy,
             alert = alert,
             urgent = result.priority == MessagePriority.URGENT,
-            spamCandidateEligible = allowSpamCandidate && reactionEmoji == null && SpamCandidateWorkflow.isEligible(context, address))
+            spamCandidateEligible = allowSpamCandidate && reactionEmoji == null &&
+                optionalIncomingStep(750) {
+                    SpamCandidateWorkflow.isNotificationEligible(context, id, address, receivedAt)
+                } == true)
         // The chat may have displayed the SMS while this notification was being prepared.
         if (dao.findIndexedMessage(id)?.isRead == true) notificationHelper.cancelIncomingSms(id)
     }

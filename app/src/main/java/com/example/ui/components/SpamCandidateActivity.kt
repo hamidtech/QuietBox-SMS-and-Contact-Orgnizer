@@ -64,8 +64,17 @@ class SpamCandidateActivity : ComponentActivity() {
                     source = try {
                         SpamCandidateWorkflow.readIncoming(this@SpamCandidateActivity, id)
                             ?.takeIf { expectedDate < 0 || it.receivedAt == expectedDate }
-                            ?.takeIf { SpamCandidateWorkflow.isEligible(this@SpamCandidateActivity, it.address) }
-                    } catch (_: SecurityException) { null }
+                            ?.takeIf {
+                                if (fromNotification) {
+                                    SpamCandidateWorkflow.isNotificationEligible(
+                                        this@SpamCandidateActivity, it.id, it.address, it.receivedAt
+                                    )
+                                } else SpamCandidateWorkflow.isEligible(this@SpamCandidateActivity, it.address)
+                            }
+                    } catch (error: Exception) {
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        null
+                    }
                     senderType = source?.let { SpamCandidateWorkflow.senderType(this@SpamCandidateActivity, it.address) }.orEmpty()
                     loading = false
                 }
@@ -86,7 +95,7 @@ class SpamCandidateActivity : ComponentActivity() {
                         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (loading) CircularProgressIndicator()
                             else if (reviewed) Text(status.orEmpty())
-                            else if (message == null) Text("This message is unavailable or its sender is already in Contacts.")
+                            else if (message == null) Text("This message is unavailable or no longer eligible for review.")
                             else {
                                 Text(senderType, color = if (senderType == "Unknown mobile number")
                                     MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary)
@@ -145,7 +154,10 @@ class SpamCandidateActivity : ComponentActivity() {
                                 val result = try {
                                     SpamCandidateWorkflow.apply(this@SpamCandidateActivity, message,
                                         keywords.takeIf { usingKeywords }, category, fromNotification)
-                                } catch (_: SecurityException) { null }
+                                } catch (error: Exception) {
+                                    if (error is kotlinx.coroutines.CancellationException) throw error
+                                    null
+                                }
                                 saving = false
                                 reviewed = result != null
                                 undoOperation = result?.operationId?.takeIf { fromNotification && category != "spam" }
