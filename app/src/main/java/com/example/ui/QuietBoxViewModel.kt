@@ -528,7 +528,17 @@ class QuietBoxViewModel(
             spamOnly = savedState.get<Boolean>("spam_history") == true)
     }
 
+    private val _quickMessageFocus = MutableStateFlow(false)
+    val quickMessageFocus = _quickMessageFocus.asStateFlow()
+    fun consumeQuickMessageFocus() { _quickMessageFocus.value = false }
+
+    fun openQuickMessageDraft(recipient: String) {
+        openSmsDraft(recipient)
+        _quickMessageFocus.value = true
+    }
+
     fun openSmsDraft(recipient: String = "", body: String = "") {
+        _quickMessageFocus.value = false
         openDraft(recipient, body, temporary = body.isNotBlank())
     }
 

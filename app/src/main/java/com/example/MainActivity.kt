@@ -176,9 +176,12 @@ class MainActivity : ComponentActivity() {
     private fun handleSendTo(intent: Intent) {
         if (intent.action != Intent.ACTION_SENDTO) return
         when (intent.data?.scheme) {
-            "sms", "smsto" -> viewModel.openSmsDraft(
-                DeviceSms.recipient(intent.data), intent.getStringExtra("sms_body").orEmpty()
-            )
+            "sms", "smsto" -> {
+                val recipient = DeviceSms.recipient(intent.data)
+                if (intent.getBooleanExtra("quietbox_quick_widget", false) && DeviceSms.canSendTo(recipient)) {
+                    viewModel.openQuickMessageDraft(recipient)
+                } else viewModel.openSmsDraft(recipient, intent.getStringExtra("sms_body").orEmpty())
+            }
             "mms", "mmsto" -> Toast.makeText(this, "QuietBox supports text SMS only.", Toast.LENGTH_LONG).show()
         }
     }
@@ -507,7 +510,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             if (recipient == null || !smsAccess.isDefault || !smsAccess.canRead) {
                                 LaunchedEffect(Unit) { closeChat() }
                             } else {
+                                val widgetFocus by viewModel.quickMessageFocus.collectAsStateWithLifecycle()
                                 SmsComposer(
+                                    focusOnOpen = widgetFocus,
+                                    onFocusConsumed = viewModel::consumeQuickMessageFocus,
                                     initialRecipient = recipient,
                                     initialBody = initialSmsBody,
                                     onBodyChange = viewModel::editSmsDraft,

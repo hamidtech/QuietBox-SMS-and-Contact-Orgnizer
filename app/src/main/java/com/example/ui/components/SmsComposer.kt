@@ -139,6 +139,8 @@ fun SmsComposer(
     readingPosition: ChatReadingPosition? = null,
     onReadingPosition: (String, ChatReadingPosition) -> Unit = { _, _ -> },
     onDeleteSelected: (List<DeviceSmsMessage>) -> Unit = {},
+    focusOnOpen: Boolean = false,
+    onFocusConsumed: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val recipient = initialRecipient.ifBlank { newDraftRecipient }
@@ -246,6 +248,14 @@ fun SmsComposer(
     val matcher = remember(search, searchMode) { MessageSearch(search, searchMode) }
     // Treat copied SMS text as sensitive even if it is not recognized as an OTP.
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    LaunchedEffect(focusOnOpen, recipient, historyLoading, readOnly) {
+        if (focusOnOpen && !historyLoading && !readOnly && DeviceSms.canSendTo(recipient)) {
+            androidx.compose.runtime.withFrameNanos { }
+            try { focus.requestFocus(); keyboard?.show() }
+            catch (_: IllegalStateException) { }
+            onFocusConsumed()
+        }
+    }
     androidx.activity.compose.BackHandler(enabled = searchOpen) {
         searchOpen = false
         search = ""

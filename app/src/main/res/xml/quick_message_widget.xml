@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="112dp" android:minHeight="48dp"
+    android:minResizeWidth="112dp" android:minResizeHeight="48dp"
+    android:initialLayout="@layout/quick_message_widget"
+    android:configure="com.example.widget.QuickMessageWidgetSetup"
+    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />
