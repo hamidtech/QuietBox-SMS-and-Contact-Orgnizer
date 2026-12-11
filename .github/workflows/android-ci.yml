@@ -105,11 +105,12 @@ jobs:
           target: google_apis
           arch: x86_64
           script: >-
+            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" -PquietboxDevelopment="$DEVELOPMENT_CANDIDATE" :app:assembleDebug :app:assembleDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
             adb install -r app/build/outputs/apk/debug/app-debug.apk &&
             adb shell cmd role add-role-holder --user 0 android.app.role.SMS com.aistudio.quietbox.mvtqrw &&
             gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" -PquietboxDevelopment="$DEVELOPMENT_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
             adb shell cmd role remove-role-holder --user 0 android.app.role.SMS com.aistudio.quietbox.mvtqrw &&
-            adb shell pm clear com.aistudio.quietbox.mvtqrw &&
+            (if adb shell pm path com.aistudio.quietbox.mvtqrw | grep -q '^package:'; then adb uninstall com.aistudio.quietbox.mvtqrw; fi) &&
             python3 .github/scripts/sms-role-smoke.py
 
       - name: Verify GitHub APK permissions
