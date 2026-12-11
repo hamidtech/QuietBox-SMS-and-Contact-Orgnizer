@@ -363,7 +363,7 @@ interface QuietBoxDao {
     }
 
     @Transaction
-    suspend fun mergeBackupRules(rules: List<FilterRuleEntity>) {
+    suspend fun mergeBackupRules(rules: List<FilterRuleEntity>, persistSettings: suspend () -> Unit) {
         val existing = getAllFilterRulesOnce()
             .filter { it.platformScope == null }
             .associateBy { Triple(it.name, it.target, it.pattern) }.toMutableMap()
@@ -379,6 +379,7 @@ interface QuietBoxDao {
                 existing[key] = updated
             }
         }
+        persistSettings()
     }
 
     @Query("DELETE FROM filter_rules WHERE id = :id")

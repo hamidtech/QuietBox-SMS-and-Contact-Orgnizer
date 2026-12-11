@@ -156,6 +156,48 @@ class DataSafetyTest {
     }
 
     @Test
+    fun importedRulesRollBackWhenBackupSettingsWriteFails() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val original = com.example.data.local.FilterRuleEntity(
+                name = "Example", target = "KEYWORD", pattern = "demo", action = "MARK_SPAM"
+            )
+            val ruleId = dao.insertRule(original)
+            val incoming = listOf(original.copy(isEnabled = false), original.copy(name = "New rule"))
+            val failure = runCatching {
+                dao.mergeBackupRules(incoming) { throw java.io.IOException("Synthetic settings write failure") }
+            }
+            assertTrue(failure.exceptionOrNull() is java.io.IOException)
+            assertEquals(listOf(original.copy(id = ruleId)), dao.getAllFilterRulesOnce())
+
+            dao.mergeBackupRules(incoming) { }
+            assertEquals(setOf("Example", "New rule"), dao.getAllFilterRulesOnce().map { it.name }.toSet())
+            assertFalse(dao.getRule(ruleId)!!.isEnabled)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun backupMatchesOccurrencesPastTheExportLimitAndIgnoresUnrequestedMessages() {
+        val first = com.example.data.local.SmsIdentity("+12025550140", "Example", 100L,
+            Telephony.Sms.MESSAGE_TYPE_INBOX)
+        val second = first.copy(body = "Another example")
+        val stored = sequence {
+            for (index in 1..100_001) yield(first.copy(date = 1_000L + index))
+            yield(first)
+            yield(first)
+            yield(first)
+            yield(second.copy(type = Telephony.Sms.MESSAGE_TYPE_SENT))
+            yield(second)
+        }
+        assertEquals(mapOf(first to 2, second to 1),
+            com.example.data.local.countRestoreMatches(mapOf(first to 2, second to 2), stored))
+    }
+
+    @Test
     fun catalogReclassificationPreservesRowsChangedAfterEvaluation() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()

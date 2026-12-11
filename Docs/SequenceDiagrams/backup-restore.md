@@ -18,9 +18,16 @@ sequenceDiagram
     Service-->>UI: Return restore preview
     User->>UI: Confirm restore
     UI->>Service: Apply reviewed backup
-    Service->>Data: Checkpoint and apply SMS, preferences and rules
-    Service->>Data: Merge drafts and restore schedules for review
-    Service-->>UI: Show counts or recovery message
+    Service->>Data: Checkpoint and count exact archive matches
+    Service->>Data: Insert only missing eligible SMS rows
+    Service->>Data: Merge rules and try to save preferences and drafts
+    alt Preferences saved
+        Service->>Data: Restore schedules for review
+        Service-->>UI: Show restore counts
+    else Preference write fails
+        Service->>Data: Reverse imported rule changes
+        Service-->>UI: Show recovery message
+    end
 ```
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.

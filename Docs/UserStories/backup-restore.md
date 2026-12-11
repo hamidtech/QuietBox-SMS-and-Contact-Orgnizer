@@ -21,7 +21,9 @@ Share a configuration backup explicitly, cancel the picker or decline the restor
 
 ## Failure scenarios
 
-Validation rejects invalid, oversized or unreadable files and incorrect passwords before applying the preview. Keep the password for encrypted backups. If restore is interrupted, the progress marker stays visible and Settings directs the user to import the same file to reconcile. Inserted rows remain in the provider. Cross-store rollback is still incomplete.
+Validation rejects invalid, oversized or unreadable files and incorrect passwords before applying the preview. The backup payload limit is 32 MB, with up to 100,000 SMS records and an additional export text-size limit. Destination history can exceed the archive limits. Restore counts only eligible exact identities that occur in the archive, so its retained matching state is bounded by the archive size.
+
+If writing preferences fails after merging rules, QuietBox attempts to reverse the rule changes made by that restore. The progress marker remains available after an interrupted restore. Settings directs the user to import the same file to reconcile. Inserted SMS remain in the provider. Process death between storage writes can leave partial state across the SMS Provider, rules, preferences and schedules.
 
 ## Acceptance criteria
 
@@ -29,12 +31,13 @@ Validation rejects invalid, oversized or unreadable files and incorrect password
 2. Verify settings, categories, rules, pins, archives, Smart Views, matching stars and notification policy across a backup and restore. Verify the encrypted path on API 24 and API 36.
 3. Repeat import preserves matching messages and their original duplicate counts and avoids duplicate matching rules. Inbox, Sent and Failed rows are eligible for historical restore. Queued, Outbox and provider Draft rows remain archive-only.
 4. Imported drafts keep their recorded destinations and cannot overwrite existing drafts. Restored schedules require review and a new future time before being armed. Confirm that restore never transmits SMS.
-5. Record recovery evidence for interrupted restores and role loss.
+5. Verify reimport into a destination with unrelated history exceeding the archive limits. Count only eligible matching rows and preserve duplicate multiplicity. Verify that a preference-write failure reverses only the imported rule changes.
+6. Record recovery evidence for interrupted restores and role loss.
 
 ## Related components and tests
 
 - **Components** BackupSettings, LocalBackup, QuietBoxDao, UserPreferencesRepository.
-- **Tests and scenarios** Host backup/cipher cases and configuration backup creation in SMS smoke. Interrupted restore, physical Android Files and API 24 encryption portability are pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Tests and scenarios** Host backup/cipher cases and configuration backup creation in SMS smoke. Larger destination, repeat import and preference-write compensation require regression evidence. Process-death recovery, physical Android Files and API 24 encryption portability are pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---
 

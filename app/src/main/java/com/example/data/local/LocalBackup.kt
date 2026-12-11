@@ -70,6 +70,23 @@ data class BackupSms(val address: String, val body: String, val date: Long,
 data class SmsIdentity(val address: String, val body: String, val date: Long, val type: Int)
 data class BackupRestoreResult(val inserted: Int, val matched: Int, val archiveOnly: Int, val stars: Int)
 
+internal fun countRestoreMatches(
+    requested: Map<SmsIdentity, Int>,
+    existing: Sequence<SmsIdentity>
+): MutableMap<SmsIdentity, Int> {
+    val matches = mutableMapOf<SmsIdentity, Int>()
+    var remaining = requested.values.sum()
+    if (remaining == 0) return matches
+    for (identity in existing) {
+        val limit = requested[identity] ?: continue
+        val count = matches[identity] ?: 0
+        if (count >= limit) continue
+        matches[identity] = count + 1
+        if (--remaining == 0) break
+    }
+    return matches
+}
+
 class LocalBackup(private val context: Context) {
     private val prefs = UserPreferencesRepository(context)
     private val dao = QuietBoxDatabase.getInstance(context).quietBoxDao()
@@ -243,9 +260,10 @@ class LocalBackup(private val context: Context) {
                 })
             checkpoint(digest, "configuration")
             // Rule import is idempotent and preserves rules not present in the backup.
-            dao.mergeBackupRules(backup.rules.map(BackupRule::toEntity))
-            prefs.restoreBackup(backup.settings, backup.categories, organization, backup.catalog,
-                backup.categoryNavigation, backup.notificationPolicies, backup.drafts)
+            dao.mergeBackupRules(backup.rules.map(BackupRule::toEntity)) {
+                prefs.restoreBackup(backup.settings, backup.categories, organization, backup.catalog,
+                    backup.categoryNavigation, backup.notificationPolicies, backup.drafts)
+            }
             checkpoint(digest, "reviewable_schedules")
             backup.schedules?.let { SmsSchedule.restoreForReview(context, it) }
             check(restoreJournal.edit().clear().commit()) { "Restore finished but its progress record could not be cleared." }
@@ -278,8 +296,22 @@ class LocalBackup(private val context: Context) {
 
     private suspend fun restoreSms(rows: List<BackupSms>): Triple<Int, Int, Int> {
         check(DeviceSms.canRead(context)) { "Set QuietBox as default SMS app before restoring messages." }
-        // Preserve duplicate multiplicity instead of collapsing identical rows to one.
-        val existing = captureSms().filter { it.restorable }.groupingBy { it.identity() }.eachCount().toMutableMap()
+        val wanted = rows.asSequence().filter(BackupSms::restorable).map(BackupSms::identity).groupingBy { it }.eachCount()
+        if (wanted.isEmpty()) return Triple(0, 0, rows.size)
+        val operation = currentCoroutineContext()
+        val columns = arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE)
+        // Scan the destination without applying backup file limits to its existing history.
+        val existing = checkNotNull(context.contentResolver.query(Telephony.Sms.CONTENT_URI, columns, null, null, null)) {
+            "Could not check existing SMS history."
+        }.use { cursor ->
+            countRestoreMatches(wanted, sequence {
+                while (cursor.moveToNext()) {
+                    operation.ensureActive()
+                    yield(SmsIdentity(cursor.getString(0).orEmpty(), cursor.getString(1).orEmpty(),
+                        cursor.getLong(2), cursor.getInt(3)))
+                }
+            })
+        }
         var inserted = 0
         var matched = 0
         var archiveOnly = 0

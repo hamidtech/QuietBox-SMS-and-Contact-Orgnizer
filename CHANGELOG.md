@@ -23,6 +23,7 @@
 - Assign a category to one message and filter by local message intent independently of sender identity. Restore portable category assignments only when they match one SMS.
 - Page older conversation history, load full history on search, and use precise provider events for incremental synchronization when available.
 - Add a recent local rule-change history with guarded Undo. Back up QuietBox drafts and reviewable schedules with an opt-in SMS archive, a checksum and a restore progress marker.
+- Match archived SMS against large destination inboxes without imposing the export cap on existing history. Roll back imported rule changes if saving restored settings fails (#97).
 - Block a single exact sender from a message and retain both the message and the recorded rule for review (#94).
 - Show the recorded classification and matched rule in Message details, alongside current sender categories, inferred intent, and available multipart callback results.
 - Reject stale or corrupt staged catalogs. Commit optional SMS reclassification in one transaction while preserving newer decisions. Mask scheduled notifications when QuietBox authentication is enabled.
