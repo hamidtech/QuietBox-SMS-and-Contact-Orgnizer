@@ -561,9 +561,11 @@ class UserPreferencesRepository(private val context: Context) {
         categories: List<SmsCategory>,
         organization: ConversationOrganization,
         catalog: FilterCatalog?,
-        navigation: CategoryNavigationState? = null
+        navigation: CategoryNavigationState? = null,
+        notificationPolicies: CategoryNotificationPolicies? = null
     ) {
         context.dataStore.edit { prefs ->
+            notificationPolicies?.let { prefs[notificationPolicyKey] = organizationJson.encodeToString(CategoryNotificationPolicies.serializer(), it) }
             navigation?.let { prefs[categoryNavigationKey] = organizationJson.encodeToString(it) }
             prefs[Keys.THEME_MODE] = config.appearance.mode.name
             prefs[Keys.ACCENT] = config.appearance.accent.name
