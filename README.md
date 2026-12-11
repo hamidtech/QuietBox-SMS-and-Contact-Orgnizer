@@ -26,7 +26,7 @@ If Android shows a Play Protect warning during installation, check the exact mes
 | Cleanup | Review selected messages, stage deletions with Undo, scan verification codes and manage incoming sender or keyword rules. [Message Cleanup](Docs/UserStories/cleanup.md) · [Verification codes](Docs/UserStories/otp.md) |
 | Persian spam detection | Bundled offline classifier with local feedback, candidate review and explicit rules. [Persian model](Docs/UserStories/persian-model.md) · [Model feedback](Docs/UserStories/model-feedback.md) |
 | Focus and Insights | Use a timed Focus session and review local filtering and messaging counts. [Focus and Insights](Docs/UserStories/focus.md) |
-| Notifications | See conversation alerts and use eligible actions such as Reply, Delete, Mark as read and Spam candidate for eligible messages. Configure per-category channels through Android. [Notifications and recovery](Docs/UX/Notifications-and-Recovery.md) · [Spam Candidate](Docs/UserStories/spam-candidate.md) |
+| Notifications | See conversation alerts and use eligible actions such as Reply, Delete, Read and Spam for eligible messages. Configure per-category channels through Android. [Notifications and recovery](Docs/UX/Notifications-and-Recovery.md) · [Spam Candidate](Docs/UserStories/spam-candidate.md) |
 | Customization | Adjust theme, chat appearance, gesture options, layout and startup destination. [Settings and privacy](Docs/UserStories/settings.md) · [Shared controls](Docs/UX/Shared-Controls-and-Conversation-Actions.md) |
 
 ## Privacy, permissions and offline use

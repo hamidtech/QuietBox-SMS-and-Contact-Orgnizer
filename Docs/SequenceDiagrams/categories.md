@@ -11,8 +11,12 @@ sequenceDiagram
     participant Index as ConversationIndex
     User->>UI: Edit category or move existing messages
     UI->>VM: Submit selected scope
-    VM->>Store: Persist category and optional sender rule
-    Store->>Index: Rebuild category projection
+    alt One message selected in chat
+        VM->>Store: Persist an override for the selected SMS
+    else Sender scope selected
+        VM->>Store: Persist selected existing or future assignments
+    end
+    Store->>Index: Update category projection and retain separate intent
     Index->>UI: Refresh chips and counts
 ```
 

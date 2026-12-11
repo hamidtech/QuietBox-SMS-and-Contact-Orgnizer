@@ -29,6 +29,8 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
 
         val app = context.applicationContext
         if (!DeviceSms.isDefault(app)) return
+        if (action in setOf(ACTION_REPLY_SMS, ACTION_COPY_SMS_OTP, ACTION_DELETE_SMS) &&
+            com.example.ui.components.requiresQuietBoxAuthentication(app)) return
         if (action != ACTION_REPLY_SMS && app.getSystemService(KeyguardManager::class.java).isDeviceLocked) return
 
         val actionStartedAt = System.currentTimeMillis()

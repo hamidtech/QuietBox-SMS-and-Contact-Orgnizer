@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,6 +41,8 @@ class DataSafetyTest {
         val failed = one.record(1, false)
         val restored = SmsSendParts.decode(failed.encode())!!
         assertEquals(Telephony.Sms.MESSAGE_TYPE_FAILED, restored.record(0, true).terminalType)
+        assertEquals(setOf(0, 2), restored.record(0, true).acknowledged)
+        assertEquals(setOf(1), restored.record(1, true).failedParts)
         assertEquals(Telephony.Sms.MESSAGE_TYPE_SENT, one.record(0, true).record(1, true).terminalType)
     }
 
@@ -122,6 +126,24 @@ class DataSafetyTest {
     }
 
     @Test
+    fun ruleHistoryOnlyRollsBackTheCurrentRevision() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val id = dao.saveTrackedRule(com.example.data.local.FilterRuleEntity(name = "Sample rule",
+                target = "KEYWORD", pattern = "synthetic example", action = "MARK_SPAM"))
+            val added = checkNotNull(dao.latestRuleChange(id))
+            dao.setTrackedRuleEnabled(id, false)
+            assertFalse(dao.rollbackRuleChange(added))
+            assertTrue(dao.rollbackRuleChange(checkNotNull(dao.latestRuleChange(id))))
+            assertTrue(checkNotNull(dao.getRule(id)).isEnabled)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun releaseV2MigrationPreservesMessagesRulesAndSessions() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "quietbox-v2-test.db"
@@ -133,7 +155,7 @@ class DataSafetyTest {
             db.version = 2
         }
         val database = Room.databaseBuilder(context, QuietBoxDatabase::class.java, name)
-            .addMigrations(QuietBoxDatabase.MIGRATION_2_3, QuietBoxDatabase.MIGRATION_3_4).build()
+            .addMigrations(QuietBoxDatabase.MIGRATION_2_3, QuietBoxDatabase.MIGRATION_3_4, QuietBoxDatabase.MIGRATION_4_5).build()
         try {
             val dao = database.quietBoxDao()
             assertEquals("Persian SMS", dao.observeActiveMessages().first().single().body)

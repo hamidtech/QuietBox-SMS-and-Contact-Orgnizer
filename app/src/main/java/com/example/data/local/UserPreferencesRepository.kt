@@ -461,6 +461,17 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun moveConversations(addresses: Set<String>, category: String?, asRule: Boolean, now: Long) =
         moveConversations(addresses, category, if (asRule) com.example.domain.CategoryScope.ALL else com.example.domain.CategoryScope.EXISTING, now)
 
+    suspend fun assignMessageCategory(message: com.example.data.sms.DeviceSmsMessage, category: String?) {
+        context.dataStore.edit { prefs ->
+            val organization = organizationFrom(prefs)
+            val assignments = organization.messageCategories
+            val updated = if (category == null) assignments - message.id else assignments + (
+                message.id to com.example.domain.MessageCategoryOverride(category, message.address, message.dateMillis)
+            )
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(organization.copy(messageCategories = updated))
+        }
+    }
+
     suspend fun moveConversations(addresses: Set<String>, category: String?, scope: com.example.domain.CategoryScope, now: Long) {
         context.dataStore.edit { prefs ->
             val current = organizationFrom(prefs)
@@ -478,6 +489,14 @@ class UserPreferencesRepository(private val context: Context) {
     private fun drafts(prefs: Preferences): Map<String, String> = prefs[Keys.DRAFTS]?.let {
         runCatching { Json.decodeFromString<Map<String, String>>(it) }.getOrNull()
     }.orEmpty()
+
+    suspend fun backupDrafts(): BackupDrafts {
+        val snapshot = context.dataStore.data.first()
+        val group = snapshot[Keys.GROUP_DRAFT_TO]?.let {
+            runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull()
+        }.orEmpty()
+        return BackupDrafts(drafts(snapshot) - "handoff", snapshot[Keys.NEW_DRAFT_TO], group)
+    }
 
     suspend fun getDraftForChat(key: String, address: String): String {
         val snapshot = context.dataStore.data.first()
@@ -572,9 +591,22 @@ class UserPreferencesRepository(private val context: Context) {
         organization: ConversationOrganization,
         catalog: FilterCatalog?,
         navigation: CategoryNavigationState? = null,
-        notificationPolicies: CategoryNotificationPolicies? = null
+        notificationPolicies: CategoryNotificationPolicies? = null,
+        backupDrafts: BackupDrafts? = null
     ) {
         context.dataStore.edit { prefs ->
+            backupDrafts?.let { archive ->
+                val existing = drafts(prefs)
+                val restored = archive.messages - "handoff"
+                if ("new" in restored && "new" !in existing) {
+                    prefs.remove(Keys.NEW_DRAFT_TO)
+                    prefs.remove(Keys.GROUP_DRAFT_TO)
+                    if (archive.groupRecipients.isNotEmpty()) {
+                        prefs[Keys.GROUP_DRAFT_TO] = Json.encodeToString(archive.groupRecipients)
+                    } else archive.newRecipient?.let { prefs[Keys.NEW_DRAFT_TO] = it }
+                }
+                prefs[Keys.DRAFTS] = Json.encodeToString(restored + existing)
+            }
             notificationPolicies?.let { prefs[notificationPolicyKey] = organizationJson.encodeToString(CategoryNotificationPolicies.serializer(), it) }
             navigation?.let { prefs[categoryNavigationKey] = organizationJson.encodeToString(it) }
             prefs[Keys.THEME_MODE] = config.appearance.mode.name

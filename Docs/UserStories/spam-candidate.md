@@ -6,15 +6,14 @@
 | --- | --- |
 | Actor | Android device owner using QuietBox |
 | User goal | Turn my suspicion into a deliberate sender or keyword decision. |
-| Preconditions | Eligible unknown sender and target SMS are available. |
-| Trigger | Tap **Spam candidate** in an eligible SMS notification or open the action from a message or conversation menu. |
+| Preconditions | The target SMS is available. The notification entry also requires current eligibility. |
+| Trigger | Tap **Spam** in an eligible SMS notification or open the review from a message or conversation menu. |
 
 ## Main flow
 
-1. Review sender type and message.
-2. Choose a sender rule to place matching SMS in Spam, or select matching keywords and choose Spam or another available category.
-3. Confirm reviewed rule.
-4. Mark current SMS read and update notification.
+1. Read the sender information and the full message in separate sections.
+2. Review the shown scope. Use the primary Spam action or open the advanced controls to review a keyword rule and choose Spam or another available category.
+3. Commit the reviewed choice. QuietBox reconciles the reviewed SMS and offers Undo where supported.
 
 ## Alternative flows
 

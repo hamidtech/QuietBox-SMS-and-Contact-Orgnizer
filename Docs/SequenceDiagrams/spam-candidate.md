@@ -9,8 +9,9 @@ sequenceDiagram
     participant VM as QuietBoxViewModel
     participant Repo as QuietBoxRepository
     participant DB as Room and SMS Provider
-    User->>UI: Open Spam candidate from alert or conversation
-    User->>UI: Choose sender or keywords for the rule
+    User->>UI: Open Spam from the alert or review from the conversation
+    UI-->>User: Show full text, sender and rule scope
+    User->>UI: Confirm Spam or edit an advanced rule
     UI->>VM: Validate candidate eligibility and rule
     VM->>Repo: Apply approved rule to exact target
     Repo->>DB: Store rule and reconcile read state

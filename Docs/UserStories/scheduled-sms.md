@@ -13,15 +13,16 @@
 
 1. Save exact destination and text.
 2. Enqueue persistent WorkManager work for the requested time.
-3. Submit when Android runs the eligible work and record the result.
+3. Submit when Android runs the eligible work within the provisional dispatch tolerance. A missed send time produces an Overdue entry for review.
+4. Reconcile the schedule with the exact outgoing SMS attempt. A confirmation moves it out of the queue. Failed and Unknown outcomes remain visible for review.
 
 ## Alternative flows
 
-Cancel from conversation or Settings; switch SIM before confirming.
+Edit the body or time, Cancel or use Send Now from the applicable queue. An Overdue alert offers Send Now and Delete when Android and the app permit those actions. The composer can choose a SIM when creating a schedule. An imported schedule enters the queue for review without a pending send. Editing it to a new future time can arm it.
 
 ## Failure scenarios
 
-Android may defer delivery of WorkManager jobs under battery and background restrictions. If the SMS role or selected SIM becomes unavailable, or the send fails, the user sees the outcome. The carrier separately determines delivery.
+Android may defer WorkManager jobs under battery and background restrictions. The current two-minute dispatch tolerance is provisional. Boot recovery puts a past-due Pending entry in Overdue. If the role or selected SIM becomes unavailable, a submission can require attention. If a submission is interrupted and its outcome cannot be proven, QuietBox keeps it as Unknown without retrying it automatically. Worker tasks and notification actions check the schedule revision after an edit. Recovery and device acceptance remain tracked in #82. Carrier delivery has separate evidence.
 
 ## Acceptance criteria
 
@@ -38,7 +39,7 @@ Android may defer delivery of WorkManager jobs under battery and background rest
 
 ## Current behavior
 
-Settings shows a global queue across all conversations. A compact row puts the saved contact name above the exact destination in smaller type when contact information is available. Unknown endpoints use the number alone. The chat only shows pending SMS for its own destination. Verify compact sizing and text scale on a device.
+Settings shows a global queue across all conversations. A compact row puts the saved contact name above the exact destination in smaller type when contact information is available. Unknown endpoints use the number alone. The chat scopes scheduled entries to its own destination. Verify compact sizing and text scale on a device.
 
 ---
 

@@ -14,6 +14,12 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
+import androidx.core.app.Person
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
+import com.example.domain.SmsNotificationPresentation
+import com.example.ui.components.requiresQuietBoxAuthentication
 import com.example.data.sms.ACTION_MARK_SMS_READ
 import com.example.data.sms.ACTION_DELETE_SMS
 import com.example.data.sms.ACTION_REPLY_SMS
@@ -40,6 +46,7 @@ class LocalNotificationHelper(private val context: Context) {
         const val CHANNEL_FOCUS = "quietbox_focus_shield"
         private const val SMS_ENTRIES = "quietbox.sms.entries"
         private const val SMS_POLICY = "quietbox.sms.policy"
+        private const val SMS_PRESENTATION = "quietbox.sms.presentation"
         private const val CATALOG_PROGRESS_TAG = "filter-catalog-progress"
         private const val SMS_TAG_PREFIX = "incoming-sms-"
         private const val MAX_NOTIFICATION_MESSAGES = 25
@@ -124,7 +131,7 @@ class LocalNotificationHelper(private val context: Context) {
 
     private data class SmsEntry(
         val id: Long, val sender: String, val address: String, val body: String,
-        val date: Long, val candidate: Boolean, val preview: Boolean
+        val date: Long, val candidate: Boolean, val preview: Boolean, val verificationCode: Boolean = false
     ) {
         fun toBundle() = Bundle().apply {
             putLong("id", id)
@@ -134,13 +141,15 @@ class LocalNotificationHelper(private val context: Context) {
             putLong("date", date)
             putBoolean("candidate", candidate)
             putBoolean("preview", preview)
+            putBoolean("verification_code", verificationCode)
         }
 
         companion object {
             fun fromBundle(bundle: Bundle) = SmsEntry(
                 bundle.getLong("id"), bundle.getString("sender").orEmpty(),
                 bundle.getString("address").orEmpty(), bundle.getString("body").orEmpty(),
-                bundle.getLong("date"), bundle.getBoolean("candidate"), bundle.getBoolean("preview", true)
+                bundle.getLong("date"), bundle.getBoolean("candidate"), bundle.getBoolean("preview", true),
+                bundle.getBoolean("verification_code") || VerificationCode.find(bundle.getString("body").orEmpty()) != null
             )
         }
     }
@@ -152,13 +161,43 @@ class LocalNotificationHelper(private val context: Context) {
         notification?.extras?.getParcelableArrayList<Bundle>(SMS_ENTRIES)
             .orEmpty().map(SmsEntry::fromBundle)
 
+    private fun conversationIntent(id: Long, address: String) = Intent(context, MainActivity::class.java)
+        .setAction(Intent.ACTION_SENDTO)
+        .setData(Uri.fromParts("smsto", address, id.toString()))
+
     private fun openConversation(id: Long, address: String): PendingIntent = PendingIntent.getActivity(
-        context, 0, Intent(context, MainActivity::class.java)
-            .setAction(Intent.ACTION_SENDTO)
-            .setData(Uri.fromParts("smsto", address, id.toString()))
+        context, 0, conversationIntent(id, address)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE
     )
+
+    private fun publishConversationShortcut(address: String, person: Person, icon: IconCompat): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !DeviceSms.canSendTo(address)) return null
+        val id = "sms-${java.util.UUID.nameUUIDFromBytes(DeviceSms.numberKey(address).toByteArray(Charsets.UTF_8))}"
+        return runCatching {
+            val shortcut = ShortcutInfoCompat.Builder(context, id)
+                .setShortLabel(checkNotNull(person.name))
+                .setIntent(conversationIntent(0, address)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
+                .setLongLived(true)
+                .setPerson(person)
+                .setIcon(icon)
+                .build()
+            id.takeIf { ShortcutManagerCompat.pushDynamicShortcut(context, shortcut) }
+        }.getOrNull()
+    }
+
+    private fun SmsNotificationPresentation.toBundle() = Bundle().apply {
+        putBoolean("lock_screen_sender", senderOnLockScreen)
+        putBoolean("hide_codes", hideVerificationCodes)
+        putBoolean("bubbles", bubbles)
+    }
+
+    private fun savedPresentation(notification: android.app.Notification): SmsNotificationPresentation {
+        val options = notification.extras?.getBundle(SMS_PRESENTATION) ?: return SmsNotificationPresentation()
+        return SmsNotificationPresentation(options.getBoolean("lock_screen_sender"),
+            options.getBoolean("hide_codes", true), options.getBoolean("bubbles"))
+    }
 
     private fun smsAction(id: Long, date: Long, action: String, reply: Boolean = false): PendingIntent =
         PendingIntent.getBroadcast(
@@ -182,7 +221,9 @@ class LocalNotificationHelper(private val context: Context) {
     fun showIncomingSms(
         id: Long, sender: String, address: String, body: String, date: Long,
         urgent: Boolean = false, spamCandidateEligible: Boolean = false, alert: Boolean = true,
-        categoryId: String? = null, policy: CategoryNotificationPolicy = CategoryNotificationPolicy()
+        categoryId: String? = null, policy: CategoryNotificationPolicy = CategoryNotificationPolicy(),
+        presentation: SmsNotificationPresentation = SmsNotificationPresentation(),
+        onlyIfActive: Boolean = false
     ) {
         if (policy.enabled == false || policy.muted == true) return
         synchronized(smsLock) {
@@ -196,11 +237,14 @@ class LocalNotificationHelper(private val context: Context) {
                 ?: if (!alert) existingSmsChannel(previous) ?: CHANNEL_SMS else if (urgent) CHANNEL_URGENT else CHANNEL_SMS
             if (!smsAlertSettings(channel).available) return
             val previousEntries = notificationEntries(previous)
-            val preview = policy.preview != false
+            if (onlyIfActive && previousEntries.none { it.id == id && it.date == date }) return
+            val preview = policy.preview != false && !requiresQuietBoxAuthentication(context)
+            val otp = VerificationCode.find(body) != null
+            val bodyAllowed = preview && !(presentation.hideVerificationCodes && otp)
             val stored = if (preview) previousEntries else previousEntries.map { it.copy(body = "", preview = false) }
             val entries = (stored.filterNot { it.id == id } +
-                SmsEntry(id, sender.take(160), address.take(128), if (preview) body.take(1_024) else "",
-                    date, spamCandidateEligible, preview))
+                SmsEntry(id, sender.take(160), address.take(128), if (bodyAllowed) body.take(1_024) else "",
+                    date, spamCandidateEligible, bodyAllowed, preview && otp))
                 .sortedWith(compareBy(SmsEntry::date, SmsEntry::id)).takeLast(MAX_NOTIFICATION_MESSAGES)
             // Changing an existing notification's channel requires canceling that instance first.
             if (previous != null && Build.VERSION.SDK_INT >= 26 && existingSmsChannel(previous) != channel) {
@@ -208,7 +252,7 @@ class LocalNotificationHelper(private val context: Context) {
             }
             val avatar = NotificationAvatar.forSender(context, address)
             postConversation(tag, channel, entries, alert = alert && previousEntries.none { it.id == id },
-                policy = policy, avatar = avatar)
+                policy = policy, avatar = avatar, presentation = presentation)
         }
     }
 
@@ -239,17 +283,25 @@ class LocalNotificationHelper(private val context: Context) {
     private fun postConversation(
         tag: String, channel: String, entries: List<SmsEntry>, alert: Boolean,
         policy: CategoryNotificationPolicy = CategoryNotificationPolicy(),
-        avatar: android.graphics.Bitmap? = null
+        avatar: android.graphics.Bitmap? = null,
+        presentation: SmsNotificationPresentation = SmsNotificationPresentation()
     ) {
         if (!hasNotificationPermission() || entries.isEmpty()) return
-        val latest = entries.last()
+        if (policy.enabled == false || policy.muted == true) return
+        val appLocked = requiresQuietBoxAuthentication(context)
+        val visibleEntries = entries.map { entry ->
+            if (appLocked || policy.preview == false ||
+                (presentation.hideVerificationCodes && entry.verificationCode)) entry.copy(body = "", preview = false)
+            else entry
+        }
+        val latest = visibleEntries.last()
         val senderName = latest.sender.ifBlank { latest.address }.ifBlank { "Unknown sender" }
-        val preview = if (latest.preview) latest.body else "New SMS"
-        val expandedPreview = entries.joinToString("\n") { if (it.preview) it.body else "New SMS" }
-        val style = NotificationCompat.BigTextStyle()
-            .setBigContentTitle(senderName)
-            .bigText(expandedPreview)
-        val otp = latest.body.takeIf { latest.preview }?.let(VerificationCode::find)
+        val title = if (appLocked) "New SMS" else senderName
+        fun preview(entry: SmsEntry) = when {
+            entry.preview -> entry.body
+            entry.verificationCode && !appLocked && policy.preview != false -> "Verification code"
+            else -> "New SMS"
+        }
         val message = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_quietbox)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
@@ -259,10 +311,9 @@ class LocalNotificationHelper(private val context: Context) {
                 else -> NotificationCompat.PRIORITY_HIGH
             })
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publicSmsNotification(channel))
-            .setContentTitle(senderName)
-            .setContentText(preview)
-            .setStyle(style)
+            .setPublicVersion(publicSmsNotification(channel, senderName.takeIf { presentation.senderOnLockScreen && !appLocked }))
+            .setContentTitle(title)
+            .setContentText(preview(latest))
             .setWhen(latest.date)
             .setShowWhen(true)
             .setContentIntent(openConversation(latest.id, latest.address))
@@ -270,10 +321,29 @@ class LocalNotificationHelper(private val context: Context) {
             .setAllowSystemGeneratedContextualActions(false)
             .setOnlyAlertOnce(!alert)
             .addExtras(Bundle().apply {
-                putParcelableArrayList(SMS_ENTRIES, ArrayList(entries.map(SmsEntry::toBundle)))
+                putParcelableArrayList(SMS_ENTRIES, ArrayList(visibleEntries.map(SmsEntry::toBundle)))
                 putBundle(SMS_POLICY, policy.toBundle())
+                putBundle(SMS_PRESENTATION, presentation.toBundle())
             })
-        (avatar ?: NotificationAvatar.brand(context))?.let { message.setLargeIcon(it) }
+        val portrait = avatar.takeUnless { appLocked } ?: NotificationAvatar.brand(context)
+        portrait?.let { message.setLargeIcon(it) }
+        val icon = portrait?.let(IconCompat::createWithAdaptiveBitmap)
+            ?: IconCompat.createWithResource(context, R.drawable.ic_quietbox_brand)
+        val person = Person.Builder().setName(title).setIcon(icon).build()
+        val shortcut = if (appLocked) null else publishConversationShortcut(latest.address, person, icon)
+        if (shortcut != null) {
+            val self = Person.Builder().setName("You").setKey("quietbox-self").build()
+            val style = NotificationCompat.MessagingStyle(self).setGroupConversation(false)
+            visibleEntries.forEach { style.addMessage(preview(it), it.date, person) }
+            message.setStyle(style).setShortcutId(shortcut)
+            if (presentation.bubbles && latest.preview && !latest.verificationCode) {
+                message.setBubbleMetadata(NotificationCompat.BubbleMetadata.Builder(shortcut)
+                    .setDesiredHeight(540).build())
+            }
+        } else {
+            message.setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(title)
+                .bigText(visibleEntries.joinToString("\n", transform = ::preview)))
+        }
         if (!alert) message.setSilent(true)
         if (alert && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             val sound = if (policy.sound != false) NotificationCompat.DEFAULT_SOUND else 0
@@ -281,11 +351,11 @@ class LocalNotificationHelper(private val context: Context) {
             message.setDefaults(sound or vibration)
         }
 
-        if (otp != null) {
+        if (latest.verificationCode && !appLocked && policy.preview != false) {
             message.addAction(NotificationCompat.Action.Builder(
-                0, "Copy code $otp", smsAction(latest.id, latest.date, ACTION_COPY_SMS_OTP)
+                0, "Copy code", smsAction(latest.id, latest.date, ACTION_COPY_SMS_OTP)
             ).setAuthenticationRequired(true).setShowsUserInterface(false).build())
-        } else if (DeviceSms.canSendTo(latest.address)) {
+        } else if (!appLocked && DeviceSms.canSendTo(latest.address)) {
             val input = RemoteInput.Builder(REPLY_TEXT).setLabel("Reply by SMS").build()
             message.addAction(NotificationCompat.Action.Builder(
                 0, "Reply", smsAction(latest.id, latest.date, ACTION_REPLY_SMS, reply = true)
@@ -309,7 +379,7 @@ class LocalNotificationHelper(private val context: Context) {
                 .setAuthenticationRequired(true).setShowsUserInterface(true).build())
         }
 
-        val groupedDelete = entries.size > 1
+        val groupedDelete = entries.size > 1 || appLocked
         val deleteIntent = if (groupedDelete) PendingIntent.getActivity(context, 0,
             com.example.ui.components.NotificationDeleteActivity.intent(context,
                 entries.map { com.example.data.sms.ReadTarget(it.id, it.address, it.date) }),
@@ -325,12 +395,19 @@ class LocalNotificationHelper(private val context: Context) {
         }
     }
 
-    private fun publicSmsNotification(channel: String) = NotificationCompat.Builder(context, channel)
+    private fun publicSmsNotification(channel: String, sender: String? = null) = NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_stat_quietbox)
-        .setContentTitle("New SMS")
+        .setContentTitle(sender ?: "New SMS")
         .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .build()
+
+    internal fun activeIncomingTargets(): List<com.example.data.sms.ReadTarget> = synchronized(smsLock) {
+        context.getSystemService(NotificationManager::class.java).activeNotifications
+            .filter { it.tag?.startsWith(SMS_TAG_PREFIX) == true }
+            .flatMap { active -> notificationEntries(active.notification) }
+            .map { com.example.data.sms.ReadTarget(it.id, it.address, it.date) }
+    }
 
     internal fun hasIncomingSms(id: Long): Boolean = synchronized(smsLock) {
         runCatching {
@@ -357,8 +434,18 @@ class LocalNotificationHelper(private val context: Context) {
                 if (remaining.isEmpty()) manager.cancel(active.tag, active.id)
                 else postConversation(active.tag, existingSmsChannel(active.notification) ?: CHANNEL_SMS,
                     remaining, alert = false, policy = savedPolicy(active.notification),
-                    avatar = NotificationAvatar.fromExisting(context, active.notification))
+                    avatar = NotificationAvatar.fromExisting(context, active.notification),
+                    presentation = savedPresentation(active.notification))
             }
+        }
+    }
+
+    fun refreshPresentation(presentation: SmsNotificationPresentation) = synchronized(smsLock) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications.filter { it.tag?.startsWith(SMS_TAG_PREFIX) == true }.forEach { active ->
+            postConversation(active.tag, existingSmsChannel(active.notification) ?: CHANNEL_SMS,
+                notificationEntries(active.notification), alert = false, policy = savedPolicy(active.notification),
+                avatar = NotificationAvatar.fromExisting(context, active.notification), presentation = presentation)
         }
     }
 
@@ -452,7 +539,8 @@ class LocalNotificationHelper(private val context: Context) {
             Intent(context, com.example.data.sms.ScheduledSmsReceiver::class.java)
                 .setAction(name)
                 .setData(Uri.Builder().scheme("quietbox-schedule").authority("overdue")
-                    .appendPath(sms.id).appendQueryParameter("time", sms.sendAt.toString()).build()),
+                    .appendPath(sms.id).appendQueryParameter("time", sms.sendAt.toString())
+                    .appendQueryParameter("revision", sms.revision.toString()).build()),
             PendingIntent.FLAG_IMMUTABLE)
         val time = android.text.format.DateFormat.getDateFormat(context).format(java.util.Date(sms.sendAt)) +
             " " + android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(sms.sendAt))

@@ -13,15 +13,15 @@
 
 1. Build notification for normalized endpoint.
 2. Append eligible messages in chronological order. Replace the alert if its channel changes.
-3. Post with the sender as the title and chronological SMS text in the expanded body.
+3. When previews are permitted, post with the sender identity and chronological SMS text. Use the permitted contact photo when available and QuietBox branding as the avatar fallback. On Android 11 or later, use native conversation presentation when a shortcut can be published. Otherwise use the expanded text notification.
 
 ## Alternative flows
 
-A contact's different number forms a separate endpoint. A newly registered SMS or urgent channel requests a banner and vibration. When an existing channel is configured without either capability, the Inbox or Notifications settings can direct the user to its Android controls. [Notification settings and recovery](../UX/Notifications-and-Recovery.md)
+A contact's different number forms a separate alert endpoint. The **Read** action can reconcile multiple verified numbers of one contact according to D18. A newly registered SMS or urgent channel requests a banner and vibration. When an existing channel is configured without either capability, the Inbox or Notifications settings can direct the user to its Android controls. [Notification settings and recovery](../UX/Notifications-and-Recovery.md)
 
 ## Failure scenarios
 
-Permission denial, DND, channel muting or lock-screen privacy restrict presentation; inbox still updates.
+Permission denial, Do Not Disturb, channel muting or lock-screen privacy can restrict alert presentation while Inbox still updates. Timed sender and conversation mute options cover 1, 8 or 24 hours, or Always.
 
 ## Acceptance criteria
 
@@ -38,7 +38,7 @@ Permission denial, DND, channel muting or lock-screen privacy restrict presentat
 
 ## Current behavior
 
-On Android 8 and later, **Categories** in Android notification settings contains the built-in and any previously created category channels. Each alert uses a single eligible channel. A match without its own channel can fall back to the SMS or urgent channel. The expanded notification shows the sender above the latest text, subject to app preview settings and Android privacy controls. [Policy precedence](../Architecture/Category-Experience.md#android-notification-policy) See the [Tapback behavior](../UX/Shared-Controls-and-Conversation-Actions.md#iphone-tapback-over-sms) for supported reactions.
+On Android 8 and later, **Categories** in Android notification settings contains the built-in and any previously created category channels. Each alert uses a single eligible channel. A match without its own channel can fall back to the SMS or urgent channel. The expanded notification shows the sender above the latest text, subject to app preview settings and Android privacy controls. Grouped rebuilds retain the resolved policy. Settings can show the sender in the public lock-screen version, which keeps the message body private. Verification-code previews are hidden by default. Chat bubbles default to off and depend on Android’s conversation controls, a valid shortcut and an eligible visible non-code preview. App lock uses a generic alert and skips shortcut publication. Verify lock-screen actions, AOD, alert rebuilds and sender identity on Samsung One UI and another available OEM. [Policy precedence](../Architecture/Category-Experience.md#android-notification-policy) See the [Tapback behavior](../UX/Shared-Controls-and-Conversation-Actions.md#iphone-tapback-over-sms) for supported reactions.
 
 ---
 

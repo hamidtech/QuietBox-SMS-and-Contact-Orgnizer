@@ -9,6 +9,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import android.net.Uri
 import android.provider.Telephony
 import com.example.data.sms.DeviceSms
+import com.example.data.sms.ScheduledSms
+import com.example.data.sms.ScheduledSmsStatus
+import com.example.data.sms.SmsSchedule
 import com.example.data.updates.FilterCatalog
 import com.example.domain.ConversationOrganization
 import com.example.domain.RuleAction
@@ -19,6 +22,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
@@ -43,8 +48,15 @@ data class QuietBoxBackup(
     val catalog: FilterCatalog? = null,
     val categoryNavigation: CategoryNavigationState? = null,
     val notificationPolicies: com.example.domain.CategoryNotificationPolicies? = null,
-    val sms: List<BackupSms>? = null
+    val sms: List<BackupSms>? = null,
+    val drafts: BackupDrafts? = null,
+    val schedules: List<ScheduledSms>? = null,
+    val checksum: String? = null,
+    val messageCategoryKeys: Map<String, String> = emptyMap()
 )
+
+@Serializable
+data class BackupDrafts(val messages: Map<String, String>, val newRecipient: String?, val groupRecipients: List<String>)
 
 @Serializable
 data class BackupSms(val address: String, val body: String, val date: Long,
@@ -62,6 +74,22 @@ class LocalBackup(private val context: Context) {
     private val prefs = UserPreferencesRepository(context)
     private val dao = QuietBoxDatabase.getInstance(context).quietBoxDao()
     private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
+    private val restoreJournal = context.getSharedPreferences("backup_restore_progress", Context.MODE_PRIVATE)
+
+    fun interruptedRestore(): Boolean = restoreJournal.contains("checksum")
+
+    private fun checksum(payload: JsonObject): String = MessageDigest.getInstance("SHA-256")
+        .digest(json.encodeToString(JsonObject(payload - "checksum")).toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+
+    private fun checksum(backup: QuietBoxBackup): String =
+        checksum(json.encodeToJsonElement(QuietBoxBackup.serializer(), backup).jsonObject)
+
+    private fun checkpoint(digest: String, phase: String) {
+        check(restoreJournal.edit().putString("checksum", digest).putString("phase", phase).commit()) {
+            "Could not save restore progress."
+        }
+    }
 
     companion object {
         private const val MAX_BYTES = 32_000_000
@@ -71,32 +99,51 @@ class LocalBackup(private val context: Context) {
 
     suspend fun create(includeSms: Boolean = false, password: CharArray? = null): File = withContext(Dispatchers.IO) {
         val organization = prefs.organization.first()
-        val keys = if (organization.starred.isEmpty()) emptySet() else readMessageKeys { it in organization.starred }.values.toSet()
+        val categories = prefs.categoriesFlow.first()
+        val categoryIds = categories.mapTo(hashSetOf()) { it.id }
+        val messageKeys = if (organization.starred.isEmpty() && organization.messageCategories.isEmpty()) emptyMap()
+            else readMessageKeys { it in organization.starred || it in organization.messageCategories }
+        val stars = organization.starred.mapNotNull { messageKeys[it]?.key }.toSet()
+        val portableCategories = messageKeys.mapNotNull { (id, identity) ->
+            organization.messageCategories[id]?.takeIf { it.category in categoryIds && it.matches(identity.address, identity.date) }
+                ?.let { identity.key to it.category }
+        }.toMap()
         val config = prefs.prefsFlow.first().copy(
             focusEndTimeMillis = 0, focusStartedAtMillis = 0, focusBlockedCounter = 0, focusLabel = "Deep Work"
         )
         val backup = QuietBoxBackup(
-            version = 2,
+            version = 3,
             settings = config,
-            categories = prefs.categoriesFlow.first(),
+            categories = categories,
             rules = dao.getAllFilterRulesOnce().mapNotNull { rule ->
                 val target = RuleTarget.entries.firstOrNull { it.name == rule.target } ?: return@mapNotNull null
                 val action = RuleAction.entries.firstOrNull { it.name == rule.action } ?: return@mapNotNull null
                 if (rule.platformScope != null || target == RuleTarget.PLATFORM) return@mapNotNull null
                 BackupRule(rule.name, target, rule.pattern, action, rule.isEnabled, rule.isRegex)
             },
-            organization = organization.copy(starred = emptySet()),
-            starredMessageKeys = keys,
+            organization = organization.copy(starred = emptySet(), messageCategories = emptyMap()),
+            starredMessageKeys = stars,
+            messageCategoryKeys = portableCategories,
             catalog = prefs.filterCatalog.first(),
             categoryNavigation = prefs.categoryNavigation.first(),
             notificationPolicies = prefs.notificationPolicies.first(),
-            sms = if (includeSms) captureSms() else null
+            sms = if (includeSms) captureSms() else null,
+            drafts = if (includeSms) prefs.backupDrafts() else null,
+            schedules = if (includeSms) SmsSchedule.list(context).map {
+                it.copy(subscriptionId = null, status = ScheduledSmsStatus.REVIEW,
+                    revision = 0, attemptId = null, attemptDate = null)
+            } else null
         )
-        val plain = json.encodeToString(backup).toByteArray(Charsets.UTF_8)
+        val plain = json.encodeToString(backup.copy(checksum = checksum(backup))).toByteArray(Charsets.UTF_8)
         try {
             require(plain.size <= MAX_BYTES) { "This backup exceeds the current 32 MB limit." }
             val encoded = if (password == null) plain else BackupCipher.seal(plain, password)
-            val directory = File(context.cacheDir, "backups").apply { mkdirs() }
+            val directory = File(context.cacheDir, "backups").apply {
+                mkdirs()
+                val expiredBefore = System.currentTimeMillis() - 24 * 60 * 60_000L
+                listFiles()?.filter { it.name.startsWith("QuietBox-backup-") && it.lastModified() < expiredBefore }
+                    ?.forEach(File::delete)
+            }
             val file = File.createTempFile("QuietBox-backup-", if (password == null) ".json" else ".qbe", directory)
             try { file.writeBytes(encoded); file } catch (error: Exception) { file.delete(); throw error }
         } finally { plain.fill(0); password?.fill('\u0000') }
@@ -119,11 +166,30 @@ class LocalBackup(private val context: Context) {
             if (BackupCipher.encrypted(encoded)) BackupCipher.open(encoded,
                 requireNotNull(password) { "Enter the encrypted backup password." }) else encoded
         } finally { password?.fill('\u0000') }
-        val decoded = try { json.decodeFromString<QuietBoxBackup>(plain.toString(Charsets.UTF_8)) }
-        finally { plain.fill(0); if (plain !== encoded) encoded.fill(0) }
+        val decoded = try {
+            val payload = json.parseToJsonElement(plain.toString(Charsets.UTF_8)).jsonObject
+            json.decodeFromJsonElement(QuietBoxBackup.serializer(), payload).also {
+                if (it.version == 3) require(it.checksum == checksum(payload)) { "The backup checksum is invalid." }
+            }
+        } finally { plain.fill(0); if (plain !== encoded) encoded.fill(0) }
         decoded.also { backup ->
-            require(backup.version in 1..2) { "This backup version is unsupported." }
-            require(backup.sms == null || backup.version == 2)
+            require(backup.version in 1..3) { "This backup version is unsupported." }
+            require(backup.sms == null || backup.version >= 2)
+            if (backup.drafts != null || backup.schedules != null) require(backup.version == 3 && backup.sms != null)
+            backup.drafts?.let { drafts ->
+                require(drafts.messages.size <= 10_000 && drafts.messages.all { (key, body) ->
+                    key.isNotBlank() && key.length <= 512 && body.length <= 100_000 && key != "handoff"
+                } && drafts.newRecipient.orEmpty().length <= 512 &&
+                    drafts.groupRecipients.size <= 100 && drafts.groupRecipients.all(DeviceSms::canSendTo)) {
+                    "Invalid draft archive."
+                }
+            }
+            backup.schedules?.let { schedules ->
+                require(schedules.size <= 10_000 && schedules.map { it.id }.distinct().size == schedules.size &&
+                    schedules.all { it.id.matches(Regex("[a-zA-Z0-9_-]{1,120}")) &&
+                        DeviceSms.canSendTo(it.recipient) && it.sendAt > 0 && it.body.isNotBlank() &&
+                        it.body.length <= 100_000 }) { "Invalid schedule archive." }
+            }
             backup.sms?.let { rows ->
                 require(rows.size <= MAX_ROWS && rows.all {
                     it.address.length <= 512 && it.body.length <= 100_000 && it.date >= 0 &&
@@ -138,7 +204,10 @@ class LocalBackup(private val context: Context) {
                 it.name.isNotBlank() && it.name.length <= 100 &&
                 (it.senders + it.keywords).all { value -> value.isNotBlank() && value.length <= 500 } })
             require(backup.settings.workStartHour in 0..23 && backup.settings.workEndHour in 0..23)
-            require(backup.starredMessageKeys.all { it.matches(Regex("[0-9a-f]{64}")) })
+            val messageKeyPattern = Regex("[0-9a-f]{64}")
+            require(backup.starredMessageKeys.all(messageKeyPattern::matches))
+            require(backup.messageCategoryKeys.keys.all(messageKeyPattern::matches) &&
+                backup.messageCategoryKeys.values.all { category -> backup.categories.any { it.id == category } })
             backup.catalog?.validate()
             backup.categoryNavigation?.let { navigation ->
                 require(navigation.smartViews.map { it.id }.distinct().size == navigation.smartViews.size)
@@ -152,22 +221,35 @@ class LocalBackup(private val context: Context) {
 
     suspend fun restoreDetailed(backup: QuietBoxBackup): BackupRestoreResult = withContext(Dispatchers.IO) {
         restoreLock.withLock {
-        val messages = backup.sms
-        val report = if (messages == null) Triple(0, 0, 0) else restoreSms(messages)
-        val stars = if (backup.starredMessageKeys.isEmpty()) emptySet()
-        else readMessageKeys { true }.filterValues { it in backup.starredMessageKeys }.keys
-        val local = prefs.organization.first()
-        val organization = backup.organization.copy(starred = local.starred + stars,
-            simPreferences = backup.organization.simPreferences.mapValues { (_, preference) ->
-                // Subscription IDs are device-local. Require a new explicit choice after restore.
-                if (preference.mode == com.example.domain.SimMode.FIXED)
-                    com.example.domain.SimPreference(com.example.domain.SimMode.ASK) else preference
-            })
-        // Rule import is idempotent and preserves rules not present in the backup.
-        dao.mergeBackupRules(backup.rules.map(BackupRule::toEntity))
-        prefs.restoreBackup(backup.settings, backup.categories, organization, backup.catalog,
-            backup.categoryNavigation, backup.notificationPolicies)
-        BackupRestoreResult(report.first, report.second, report.third, stars.size)
+            val digest = backup.checksum ?: checksum(backup)
+            checkpoint(digest, "messages")
+            val messages = backup.sms
+            val report = if (messages == null) Triple(0, 0, 0) else restoreSms(messages)
+            val keys = if (backup.starredMessageKeys.isEmpty() && backup.messageCategoryKeys.isEmpty()) emptyMap()
+                else readMessageKeys { true }
+            val stars = keys.filterValues { it.key in backup.starredMessageKeys }.keys
+            val categories = keys.entries.groupBy { it.value.key }.mapNotNull { (key, matches) ->
+                val match = matches.singleOrNull() ?: return@mapNotNull null
+                val category = backup.messageCategoryKeys[key] ?: return@mapNotNull null
+                match.key to com.example.domain.MessageCategoryOverride(category, match.value.address, match.value.date)
+            }.toMap()
+            val local = prefs.organization.first()
+            val organization = backup.organization.copy(starred = local.starred + stars,
+                messageCategories = categories + local.messageCategories,
+                simPreferences = backup.organization.simPreferences.mapValues { (_, preference) ->
+                    // Subscription IDs are device-local. Require a new explicit choice after restore.
+                    if (preference.mode == com.example.domain.SimMode.FIXED)
+                        com.example.domain.SimPreference(com.example.domain.SimMode.ASK) else preference
+                })
+            checkpoint(digest, "configuration")
+            // Rule import is idempotent and preserves rules not present in the backup.
+            dao.mergeBackupRules(backup.rules.map(BackupRule::toEntity))
+            prefs.restoreBackup(backup.settings, backup.categories, organization, backup.catalog,
+                backup.categoryNavigation, backup.notificationPolicies, backup.drafts)
+            checkpoint(digest, "reviewable_schedules")
+            backup.schedules?.let { SmsSchedule.restoreForReview(context, it) }
+            check(restoreJournal.edit().clear().commit()) { "Restore finished but its progress record could not be cleared." }
+            BackupRestoreResult(report.first, report.second, report.third, stars.size)
         }
     }
 
@@ -229,7 +311,9 @@ class LocalBackup(private val context: Context) {
         return Triple(inserted, matched, archiveOnly)
     }
 
-    private fun readMessageKeys(include: (Long) -> Boolean): Map<Long, String> {
+    private data class MessageKey(val key: String, val address: String, val date: Long)
+
+    private fun readMessageKeys(include: (Long) -> Boolean): Map<Long, MessageKey> {
         if (!DeviceSms.canRead(context)) return emptyMap()
         val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.DATE, Telephony.Sms.BODY)
         val digest = MessageDigest.getInstance("SHA-256")
@@ -239,9 +323,11 @@ class LocalBackup(private val context: Context) {
                     while (cursor.moveToNext()) {
                         val id = cursor.getLong(0)
                         if (!include(id)) continue
-                        val address = com.example.data.sms.DeviceSms.numberKey(cursor.getString(1).orEmpty())
-                        val key = "$address\u0000${cursor.getLong(2)}\u0000${cursor.getString(3).orEmpty()}"
-                        put(id, digest.digest(key.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) })
+                        val address = cursor.getString(1).orEmpty()
+                        val date = cursor.getLong(2)
+                        val key = "${DeviceSms.numberKey(address)}\u0000$date\u0000${cursor.getString(3).orEmpty()}"
+                        val hash = digest.digest(key.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+                        put(id, MessageKey(hash, address, date))
                     }
                 }
             }.orEmpty()

@@ -1,38 +1,40 @@
 # Local backup and restore
 
-**Feature ID** `backup-restore` · **Lifecycle** Implemented · [Sequence diagram](../SequenceDiagrams/backup-restore.md)
+**Feature ID** `backup-restore` · **Lifecycle** Implemented, recovery incomplete · [Sequence diagram](../SequenceDiagrams/backup-restore.md)
 
 | Field | Value |
 | --- | --- |
 | Actor | Android device owner using QuietBox |
-| User goal | Move QuietBox configuration without exporting my inbox. |
-| Preconditions | Local file access via Android and valid JSON for restore. |
+| User goal | Back up configuration separately or explicitly include my SMS history. |
+| Preconditions | Android document access. SMS history requires SMS access and the default SMS role. |
 | Trigger | Tap local backup or restore in Settings. |
 
 ## Main flow
 
-1. Create/read bounded JSON.
-2. Validate fields and schema.
-3. Restore configuration and merge matching rules.
+1. Choose whether to include SMS history, drafts and schedules and whether to protect the file with a password. Save it through Android Files.
+2. For restore, open a supported file, supply the password if encrypted and review the scope and counts. Current backups include an integrity checksum. Legacy backup versions remain readable.
+3. Confirm replacement of backed-up preferences and categories. QuietBox merges matching rules, restores eligible historical messages with exact-content deduplication, and keeps any already existing draft or schedule. Restored schedules enter the queue for review without being armed.
 
 ## Alternative flows
 
-Share exported file explicitly; cancel picker; restore existing star keys where possible.
+Share a configuration backup explicitly, cancel the picker or decline the restore preview. QuietBox matches stars where it can identify the corresponding messages and converts restored fixed SIM preferences to Ask.
 
 ## Failure scenarios
 
-Reject corrupt or oversized input; require accessible file URI and avoid silent data loss.
+Validation rejects invalid, oversized or unreadable files and incorrect passwords before applying the preview. Keep the password for encrypted backups. If restore is interrupted, the progress marker stays visible and Settings directs the user to import the same file to reconcile. Inserted rows remain in the provider. Cross-store rollback is still incomplete.
 
 ## Acceptance criteria
 
-1. No SMS bodies, drafts, contacts or call history are exported.
-2. Valid settings and rules round-trip.
-3. Repeat import does not duplicate matching rules.
+1. A configuration backup excludes SMS bodies, drafts and schedules. A full backup requires explicit opt-in and does not include Contacts or call history.
+2. Verify settings, categories, rules, pins, archives, Smart Views, matching stars and notification policy across a backup and restore. Verify the encrypted path on API 24 and API 36.
+3. Repeat import preserves matching messages and their original duplicate counts and avoids duplicate matching rules. Inbox, Sent and Failed rows are eligible for historical restore. Queued, Outbox and provider Draft rows remain archive-only.
+4. Imported drafts keep their recorded destinations and cannot overwrite existing drafts. Restored schedules require review and a new future time before being armed. Confirm that restore never transmits SMS.
+5. Record recovery evidence for interrupted restores and role loss.
 
 ## Related components and tests
 
 - **Components** BackupSettings, LocalBackup, QuietBoxDao, UserPreferencesRepository.
-- **Tests and scenarios** Robolectric backup round-trip; physical Android Files import/export pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Tests and scenarios** Host backup/cipher cases and configuration backup creation in SMS smoke. Interrupted restore, physical Android Files and API 24 encryption portability are pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---
 

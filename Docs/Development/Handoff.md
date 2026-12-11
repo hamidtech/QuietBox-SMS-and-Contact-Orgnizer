@@ -1,10 +1,46 @@
 # QuietBox release and backlog handoff
 
-## CURRENT — Codex transfer, 2026-12-11
+## CURRENT — QuietBox 3.0 development, 2026-12-11
 
-Read [Master Backlog section 0](../Product/QuietBox-3.0-Master-Backlog.md#0-current-execution-handoff--read-first-2026-12-11) first. It contains the complete 59-ID implementation ledger, verified current CI outcomes, outstanding work and the owner-approved execution/release gates. This replaces older "next work" status statements below, which remain historical.
+Continue on `development/quietbox-3.0` under [draft PR #78](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/78), based on `preview/quietbox-2.9.0-rc.8`. Main and the three preview PRs (#7, #12 and #13) are ancestors of the starting development code or administrative review paths. Keep them open for the owner's integration decision. PR #74 carries the independent issue-first documentation branch. The [Master Backlog](../Product/QuietBox-3.0-Master-Backlog.md) remains authoritative for all 59 items and 31 decisions.
 
-Latest code checkpoint: `471361457c0d8c5f6e4093cc5bf1756c1aef84be` on `development/quietbox-3.0`, draft PR #78. CI #158 ultimately failed in API36 Smoke Test because the old test expected Delete directly on the selected Inbox toolbar, whereas the new toolbar has Actions. CI #159 failed dependency resolution (Maven Central HTTP 429 for kotlinx-coroutines-test:1.9.0); latest code compilation and device tests are not established. Continue all approved work in Codex, fix real failures, and run final integrated QA. No 3.0 feature-complete or signed release is claimed.
+Run [158](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48740896164) passed host tests, lint and build, then hit the stale Inbox Delete selector on API 36. Run [159](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48742359012) stopped at Maven Central HTTP 429. Run [160](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48750484104) passed documentation/asset/source checks and skipped Android build and emulator steps. The new smoke flow uses Actions → Delete and checks Cancel, scope and Undo. The minimum-version test exercises production Settings. The build workflow retries only observed transient Maven HTTP failures, with bounded backoff.
+
+### Implementation and outstanding acceptance
+
+Source evidence below describes 3.0 changes on the development branch. Keep these issues open until their issue and device acceptance is recorded. Physical and carrier checks require representative devices. An unsigned build cannot establish a permanent-key upgrade.
+
+| IDs | Issues | Branch evidence and remaining acceptance |
+| --- | --- | --- |
+| R01 | #75 | Provider-backed recovery work for unread/unseen receipts and muted generic fallback. Crash and storage failure injection, role loss and concurrent arrivals still require coverage. |
+| R02, R03 | #79 | Date-bound callback journal, individual part outcomes, late results, uncertainty and manual retry. Real carrier partial retry and late delivery are blocked without a representative line. |
+| R04, R07 | #80 | Trash journal reconciles each provider identity in a Room transaction and preserves exact staged scope. Full provider failure, cancellation and cross-process concurrency cases remain. |
+| R05 | #81 | Explicit SIM choices, prior-attempt SIM retention, recovery when saved line is unavailable. SIM swaps, eSIM, permission loss and group/schedule paths need device evidence. |
+| R06 | #82 | Revision guards on edit/cancel/worker/notification actions, exact submission linkage and review-only restores. Confirm WorkManager behavior across reboot and role loss. The two-minute grace is provisional. |
+| N01 | #76 | Existing approved D18 behavior uses provider identities, a time cutoff and contact membership. Carrier/device and high-volume notification coverage remain. |
+| N02, N03 | #77 | Existing checks recognize trusted exact senders and revalidate on review; Welcome uses the Spam label. Exercise saved, known, unknown and changed identities. |
+| N04, N05, N06, N07, N08, N12 | #83 | Native conversation style when Android accepts the shortcut; fallback retains sender. Active alerts re-resolve after category/policy changes. Timed mute, sender-only public preview and OTP redaction are present. Samsung, a second OEM, lock screen, AOD, audio routes and OS channel inheritance remain to exercise. |
+| N09 | #84 | Existing exact grouped snapshot supports latest/all and Trash confirmation. Staleness, count and Undo still need end-to-end notification action evidence. |
+| N10, N11 | #85 | Android conversation bubbles opt in. Widget checks the same saved favorite and number at launch and can conceal the name. Launcher resizing, OEM behavior and authenticated routing need evidence. |
+| C01 | #86 | Five concepts are ready. D01 selection remains open. |
+| C02, C03, C06, C07, C08 | #87 | Open at unread/reading anchor, page earlier messages, load full history on search, protect copied selections. Verify interaction with long threads, reactions, TalkBack and mixed-direction text. |
+| C04, C05 | #88 | Existing encoding-aware count and cancellable delay. Selected-SIM parity, background/rotation and group scenarios need verification. |
+| I01, I02, I03, I04, I05 | #89 | Inbox adds filtered read targets, an explicit entire-Inbox confirmation, and Draft → Failed → Scheduled → last eligible preview precedence in applicable views. Verify selection, scope boundaries and swipe/empty states on device. |
+| I06, I07, I09 | #90 | One-message assignments are independent of sender rules. Intent filters use separate local content evidence. Verify Category Detail across mixed-purpose senders and device navigation. |
+| I08 | #17 | Existing catalog progress and v3 integration. Verify installed refresh, interrupted apply/recovery and preservation of local edits. |
+| S01, S09 | #91 | Existing independent Spam Review. SP-01–SP-20 still require integrated scenario evidence. |
+| S02 | #92 | D20 precedence remains open. |
+| S03 | #93 | D23 weekly behavior remains open. |
+| S04, S05, S06, S07 | #94 | Existing simulator, with a bounded journal and guarded rollback for local rule creation, enable/pause and deletion. Full provenance, exceptions, catalog history and all scoped spam/block recovery cases remain. |
+| S08 | #18 | Added the [local independent evaluator](../../training/persian_sms/README.md#independent-evaluation). A consented Persian/mixed holdout is unavailable. Synthetic results establish harness behavior only. |
+| T01, T02, T03, T04 | #95 | Keyset pages and incremental reconciliation for precise provider callbacks, with broad-event reconciliation retained. Measure UI, memory, jank and battery performance on representative hardware. Macrobenchmark and an enforced performance budget remain open. |
+| T05, T06 | #96 | Production Settings adaptive coverage and new localized notification/category/widget controls. Screen-wide localization, assistive interaction review and incremental architecture work remain open. |
+| P01, P02 | #97 | Version 3 checksummed archive preserves local drafts and reviewable schedules with a staged progress marker. Existing size limits remain; provider history restore is retryable and incremental, with no cross-store atomic rollback. Verify encrypted portability and interrupted restore. |
+| P03, P04 | #98 | Existing authentication protects conversation/review screens and redaction. Quick notification actions respect app lock. Biometric, relock and deep-link device checks remain. |
+| P05, P06 | #99 | Native text selection uses the sensitive clipboard path. Permission and role-loss recovery need integrated device tests. |
+| P07 | #21 | [Synthetic pilot design and fixtures](../UX/Interactive-Tutorial-Research.md#synthetic-pilot-proposal-for-issue-21) are ready for interaction review. D30 already approves the optional, skippable/replayable capability. |
+| P08, Q01, Q02, Q03 | #100 | Development retains package `com.aistudio.quietbox.mvtqrw`, version `3.0.0-alpha.1` (28). The trusted signing workflow on main accepts the existing 2.9 preview artifact path. A signed 3.0 candidate, physical upgrade and comprehensive scenario acceptance remain unestablished. |
+| Cross-cutting | #14, #73, #74, #100 | QA navigation, implementation and resources are removed from production. QA stays in repository tooling. PR #78 remains draft. |
 
 ## 3.0 second follow-up batch — 2026-12-11
 

@@ -16,6 +16,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.example.R
 import androidx.compose.ui.unit.dp
 import com.example.data.contacts.ContactRepository
 import com.example.data.sms.DeviceSms
@@ -32,11 +38,29 @@ class QuickMessageWidgetSetup : ComponentActivity() {
             AppWidgetManager.getInstance(this).getAppWidgetInfo(id)?.provider != ComponentName(this, QuickMessageWidget::class.java)) {
             finish(); return
         }
+        if (intent.action == QuickMessageWidget.OPEN_CONFIGURED) {
+            lifecycleScope.launch {
+                val target = withContext(Dispatchers.IO) { QuickMessageWidget.openIntent(this@QuickMessageWidgetSetup, id) }
+                if (target != null) {
+                    startActivity(target)
+                    finish()
+                } else {
+                    showSetup(id, result, changed = true)
+                }
+            }
+        } else showSetup(id, result)
+    }
+
+    private fun showSetup(id: Int, result: Intent, changed: Boolean = false) {
         setContent {
             QuietBoxTheme {
                 AppLockGate(this@QuickMessageWidgetSetup) {
                     var number by remember { mutableStateOf("") }
                     var name by remember { mutableStateOf("") }
+                    var contactId by remember { mutableStateOf<Long?>(null) }
+                    var privateLabel by remember { mutableStateOf(false) }
+                    var saving by remember { mutableStateOf(false) }
+                    val scope = rememberCoroutineScope()
                     var error by remember { mutableStateOf<String?>(null) }
                     var refresh by remember { mutableIntStateOf(0) }
                     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
@@ -54,25 +78,45 @@ class QuickMessageWidgetSetup : ComponentActivity() {
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Quick Message widget", style = MaterialTheme.typography.headlineSmall)
                             Text("Pick an exact recipient. The widget opens the conversation; it never sends a message.")
-                            OutlinedTextField(number, { number = it }, label = { Text("Phone number") }, singleLine = true,
+                            if (changed) Text(stringResource(R.string.qb_widget_contact_changed))
+                            OutlinedTextField(number, { number = it; contactId = null }, label = { Text("Phone number") }, singleLine = true,
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone))
                             OutlinedTextField(name, { name = it.take(80) }, label = { Text("Widget name (optional)") }, singleLine = true)
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Checkbox(privateLabel, { privateLabel = it })
+                                Text(stringResource(R.string.qb_widget_hide_recipient))
+                            }
                             TextButton(onClick = { permission.launch(Manifest.permission.READ_CONTACTS) }) { Text("Load favorite contacts") }
                             LazyColumn(Modifier.weight(1f)) {
                                 items(favorites) { contact ->
                                     contact.phones.distinct().filter(DeviceSms::canSendTo).forEach { phone ->
-                                        TextButton(onClick = { number = phone; name = contact.displayName }) {
+                                        TextButton(onClick = { number = phone; name = contact.displayName; contactId = contact.id }) {
                                             Column { Text(contact.displayName); Text(phone, style = MaterialTheme.typography.bodySmall) }
                                         }
                                     }
                                 }
                             }
                             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            Button(enabled = DeviceSms.canSendTo(number), modifier = Modifier.fillMaxWidth(), onClick = {
-                                try {
-                                    QuickMessageWidget.save(this@QuickMessageWidgetSetup, id, number.trim(), name.trim())
-                                    setResult(Activity.RESULT_OK, result); finish()
-                                } catch (_: Exception) { error = "Could not configure this widget." }
+                            Button(enabled = !saving && DeviceSms.canSendTo(number), modifier = Modifier.fillMaxWidth(), onClick = {
+                                val selected = number.trim()
+                                val label = name.trim()
+                                val favorite = contactId
+                                val redact = privateLabel
+                                saving = true
+                                scope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            QuickMessageWidget.save(this@QuickMessageWidgetSetup, id, selected, label, favorite, redact)
+                                        }
+                                        setResult(Activity.RESULT_OK, result)
+                                        finish()
+                                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                        throw cancelled
+                                    } catch (_: RuntimeException) {
+                                        error = "Could not configure this widget."
+                                        saving = false
+                                    }
+                                }
                             }) { Text("Add widget") }
                             TextButton(onClick = { finish() }) { Text("Cancel") }
                         }

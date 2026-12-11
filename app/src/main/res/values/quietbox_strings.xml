@@ -74,4 +74,23 @@
     <string name="qb_settings_no_results">No matching settings</string>
     <string name="qb_scheduled_timing_note">Android may send a scheduled SMS after the selected time.</string>
     <string name="qb_catalog_manage_rules">Manage filter rules</string>
+    <string name="qb_notification_lock_screen_sender">Sender on lock screen</string>
+    <string name="qb_notification_lock_screen_sender_detail">Show the sender when Android allows it. Message text stays hidden in the public preview.</string>
+    <string name="qb_notification_hide_codes">Hide verification codes</string>
+    <string name="qb_notification_hide_codes_detail">Keep verification codes out of message previews. Copy code is still available after unlocking.</string>
+    <string name="qb_notification_bubbles">Conversation bubbles</string>
+    <string name="qb_notification_bubbles_detail">Offer bubbles for eligible chats. Android may show a regular notification instead.</string>
+    <string name="qb_message_category">Category for this message</string>
+    <string name="qb_widget_label">Quick Message</string>
+    <string name="qb_widget_choose_recipient">Choose recipient</string>
+    <string name="qb_widget_contact_changed">This favorite changed or contact access is unavailable. Choose a recipient again.</string>
+    <string name="qb_widget_hide_recipient">Hide the recipient name on the home screen</string>
+    <string name="qb_older_messages">Earlier messages</string>
+    <string name="qb_failed_message_preview">Failed · %1$s</string>
+    <string name="qb_overdue_message_preview">Overdue · %1$s</string>
+    <string name="qb_scheduled_message_preview">Scheduled · %1$s</string>
+    <string name="qb_intent_verification">Verification code</string>
+    <string name="qb_intent_transaction">Transaction</string>
+    <string name="qb_intent_promotion">Promotion</string>
+    <string name="qb_intent_service">Service update</string>
 </resources>

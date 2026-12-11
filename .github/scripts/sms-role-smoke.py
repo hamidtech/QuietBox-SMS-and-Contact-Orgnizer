@@ -312,17 +312,32 @@ wait_for_text("QuietBoxBankSenderSmoke", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", present=False, exact=True)
 tap("All", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
-# A single visible row is selected using its actual Inbox affordance.
-x, y = center(wait_for_text("QuietBoxOutboundSmoke", exact=True))
+# Give the selected sender two messages and leave the unrelated conversation
+# in the Inbox. The latest-only action must keep both of those other messages.
+adb("emu", "sms", "send", "30009417", "QuietBoxLatestBankSmoke")
+wait_for_text("QuietBoxLatestBankSmoke", exact=True)
+adb("shell", "cmd", "statusbar", "collapse")
+time.sleep(7)
+x, y = center(wait_for_text("QuietBoxLatestBankSmoke", exact=True))
 adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "700")
 tap_description("Select conversations")
 wait_for_text("1 selected", exact=True)
 wait_for_text("Export selected chats", present=False, exact=True)
 wait_for_node("Export selected chats", "content-desc", present=False, exact=True)
+tap("Actions", exact=True)
 tap("Delete", exact=True)
 wait_for_text("Move latest messages to Trash", exact=True)
 tap("Cancel", exact=True)
-tap("Done", exact=True)
+wait_for_text("QuietBoxLatestBankSmoke", exact=True)
+tap("Actions", exact=True)
+tap("Delete", exact=True)
+tap("Move latest messages to Trash", exact=True)
+wait_for_text("QuietBoxLatestBankSmoke", present=False, exact=True)
+wait_for_text("QuietBoxBankSenderSmoke", exact=True)
+wait_for_text("QuietBoxOutboundSmoke", exact=True)
+tap("Undo", exact=True)
+wait_for_text("QuietBoxLatestBankSmoke", exact=True)
+wait_for_text("QuietBoxOutboundSmoke", exact=True)
 tap_description("Settings")
 wait_for_text("Settings", exact=True)
 tap("Search settings", exact=True)
@@ -459,7 +474,7 @@ tap_description("Back")
 wait_for_text("QuietBox", exact=True)
 adb("shell", "am", "force-stop", PACKAGE)
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
-tap("Draft · QuietBoxOutboundSmoke", exact=True)
+tap("Draft · QuietBoxDraftSmoke", exact=True)
 wait_for_text("QuietBoxDraftSmoke", exact=True)
 tap_description("Back")
 wait_for_text("QuietBox", exact=True)
@@ -490,8 +505,9 @@ adb("emu", "sms", "send", "15557654321", "QuietBox grouped first")
 adb("emu", "sms", "send", "15557654321", "QuietBox grouped second")
 for _ in range(15):
     notification_dump = adb("shell", "dumpsys", "notification", "--noredact")
-    if all(value in notification_dump for value in ("incoming-sms-15557654321", "QuietBox grouped first",
-                                                     "QuietBox grouped second", "android.bigText")):
+    if all(value in notification_dump for value in ("incoming-sms-15557654321", "QuietBox grouped first", "QuietBox grouped second")) and (
+        "android.messages" in notification_dump or "android.bigText" in notification_dump
+    ):
         break
     time.sleep(1)
 else:

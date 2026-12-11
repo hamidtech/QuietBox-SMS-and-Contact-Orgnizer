@@ -27,6 +27,9 @@ private const val LOCK_KEY = "enabled"
 private fun lockPrefs(context: Context) =
     context.applicationContext.getSharedPreferences("quietbox_app_lock", Context.MODE_PRIVATE)
 
+internal fun requiresQuietBoxAuthentication(context: Context): Boolean =
+    lockPrefs(context).getBoolean(LOCK_KEY, false)
+
 @Composable
 private fun lockEnabled(context: Context): Boolean {
     val preferences = remember(context) { lockPrefs(context) }

@@ -10,8 +10,8 @@ sequenceDiagram
     participant Provider as SMS Provider
     participant Repo as QuietBoxRepository
     OS->>Receiver: Deliver SMS parts
-    Receiver->>Repo: Attempt bounded classification
     Receiver->>Provider: Insert incoming message
+    Receiver->>Repo: Attempt bounded classification
     alt Classification available
         Receiver->>Repo: Index real classification if possible
     else Classification unavailable

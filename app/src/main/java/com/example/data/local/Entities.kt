@@ -22,6 +22,7 @@ data class InboxMessageEntity(
     val externalSmsId: Long? = null
 )
 
+@kotlinx.serialization.Serializable
 @Entity(tableName = "filter_rules")
 data class FilterRuleEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -35,6 +36,18 @@ data class FilterRuleEntity(
     val hitCount: Int = 0,
     val createdAtMillis: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "filter_rule_changes")
+data class FilterRuleChange(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val ruleId: Long,
+    val previous: String?,
+    val current: String?,
+    val changedAt: Long = System.currentTimeMillis()
+) {
+    fun oldRule(): FilterRuleEntity? = previous?.let { kotlinx.serialization.json.Json.decodeFromString<FilterRuleEntity>(it) }
+    fun newRule(): FilterRuleEntity? = current?.let { kotlinx.serialization.json.Json.decodeFromString<FilterRuleEntity>(it) }
+}
 
 @Entity(tableName = "focus_sessions")
 data class FocusSessionEntity(

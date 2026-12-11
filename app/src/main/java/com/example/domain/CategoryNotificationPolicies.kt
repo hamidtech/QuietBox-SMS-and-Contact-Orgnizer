@@ -30,7 +30,15 @@ data class CategoryNotificationPolicies(
     val categories: Map<String, CategoryNotificationPolicy> = emptyMap(),
     val intents: Map<String, CategoryNotificationPolicy> = emptyMap(),
     val senders: Map<String, CategoryNotificationPolicy> = emptyMap(),
-    val conversations: Map<String, CategoryNotificationPolicy> = emptyMap()
+    val conversations: Map<String, CategoryNotificationPolicy> = emptyMap(),
+    val presentation: SmsNotificationPresentation = SmsNotificationPresentation()
+)
+
+@Serializable
+data class SmsNotificationPresentation(
+    val senderOnLockScreen: Boolean = false,
+    val hideVerificationCodes: Boolean = true,
+    val bubbles: Boolean = false
 )
 
 class CategoryPolicyResolver(

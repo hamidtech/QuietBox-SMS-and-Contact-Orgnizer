@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -83,11 +85,53 @@ fun FiltersScreen(
     onDeleteRule: (FilterRuleEntity) -> Unit,
     onSimulate: suspend (FilterRuleEntity) -> com.example.domain.RuleSimulation,
     onNavigateBack: (() -> Unit)? = null,
+    ruleChanges: List<com.example.data.local.FilterRuleChange> = emptyList(),
+    onRollback: ((com.example.data.local.FilterRuleChange) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var showCreateSheet by rememberSaveable { mutableStateOf(false) }
     var advanced by rememberSaveable { mutableStateOf(false) }
     var simulate by remember { mutableStateOf<FilterRuleEntity?>(null) }
+    var showHistory by rememberSaveable { mutableStateOf(false) }
+    var selectedChange by remember { mutableStateOf<com.example.data.local.FilterRuleChange?>(null) }
+    if (showHistory) AlertDialog(
+        onDismissRequest = { showHistory = false },
+        title = { Text("Recent rule changes") },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (ruleChanges.isEmpty()) item { Text("No recorded rule changes.") }
+                items(ruleChanges, key = { it.id }) { change ->
+                    val before = change.oldRule()
+                    val after = change.newRule()
+                    val action = when {
+                        before == null -> "Added"
+                        after == null -> "Removed"
+                        after.isEnabled -> "Enabled"
+                        else -> "Paused"
+                    }
+                    val latest = ruleChanges.firstOrNull { it.ruleId == change.ruleId }?.id == change.id
+                    TextButton(onClick = { selectedChange = change; showHistory = false }, enabled = latest) {
+                        Text("$action · ${(after ?: before)?.name.orEmpty()}")
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { showHistory = false }) { Text("Done") } }
+    )
+    selectedChange?.let { change ->
+        val before = change.oldRule()
+        AlertDialog(
+            onDismissRequest = { selectedChange = null },
+            title = { Text("Undo this rule change?") },
+            text = { Text(if (before == null) "Remove the newly added rule. Existing messages keep their current classification."
+                else "Restore ${before.name} (${if (before.isEnabled) "enabled" else "paused"}). Existing messages keep their current classification.") },
+            confirmButton = { TextButton(onClick = {
+                selectedChange = null
+                onRollback?.invoke(change)
+            }) { Text("Undo rule change") } },
+            dismissButton = { TextButton(onClick = { selectedChange = null }) { Text("Cancel") } }
+        )
+    }
     simulate?.let { rule ->
         RuleSimulationDialog(rule, onSimulate, onDismiss = { simulate = null })
     }
@@ -170,6 +214,9 @@ fun FiltersScreen(
                     }
                     if (advanced) Text("Dry-run rules and inspect overlapping actions without changing messages.",
                         style = MaterialTheme.typography.bodySmall)
+                    if (advanced && onRollback != null) {
+                        TextButton(onClick = { showHistory = true }) { Text("Rule history") }
+                    }
                 }
                 if (categoriesOnly && rules.isEmpty()) {
                     item { Text(stringResource(R.string.qb_category_assignment_rules_empty)) }

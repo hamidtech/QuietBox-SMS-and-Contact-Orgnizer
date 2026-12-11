@@ -6,6 +6,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.example.data.sms.SmsSchedule
+import com.example.data.sms.ScheduledSms
+import com.example.data.sms.ScheduledSmsStatus
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
@@ -40,6 +42,27 @@ class ScheduledSmsUpgradeTest {
             assertTrue(SmsSchedule.list(context).none { it.id == id })
             val cancelled = workManager.getWorkInfosForUniqueWork(workName).get(10, TimeUnit.SECONDS).single()
             assertEquals(WorkInfo.State.CANCELLED, cancelled.state)
+        } finally {
+            SmsSchedule.cancel(context, id)
+        }
+    }
+    @Test
+    fun restoredScheduleRequiresReviewAndNeverEnqueuesWork() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val id = UUID.randomUUID().toString()
+        val message = ScheduledSms(id, "2025550145", "Synthetic restored SMS",
+            System.currentTimeMillis() + TimeUnit.DAYS.toMillis(1), subscriptionId = 99)
+        try {
+            SmsSchedule.restoreForReview(context, listOf(message))
+            SmsSchedule.restore(context)
+            SmsSchedule.restoreForReview(context, listOf(message.copy(body = "Different archive")))
+            val restored = SmsSchedule.list(context).single { it.id == id }
+            assertEquals(ScheduledSmsStatus.REVIEW, restored.status)
+            assertEquals(null, restored.subscriptionId)
+            assertEquals(message.body, restored.body)
+            val work = WorkManager.getInstance(context).getWorkInfosForUniqueWork("scheduled_sms$id")
+                .get(10, TimeUnit.SECONDS)
+            assertTrue(work.isEmpty())
         } finally {
             SmsSchedule.cancel(context, id)
         }

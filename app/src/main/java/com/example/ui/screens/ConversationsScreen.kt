@@ -111,6 +111,8 @@ fun ConversationsScreen(
     onDelete: (List<String>, Boolean) -> Unit,
     onMove: (List<String>, String?, com.example.domain.CategoryScope) -> Unit,
     drafts: Map<String, String>,
+    scheduled: List<com.example.data.sms.ScheduledSms> = emptyList(),
+    onScopedRead: (List<com.example.data.sms.ReadTarget>) -> Unit = {},
     palette: ChipPalette,
     defaultSearch: SearchMatch,
     iconMenus: Boolean,
@@ -291,6 +293,30 @@ fun ConversationsScreen(
         }
     }
     val previews = if (index == null) null else results?.takeIf { it.filter == request }?.rows
+    var confirmRead by remember { mutableStateOf<Pair<Boolean, List<com.example.data.sms.ReadTarget>>?>(null) }
+    fun readScope(entireInbox: Boolean, keys: Set<String>) {
+        val scope = if (entireInbox) CategoryFilter() else request
+        val targets = index?.unreadTargets(scope, keys).orEmpty()
+        if (targets.isNotEmpty()) confirmRead = entireInbox to targets
+    }
+    confirmRead?.let { (entireInbox, targets) ->
+        AlertDialog(
+            onDismissRequest = { confirmRead = null },
+            title = { Text(if (entireInbox) "Mark all Inbox messages read?" else "Mark messages in this view read?") },
+            text = { Text("${targets.size} unread messages") },
+            confirmButton = { TextButton(onClick = {
+                confirmRead = null
+                clearSelection()
+                onScopedRead(targets)
+            }) { Text("Read") } },
+            dismissButton = { TextButton(onClick = { confirmRead = null }) { Text("Cancel") } }
+        )
+    }
+    val scheduledBySender = remember(scheduled) {
+        scheduled.filter { it.status in setOf(com.example.data.sms.ScheduledSmsStatus.PENDING,
+            com.example.data.sms.ScheduledSmsStatus.OVERDUE) }.groupBy { DeviceSms.numberKey(it.recipient) }
+            .mapValues { (_, rows) -> rows.minBy { it.sendAt } }
+    }
     LaunchedEffect(scrollRequest, previews != null) {
         if (scrollRequest > 0 && previews != null) {
             if (animateScrollToTop) listState.animateScrollToItem(0) else listState.scrollToItem(0)
@@ -346,7 +372,7 @@ fun ConversationsScreen(
         return
     }
     val simLines = remember(advancedOpen, context) { if (advancedOpen) DeviceSms.activeLines(context) else emptyList() }
-    if (advancedOpen) ConversationFilters(filter, taxonomy.supportedIntents, simLines, { advancedOpen = false }, {
+    if (advancedOpen) ConversationFilters(filter, taxonomy.supportedIntents + com.example.domain.LocalMessageIntent.keys, simLines, { advancedOpen = false }, {
         filter = it
         activeSmartId = null
         advancedOpen = false
@@ -393,8 +419,17 @@ fun ConversationsScreen(
                     DropdownMenu(expanded = bulkMenu, onDismissRequest = { bulkMenu = false }) {
                         DropdownMenuItem(text = { Text("Read selected") }, onClick = {
                             bulkMenu = false
-                            selected.values.forEach { onRead(it.address) }
-                            clearSelection()
+                            readScope(false, selected.keys)
+                        })
+                        DropdownMenuItem(text = { Text("Read this view") }, onClick = {
+                            bulkMenu = false
+                            readScope(false, previews.orEmpty().filterNot { it.isSpam }.mapTo(linkedSetOf()) { it.key })
+                        })
+                        DropdownMenuItem(text = { Text("Read entire Inbox") }, onClick = {
+                            bulkMenu = false
+                            val keys = index?.previews(null).orEmpty().filterNot { it.key in organization.archived }
+                                .mapTo(linkedSetOf()) { it.key }
+                            readScope(true, keys)
                         })
                         DropdownMenuItem(text = { Text("Move") }, onClick = {
                             bulkMenu = false; moveAddresses = selected.values.map { it.address }
@@ -561,7 +596,7 @@ fun ConversationsScreen(
                     .takeIf { filter.archive == ArchiveScope.ALL },
                 FilterRemoval(stringResource(R.string.qbc_category_only)) { filter.copy(includeDescendants = true) }
                     .takeIf { !filter.includeDescendants },
-                filter.messageIntent?.let { FilterRemoval(it) { filter.copy(messageIntent = null) } },
+                filter.messageIntent?.let { FilterRemoval(messageIntentLabel(it)) { filter.copy(messageIntent = null) } },
                 FilterRemoval("SIM") { filter.copy(simId = null) }.takeIf { filter.simId != null }
             )
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -698,9 +733,18 @@ fun ConversationsScreen(
                                     }
                                 }
                             }
-                            val draft = drafts[preview.key].takeUnless { spamView }
-                            val snippet = if (draft.isNullOrBlank()) preview.body
-                                else stringResource(R.string.qbc_draft_preview, preview.body)
+                            val summaryAllowed = !spamView && request.categoryId == null && request.messageIntent == null &&
+                                request.simId == null && request.fromMillis == null && request.toMillis == null && query.isBlank()
+                            val draft = drafts[preview.key]?.takeIf { summaryAllowed && it.isNotBlank() }
+                            val planned = scheduledBySender[preview.key]?.takeIf { summaryAllowed }
+                            val snippet = when {
+                                draft != null -> stringResource(R.string.qbc_draft_preview, com.example.domain.SmsReply.draft(draft)?.message ?: draft)
+                                preview.failed -> stringResource(R.string.qb_failed_message_preview, preview.body)
+                                planned?.status == com.example.data.sms.ScheduledSmsStatus.OVERDUE ->
+                                    stringResource(R.string.qb_overdue_message_preview, planned.body)
+                                planned != null -> stringResource(R.string.qb_scheduled_message_preview, planned.body)
+                                else -> preview.body
+                            }
                             Text(snippet.lineSequence().joinToString(" "), maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
                                 color = if (draft.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)

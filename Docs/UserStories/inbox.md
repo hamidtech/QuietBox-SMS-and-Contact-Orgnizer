@@ -44,7 +44,7 @@ Verify that pinning a conversation brings it into view after the pin is applied,
 
 ## Current behavior
 
-Inbox places date and time at the lower edge of each row. The context menu follows the long press and fits the viewport, opening above or below as space allows. Users can choose an icon row or a text list for the same actions. In an SMS conversation, **Go to latest message** appears as the user scrolls away from the newest end, with the button placed above the composer. New arrivals leave someone reading older messages in place. The local group history remains a batch view.
+Inbox places date and time at the lower edge of each row. The context menu follows the long press and fits the viewport, opening above or below as space allows. Users can choose an icon row or a text list for the same actions. In a regular SMS conversation, the initial page uses a bounded recent window and can extend to the first unread SMS or a saved reading anchor. **Older messages** loads another page before the oldest displayed SMS using its date and ID. Search and dedicated Spam history can load the full thread. Visible incoming rows are eligible to be marked read. **Go to latest message** appears as the user scrolls away from the newest end, with the button placed above the composer. New arrivals leave someone reading older messages in place. The local group history remains a batch view.
 
 ---
 

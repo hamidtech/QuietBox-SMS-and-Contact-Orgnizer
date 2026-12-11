@@ -10,10 +10,19 @@ sequenceDiagram
     participant Provider as SMS Provider
     participant App as QuietBox action UI
     User->>OS: Tap message action
-    OS->>Receiver: Deliver action with target ID
-    Receiver->>Provider: Read and validate target
-    Receiver->>App: Send, stage deletion or open review
-    App->>OS: Update action result
+    alt Quick reply permitted
+        OS->>Receiver: Deliver reply and target ID
+        Receiver->>Provider: Read and validate target
+        Receiver->>App: Submit reply or save draft for SIM selection
+    else Grouped Delete
+        OS->>App: Open exact notification snapshot for scope selection
+        App-->>User: Choose latest, all displayed messages or Cancel
+        App->>Provider: Validate the chosen messages before staging
+    else Spam review
+        OS->>App: Open review with the target identity
+        App->>Provider: Verify the exact SMS and current eligibility
+    end
+    App->>OS: Reconcile affected notification entries
 ```
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.

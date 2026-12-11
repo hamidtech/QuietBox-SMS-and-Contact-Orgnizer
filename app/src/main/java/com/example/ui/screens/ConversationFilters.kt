@@ -125,7 +125,7 @@ internal fun ConversationFilters(
             items(supportedIntents.sorted(), key = { "intent:$it" }) { intent ->
                 FilterChip(draft.messageIntent == intent, {
                     draft = draft.copy(messageIntent = if (draft.messageIntent == intent) null else intent)
-                }, label = { Text(intent) })
+                }, label = { Text(messageIntentLabel(intent)) })
             }
             item {
                 Row {
@@ -306,3 +306,12 @@ private val smartViewEditorSaver = Saver<SmartView?, String>(
 )
 
 private val smartViewIcons = listOf("★", "◆", "●")
+
+@Composable
+internal fun messageIntentLabel(intent: String): String = when (intent) {
+    "verification" -> stringResource(R.string.qb_intent_verification)
+    "transaction" -> stringResource(R.string.qb_intent_transaction)
+    "promotion" -> stringResource(R.string.qb_intent_promotion)
+    "service" -> stringResource(R.string.qb_intent_service)
+    else -> intent
+}

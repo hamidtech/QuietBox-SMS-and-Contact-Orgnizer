@@ -74,6 +74,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -112,6 +115,9 @@ fun SmsComposer(
     onContactsPermission: () -> Unit,
     history: List<DeviceSmsMessage>,
     historyLoading: Boolean,
+    historyHasOlder: Boolean = false,
+    onLoadOlderHistory: () -> Unit = {},
+    onLoadFullHistory: () -> Unit = {},
     readOnly: Boolean = false,
     onRestoreSpam: ((Long) -> Unit)? = null,
     contacts: List<DeviceContact>,
@@ -133,12 +139,13 @@ fun SmsComposer(
     onForward: (String) -> Unit,
     scheduled: List<ScheduledSms>,
     onSchedule: (String, String, Long, Int?, (String) -> Unit) -> Unit,
-    onCancelScheduled: (String) -> Unit,
+    onCancelScheduled: (ScheduledSms) -> Unit,
     onEditScheduled: (ScheduledSms, String, Long) -> Unit = { _, _, _ -> },
     onSendScheduledNow: (ScheduledSms) -> Unit = {},
     readingPosition: ChatReadingPosition? = null,
     onReadingPosition: (String, ChatReadingPosition) -> Unit = { _, _ -> },
     onDeleteSelected: (List<DeviceSmsMessage>) -> Unit = {},
+    onAssignCategory: ((DeviceSmsMessage) -> Unit)? = null,
     simPreference: com.example.domain.SimPreference = com.example.domain.SimPreference(),
     onSimPreference: (String, com.example.domain.SimPreference) -> Unit = { _, _ -> },
     focusOnOpen: Boolean = false,
@@ -173,6 +180,9 @@ fun SmsComposer(
     var initialUnreadId by remember(recipient, readOnly) { mutableStateOf<Long?>(null) }
     val scope = rememberCoroutineScope()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(searchOpen, historyHasOlder) {
+        if (searchOpen && historyHasOlder) onLoadFullHistory()
+    }
     var starredOnly by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     var contentFilter by rememberSaveable { mutableStateOf(ChatContentFilter.ALL) }
@@ -721,6 +731,9 @@ fun SmsComposer(
                             isStarred = message.id in starred,
                             onStar = { onStar(message.id) },
                             onDelete = { onDelete(message) },
+                            onAssignCategory = onAssignCategory?.takeUnless { readOnly }?.let { assign ->
+                                { assign(message) }
+                            },
                             onRetry = if (!message.isIncoming && !sending && !readOnly) ({ selected -> onRetry(message, selected) }) else null,
                             onForward = { onForward(message.body) },
                             onQuote = if (readOnly || !DeviceSms.canSendTo(message.address) || message.body.isBlank()) null else ({
@@ -740,6 +753,11 @@ fun SmsComposer(
                                 message.body.isNotBlank() && SmsReaction.parseQuoted(message.body) == null && DeviceSms.canSendTo(message.address)
                             ) ({ reaction -> onReact(message, reaction, line) }) else null
                         )
+                    }
+                }
+                if (historyHasOlder && !searchOpen) item(key = "older-history") {
+                    TextButton(onClick = onLoadOlderHistory, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.qb_older_messages))
                     }
                 }
             }
@@ -994,6 +1012,7 @@ private fun MessageBubble(
     isStarred: Boolean,
     onStar: () -> Unit,
     onDelete: () -> Unit,
+    onAssignCategory: (() -> Unit)?,
     onRetry: ((Int?) -> Unit)?,
     onForward: () -> Unit,
     onQuote: (() -> Unit)?,
@@ -1030,9 +1049,20 @@ private fun MessageBubble(
         onDismissRequest = { showSelectableText = false },
         title = { Text("Select text") },
         text = {
-            androidx.compose.foundation.text.selection.SelectionContainer {
-                Text(message.body, Modifier.verticalScroll(rememberScrollState()),
-                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+            val clipboard = LocalClipboard.current
+            val smsClipboard = remember(clipboard) {
+                object : Clipboard by clipboard {
+                    override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+                        clipEntry?.clipData?.let(SensitiveClipboard::protect)
+                        clipboard.setClipEntry(clipEntry)
+                    }
+                }
+            }
+            CompositionLocalProvider(LocalClipboard provides smsClipboard) {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(message.body, Modifier.verticalScroll(rememberScrollState()),
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                }
             }
         },
         confirmButton = { TextButton(onClick = { showSelectableText = false }) { Text("Done") } }
@@ -1156,6 +1186,10 @@ private fun MessageBubble(
                         }
                     }
                     DropdownMenuItem(text = { Text("Select messages") }, onClick = { showMenu = false; onSelect() })
+                    onAssignCategory?.let { assign ->
+                        DropdownMenuItem(text = { Text(stringResource(R.string.qb_message_category)) },
+                            onClick = { showMenu = false; assign() })
+                    }
                     DropdownMenuItem(text = { Text("Copy text") }, onClick = { showMenu = false; onCopy(message.body) })
                     DropdownMenuItem(text = { Text("Select text") }, onClick = { showMenu = false; showSelectableText = true })
                     val otp = VerificationCode.find(message.body)
@@ -1255,6 +1289,8 @@ fun scheduledSmsLabel(sms: ScheduledSms, date: String, time: String): String = w
     ScheduledSmsStatus.SUBMITTING -> "Sending…"
     ScheduledSmsStatus.FAILED -> "Could not confirm sending"
     ScheduledSmsStatus.OVERDUE -> "Overdue · $date $time"
+    ScheduledSmsStatus.UNKNOWN -> "Sending status unknown"
+    ScheduledSmsStatus.REVIEW -> "Restored · review before scheduling"
 }
 
 @Composable

@@ -20,6 +20,7 @@ import com.example.domain.SmsSourceCategory
 import com.example.domain.SmsOrganizationCount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOn
 import com.example.domain.FilterEngine
 import com.example.domain.FilterEvaluationResult
@@ -81,6 +82,12 @@ class QuietBoxRepository(
             .chunked(500).forEach { dao.deleteIndexedSms(it) }
     }
 
+    internal suspend fun findIndexedSms(id: Long): InboxMessageEntity? = dao.findIndexedMessage(id)
+
+    internal suspend fun removeIndexedSmsIdentity(row: InboxMessageEntity) {
+        row.externalSmsId?.let { dao.deleteIndexedSmsIdentity(it, row.senderHandle, row.receivedAtMillis) }
+    }
+
     suspend fun indexedSms(ids: List<Long>): List<InboxMessageEntity> =
         ids.chunked(500).flatMap { dao.indexedSmsByLocalIds(it) }
 
@@ -89,20 +96,47 @@ class QuietBoxRepository(
         evaluateSms(sender, address, "", body, MessagePlatform.GOOGLE_MESSAGES, receivedAt, prefsRepo.prefsFlow.first(),
             includeModel = includeModel)
 
+    suspend fun refreshActiveSmsNotifications() = withContext(Dispatchers.IO) {
+        if (!DeviceSms.canRead(context)) return@withContext
+        val sync = com.example.data.sms.SmsSyncRepository(context)
+        for (target in notificationHelper.activeIncomingTargets().sortedBy { it.date }) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            optionalIncomingStep(1_500) {
+                val row = com.example.data.sms.SpamCandidateWorkflow.readIncoming(context, target.id)
+                if (row == null || row.address != target.address || row.receivedAt != target.date || row.read) {
+                    notificationHelper.cancelIncomingSms(target.id)
+                } else {
+                    val sender = sync.resolveContactName(row.address)
+                    val classification = classifyIncomingSms(sender, row.address, row.body, row.receivedAt, includeModel = false)
+                    notifyIncomingSms(row.id, sender, row.address, row.body, row.receivedAt,
+                        classification, alert = false, onlyIfActive = true)
+                }
+            }
+        }
+    }
+
     suspend fun notifyIncomingSms(
         id: Long, sender: String, address: String, body: String, receivedAt: Long,
         result: FilterEvaluationResult, reactionEmoji: String? = null, alert: Boolean = true,
         allowSpamCandidate: Boolean = true,
-        forcePrivatePreview: Boolean = false
+        forcePrivatePreview: Boolean = false,
+        onlyIfActive: Boolean = false
     ) {
         if (!DeviceSms.isDefault(context) || !notificationHelper.hasNotificationPermission()) return
-        if (dao.findIndexedMessage(id)?.isRead == true) return
+        if (dao.findIndexedMessage(id)?.isRead == true) {
+            if (onlyIfActive) notificationHelper.cancelIncomingSms(id)
+            return
+        }
         val key = DeviceSms.numberKey(address)
         val organization = prefsRepo.organization.first()
-        if (!shouldNotifyIncomingSms(result)) return
+        if (!shouldNotifyIncomingSms(result)) {
+            if (onlyIfActive) notificationHelper.cancelIncomingSms(id)
+            return
+        }
         val categories = prefsRepo.categoriesFlow.first()
         val taxonomy = CategoryTaxonomy.resolve(categories)
-        val configured = (CandidateClassification.assignedCategory(result.reason)
+        val configured = (organization.messageCategories[id]?.takeIf { it.matches(address, receivedAt) }?.category
+            ?: CandidateClassification.assignedCategory(result.reason)
             ?: organization.categoryMoves[key]?.takeIf { receivedAt <= it.beforeOrAt }?.category
             ?: organization.futureCategoryMoves[key]?.filter { receivedAt > it.after }?.maxByOrNull { it.after }?.category
             ?: organization.categorySenderRules[key] ?: organization.categoryOverrides[key])
@@ -127,18 +161,24 @@ class QuietBoxRepository(
         val conversation = policies.conversations[key]
         val policy = CategoryPolicyResolver(taxonomy.hierarchy, policies.global, policies.categories).resolve(
             categoryIds = categoryIds,
-            intent = classified?.messageIntent?.let(policies.intents::get),
+            intent = (classified?.messageIntent ?: com.example.domain.LocalMessageIntent.detect(body))
+                ?.let(policies.intents::get),
             sender = policies.senders[senderKey],
             conversation = if (organization.isMuted(key)) {
                 (conversation ?: CategoryNotificationPolicy()).copy(muted = true)
             } else conversation
         )
-        if (policy.enabled == false || policy.muted == true) return
+        if (policy.enabled == false || policy.muted == true) {
+            if (onlyIfActive) notificationHelper.cancelIncomingSms(id)
+            return
+        }
         notificationHelper.syncCategoryChannels(categories)
         notificationHelper.showIncomingSms(id, sender, address, reactionEmoji ?: body, receivedAt,
             categoryId = categories.firstOrNull { it.id in categoryIds }?.id,
             policy = if (forcePrivatePreview) policy.copy(preview = false) else policy,
             alert = alert,
+            presentation = policies.presentation,
+            onlyIfActive = onlyIfActive,
             urgent = result.priority == MessagePriority.URGENT,
             spamCandidateEligible = allowSpamCandidate && reactionEmoji == null &&
                 optionalIncomingStep(750) {
@@ -346,11 +386,11 @@ class QuietBoxRepository(
         )
     }
 
-    suspend fun saveRule(rule: FilterRuleEntity): Long = dao.insertRule(rule)
+    suspend fun saveRule(rule: FilterRuleEntity): Long = dao.saveTrackedRule(rule)
 
-    suspend fun setRuleEnabled(id: Long, enabled: Boolean) = dao.setRuleEnabled(id, enabled)
+    suspend fun setRuleEnabled(id: Long, enabled: Boolean) = dao.setTrackedRuleEnabled(id, enabled)
 
-    suspend fun deleteRule(id: Long) = dao.deleteRuleById(id)
+    suspend fun deleteRule(id: Long) = dao.deleteTrackedRule(id)
 
     suspend fun startFocusSession(label: String, durationMinutes: Int) = focusLock.withLock {
         prefsRepo.startFocusSession(label, durationMinutes)
@@ -412,6 +452,7 @@ class QuietBoxRepository(
         dao.deleteDismissedSmsIds()
         dao.deleteAllFocusSessions()
         dao.clearSpamFeedback()
+        dao.clearRuleChanges()
         prefsRepo.clearFocusSession()
     }
 

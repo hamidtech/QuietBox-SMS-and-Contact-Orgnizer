@@ -28,7 +28,9 @@ fun BackupSettings() {
     var working by remember { mutableStateOf(false) }
     var file by remember { mutableStateOf<File?>(null) }
     var preview by remember { mutableStateOf<QuietBoxBackup?>(null) }
-    var notice by remember { mutableStateOf<String?>(null) }
+    var notice by remember {
+        mutableStateOf(if (storage.interruptedRestore()) "Restore was interrupted. Import the same file to reconcile." else null)
+    }
     var includeSms by remember { mutableStateOf(false) }
     var encrypt by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
@@ -69,12 +71,12 @@ fun BackupSettings() {
             notice = "Backup saved."
         }
     }
-    Text("Configuration backup includes settings, rules, categories, pins, stars and notification policies. Contacts, scheduled sends and app drafts are not included.")
+    Text("Configuration backup includes settings, rules, categories, pins, stars and notification policies. Contacts stay on the device.")
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(includeSms, { includeSms = it }, enabled = !working)
-        Text("Include SMS history")
+        Text("Include SMS history, drafts and schedules")
     }
-    if (includeSms) Text("The file contains private SMS content. Inbox, sent and failed SMS can be restored. Queued/outbox/draft rows are archive-only; restoring never sends them.")
+    if (includeSms) Text("The file contains private SMS content. Inbox, sent and failed SMS can be restored. Queued, outbox and provider draft rows are archive-only. QuietBox drafts are merged and restored schedules require review.")
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(encrypt, { encrypt = it }, enabled = !working)
         Text("Encrypt with password")
@@ -121,7 +123,8 @@ fun BackupSettings() {
                 Text("Replace settings and categories, merge ${backup.rules.size} rules, and match message stars. Fixed SIM preferences require reselection after restoring.")
                 backup.sms?.let { rows ->
                     Text("${rows.count { it.restorable }} restorable SMS; ${rows.count { !it.restorable }} archive-only. Existing matching messages are retained. Nothing is sent.")
-                    Text("Restore is incremental: if interrupted, retry the same file. It does not roll back SMS already restored.")
+                    Text("Restore is incremental. Import the same file after an interruption to keep the messages already restored.")
+                    Text("${backup.drafts?.messages?.size ?: 0} drafts and ${backup.schedules?.size ?: 0} schedules. Existing drafts and schedules are retained. Restored schedules require review before sending.")
                 }
             } },
             confirmButton = {

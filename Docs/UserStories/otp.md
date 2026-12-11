@@ -12,8 +12,8 @@
 ## Main flow
 
 1. Detect context and normalize supported digits.
-2. Show the detected code with the appropriate privacy policy.
-3. Copy it via explicit action.
+2. Apply the notification preview policy. Verification codes are hidden in notification previews by default. The redacted public alert contains no code.
+3. Copy it via an explicit action that marks the Clipboard entry sensitive on Android.
 
 ## Alternative flows
 
@@ -36,7 +36,7 @@ Amounts, account numbers and arbitrary digits must not produce a fake OTP; lock-
 
 ## Current behavior
 
-Verification cleanup lists verification messages after scanning and allows selecting individual messages or grouping by sender. Deletion is restricted to the matching verification message records in any selected sender group.
+The chat’s explicit copy and text-selection copy paths mark SMS Clipboard entries sensitive. Android controls whether a sensitive entry shows a preview. Verification cleanup lists verification messages after scanning and allows selecting individual messages or grouping by sender. Deletion is restricted to the matching verification message records in any selected sender group.
 
 ---
 

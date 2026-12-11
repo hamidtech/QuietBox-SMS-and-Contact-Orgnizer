@@ -12,17 +12,17 @@
 ## Main flow
 
 1. Resolve latest provided message and timestamp.
-2. Send RemoteInput to exact address or stage Delete.
+2. Use RemoteInput for the exact address or choose the Delete scope for the represented alert.
 3. Read marks unread messages for the verified contact across its numbers, or the exact sender when no unambiguous contact can be resolved; Spam opens review of the targeted SMS.
 4. Update notification or report result.
 
 ## Alternative flows
 
-Undo staged action; cancel review and keep original; launch the correct conversation.
+Undo a staged action, cancel review and keep the original message, or launch the exact conversation. When quick reply requires a SIM choice, QuietBox keeps the reply as a draft and directs the user to the conversation.
 
 ## Failure scenarios
 
-Dismiss stale actions when target no longer exists; guard repeated intents; preserve a newer arriving message.
+Stale or changed targets may no longer be actionable. Safeguards against repeated intents and a concurrent arrival must preserve messages outside the verified action scope.
 
 ## Acceptance criteria
 
@@ -37,7 +37,7 @@ Dismiss stale actions when target no longer exists; guard repeated intents; pres
 
 ## Current behavior
 
-The shade requests one **Read** action, including grouped notifications. It snapshots unread provider messages dated no later than the action start, resolves number membership by normalized phone and Android contact ID (never display name), updates verified provider rows and reconciles their local read state and alert entries. If contact membership is unavailable or ambiguous, the action is scoped to the triggering number. Shared secondary numbers are excluded when they also belong to another contact. Messages received after the snapshot remain unread. Android may show only three actions. QuietBox requests Copy code or Reply first, then Read, then Spam when eligible, then Delete. The device can change presentation or omit an action. Inbox provides in-app Delete and Spam candidate. A shade deletion updates the affected alert and leaves the staged message in Settings → Trash for recovery.
+The shade requests one **Read** action, including grouped notifications. It snapshots unread provider messages dated no later than the action start, resolves number membership by normalized phone and Android contact ID (never display name), updates verified provider rows and reconciles their local read state and alert entries. If contact membership is unavailable or ambiguous, the action is scoped to the triggering number. Shared secondary numbers are excluded when they also belong to another contact. Messages received after the snapshot remain unread. Android may show only three actions. QuietBox requests Copy code or Reply first, then Read, then Spam when eligible, then Delete. The device can change presentation or omit an action. Inbox provides in-app Delete and Spam candidate. A grouped shade deletion offers Delete latest, Delete all for the represented notification messages, and Cancel. Staged messages can be recovered in Settings → Trash. The five-minute recovery window and behavior of stale snapshots still require integrated verification.
 
 ---
 

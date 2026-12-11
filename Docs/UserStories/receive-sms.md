@@ -12,8 +12,8 @@
 ## Main flow
 
 1. Decode and join parts.
-2. Attempt bounded local classification.
-3. Persist provider SMS even if classification is unavailable; index a real classification when available.
+2. Persist the SMS in Android SMS Provider before optional processing.
+3. Attempt bounded local classification, with a second explicit-rules path if the full classifier is unavailable. Index a real classification when available.
 4. Resolve notification policy and alert if eligible. Classification or optional reaction/index failures must not by themselves skip the alert attempt.
 
 ## Alternative flows

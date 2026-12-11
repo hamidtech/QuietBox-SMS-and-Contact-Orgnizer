@@ -80,4 +80,23 @@
     <string name="qb_settings_no_results">تنظیم همخوانی پیدا نشد</string>
     <string name="qb_scheduled_timing_note">ممکن است اندروید پیامک زمان‌بندی‌شده را بعد از زمان انتخابی ارسال کند.</string>
     <string name="qb_catalog_manage_rules">مدیریت قواعد فیلتر</string>
+    <string name="qb_notification_lock_screen_sender">فرستنده روی صفحه قفل</string>
+    <string name="qb_notification_lock_screen_sender_detail">اگر اندروید اجازه دهد، فرستنده نمایش داده می‌شود. متن پیام در پیش‌نمایش عمومی پنهان می‌ماند.</string>
+    <string name="qb_notification_hide_codes">پنهان کردن کد تأیید</string>
+    <string name="qb_notification_hide_codes_detail">کد در پیش‌نمایش پیام نشان داده نمی‌شود. پس از باز کردن قفل می‌توانید کد را کپی کنید.</string>
+    <string name="qb_notification_bubbles">حباب گفت‌وگو</string>
+    <string name="qb_notification_bubbles_detail">در گفت‌وگوهای سازگار، حباب پیشنهاد می‌شود. اندروید ممکن است اعلان عادی نشان دهد.</string>
+    <string name="qb_message_category">دسته‌بندی این پیام</string>
+    <string name="qb_widget_label">پیام سریع</string>
+    <string name="qb_widget_choose_recipient">انتخاب گیرنده</string>
+    <string name="qb_widget_contact_changed">مخاطب تغییر کرده یا دسترسی به مخاطبان فعال نیست. دوباره گیرنده را انتخاب کنید.</string>
+    <string name="qb_widget_hide_recipient">پنهان کردن نام گیرنده در صفحه اصلی</string>
+    <string name="qb_older_messages">پیام‌های قدیمی‌تر</string>
+    <string name="qb_failed_message_preview">ناموفق · %1$s</string>
+    <string name="qb_overdue_message_preview">از موعد گذشته · %1$s</string>
+    <string name="qb_scheduled_message_preview">زمان‌بندی‌شده · %1$s</string>
+    <string name="qb_intent_verification">کد تأیید</string>
+    <string name="qb_intent_transaction">تراکنش</string>
+    <string name="qb_intent_promotion">تبلیغ</string>
+    <string name="qb_intent_service">به‌روزرسانی خدمات</string>
 </resources>

@@ -169,6 +169,18 @@ interface QuietBoxDao {
     @Query("DELETE FROM pending_sms_deletions WHERE batchId = :batch")
     suspend fun clearPendingSms(batch: String)
 
+    @Query("DELETE FROM inbox_messages WHERE externalSmsId = :smsId AND senderHandle = :address AND receivedAtMillis = :receivedAt")
+    suspend fun deleteIndexedSmsIdentity(smsId: Long, address: String, receivedAt: Long)
+
+    @Query("DELETE FROM pending_sms_deletions WHERE externalSmsId = :smsId AND batchId = :batch")
+    suspend fun clearPendingSmsEntry(smsId: Long, batch: String)
+
+    @Transaction
+    suspend fun finishPendingSms(entry: PendingSmsDeletion) {
+        deleteIndexedSmsIdentity(entry.externalSmsId, entry.address, entry.receivedAtMillis)
+        clearPendingSmsEntry(entry.externalSmsId, entry.batchId)
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun recordSpamFeedback(feedback: SpamFeedback)
 
@@ -200,6 +212,69 @@ interface QuietBoxDao {
 
     @Query("SELECT * FROM filter_rules ORDER BY createdAtMillis DESC")
     suspend fun getAllFilterRulesOnce(): List<FilterRuleEntity>
+
+    @Query("SELECT * FROM filter_rule_changes ORDER BY id DESC")
+    fun observeRuleChanges(): Flow<List<FilterRuleChange>>
+
+    @Query("SELECT * FROM filter_rule_changes WHERE ruleId = :ruleId ORDER BY id DESC LIMIT 1")
+    suspend fun latestRuleChange(ruleId: Long): FilterRuleChange?
+
+    @Query("SELECT * FROM filter_rules WHERE id = :id LIMIT 1")
+    suspend fun getRule(id: Long): FilterRuleEntity?
+
+    @Insert
+    suspend fun insertRuleChange(change: FilterRuleChange)
+
+    @Query("DELETE FROM filter_rule_changes WHERE id NOT IN (SELECT id FROM filter_rule_changes ORDER BY id DESC LIMIT 100)")
+    suspend fun trimRuleChanges()
+
+    @Query("DELETE FROM filter_rule_changes")
+    suspend fun clearRuleChanges()
+
+    suspend fun recordRuleChange(previous: FilterRuleEntity?, current: FilterRuleEntity?) {
+        val ruleId = (current ?: previous)?.id ?: return
+        val json = kotlinx.serialization.json.Json
+        insertRuleChange(FilterRuleChange(ruleId = ruleId, previous = previous?.let { json.encodeToString(it) },
+            current = current?.let { json.encodeToString(it) }))
+        trimRuleChanges()
+    }
+
+    @Transaction
+    suspend fun saveTrackedRule(rule: FilterRuleEntity): Long {
+        val old = rule.id.takeIf { it > 0 }?.let { getRule(it) }
+        val id = insertRule(rule)
+        recordRuleChange(old, rule.copy(id = id))
+        return id
+    }
+
+    @Transaction
+    suspend fun setTrackedRuleEnabled(id: Long, enabled: Boolean) {
+        val old = getRule(id) ?: return
+        if (old.isEnabled == enabled) return
+        setRuleEnabled(id, enabled)
+        recordRuleChange(old, old.copy(isEnabled = enabled))
+    }
+
+    @Transaction
+    suspend fun deleteTrackedRule(id: Long) {
+        val old = getRule(id) ?: return
+        deleteRuleById(id)
+        recordRuleChange(old, null)
+    }
+
+    @Transaction
+    suspend fun rollbackRuleChange(change: FilterRuleChange): Boolean {
+        if (latestRuleChange(change.ruleId)?.id != change.id) return false
+        val current = getRule(change.ruleId)
+        if (current?.copy(hitCount = 0) != change.newRule()?.copy(hitCount = 0)) return false
+        val previous = change.oldRule()?.let {
+            it.copy(hitCount = current?.hitCount ?: it.hitCount)
+        }
+        if (previous == null) deleteRuleById(change.ruleId)
+        else insertRule(previous)
+        recordRuleChange(current, previous)
+        return true
+    }
 
     @Query("SELECT COUNT(*) FROM filter_rules")
     suspend fun countFilterRules(): Int

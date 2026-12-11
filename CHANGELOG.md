@@ -15,7 +15,16 @@
 - Add optional encrypted local backup, opt-in SMS archive and non-transmitting historical restore.
 - Add device-authenticated app lock, Basic/Advanced rule matching previews and lighter SMS synchronization.
 - Add Quick Message home-screen widget, contact SIM preferences, and in-chat date/content search filters. Prepare five contact-header design alternatives for review.
-- Changes are development work, not a released or verified APK; see [handoff](Docs/Development/Handoff.md) for test evidence and remaining checks.
+- Recover incoming provider receipts through durable background work. Match send callbacks to the provider row and retain per-part failure state for manual retry.
+- Protect scheduled actions with a revision and reconcile each dispatch with its exact provider row. A restored schedule starts in review and requires rescheduling.
+- Reconcile Trash batches one provider row at a time against the recorded address and date. Mark messages read from Inbox selection within the requested filter or with an explicit entire-Inbox confirmation.
+- Use Android conversation notifications when a shortcut is available. Add opt-in bubbles, sender-only lock-screen previews, and verification-code redaction with a generic **Copy code** action.
+- Revalidate widget favorites before opening chat and add the option to hide their name on the home screen.
+- Assign a category to one message and filter by local message intent independently of sender identity. Restore portable category assignments only when they match one SMS.
+- Page older conversation history, load full history on search, and use precise provider events for incremental synchronization when available.
+- Add a recent local rule-change history with guarded Undo. Back up QuietBox drafts and reviewable schedules with an opt-in SMS archive, a checksum and a restore progress marker.
+- Exercise production Settings on the minimum Android version and verify Inbox Trash scope and Undo in the smoke script.
+- See [handoff](Docs/Development/Handoff.md) for test evidence and remaining checks.
 
 ## 2.9.0-rc.3 · Release candidate
 

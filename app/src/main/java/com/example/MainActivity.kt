@@ -459,6 +459,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onDelete = viewModel::deleteConversations,
                                 onMove = viewModel::moveConversations,
                                 drafts = drafts,
+                                scheduled = scheduled,
+                                onScopedRead = viewModel::markInboxSelectionRead,
                                 palette = prefs.chipPalette,
                                 defaultSearch = prefs.searchMatch,
                                 iconMenus = prefs.chat.iconMenus,
@@ -511,6 +513,21 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 LaunchedEffect(Unit) { closeChat() }
                             } else {
                                 val widgetFocus by viewModel.quickMessageFocus.collectAsStateWithLifecycle()
+                                val historyHasOlder by viewModel.conversationHasOlder.collectAsStateWithLifecycle()
+                                var categoryMessage by remember(recipient) { mutableStateOf<com.example.data.sms.DeviceSmsMessage?>(null) }
+                                categoryMessage?.let { message ->
+                                    val hierarchy = remember(categories) { com.example.domain.CategoryHierarchy.fromLegacy(categories) }
+                                    com.example.ui.screens.CategoryPicker(
+                                        hierarchy, com.example.data.local.CategoryNavigationState(),
+                                        organization.messageCategories[message.id]?.category, emptyMap(),
+                                        onDismiss = { categoryMessage = null },
+                                        onChoose = { category ->
+                                            categoryMessage = null
+                                            viewModel.assignMessageCategory(message, category)
+                                        },
+                                        allowed = categories.map { it.id }.toSet()
+                                    )
+                                }
                                 SmsComposer(
                                     simPreference = organization.simPreferences[DeviceSms.numberKey(recipient.ifBlank { newDraftRecipient })]
                                         ?: com.example.domain.SimPreference(),
@@ -531,6 +548,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     readOnly = spamHistoryOnly,
                                     onRestoreSpam = viewModel::restoreSpamMessage,
                                     historyLoading = chatLoading,
+                                    historyHasOlder = historyHasOlder,
+                                    onLoadOlderHistory = viewModel::loadOlderConversationMessages,
+                                    onLoadFullHistory = viewModel::loadFullConversationForSearch,
                                     contacts = deviceContacts,
                                     recentRecipients = recentRecipients,
                                     groupTargets = groupRecipients,
@@ -557,6 +577,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     readingPosition = viewModel.readingPosition(recipient),
                                     onReadingPosition = viewModel::saveReadingPosition,
                                     onDeleteSelected = viewModel::stageDeviceDeletes,
+                                    onAssignCategory = { categoryMessage = it },
                                     onDismiss = ::closeChat
                                 )
                             }
@@ -570,11 +591,14 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         }
                         composable<SettingsDetailRoute> { entry ->
                             val detail = entry.toRoute<SettingsDetailRoute>()
-                            val section = SettingsSection.valueOf(detail.section)
+                            val section = SettingsSection.entries.firstOrNull { it.name == detail.section }
+                            if (section == null) {
+                                LaunchedEffect(detail.section) { navController.popBackStack() }
+                                return@composable
+                            }
                             SettingsPage(stringResource(section.title), onBack = { navController.popBackStack() }) {
                                 when (section) {
                                     SettingsSection.BACKUP -> BackupSettings()
-                                    SettingsSection.QA -> Text("QA is maintained in the project repository.")
                                     SettingsSection.INBOX -> {
                                         SettingChoice("Inbox density", prefs.inboxDensity, com.example.data.local.InboxDensity.entries,
                                             com.example.data.local.InboxDensity::label, onSelect = viewModel::setInboxDensity)
@@ -785,8 +809,11 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             )
                         }
                         composable<FiltersRoute> {
+                            val ruleChanges by viewModel.ruleChanges.collectAsStateWithLifecycle()
                             FiltersScreen(
                                 rules = filterRules,
+                                ruleChanges = ruleChanges,
+                                onRollback = viewModel::rollbackRule,
                                 categoryNames = categories.associate { it.id to it.name },
                                 onSaveRule = viewModel::saveRule,
                                 onSimulate = viewModel::simulateRule,

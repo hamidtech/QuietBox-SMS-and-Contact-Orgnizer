@@ -13,7 +13,8 @@ data class ConversationOrganization(
     val categorySenderRules: Map<String, String> = emptyMap(),
     val muteUntil: Map<String, Long> = emptyMap(),
     val futureCategoryMoves: Map<String, List<FutureCategoryMove>> = emptyMap(),
-    val simPreferences: Map<String, SimPreference> = emptyMap()
+    val simPreferences: Map<String, SimPreference> = emptyMap(),
+    val messageCategories: Map<Long, MessageCategoryOverride> = emptyMap()
 ) {
     fun isMuted(key: String, now: Long = System.currentTimeMillis()): Boolean =
         key in muted || (muteUntil[key] ?: 0L) > now
@@ -97,6 +98,12 @@ object VerificationCode {
         }.map { digits -> digits.value.map { it.digitToInt().digitToChar() }.joinToString("") }
         return codes.distinct().toList().singleOrNull()
     }
+}
+
+@Serializable
+data class MessageCategoryOverride(val category: String, val address: String, val receivedAt: Long) {
+    fun matches(address: String, receivedAt: Long): Boolean =
+        this.address == address && this.receivedAt == receivedAt
 }
 
 @Serializable

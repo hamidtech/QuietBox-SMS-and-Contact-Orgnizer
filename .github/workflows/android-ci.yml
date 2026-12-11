@@ -74,7 +74,17 @@ jobs:
           if [[ "$DEVELOPMENT_CANDIDATE" == "true" ]]; then
             version+=("-PquietboxDevelopment=true")
           fi
-          gradle "${version[@]}" :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          for attempt in 1 2 3; do
+            if gradle "${version[@]}" :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -Eq 'Received status code (429|50[234]) from server' "$log"; then
+              exit 1
+            fi
+            sleep "$((attempt * 30))"
+          done
 
       - name: Enable KVM for the Android emulator
         if: steps.android_changes.outputs.needed == 'true'
@@ -177,7 +187,7 @@ jobs:
           target: default
           arch: x86_64
           script: |
-            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" -PquietboxDevelopment="$DEVELOPMENT_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.AppIdentityTest,com.example.QaChecklistUiTest --stacktrace
+            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" -PquietboxDevelopment="$DEVELOPMENT_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.AppIdentityTest,com.example.AdaptiveSettingsUiTest --stacktrace
 
       - name: Upload minimum Android emulator test results
         if: always() && steps.minimum_android.outcome != 'skipped' && steps.minimum_android.outcome != ''

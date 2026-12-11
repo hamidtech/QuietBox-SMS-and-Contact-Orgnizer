@@ -12,8 +12,12 @@ sequenceDiagram
     User->>UI: Choose terms and action
     UI->>Engine: Validate terms
     UI->>Repo: Save deliberate rule
-    Repo->>DB: Persist parameters
+    Repo->>DB: Save parameters and record tracked rule changes
     Repo->>Engine: Evaluate later SMS
+    opt Owner requests rollback in Advanced
+        User->>UI: Confirm rollback for the latest compatible change
+        UI->>DB: Verify current rule and restore its previous state
+    end
 ```
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.

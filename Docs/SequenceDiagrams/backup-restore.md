@@ -1,6 +1,6 @@
 # Local backup and restore
 
-[User story](../UserStories/backup-restore.md) · **Lifecycle** Implemented
+[User story](../UserStories/backup-restore.md) · **Lifecycle** Implemented, recovery incomplete
 
 ```mermaid
 sequenceDiagram
@@ -8,12 +8,19 @@ sequenceDiagram
     participant UI as BackupSettings
     participant Service as LocalBackup
     participant File as Android Files
-    participant DB as Room and DataStore
-    User->>UI: Export or restore backup
-    UI->>Service: Pass requested action and URI
-    Service->>File: Read or write validated JSON
-    Service->>DB: Read or restore user configuration
-    Service->>UI: Show outcome
+    participant Data as Local settings, rules and SMS Provider
+    User->>UI: Choose backup scope and optional password
+    UI->>Service: Create selected backup
+    Service->>Data: Read configuration and opted-in history
+    UI->>File: Save backup at user-selected location
+    User->>UI: Choose a file to restore
+    UI->>Service: Validate and decrypt if needed
+    Service-->>UI: Return restore preview
+    User->>UI: Confirm restore
+    UI->>Service: Apply reviewed backup
+    Service->>Data: Checkpoint and apply SMS, preferences and rules
+    Service->>Data: Merge drafts and restore schedules for review
+    Service-->>UI: Show counts or recovery message
 ```
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.

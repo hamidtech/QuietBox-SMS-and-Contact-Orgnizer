@@ -74,24 +74,58 @@ class SmsSyncRepository(private val context: Context) {
         }, null, null) > 0
     }
 
-    suspend fun loadConversation(address: String?, alternateNumbers: List<String> = emptyList()): List<DeviceSmsMessage> = withContext(Dispatchers.IO) {
+    private fun conversationAddresses(address: String, alternateNumbers: List<String>): List<String> =
+        (listOf(address) + alternateNumbers).flatMap(DeviceSms::addressVariants).distinct()
+
+    private fun addressClause(variants: List<String>): String =
+        "${Telephony.Sms.ADDRESS} IN (${variants.joinToString(",") { "?" }})"
+
+    suspend fun firstUnread(address: String, alternateNumbers: List<String>, hidden: Set<Long>): Long? =
+        withContext(Dispatchers.IO) {
+            if (!DeviceSms.canRead(context)) return@withContext null
+            val variants = conversationAddresses(address, alternateNumbers)
+            context.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms._ID),
+                "${addressClause(variants)} AND ${Telephony.Sms.READ} = 0", variants.toTypedArray(),
+                "${Telephony.Sms.DATE} ASC, ${Telephony.Sms._ID} ASC")?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(0)
+                    if (id !in hidden) return@use id
+                }
+                null
+            }
+        }
+
+    suspend fun loadConversation(address: String?, alternateNumbers: List<String> = emptyList(),
+        limit: Int = Int.MAX_VALUE, before: DeviceSmsMessage? = null, throughMessage: Long? = null,
+        onlyIds: Set<Long>? = null): List<DeviceSmsMessage> =
+        withContext(Dispatchers.IO) {
         if (!DeviceSms.canRead(context)) return@withContext emptyList()
         val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS, Telephony.Sms.READ, Telephony.Sms.STATUS, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.DATE_SENT)
-        val variants = address?.let { primary ->
-            (listOf(primary) + alternateNumbers).flatMap(DeviceSms::addressVariants).distinct()
+        val variants = address?.let { conversationAddresses(it, alternateNumbers) }
+        val selection = if (variants == null) "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_INBOX}"
+            else addressClause(variants)
+        val arguments = variants.orEmpty()
+        val older = if (before == null) "" else
+            " AND (${Telephony.Sms.DATE} < ? OR (${Telephony.Sms.DATE} = ? AND ${Telephony.Sms._ID} < ?))"
+        val olderArgs = if (before == null) emptyList() else listOf(
+            before.dateMillis.toString(), before.dateMillis.toString(), before.id.toString())
+        val restricted = if (onlyIds == null) "" else " AND ${Telephony.Sms._ID} IN (${onlyIds.joinToString(",") { "?" }})"
+        val anchor = throughMessage?.takeIf { id ->
+            context.contentResolver.query(DeviceSms.uri(id), arrayOf(Telephony.Sms._ID), selection,
+                arguments.toTypedArray(), null)?.use { it.moveToFirst() } == true
         }
         val reactionLinks = address?.let { DeviceSms.reactionLinks(context) }
         val deliveryTimes = address?.let { DeviceSms.deliveryTimes(context) }
         context.contentResolver.query(
             Telephony.Sms.CONTENT_URI, projection,
-            if (variants == null) "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_INBOX}"
-            else "${Telephony.Sms.ADDRESS} IN (${variants.joinToString(",") { "?" }})",
-            variants?.toTypedArray(),
+            selection + older + restricted, (arguments + olderArgs + onlyIds.orEmpty().map(Long::toString)).toTypedArray(),
             "${Telephony.Sms.DATE} DESC, ${Telephony.Sms._ID} DESC"
         )?.use { cursor ->
             buildList {
-                while (cursor.moveToNext()) {
+                var reachedAnchor = anchor == null
+                while ((size < limit || !reachedAnchor) && cursor.moveToNext()) {
                     val id = cursor.getLong(0)
+                    if (id == anchor) reachedAnchor = true
                     val type = cursor.getInt(3)
                     val date = cursor.getLong(2)
                     add(DeviceSmsMessage(
@@ -112,6 +146,44 @@ class SmsSyncRepository(private val context: Context) {
     suspend fun syncInboxSms(repository: QuietBoxRepository): SmsSyncResult = withContext(Dispatchers.IO) {
         syncMutex.withLock { syncInboxLocked(repository) }
     }
+
+    /** A precise provider event reconciles only the referenced messages. */
+    suspend fun syncInboxChanges(repository: QuietBoxRepository, ids: Set<Long>): Map<Long, Int> =
+        withContext(Dispatchers.IO) {
+            syncMutex.withLock {
+                check(DeviceSms.canRead(context)) { "SMS access changed during synchronization." }
+                val subscriptions = mutableMapOf<Long, Int>()
+                for (id in ids) {
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    val indexed = repository.findIndexedSms(id)
+                    val projection = arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE,
+                        Telephony.Sms.READ, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.TYPE)
+                    val row = checkNotNull(context.contentResolver.query(DeviceSms.uri(id), projection, null, null, null)) {
+                        "Could not read the changed SMS."
+                    }.use { cursor ->
+                        if (!cursor.moveToFirst() || cursor.getInt(5) != Telephony.Sms.MESSAGE_TYPE_INBOX) null
+                        else DeviceSmsMessage(id, cursor.getString(1).orEmpty(), cursor.getLong(2), cursor.getInt(5),
+                            cursor.getString(0).orEmpty(), cursor.getInt(3) != 0, subscriptionId =
+                                if (cursor.isNull(4)) null else cursor.getInt(4).takeIf { it >= 0 })
+                    }
+                    val same = indexed != null && row != null && indexed.senderHandle == row.address &&
+                        indexed.receivedAtMillis == row.dateMillis
+                    if (indexed != null && !same) repository.removeIndexedSmsIdentity(indexed)
+                    if (row == null) continue
+                    row.subscriptionId?.let { subscriptions[id] = it }
+                    if (same) {
+                        if (checkNotNull(indexed).isRead != row.isRead) {
+                            repository.reconcileSmsRead(if (row.isRead) listOf(id) else emptyList(),
+                                if (row.isRead) emptyList() else listOf(id))
+                        }
+                    } else if (row.body.isNotBlank()) {
+                        repository.ingestMessage(resolveContactName(row.address), row.address, "", row.body,
+                            MessagePlatform.GOOGLE_MESSAGES, row.dateMillis, externalSmsId = id, isRead = row.isRead)
+                    }
+                }
+                subscriptions
+            }
+        }
 
     private suspend fun syncInboxLocked(repository: QuietBoxRepository): SmsSyncResult {
         if (!DeviceSms.canRead(context)) return SmsSyncResult(0, 0)

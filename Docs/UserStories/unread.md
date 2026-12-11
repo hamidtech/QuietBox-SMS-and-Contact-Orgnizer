@@ -17,7 +17,7 @@
 
 ## Alternative flows
 
-Mark unread from long press or use the supported notification action. The contextual Inbox swipe is described in the [shared-controls guide](../UX/Shared-Controls-and-Conversation-Actions.md#inbox-swipe).
+In selection mode, **Read selected**, **Read this view** and **Read entire Inbox** request different scopes. The confirmation shows the unread-message count. The entire-Inbox option excludes archived conversations. Mark unread from long press or use notification Read with its separately approved D18 contact scope. The contextual Inbox swipe is described in the [shared-controls guide](../UX/Shared-Controls-and-Conversation-Actions.md#inbox-swipe).
 
 ## Failure scenarios
 
@@ -29,6 +29,7 @@ An unavailable provider or worker delay must not fabricate a read state.
 2. Provider changes reconcile.
 3. Badge, weight or count communicates unread beyond color.
 4. Selecting Unread opens the scope. Selecting it again retains Unread and returns to the first conversation.
+5. Bulk read updates the exact confirmed provider rows, adjusts only affected notifications and reports a partial provider result.
 
 ## Related components and tests
 

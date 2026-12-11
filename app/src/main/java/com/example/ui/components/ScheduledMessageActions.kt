@@ -10,12 +10,12 @@ import com.example.data.sms.ScheduledSmsStatus
 import java.util.Date
 
 @Composable
-fun ScheduledMessageActions(item: ScheduledSms, onCancel: (String) -> Unit,
+fun ScheduledMessageActions(item: ScheduledSms, onCancel: (ScheduledSms) -> Unit,
     onEdit: (ScheduledSms, String, Long) -> Unit, onSendNow: (ScheduledSms) -> Unit) {
-    var edit by remember(item.id, item.sendAt) { mutableStateOf(false) }
-    var chooseTime by remember(item.id, item.sendAt) { mutableStateOf(false) }
-    var draft by remember(item.id, item.sendAt) { mutableStateOf(item.body) }
-    var confirmSend by remember(item.id, item.sendAt) { mutableStateOf(false) }
+    var edit by remember(item.id, item.revision) { mutableStateOf(false) }
+    var chooseTime by remember(item.id, item.revision) { mutableStateOf(false) }
+    var draft by remember(item.id, item.revision) { mutableStateOf(item.body) }
+    var confirmSend by remember(item.id, item.revision) { mutableStateOf(false) }
     val context = LocalContext.current
     if (edit) AlertDialog(
         onDismissRequest = { edit = false },
@@ -43,11 +43,13 @@ fun ScheduledMessageActions(item: ScheduledSms, onCancel: (String) -> Unit,
         dismissButton = { TextButton(onClick = { confirmSend = false }) { Text("Cancel") } }
     )
     if (item.status != ScheduledSmsStatus.SUBMITTING) Column {
-        if (item.status in setOf(ScheduledSmsStatus.PENDING, ScheduledSmsStatus.OVERDUE)) {
-            TextButton(onClick = { confirmSend = true }) { Text("Send Now") }
+        if (item.status in setOf(ScheduledSmsStatus.PENDING, ScheduledSmsStatus.OVERDUE, ScheduledSmsStatus.REVIEW)) {
+            if (item.status != ScheduledSmsStatus.REVIEW) {
+                TextButton(onClick = { confirmSend = true }) { Text("Send Now") }
+            }
             TextButton(onClick = { draft = item.body; edit = true }) { Text("Edit") }
         }
-        TextButton(onClick = { onCancel(item.id) }) {
+        TextButton(onClick = { onCancel(item) }) {
             Text(when (item.status) {
                 ScheduledSmsStatus.PENDING -> "Cancel"
                 ScheduledSmsStatus.OVERDUE -> "Delete"

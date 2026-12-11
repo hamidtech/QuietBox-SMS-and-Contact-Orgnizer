@@ -17,17 +17,18 @@
 
 ## Alternative flows
 
-Choose a plain phrase or supported regex; preview catalog rules.
+Choose a plain phrase or supported regex. Basic and Advanced share the same local rules. Advanced offers a dry run and overlap preview, and shows recent tracked changes.
 
 ## Failure scenarios
 
-Reject broad/invalid candidate terms and unsupported regex; retain unrelated rules.
+Reject broad candidate terms, invalid expressions and unsupported regex. A rollback is available only for the latest tracked change to that rule when its current configuration matches the recorded result. Verify that unrelated rules remain intact.
 
 ## Acceptance criteria
 
 1. New matching messages follow the explicit rule.
 2. Unrelated text does not match.
-3. unsupported patterns cannot silently become catch-alls.
+3. Unsupported patterns cannot silently become catch-alls.
+4. Verify that tracked local create, toggle and delete operations appear in Advanced history. Rollback restores the previous rule configuration and records the reversal. Rule precedence remains subject to D20.
 
 ## Related components and tests
 

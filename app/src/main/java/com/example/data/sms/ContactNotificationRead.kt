@@ -16,7 +16,7 @@ internal fun contactReadKeys(senderKey: String, memberships: Map<String, Set<Lon
     return memberships.filterValues { it == owners }.keys + senderKey
 }
 
-internal data class ReadTarget(val id: Long, val address: String, val date: Long)
+data class ReadTarget(val id: Long, val address: String, val date: Long)
 internal data class ContactReadOutcome(val readIds: Set<Long>, val complete: Boolean)
 
 /** Called on the notification receiver's IO dispatcher, after validating its trigger. */
@@ -71,6 +71,11 @@ internal class ContactNotificationRead(private val context: Context) {
             targets.add(ReadTarget(triggerId, address, triggerDate))
         }
 
+        return markTargets(targets)
+    }
+
+    fun markTargets(targets: List<ReadTarget>): ContactReadOutcome {
+        val marked = linkedSetOf<Long>()
         var complete = true
         // Batch by exact raw address with bounded SQL argument counts. Match both ID and
         // date to avoid updating a replaced row. Verify partial provider results before

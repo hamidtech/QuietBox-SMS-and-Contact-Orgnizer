@@ -33,6 +33,16 @@ The split keeps each message family in exactly one split and rejects exact norma
 
 The model misses many indirect pitches and short informal ads. Synthetic results do not estimate real-inbox error rates. Keep real-world SMS out of public commits and GitHub Actions logs.
 
+## Independent evaluation
+
+Issue #18 needs a consented Persian/mixed-language holdout. The repository has no qualifying corpus. This evaluator keeps raw text and sender-group identifiers local and prints aggregate counts, precision, recall, false-positive rate, coverage and calibration. Segment rows with fewer than five fixtures are omitted from the aggregate report. The evaluation covers the bundled classifier before Android rule and feedback protections.
+
+Prepare a TSV outside the repository with columns `split`, `label`, `sender_group`, `segment` and `text`. Use `ad` or `ham`, with opaque sender groups disjoint between calibration and test. Use `bank`, `otp`, `personal`, `marketing`, `shared_shortcode`, `service` or `other` for the segment. Require consent, remove names, full phone numbers and live codes, and resolve ambiguous labels in a private adjudication pass. Never use a test split to pick the threshold.
+
+```sh
+python3 training/persian_sms/evaluate_independent.py /private/path/holdout.tsv --consent-confirmed
+```
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

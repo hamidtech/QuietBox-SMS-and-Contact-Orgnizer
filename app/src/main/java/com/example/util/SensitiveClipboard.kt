@@ -9,9 +9,12 @@ import android.os.PersistableBundle
 object SensitiveClipboard {
     fun copy(context: Context, text: String, label: String = "SMS") {
         val clip = ClipData.newPlainText(label, text)
-        clip.description.extras = PersistableBundle().apply {
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(protect(clip))
+    }
+
+    fun protect(clip: ClipData): ClipData = clip.apply {
+        description.extras = (description.extras?.let(::PersistableBundle) ?: PersistableBundle()).apply {
             putBoolean("android.content.extra.IS_SENSITIVE", true)
         }
-        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
     }
 }
