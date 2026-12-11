@@ -1379,15 +1379,15 @@ private fun SmsMessageDetails(
                 listOf("Reaction" to it, (if (reaction?.isIncoming == true) "Reaction received" else "Reaction sent") to format(reactionTime))
             }.orEmpty()
             val reasons = explanation?.let { details ->
-                buildList {
-                    details.reason?.let { add(context.getString(R.string.qb_classification_reason) to it) }
-                    details.rule?.let { add(context.getString(R.string.qb_classification_rule) to it) }
-                    if (details.senderCategories.isNotEmpty()) {
-                        add(context.getString(R.string.qb_classification_identity) to details.senderCategories.joinToString())
-                    }
-                    details.manualCategory?.let { add(context.getString(R.string.qb_message_category) to it) }
-                    details.installedCatalogVersion?.let { add(context.getString(R.string.qb_classification_catalog) to it.toString()) }
-                }
+                listOfNotNull(
+                    details.reason?.let { stringResource(R.string.qb_classification_reason) to it },
+                    details.rule?.let { stringResource(R.string.qb_classification_rule) to it },
+                    details.senderCategories.takeIf { it.isNotEmpty() }?.let {
+                        stringResource(R.string.qb_classification_identity) to it.joinToString()
+                    },
+                    details.manualCategory?.let { stringResource(R.string.qb_message_category) to it },
+                    details.installedCatalogVersion?.let { stringResource(R.string.qb_classification_catalog) to it.toString() }
+                )
             }.orEmpty()
             val intent = explanation?.intent?.let {
                 stringResource(R.string.qb_classification_intent) to com.example.ui.screens.messageIntentLabel(it)

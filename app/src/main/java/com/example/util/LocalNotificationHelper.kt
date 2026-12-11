@@ -336,7 +336,7 @@ class LocalNotificationHelper(private val context: Context) {
             val style = NotificationCompat.MessagingStyle(self).setGroupConversation(false)
             visibleEntries.forEach { style.addMessage(preview(it), it.date, person) }
             message.setStyle(style).setShortcutId(shortcut)
-            if (presentation.bubbles && latest.preview && !latest.verificationCode) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && presentation.bubbles && latest.preview && !latest.verificationCode) {
                 message.setBubbleMetadata(NotificationCompat.BubbleMetadata.Builder(shortcut)
                     .setDesiredHeight(540).build())
             }
