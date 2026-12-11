@@ -319,7 +319,10 @@ interface QuietBoxDao {
     }
 
     @Transaction
-    suspend fun installCatalogRules(incoming: List<FilterRuleEntity>, baseline: Map<String, FilterRuleEntity>, preserve: Boolean) {
+    suspend fun installCatalogRules(
+        incoming: List<FilterRuleEntity>, baseline: Map<String, FilterRuleEntity>, preserve: Boolean,
+        persistSettings: suspend () -> Unit
+    ) {
         val replacements = incoming.associateBy { it.name }
         val current = getAllFilterRulesOnce().groupBy { it.name }
         for ((name, original) in baseline) {
@@ -333,6 +336,7 @@ interface QuietBoxDao {
             }
         }
         insertRules(incoming.filter { !current.containsKey(it.name) && (!preserve || !baseline.containsKey(it.name)) })
+        persistSettings()
     }
 
     @Transaction

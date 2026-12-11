@@ -22,7 +22,7 @@ Leave **Reclassify existing messages** off to keep stored classifications. Dismi
 
 ## Failure scenarios
 
-An offline connection, malformed download or older preview prevents applying the catalog. If the optional reclassification fails before the transaction commits, the existing classifications stay in place. A successfully installed catalog remains available to classify new messages. Check **Installed catalog** before retrying.
+An offline connection, malformed download or older preview prevents applying the catalog. If the optional reclassification fails before the transaction commits, the existing classifications stay in place. A successfully installed catalog remains available to classify new messages. If saving catalog settings fails during Apply, the rule changes roll back. Check **Installed catalog** before retrying.
 
 ## Acceptance criteria
 

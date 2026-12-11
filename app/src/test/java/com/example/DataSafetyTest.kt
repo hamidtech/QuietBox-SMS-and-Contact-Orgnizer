@@ -132,6 +132,30 @@ class DataSafetyTest {
     }
 
     @Test
+    fun catalogRulesRollBackWhenSettingsWriteFails() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val original = com.example.data.local.FilterRuleEntity(
+                name = "Sample rule", target = "KEYWORD", pattern = "old value", action = "MARK_SPAM"
+            )
+            val ruleId = dao.insertRule(original)
+            val added = original.copy(name = "Added rule")
+            val result = runCatching {
+                dao.installCatalogRules(listOf(original.copy(pattern = "new value"), added),
+                    mapOf(original.name to original), preserve = true) {
+                    throw java.io.IOException("Synthetic settings write failure")
+                }
+            }
+            assertTrue(result.exceptionOrNull() is java.io.IOException)
+            assertEquals(listOf(original.copy(id = ruleId)), dao.getAllFilterRulesOnce())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun catalogReclassificationPreservesRowsChangedAfterEvaluation() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()

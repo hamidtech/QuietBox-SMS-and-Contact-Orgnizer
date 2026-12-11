@@ -277,9 +277,10 @@ class QuietBoxRepository(
         progress("Applying catalog", 0, 2)
         val previous = prefsRepo.filterCatalog.first()
         val baseline = (previous?.rules?.map { it.entity() } ?: QuietBoxDatabase.defaultStarterRules).associateBy { it.name }
-        dao.installCatalogRules(catalog.rules.map { it.entity() }, baseline, preserve)
-        progress("Applying catalog", 1, 2)
-        prefsRepo.installCatalog(catalog, preserve)
+        dao.installCatalogRules(catalog.rules.map { it.entity() }, baseline, preserve) {
+            progress("Applying catalog", 1, 2)
+            prefsRepo.installCatalog(catalog, preserve)
+        }
         progress("Applying catalog", 2, 2)
         if (!reapply) return
         val prefs = prefsRepo.prefsFlow.first()
