@@ -88,8 +88,31 @@ interface QuietBoxDao {
     @Query("SELECT * FROM inbox_messages WHERE id = :id LIMIT 1")
     suspend fun getMessageById(id: Long): InboxMessageEntity?
 
-    @Query("UPDATE inbox_messages SET priority = :priority, filterReason = :reason WHERE id = :id")
-    suspend fun updateMessagePriority(id: Long, priority: String, reason: String)
+    @Query("""
+        UPDATE inbox_messages SET priority = 'BLOCKED', filterReason = :reason,
+            matchedRuleId = :ruleId, matchedRuleName = :ruleName WHERE id = :id
+    """)
+    suspend fun markSmsBlocked(id: Long, reason: String, ruleId: Long, ruleName: String)
+
+    @Query("""
+        SELECT * FROM filter_rules WHERE target = 'EXACT_SENDER' AND pattern = :pattern
+            AND action = 'BLOCK_DROP' AND isEnabled = 1 AND isRegex = 0 AND platformScope IS NULL
+        ORDER BY id LIMIT 1
+    """)
+    suspend fun findExactSenderBlock(pattern: String): FilterRuleEntity?
+
+    @Transaction
+    suspend fun blockSmsSender(message: InboxMessageEntity, rule: FilterRuleEntity): Long? {
+        val smsId = message.externalSmsId ?: return null
+        val current = getMessageById(message.id) ?: return null
+        if (current.externalSmsId != smsId || current.senderHandle != message.senderHandle ||
+            current.receivedAtMillis != message.receivedAtMillis || isPendingDeletion(smsId)) return null
+
+        val existing = findExactSenderBlock(rule.pattern)
+        val ruleId = existing?.id ?: saveTrackedRule(rule)
+        markSmsBlocked(current.id, "Blocked sender manually", ruleId, existing?.name ?: rule.name)
+        return smsId
+    }
 
     @Query("UPDATE inbox_messages SET isRead = 1 WHERE id = :id")
     suspend fun markAsRead(id: Long)

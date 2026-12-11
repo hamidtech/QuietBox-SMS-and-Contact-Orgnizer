@@ -369,27 +369,20 @@ class QuietBoxRepository(
     suspend fun categorizeSmsMessages(ids: List<Long>, priority: MessagePriority): Int =
         dao.categorizeSmsMessages(ids, priority.name, "Moved to ${priority.label} manually")
 
-    suspend fun blockSenderAndMarkBlocked(message: InboxMessageEntity) {
-        val senderPattern = message.senderHandle.ifBlank { message.sender }.trim()
-        if (senderPattern.isNotEmpty()) {
-            dao.insertRule(
-                FilterRuleEntity(
-                    name = "Block ${message.sender.take(24)}",
-                    target = RuleTarget.SENDER.name,
-                    pattern = senderPattern,
-                    isRegex = false,
-                    platformScope = null,
-                    action = RuleAction.BLOCK_DROP.name,
-                    isEnabled = true,
-                    hitCount = 1
-                )
+    suspend fun blockSenderAndMarkBlocked(message: InboxMessageEntity): Boolean {
+        val senderKey = normalizedSmsSender(message.senderHandle)
+        if (senderKey.isBlank()) return false
+        val smsId = dao.blockSmsSender(
+            message,
+            FilterRuleEntity(
+                name = "Block ${message.sender.take(24)}",
+                target = RuleTarget.EXACT_SENDER.name,
+                pattern = senderKey,
+                action = RuleAction.BLOCK_DROP.name
             )
-        }
-        dao.updateMessagePriority(
-            message.id,
-            MessagePriority.BLOCKED.name,
-            "Blocked sender \"$senderPattern\" manually"
-        )
+        ) ?: return false
+        notificationHelper.cancelIncomingSms(smsId)
+        return true
     }
 
     suspend fun saveRule(rule: FilterRuleEntity): Long = dao.saveTrackedRule(rule)

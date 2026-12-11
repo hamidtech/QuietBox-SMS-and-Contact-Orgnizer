@@ -1,5 +1,7 @@
 package com.example.ui
 
+import com.example.R
+
 import android.app.Application
 import android.database.ContentObserver
 import android.os.Handler
@@ -1362,8 +1364,10 @@ class QuietBoxViewModel(
 
     fun blockSenderFromMessage(message: InboxMessageEntity) {
         viewModelScope.launch {
-            repository.blockSenderAndMarkBlocked(message)
-            _snackbarMessages.emit("Blocked sender \"${message.sender}\" & added to Blocklist")
+            val app = getApplication<Application>()
+            val outcome = if (repository.blockSenderAndMarkBlocked(message)) R.string.qb_exact_sender_blocked
+                else R.string.qb_exact_sender_block_unavailable
+            _snackbarMessages.emit(app.getString(outcome))
         }
     }
 

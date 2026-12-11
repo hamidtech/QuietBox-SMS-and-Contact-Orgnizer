@@ -106,4 +106,6 @@
     <string name="qb_classification_intent">نوع پیام (تخمینی)</string>
     <string name="qb_send_parts">وضعیت بخش‌های پیامک</string>
     <string name="qb_send_parts_results">%1$d تأیید ارسال · %2$d ناموفق · %3$d بخش</string>
+    <string name="qb_exact_sender_blocked">فرستنده مسدود شد. قانون را در فهرست مسدودسازی و پیام را در پیام‌های مسدودشده پیدا کنید.</string>
+    <string name="qb_exact_sender_block_unavailable">این پیام یا فرستنده دیگر برای مسدودسازی در دسترس نیست.</string>
 </resources>

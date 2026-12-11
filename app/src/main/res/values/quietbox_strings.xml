@@ -100,4 +100,6 @@
     <string name="qb_classification_intent">Message intent (estimated)</string>
     <string name="qb_send_parts">SMS segment results</string>
     <string name="qb_send_parts_results">%1$d sent callbacks · %2$d failed · %3$d parts</string>
+    <string name="qb_exact_sender_blocked">Sender blocked. Find the rule in Blocklist and the message in Blocked.</string>
+    <string name="qb_exact_sender_block_unavailable">This message or sender is no longer available to block.</string>
 </resources>

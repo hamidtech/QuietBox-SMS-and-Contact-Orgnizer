@@ -7,8 +7,6 @@ import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.ParcelFileDescriptor
-import android.os.SystemClock
 import android.provider.ContactsContract
 import android.provider.Telephony
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,45 +29,36 @@ class ContactNotificationReadProviderTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val resolver = context.contentResolver
-        val initialDefault = Telephony.Sms.getDefaultSmsPackage(context)
-        val packageName = context.packageName
-        val readContacts = Manifest.permission.READ_CONTACTS
-        val writeContacts = Manifest.permission.WRITE_CONTACTS
-        val temporaryGrants = listOf(readContacts, writeContacts).filter {
-            context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
-        }
-        fun shell(command: String) {
-            ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
-                .use { it.readBytes() }
-        }
+        val requiredInCi = InstrumentationRegistry.getArguments().getString("requireSmsProviderFixture") == "true"
+        if (requiredInCi) assertTrue("Set QuietBox as the default SMS app before instrumentation", DeviceSms.canRead(context))
+        else assumeTrue(DeviceSms.canRead(context))
+        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.READ_CONTACTS)
+        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.WRITE_CONTACTS)
 
         val inserted = mutableListOf<Uri>()
         var rawContact: Uri? = null
         try {
-            shell("cmd role add-role-holder --user 0 android.app.role.SMS $packageName")
-            for (permission in temporaryGrants) shell("pm grant $packageName $permission")
-            repeat(10) { if (!DeviceSms.canRead(context)) SystemClock.sleep(200) }
-            assertTrue(DeviceSms.canRead(context))
-            assertEquals(PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(writeContacts))
+            assertEquals(PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(Manifest.permission.WRITE_CONTACTS))
 
             val first = "+12025550144"
             val second = "+12025550145"
             val unrelated = "+12025550146"
+            rawContact = checkNotNull(resolver.insert(ContactsContract.RawContacts.CONTENT_URI, ContentValues()))
+            val rawContactId = ContentUris.parseId(rawContact)
             val operations = arrayListOf(
-                ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI).build(),
                 ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
-                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
                     .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
                     .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, "QuietBox provider test")
                     .build()
             )
             for (phone in listOf(first, second)) {
                 operations.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
-                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
                     .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
                     .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, phone).build())
             }
-            rawContact = resolver.applyBatch(ContactsContract.AUTHORITY, operations).first().uri
+            resolver.applyBatch(ContactsContract.AUTHORITY, operations)
 
             val cutoff = System.currentTimeMillis()
             fun insert(address: String, date: Long): Long {
@@ -104,10 +93,6 @@ class ContactNotificationReadProviderTest {
         } finally {
             inserted.forEach { resolver.delete(it, null, null) }
             rawContact?.let { resolver.delete(it, null, null) }
-            if (initialDefault != packageName) {
-                shell("cmd role remove-role-holder --user 0 android.app.role.SMS $packageName")
-                initialDefault?.let { shell("cmd role add-role-holder --user 0 android.app.role.SMS $it") }
-            }
         }
     }
 }

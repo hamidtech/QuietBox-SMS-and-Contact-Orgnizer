@@ -17,7 +17,7 @@
 
 ## Alternative flows
 
-Open Spam to review or restore classified items. Legitimate parts of a mixed conversation remain available in their normal scopes. Opening a normal category only changes the displayed list. See [Spam Candidate review](spam-candidate.md) for choosing an explicit rule.
+Open Spam to review or restore classified items. Legitimate parts of a mixed conversation remain available in their normal scopes. Opening a normal category only changes the displayed list. Cleanup offers a separate Blocked scope for retained messages. Blocklist manages whether its rules remain active. See [Spam Candidate review](spam-candidate.md) for choosing an explicit rule.
 
 ## Failure scenarios
 
@@ -28,6 +28,7 @@ Missing model or uncertain sender is not conclusive spam; retain reachable SMS.
 1. Confirmed spam is kept out of All, Unread and category counts.
 2. A clean message in the same conversation remains visible.
 3. Advisory matches alone are not automatically suppressed.
+4. **Block sender** in Cleanup records a Blocked classification and a rule for the exact sender without deleting the SMS. A future SMS evaluated as Blocked is suppressed from normal alerts. Rule precedence remains subject to D20.
 
 ## Related components and tests
 

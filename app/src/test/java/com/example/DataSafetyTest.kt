@@ -176,13 +176,54 @@ class DataSafetyTest {
                 matchedRuleName = "Sample rule", reason = "Catalog match", blockedDuringFocus = false
             )
             dao.categorizeSmsMessages(listOf(second.id), "NORMAL", "Changed manually")
-            dao.updateMessagePriority(third.id, "NORMAL", "New evidence")
+            dao.categorizeSmsMessages(listOf(third.id), "NORMAL", "New evidence")
             dao.applyCatalogClassifications(listOf(first, second, third).map {
                 com.example.data.local.CatalogClassificationUpdate(it, matching)
             })
             assertEquals("Catalog match", dao.findIndexedMessage(41L)?.filterReason)
             assertEquals("Changed manually", dao.findIndexedMessage(42L)?.filterReason)
             assertEquals("New evidence", dao.findIndexedMessage(43L)?.filterReason)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun blockingAnSmsTracksOneExactRuleAndKeepsTheMessageRecoverable() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val repository = com.example.data.local.QuietBoxRepository(
+                dao, UserPreferencesRepository(context), com.example.util.LocalNotificationHelper(context), context
+            )
+            val fixture = com.example.data.local.InboxMessageEntity(
+                sender = "Example", senderHandle = "2040", platform = "GOOGLE_MESSAGES", subject = "",
+                body = "Fictional SMS", priority = "NORMAL", matchedRuleId = null, matchedRuleName = null,
+                filterReason = "Original", externalSmsId = 41L
+            )
+            val selected = fixture.copy(id = dao.insertMessage(fixture))
+            val other = fixture.copy(senderHandle = "12040", externalSmsId = 42L)
+            dao.insertMessage(other)
+
+            assertFalse(repository.blockSenderAndMarkBlocked(selected.copy(receivedAtMillis = selected.receivedAtMillis - 1)))
+            assertTrue(repository.blockSenderAndMarkBlocked(selected))
+            assertTrue(repository.blockSenderAndMarkBlocked(selected))
+            val rule = dao.getAllFilterRulesOnce().single()
+            assertEquals("EXACT_SENDER", rule.target)
+            assertEquals(rule.id, dao.observeRuleChanges().first().single().ruleId)
+            assertEquals(rule.id, dao.findIndexedMessage(41L)?.matchedRuleId)
+            assertEquals("BLOCKED", dao.findIndexedMessage(41L)?.priority)
+            assertEquals("NORMAL", dao.findIndexedMessage(42L)?.priority)
+            val platform = com.example.domain.MessagePlatform.GOOGLE_MESSAGES
+            val engine = com.example.domain.FilterEngine
+            assertTrue(engine.matchesRule(rule, "Example", "۲۰۴۰", "", platform))
+            assertFalse(engine.matchesRule(rule, "Example 2040", "12040", "", platform))
+            repository.setRuleEnabled(rule.id, false)
+            repository.categorizeSmsMessages(listOf(selected.id), com.example.domain.MessagePriority.NORMAL)
+            assertEquals("NORMAL", dao.findIndexedMessage(41L)?.priority)
+            assertNull(dao.findIndexedMessage(41L)?.matchedRuleId)
+            assertEquals(fixture.body, dao.findIndexedMessage(41L)?.body)
         } finally {
             database.close()
         }
