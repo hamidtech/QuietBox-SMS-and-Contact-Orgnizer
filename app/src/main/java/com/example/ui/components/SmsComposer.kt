@@ -139,6 +139,8 @@ fun SmsComposer(
     readingPosition: ChatReadingPosition? = null,
     onReadingPosition: (String, ChatReadingPosition) -> Unit = { _, _ -> },
     onDeleteSelected: (List<DeviceSmsMessage>) -> Unit = {},
+    simPreference: com.example.domain.SimPreference = com.example.domain.SimPreference(),
+    onSimPreference: (String, com.example.domain.SimPreference) -> Unit = { _, _ -> },
     focusOnOpen: Boolean = false,
     onFocusConsumed: () -> Unit = {},
     onDismiss: () -> Unit
@@ -233,7 +235,17 @@ fun SmsComposer(
     }
     val context = LocalContext.current
     var lines by remember(context) { mutableStateOf(DeviceSms.activeLines(context)) }
-    var line by rememberSaveable { mutableStateOf<Int?>(null) }
+    var line by rememberSaveable(recipient) { mutableStateOf<Int?>(null) }
+    val previousLine = history.firstOrNull {
+        it.type == Telephony.Sms.MESSAGE_TYPE_SENT && it.subscriptionId != null
+    }?.subscriptionId
+    LaunchedEffect(recipient, simPreference) {
+        line = simPreference.chosenLine(previousLine)
+    }
+    LaunchedEffect(recipient, historyLoading, simPreference) {
+        if (!historyLoading && line == null && simPreference.mode == com.example.domain.SimMode.LAST_USED)
+            line = previousLine
+    }
     var lineMenu by remember { mutableStateOf(false) }
     val grantLines = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         lines = DeviceSms.activeLines(context)
@@ -377,6 +389,7 @@ fun SmsComposer(
             search = ""
             starredOnly = false
             sentMessageToReveal = sentId
+            if (simPreference.mode == com.example.domain.SimMode.ASK) line = null
         }
     }
     fun queueSend(pending: PendingComposerSend) {
@@ -400,6 +413,7 @@ fun SmsComposer(
         }
     }
     val canSend = !sending && delayedSend == null &&
+        (line != null || !simPreference.requiresExplicitLine() || isGroup) &&
         (line == null || lines.any { it.id == line }) &&
         (isGroup || DeviceSms.canSendTo(recipient.trim())) && draftText.isNotBlank()
     if (confirmGroup && isGroup) AlertDialog(
@@ -779,13 +793,41 @@ fun SmsComposer(
                             if (lines.isNotEmpty()) lineMenu = true
                             else grantLines.launch(Manifest.permission.READ_PHONE_STATE)
                         },
-                        label = { Text(lines.firstOrNull { it.id == line }?.label ?: if (line == null) "Default SIM" else "SIM unavailable") },
+                        label = { Text(lines.firstOrNull { it.id == line }?.label ?: when {
+                            line != null -> "SIM unavailable"
+                            simPreference.requiresExplicitLine() -> "Choose SIM"
+                            else -> "Default SIM"
+                        }) },
                         leadingIcon = { Icon(Icons.Default.SimCard, null, Modifier.size(16.dp)) }
                     )
                     DropdownMenu(lineMenu, onDismissRequest = { lineMenu = false }) {
-                        DropdownMenuItem(text = { Text("Default SIM") }, onClick = { line = null; lineMenu = false })
+                        if (!simPreference.requiresExplicitLine() || isGroup) {
+                            DropdownMenuItem(text = { Text("Default SIM") }, onClick = { line = null; lineMenu = false })
+                        }
                         lines.forEach { choice ->
                             DropdownMenuItem(text = { Text(choice.label) }, onClick = { line = choice.id; lineMenu = false })
+                        }
+                        if (!isGroup && DeviceSms.canSendTo(recipient)) {
+                            HorizontalDivider()
+                            Text("SIM preference", Modifier.padding(12.dp), style = MaterialTheme.typography.labelMedium)
+                            fun savePreference(preference: com.example.domain.SimPreference) {
+                                onSimPreference(recipient, preference)
+                                lineMenu = false
+                            }
+                            DropdownMenuItem(text = { Text("Use system default") }, onClick = {
+                                savePreference(com.example.domain.SimPreference())
+                            })
+                            DropdownMenuItem(text = { Text("Always ask") }, onClick = {
+                                savePreference(com.example.domain.SimPreference(com.example.domain.SimMode.ASK))
+                            })
+                            DropdownMenuItem(text = { Text("Last used SIM") }, onClick = {
+                                savePreference(com.example.domain.SimPreference(com.example.domain.SimMode.LAST_USED))
+                            })
+                            lines.forEach { choice ->
+                                DropdownMenuItem(text = { Text("Always use ${choice.label}") }, onClick = {
+                                    savePreference(com.example.domain.SimPreference(com.example.domain.SimMode.FIXED, choice.id))
+                                })
+                            }
                         }
                     }
                 }

@@ -441,6 +441,16 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setSimPreference(keys: Set<String>, preference: com.example.domain.SimPreference) {
+        require(preference.mode != com.example.domain.SimMode.FIXED || (preference.fixedLine ?: -1) >= 0)
+        context.dataStore.edit { prefs ->
+            val current = organizationFrom(prefs)
+            val updated = if (preference.mode == com.example.domain.SimMode.DEFAULT)
+                current.simPreferences - keys else current.simPreferences + keys.associateWith { preference }
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(current.copy(simPreferences = updated))
+        }
+    }
+
     suspend fun setConversationMute(key: String, hours: Int?) {
         context.dataStore.edit { prefs ->
             val current = organizationFrom(prefs)

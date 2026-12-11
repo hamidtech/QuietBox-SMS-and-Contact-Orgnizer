@@ -23,7 +23,7 @@ internal data class ContactReadOutcome(val readIds: Set<Long>, val complete: Boo
 internal class ContactNotificationRead(private val context: Context) {
     private val resolver get() = context.contentResolver
 
-    private fun resolveKeys(address: String): Set<String> {
+    internal fun resolveKeys(address: String): Set<String> {
         val senderKey = DeviceSms.numberKey(address)
         if (senderKey.isBlank()) return emptySet()
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) !=

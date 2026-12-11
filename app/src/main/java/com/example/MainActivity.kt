@@ -512,6 +512,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             } else {
                                 val widgetFocus by viewModel.quickMessageFocus.collectAsStateWithLifecycle()
                                 SmsComposer(
+                                    simPreference = organization.simPreferences[DeviceSms.numberKey(recipient.ifBlank { newDraftRecipient })]
+                                        ?: com.example.domain.SimPreference(),
+                                    onSimPreference = viewModel::setSimPreference,
                                     focusOnOpen = widgetFocus,
                                     onFocusConsumed = viewModel::consumeQuickMessageFocus,
                                     initialRecipient = recipient,

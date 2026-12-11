@@ -1012,6 +1012,19 @@ class QuietBoxViewModel(
         viewModelScope.launch { prefsRepo.setSearchMatch(value) }
     }
 
+    fun setSimPreference(address: String, preference: com.example.domain.SimPreference) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            try {
+                val keys = com.example.data.sms.ContactNotificationRead(app).resolveKeys(address)
+                if (keys.isNotEmpty()) prefsRepo.setSimPreference(keys, preference)
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _snackbarMessages.emit("Could not save SIM preference.")
+            }
+        }
+    }
+
     fun setConversationMute(address: String, hours: Int?) {
         viewModelScope.launch { prefsRepo.setConversationMute(DeviceSms.numberKey(address), hours) }
     }

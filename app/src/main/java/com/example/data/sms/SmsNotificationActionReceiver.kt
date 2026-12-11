@@ -58,7 +58,18 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                         val reply = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(REPLY_TEXT)
                             ?.toString()?.trim()?.takeIf(String::isNotEmpty) ?: return@launch
                         if (dao.isPendingSmsDeletion(id)) return@launch
-                        DeviceSms.send(app, sms.address, reply, subscriptionId = sms.subscriptionId, reportFailure = true)
+                        val preference = DeviceSms.simPreference(app, sms.address)
+                        if (preference.mode == com.example.domain.SimMode.ASK) {
+                            val prefs = com.example.data.local.UserPreferencesRepository(app)
+                            val key = DeviceSms.numberKey(sms.address)
+                            val old = prefs.getDraftForChat(key, sms.address)
+                            prefs.saveDraft(key, if (old.isBlank() || old == reply) reply else "$old\n$reply")
+                            alerts.showSmsNotice("Choose a SIM to reply", "Your reply is saved as a draft. Open the conversation.")
+                            return@launch
+                        }
+                        DeviceSms.send(app, sms.address, reply,
+                            subscriptionId = sms.subscriptionId.takeIf { preference.mode == com.example.domain.SimMode.DEFAULT },
+                            reportFailure = true)
                         if (SmsSyncRepository(app).markDeviceSmsRead(id)) dao.markDeviceSmsRead(id)
                         alerts.showQueuedReply(id, sms.address)
                     }

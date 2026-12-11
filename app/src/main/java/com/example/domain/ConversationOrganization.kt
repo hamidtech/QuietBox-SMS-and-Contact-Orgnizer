@@ -12,7 +12,8 @@ data class ConversationOrganization(
     val categoryMoves: Map<String, CategoryMove> = emptyMap(),
     val categorySenderRules: Map<String, String> = emptyMap(),
     val muteUntil: Map<String, Long> = emptyMap(),
-    val futureCategoryMoves: Map<String, List<FutureCategoryMove>> = emptyMap()
+    val futureCategoryMoves: Map<String, List<FutureCategoryMove>> = emptyMap(),
+    val simPreferences: Map<String, SimPreference> = emptyMap()
 ) {
     fun isMuted(key: String, now: Long = System.currentTimeMillis()): Boolean =
         key in muted || (muteUntil[key] ?: 0L) > now
@@ -39,6 +40,19 @@ data class ConversationOrganization(
                 futureCategoryMoves = futureCategoryMoves - keys, categorySenderRules = categorySenderRules + keys.associateWith { category })
         }
     }
+}
+
+@Serializable
+enum class SimMode { DEFAULT, FIXED, LAST_USED, ASK }
+
+@Serializable
+data class SimPreference(val mode: SimMode = SimMode.DEFAULT, val fixedLine: Int? = null) {
+    fun chosenLine(lastUsed: Int?): Int? = when (mode) {
+        SimMode.FIXED -> fixedLine
+        SimMode.LAST_USED -> lastUsed
+        else -> null
+    }
+    fun requiresExplicitLine() = mode != SimMode.DEFAULT
 }
 
 enum class CategoryScope { EXISTING, FUTURE, ALL }

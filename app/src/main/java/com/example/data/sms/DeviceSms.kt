@@ -24,6 +24,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
+import com.example.domain.SimPreference
+import com.example.domain.SimMode
+import com.example.data.local.UserPreferencesRepository
 
 object DeviceSms {
     fun isDefault(context: Context): Boolean =
@@ -104,6 +108,23 @@ object DeviceSms {
         }
     }
 
+    suspend fun simPreference(context: Context, address: String): SimPreference =
+        UserPreferencesRepository(context).organization.first().simPreferences[numberKey(address)] ?: SimPreference()
+
+    internal suspend fun preferredSubscription(context: Context, address: String): Int? {
+        val policy = simPreference(context, address)
+        if (policy.mode == SimMode.DEFAULT) return null
+        if (policy.mode == SimMode.ASK) error("Choose a SIM in the conversation before sending.")
+        if (policy.mode == SimMode.FIXED) return checkNotNull(policy.fixedLine) { "Choose an active SIM." }
+        val numbers = ContactNotificationRead(context).resolveKeys(address).flatMap(::addressVariants).distinct()
+        val chosen = if (numbers.isEmpty()) null else context.contentResolver.query(
+            Telephony.Sms.Sent.CONTENT_URI, arrayOf(Telephony.Sms.SUBSCRIPTION_ID),
+            "${Telephony.Sms.ADDRESS} IN (${numbers.joinToString(",") { "?" }}) AND ${Telephony.Sms.SUBSCRIPTION_ID} >= 0",
+            numbers.toTypedArray(), "${Telephony.Sms.DATE} DESC, ${Telephony.Sms._ID} DESC"
+        )?.use { if (it.moveToFirst()) it.getInt(0) else null }
+        return checkNotNull(chosen) { "No previous SIM is available. Select a SIM before sending." }
+    }
+
     suspend fun send(
         context: Context, recipient: String, body: String, reactionTo: Long? = null,
         subscriptionId: Int? = null, reportFailure: Boolean = false, retryOf: Long? = null
@@ -117,12 +138,13 @@ object DeviceSms {
 
         // A caller-selected subscription is a contract, not a hint. Never fall back
         // to another SIM if this line disappeared or can no longer be verified.
-        if (subscriptionId != null) {
-            check(activeLines(context).any { it.id == subscriptionId }) {
+        val selected = subscriptionId ?: preferredSubscription(context, recipient)
+        if (selected != null) {
+            check(activeLines(context).any { it.id == selected }) {
                 "The selected SIM is unavailable. Choose an active SIM before sending."
             }
         }
-        val outgoingLine = subscriptionId ?: SubscriptionManager.getDefaultSmsSubscriptionId().takeIf { it >= 0 }
+        val outgoingLine = selected ?: SubscriptionManager.getDefaultSmsSubscriptionId().takeIf { it >= 0 }
         val resolver = context.contentResolver
         val inserted = checkNotNull(resolver.insert(Telephony.Sms.Outbox.CONTENT_URI, ContentValues().apply {
             put(Telephony.Sms.ADDRESS, target)
