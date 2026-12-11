@@ -26,17 +26,23 @@ class CatalogUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
         try {
             val apply = inputData.getBoolean("apply", false)
             val preview = inputData.getBoolean("preview", true)
+            notifier.showCatalogProgress(if (apply) "Preparing catalog" else "Downloading catalog")
             val catalog = if (apply) readPreview(context) ?: error("Refresh the catalog before applying it.")
-                else FilterCatalog.download()
+                else FilterCatalog.download { received, total ->
+                    notifier.showCatalogProgress("Downloading catalog", received, total)
+                }
             val status = if (apply || (!preview && catalog.packages.isEmpty())) {
                 val prefs = UserPreferencesRepository(context)
                 val repo = QuietBoxRepository(QuietBoxDatabase.getInstance(context).quietBoxDao(), prefs, notifier, context)
                 val selected = catalog.selecting(inputData.getStringArray("packages").orEmpty().toSet(),
                     prefs.filterCatalog.first(), prefs.starterCategories)
-                repo.installCatalog(selected, inputData.getBoolean("preserve", true), inputData.getBoolean("reapply", false))
+                repo.installCatalog(selected, inputData.getBoolean("preserve", true), inputData.getBoolean("reapply", false)) { stage, current, total ->
+                    notifier.showCatalogProgress(stage, current.toLong(), total.toLong())
+                }
                 clearPreview(context)
                 "Catalog ${catalog.version} applied."
             } else {
+                notifier.showCatalogProgress("Validating and saving preview")
                 val bytes = Json.encodeToString(FilterCatalog.serializer(), catalog).encodeToByteArray()
                 val file = previewFile(context)
                 val stream = file.startWrite()
@@ -56,6 +62,8 @@ class CatalogUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
             val reason = error.message.orEmpty().take(320).ifBlank { "Try refreshing the catalog again." }
             notifier.showSmsNotice("Filter catalog update failed", reason, LocalNotificationHelper.CHANNEL_CATALOG)
             Result.failure(workDataOf(MESSAGE to reason))
+        } finally {
+            notifier.clearCatalogProgress()
         }
     }
 

@@ -572,9 +572,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     SettingsSection.QA -> Text("QA is maintained in the project repository.")
                                     SettingsSection.INBOX -> {
                                         SettingChoice("Inbox density", prefs.inboxDensity, com.example.data.local.InboxDensity.entries,
-                                            com.example.data.local.InboxDensity::label, update = viewModel::setInboxDensity)
+                                            com.example.data.local.InboxDensity::label, onSelect = viewModel::setInboxDensity)
                                         SettingChoice("Sort conversations", prefs.inboxSort, com.example.data.local.InboxSort.entries,
-                                            com.example.data.local.InboxSort::label, update = viewModel::setInboxSort)
+                                            com.example.data.local.InboxSort::label, onSelect = viewModel::setInboxSort)
                                         SettingChoice("Start screen", if (prefs.home == HomePage.CALLS) HomePage.MESSAGES else prefs.home,
                                             HomePage.entries.filterNot { it == HomePage.CALLS }, HomePage::label, Icons.Outlined.Home, viewModel::setHome)
                                         SettingChoice("Search matching", prefs.searchMatch, SearchMatch.entries, SearchMatch::label, Icons.Outlined.Search, viewModel::setSearchMatch)

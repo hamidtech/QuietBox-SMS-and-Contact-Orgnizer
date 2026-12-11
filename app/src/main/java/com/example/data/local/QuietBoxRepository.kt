@@ -226,21 +226,31 @@ class QuietBoxRepository(
         }
     }
 
-    suspend fun installCatalog(catalog: FilterCatalog, preserve: Boolean, reapply: Boolean) {
+    suspend fun installCatalog(catalog: FilterCatalog, preserve: Boolean, reapply: Boolean,
+        progress: (String, Int, Int) -> Unit = { _, _, _ -> }) {
+        progress("Applying catalog", 0, 2)
         val previous = prefsRepo.filterCatalog.first()
         val baseline = (previous?.rules?.map { it.entity() } ?: QuietBoxDatabase.defaultStarterRules).associateBy { it.name }
         dao.installCatalogRules(catalog.rules.map { it.entity() }, baseline, preserve)
+        progress("Applying catalog", 1, 2)
         prefsRepo.installCatalog(catalog, preserve)
+        progress("Applying catalog", 2, 2)
         if (!reapply) return
         val prefs = prefsRepo.prefsFlow.first()
         val filters = filterSnapshot()
         val feedback = dao.getSpamFeedback()
-        dao.observeAllMessages().first().filterNot { it.filterReason.contains("manually") || it.filterReason.startsWith("Spam candidate") }
-            .forEach { sms ->
+        val messages = dao.observeAllMessages().first()
+            .filterNot { it.filterReason.contains("manually") || it.filterReason.startsWith("Spam candidate") }
+        progress("Reclassifying existing SMS", 0, messages.size)
+        val interval = (messages.size / 100).coerceAtLeast(1)
+        messages.forEachIndexed { index, sms ->
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 val result = evaluateSms(sms.sender, sms.senderHandle, sms.subject, sms.body,
                     MessagePlatform.GOOGLE_MESSAGES, sms.receivedAtMillis, prefs, filters, feedback)
                 dao.updateCatalogClassification(sms.id, result.priority.name, result.reason, result.matchedRuleId, result.matchedRuleName)
+                if ((index + 1) % interval == 0 || index + 1 == messages.size) {
+                    progress("Reclassifying existing SMS", index + 1, messages.size)
+                }
             }
     }
 

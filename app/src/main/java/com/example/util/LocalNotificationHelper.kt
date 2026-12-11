@@ -40,6 +40,7 @@ class LocalNotificationHelper(private val context: Context) {
         const val CHANNEL_FOCUS = "quietbox_focus_shield"
         private const val SMS_ENTRIES = "quietbox.sms.entries"
         private const val SMS_POLICY = "quietbox.sms.policy"
+        private const val CATALOG_PROGRESS_TAG = "filter-catalog-progress"
         private const val SMS_TAG_PREFIX = "incoming-sms-"
         private const val MAX_NOTIFICATION_MESSAGES = 25
         private val smsLock = Any()
@@ -205,7 +206,9 @@ class LocalNotificationHelper(private val context: Context) {
             if (previous != null && Build.VERSION.SDK_INT >= 26 && existingSmsChannel(previous) != channel) {
                 manager.cancel(tag, 0)
             }
-            postConversation(tag, channel, entries, alert = alert && previousEntries.none { it.id == id }, policy = policy)
+            val avatar = NotificationAvatar.forSender(context, address)
+            postConversation(tag, channel, entries, alert = alert && previousEntries.none { it.id == id },
+                policy = policy, avatar = avatar)
         }
     }
 
@@ -235,7 +238,8 @@ class LocalNotificationHelper(private val context: Context) {
     @SuppressLint("MissingPermission")
     private fun postConversation(
         tag: String, channel: String, entries: List<SmsEntry>, alert: Boolean,
-        policy: CategoryNotificationPolicy = CategoryNotificationPolicy()
+        policy: CategoryNotificationPolicy = CategoryNotificationPolicy(),
+        avatar: android.graphics.Bitmap? = null
     ) {
         if (!hasNotificationPermission() || entries.isEmpty()) return
         val latest = entries.last()
@@ -269,6 +273,7 @@ class LocalNotificationHelper(private val context: Context) {
                 putParcelableArrayList(SMS_ENTRIES, ArrayList(entries.map(SmsEntry::toBundle)))
                 putBundle(SMS_POLICY, policy.toBundle())
             })
+        (avatar ?: NotificationAvatar.brand(context))?.let { message.setLargeIcon(it) }
         if (!alert) message.setSilent(true)
         if (alert && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             val sound = if (policy.sound != false) NotificationCompat.DEFAULT_SOUND else 0
@@ -339,7 +344,8 @@ class LocalNotificationHelper(private val context: Context) {
                 if (remaining.size == entries.size) return@forEach
                 if (remaining.isEmpty()) manager.cancel(active.tag, active.id)
                 else postConversation(active.tag, existingSmsChannel(active.notification) ?: CHANNEL_SMS,
-                    remaining, alert = false, policy = savedPolicy(active.notification))
+                    remaining, alert = false, policy = savedPolicy(active.notification),
+                    avatar = NotificationAvatar.fromExisting(context, active.notification))
             }
         }
     }
@@ -401,6 +407,30 @@ class LocalNotificationHelper(private val context: Context) {
             NotificationManagerCompat.from(context).notify(title, preview.hashCode(), notification)
         } catch (_: SecurityException) {
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun showCatalogProgress(stage: String, current: Long = 0, total: Long? = null) {
+        if (!hasNotificationPermission()) return
+        val percent = total?.takeIf { it > 0 }?.let {
+            ((current.coerceIn(0, it).toDouble() / it.toDouble()) * 100).toInt()
+        }
+        val builder = NotificationCompat.Builder(context, CHANNEL_CATALOG)
+            .setSmallIcon(R.drawable.ic_stat_quietbox)
+            .setContentTitle("Filter catalog")
+            .setContentText(if (percent == null) stage else "$stage · $percent%")
+            .setProgress(if (percent == null) 0 else 100, percent ?: 0, percent == null)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setOngoing(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        try {
+            NotificationManagerCompat.from(context).notify(CATALOG_PROGRESS_TAG, 0, builder.build())
+        } catch (_: SecurityException) { }
+    }
+
+    fun clearCatalogProgress() {
+        NotificationManagerCompat.from(context).cancel(CATALOG_PROGRESS_TAG, 0)
     }
 
     @SuppressLint("MissingPermission")
