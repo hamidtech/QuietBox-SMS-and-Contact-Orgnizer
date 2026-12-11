@@ -491,7 +491,9 @@ wait_for_text("QuietBox", exact=True)
 tap_description("Settings")
 tap_settings_item("Local backup")
 tap("Create local backup", exact=True)
-wait_for_text("Backup ready.", exact=True)
+# The export actions are only available once a backup file exists. The status
+# text can be below the scroll viewport on a compact emulator.
+wait_for_text("Save to Files", exact=True)
 wait_for_text("Share backup", exact=True)
 wait_for_text("Import backup", exact=True)
 
