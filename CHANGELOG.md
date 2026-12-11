@@ -14,6 +14,7 @@
 - Add persistent timed mute and dated future-only category assignments.
 - Add optional encrypted local backup, opt-in SMS archive and non-transmitting historical restore.
 - Add device-authenticated app lock, Basic/Advanced rule matching previews and lighter SMS synchronization.
+- Add Quick Message home-screen widget, contact SIM preferences, and in-chat date/content search filters. Prepare five contact-header design alternatives for review.
 - Changes are development work, not a released or verified APK; see [handoff](Docs/Development/Handoff.md) for test evidence and remaining checks.
 
 ## 2.9.0-rc.3 · Release candidate

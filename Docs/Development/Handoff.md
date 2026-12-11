@@ -1,5 +1,14 @@
 # QuietBox release and backlog handoff
 
+## 3.0 second follow-up batch — 2026-12-11
+
+- 737d0c4: Quick Message widget with manual recipient / favorite contact picker, exact-number deep link and composer focus. One recipient per widget; name displayed, no automatic sending; launcher/device evidence pending.
+- 2b4c6ea: persistent contact SIM policy (system default/fixed/last-used/ask); verified number membership, explicit selected-line validation, draft preservation for quick notification replies that require SIM choice.
+- 2abc180: date range, jump-to-date and links/phone/OTP filters; restore fixed SIM as Ask to avoid reusing device-local subscription IDs; restrict sync deletion to pre-snapshot IDs.
+- [D01/D20/D23 review concepts](../UX/QuietBox-3.0-Decision-Review.md) are ready for owner discussion, not approved code changes.
+
+CI #158 passed unit tests, lint and APK build at 30c67a3; emulator result was still running when this batch was prepared. Test the final exact head; do not infer acceptance from the earlier build. Remaining incomplete: native conversation notification/shortcut and bubbles, true paging and measured benchmarks, full rule history/rollback, selected-message category assignment, independent labeled spam validation, full configuration backup completeness and restore recovery, accessibility/onboarding and real-device QA. Keep tracking issues open. No merge or signed stable release.
+
 ## 3.0 follow-up implementation — 2026-12-11
 
 CI #157 (ce47d6f) failed Kotlin compilation: nullable LongArray.orEmpty() in NotificationDeleteActivity was invalid; emulator tests did not run. The follow-up fixes those compile errors and includes further increments:
