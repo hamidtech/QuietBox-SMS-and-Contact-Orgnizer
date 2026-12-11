@@ -60,8 +60,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.AddReaction
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import com.example.util.SensitiveClipboard
 import com.example.domain.ChatOptions
 import com.example.domain.ReactionGesture
 import androidx.compose.material3.*
@@ -222,7 +221,7 @@ fun SmsComposer(
     var numberMenu by remember { mutableStateOf(false) }
     var searchMode by rememberSaveable(defaultSearch) { mutableStateOf(defaultSearch) }
     val matcher = remember(search, searchMode) { MessageSearch(search, searchMode) }
-    val clipboard = LocalClipboardManager.current
+    // Treat copied SMS text as sensitive even if it is not recognized as an OTP.
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     androidx.activity.compose.BackHandler(enabled = searchOpen) {
         searchOpen = false
@@ -541,7 +540,7 @@ fun SmsComposer(
                             isStarred = message.id in starred,
                             onStar = { onStar(message.id) },
                             onDelete = { onDelete(message) },
-                            onRetry = if (message.isFailed && !sending && !readOnly) ({ selected -> onRetry(message, selected) }) else null,
+                            onRetry = if (!message.isIncoming && !sending && !readOnly) ({ selected -> onRetry(message, selected) }) else null,
                             onForward = { onForward(message.body) },
                             onQuote = if (readOnly || !DeviceSms.canSendTo(message.address) || message.body.isBlank()) null else ({
                                 val quote = SmsReply.prefix(message.body)
@@ -551,7 +550,7 @@ fun SmsComposer(
                                     keyboard?.show()
                                 } else onQuoteTo(message.address, quote)
                             }),
-                            onCopy = { clipboard.setText(AnnotatedString(it)) },
+                            onCopy = { SensitiveClipboard.copy(context, it) },
                             onRestore = if (readOnly && onRestoreSpam != null) ({ onRestoreSpam(message.id) }) else null,
                             onSpamCandidate = if (!readOnly && message.isIncoming) ({
                                 context.startActivity(SpamCandidateActivity.intent(context, message.id, fromNotification = false))
@@ -689,7 +688,7 @@ fun SmsComposer(
                         }
                     }
                 }
-                if (body.isNotBlank()) Text("${smsLength[2]} remaining · ${smsLength[0]} SMS",
+                if (body.isNotBlank() && (smsLength[0] > 1 || smsLength[2] <= 20)) Text("${smsLength[1]} units · ${smsLength[2]} remaining · ${smsLength[0]} SMS",
                     Modifier.padding(start = 68.dp, bottom = 4.dp), style = MaterialTheme.typography.labelSmall)
             } else if (!searchOpen) {
                 Text("This sender cannot receive replies.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
@@ -742,9 +741,20 @@ private fun MessageBubble(
 ) {
     val colors = MaterialTheme.colorScheme
     val incoming = message.isIncoming
+    var sendUnknown by remember(message.id, message.type, message.dateMillis) {
+        mutableStateOf(message.isSendUnknown())
+    }
+    LaunchedEffect(message.id, message.type, message.dateMillis) {
+        if (message.type == Telephony.Sms.MESSAGE_TYPE_OUTBOX && !sendUnknown) {
+            val deadline = message.dateMillis + DeviceSmsMessage.SEND_CONFIRMATION_TIMEOUT_MILLIS
+            kotlinx.coroutines.delay((deadline - System.currentTimeMillis()).coerceAtLeast(0))
+            sendUnknown = message.isSendUnknown()
+        }
+    }
     val status = when {
         message.isDelivered -> "Delivered"
-        message.isFailed -> "Not sent"
+        message.isFailed -> "Failed"
+        sendUnknown -> "Unknown"
         message.type == Telephony.Sms.MESSAGE_TYPE_SENT -> "Sent"
         message.type == Telephony.Sms.MESSAGE_TYPE_DRAFT -> "Draft"
         !incoming -> "Sending"
@@ -752,6 +762,15 @@ private fun MessageBubble(
     }
     var showMenu by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
+    var confirmRetry by remember(message.id) { mutableStateOf(false) }
+    var retryLine by remember(message.id) { mutableStateOf<Int?>(null) }
+    if (confirmRetry && onRetry != null) AlertDialog(
+        onDismissRequest = { confirmRetry = false },
+        title = { Text("Send again?") },
+        text = { Text("The previous SMS or some of its parts may already have reached the recipient. Sending again can create duplicates.") },
+        confirmButton = { TextButton(onClick = { confirmRetry = false; onRetry(retryLine) }) { Text("Send again") } },
+        dismissButton = { TextButton(onClick = { confirmRetry = false }) { Text("Cancel") } }
+    )
     if (showDetails) SmsMessageDetails(message, like, lines, status) { showDetails = false }
     var showLines by remember { mutableStateOf(false) }
     val currentReaction by rememberUpdatedState(onReact)
@@ -837,14 +856,14 @@ private fun MessageBubble(
                 }
             }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false; showLines = false }) {
-                    if (onRetry != null) {
+                    if (onRetry != null && (message.isFailed || sendUnknown)) {
                         DropdownMenuItem(text = { Text("Retry", color = colors.error) }, onClick = {
-                            showMenu = false; onRetry(null)
+                            showMenu = false; retryLine = null; confirmRetry = true
                         })
                         if (lines.isNotEmpty()) DropdownMenuItem(text = { Text("Retry with another SIM") }, onClick = { showLines = true })
                         if (showLines) lines.forEach { line ->
                             DropdownMenuItem(text = { Text(line.label) }, onClick = {
-                                showMenu = false; showLines = false; onRetry(line.id)
+                                showMenu = false; showLines = false; retryLine = line.id; confirmRetry = true
                             })
                         }
                     }
@@ -906,8 +925,8 @@ private fun MessageBubble(
                 )
                 if (isStarred) Text("★", Modifier.semantics { contentDescription = "Starred" }, color = colors.primary)
                 when (status) {
-                    "Not sent" -> IconButton(onClick = { showMenu = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Default.Close, "Not sent", Modifier.size(16.dp), tint = colors.error)
+                    "Failed" -> IconButton(onClick = { showMenu = true }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Default.Close, "Failed", Modifier.size(16.dp), tint = colors.error)
                     }
                     "Sent", "Delivered" -> Icon(
                         if (message.isDelivered) Icons.Default.DoneAll else Icons.Default.Check,

@@ -39,6 +39,7 @@ class LocalNotificationHelper(private val context: Context) {
         const val CHANNEL_CATALOG = "quietbox_catalog_status"
         const val CHANNEL_FOCUS = "quietbox_focus_shield"
         private const val SMS_ENTRIES = "quietbox.sms.entries"
+        private const val SMS_POLICY = "quietbox.sms.policy"
         private const val SMS_TAG_PREFIX = "incoming-sms-"
         private const val MAX_NOTIFICATION_MESSAGES = 25
         private val smsLock = Any()
@@ -213,6 +214,24 @@ class LocalNotificationHelper(private val context: Context) {
     private fun existingSmsChannel(notification: android.app.Notification?): String? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) notification?.channelId else null
 
+    private fun CategoryNotificationPolicy.toBundle() = Bundle().apply {
+        enabled?.let { putBoolean("enabled", it) }
+        vibration?.let { putBoolean("vibration", it) }
+        preview?.let { putBoolean("preview", it) }
+        muted?.let { putBoolean("muted", it) }
+        sound?.let { putBoolean("sound", it) }
+        importance?.let { putString("importance", it.name) }
+    }
+
+    private fun savedPolicy(notification: android.app.Notification): CategoryNotificationPolicy {
+        val data = notification.extras?.getBundle(SMS_POLICY) ?: return CategoryNotificationPolicy()
+        fun value(key: String) = if (data.containsKey(key)) data.getBoolean(key) else null
+        return CategoryNotificationPolicy(value("enabled"), value("vibration"), value("preview"),
+            value("muted"), value("sound"), data.getString("importance")?.let { name ->
+                CategoryNotificationImportance.entries.firstOrNull { it.name == name }
+            })
+    }
+
     @SuppressLint("MissingPermission")
     private fun postConversation(
         tag: String, channel: String, entries: List<SmsEntry>, alert: Boolean,
@@ -246,7 +265,10 @@ class LocalNotificationHelper(private val context: Context) {
             .setAutoCancel(true)
             .setAllowSystemGeneratedContextualActions(false)
             .setOnlyAlertOnce(!alert)
-            .addExtras(Bundle().apply { putParcelableArrayList(SMS_ENTRIES, ArrayList(entries.map(SmsEntry::toBundle))) })
+            .addExtras(Bundle().apply {
+                putParcelableArrayList(SMS_ENTRIES, ArrayList(entries.map(SmsEntry::toBundle)))
+                putBundle(SMS_POLICY, policy.toBundle())
+            })
         if (!alert) message.setSilent(true)
         if (alert && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             val sound = if (policy.sound != false) NotificationCompat.DEFAULT_SOUND else 0
@@ -316,7 +338,8 @@ class LocalNotificationHelper(private val context: Context) {
                 val remaining = entries.filterNot { it.id in ids }
                 if (remaining.size == entries.size) return@forEach
                 if (remaining.isEmpty()) manager.cancel(active.tag, active.id)
-                else postConversation(active.tag, existingSmsChannel(active.notification) ?: CHANNEL_SMS, remaining, alert = false)
+                else postConversation(active.tag, existingSmsChannel(active.notification) ?: CHANNEL_SMS,
+                    remaining, alert = false, policy = savedPolicy(active.notification))
             }
         }
     }

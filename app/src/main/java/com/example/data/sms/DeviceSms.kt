@@ -115,6 +115,13 @@ object DeviceSms {
         val target = replyAddress(recipient)
         require(target != null && body.isNotBlank()) { "Enter a phone number and a message." }
 
+        // A caller-selected subscription is a contract, not a hint. Never fall back
+        // to another SIM if this line disappeared or can no longer be verified.
+        if (subscriptionId != null) {
+            check(activeLines(context).any { it.id == subscriptionId }) {
+                "The selected SIM is unavailable. Choose an active SIM before sending."
+            }
+        }
         val outgoingLine = subscriptionId ?: SubscriptionManager.getDefaultSmsSubscriptionId().takeIf { it >= 0 }
         val resolver = context.contentResolver
         val inserted = checkNotNull(resolver.insert(Telephony.Sms.Outbox.CONTENT_URI, ContentValues().apply {
@@ -244,7 +251,14 @@ private object SendProgress {
         }
         val updated = context.contentResolver.update(uri, values,
             "${Telephony.Sms.TYPE} = ?", arrayOf(Telephony.Sms.MESSAGE_TYPE_OUTBOX.toString()))
-        preferences.edit().remove(key).commit()
+        // Preserve the terminal journal when the provider could not be updated.
+        // Recovery can retry reconciliation without resubmitting any SMS.
+        if (updated > 0) preferences.edit().remove(key).commit()
+        else {
+            val current = context.contentResolver.query(uri, arrayOf(Telephony.Sms.TYPE), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getInt(0) else null }
+            if (current != Telephony.Sms.MESSAGE_TYPE_OUTBOX) preferences.edit().remove(key).commit()
+        }
         return if (type == Telephony.Sms.MESSAGE_TYPE_FAILED) updated else 0
     }
 }

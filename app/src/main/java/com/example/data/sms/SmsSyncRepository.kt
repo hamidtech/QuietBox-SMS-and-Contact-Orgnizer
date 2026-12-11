@@ -257,4 +257,12 @@ data class DeviceSmsMessage(
     val isIncoming: Boolean get() = type == Telephony.Sms.MESSAGE_TYPE_INBOX
     val isDelivered: Boolean get() = type == Telephony.Sms.MESSAGE_TYPE_SENT && status == Telephony.Sms.STATUS_COMPLETE
     val isFailed: Boolean get() = type == Telephony.Sms.MESSAGE_TYPE_FAILED
+    fun isSendUnknown(now: Long = System.currentTimeMillis()): Boolean =
+        type == Telephony.Sms.MESSAGE_TYPE_OUTBOX && now >= dateMillis &&
+            now - dateMillis >= SEND_CONFIRMATION_TIMEOUT_MILLIS
+
+    companion object {
+        // This is a UI uncertainty threshold, not a carrier failure or resend timer.
+        const val SEND_CONFIRMATION_TIMEOUT_MILLIS = 120_000L
+    }
 }

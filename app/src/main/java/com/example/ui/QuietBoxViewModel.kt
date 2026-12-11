@@ -1083,14 +1083,15 @@ class QuietBoxViewModel(
 
     fun retrySms(message: DeviceSmsMessage, line: Int?) {
         val address = _draftRecipient.value ?: return
-        if (_sending.value || _conversation.value.none { it.id == message.id && it.isFailed }) return
+        val current = _conversation.value.firstOrNull { it.id == message.id } ?: return
+        if (_sending.value || (!current.isFailed && !current.isSendUnknown())) return
         _sending.value = true
         _sendError.value = null
         viewModelScope.launch {
             val app = getApplication<Application>()
             try {
                 DeviceSms.send(app, message.address, message.body, message.reactionTo,
-                    subscriptionId = line ?: message.subscriptionId, retryOf = message.id)
+                    subscriptionId = line ?: message.subscriptionId, retryOf = message.id.takeIf { current.isFailed })
             } catch (error: RuntimeException) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 _sendError.value = "Retry failed. Check the conversation before sending again."

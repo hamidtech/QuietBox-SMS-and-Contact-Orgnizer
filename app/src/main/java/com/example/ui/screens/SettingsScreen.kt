@@ -114,7 +114,7 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
         val welcome = stringResource(R.string.qb_replay_welcome)
         val showWelcome = welcome.contains(needle, ignoreCase = true) ||
             "welcome onboarding introduction راهنما شروع".contains(needle, ignoreCase = true)
-        val matches = SettingsSection.entries.filterNot { it == SettingsSection.FILTER_UPDATES }.filter { section ->
+        val matches = SettingsSection.entries.filterNot { it == SettingsSection.FILTER_UPDATES || it == SettingsSection.QA }.filter { section ->
             val keywords = when (section) {
                 SettingsSection.CONVERSATIONS -> "reply quote reaction chat wallpaper"
                 SettingsSection.APPEARANCE -> "color background wallpaper theme"

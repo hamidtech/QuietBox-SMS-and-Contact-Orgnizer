@@ -2,12 +2,8 @@ package com.example.data.sms
 
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.PersistableBundle
 import android.provider.Telephony
 import androidx.core.app.RemoteInput
 import androidx.room.withTransaction
@@ -98,13 +94,7 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                     }
                     ACTION_COPY_SMS_OTP -> {
                         val code = VerificationCode.find(sms.body) ?: return@launch
-                        val clip = ClipData.newPlainText("Verification code", code)
-                        if (Build.VERSION.SDK_INT >= 24) {
-                            clip.description.extras = PersistableBundle().apply {
-                                putBoolean("android.content.extra.IS_SENSITIVE", true)
-                            }
-                        }
-                        app.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                        com.example.util.SensitiveClipboard.copy(app, code, "Verification code")
                     }
                 }
             } catch (error: Exception) {
