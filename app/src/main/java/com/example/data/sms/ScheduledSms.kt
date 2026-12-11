@@ -55,8 +55,8 @@ object SmsSchedule {
     // Product approval of the release tolerance remains an explicit gate.
     internal const val DISPATCH_TOLERANCE_MILLIS = 120_000L
 
-    internal fun missedDeadline(sendAt: Long, now: Long, afterBoot: Boolean = false): Boolean =
-        now >= sendAt && (afterBoot || now - sendAt > DISPATCH_TOLERANCE_MILLIS)
+    internal fun missedDeadline(sendAt: Long, now: Long): Boolean =
+        now >= sendAt && now - sendAt > DISPATCH_TOLERANCE_MILLIS
 
     private val submitting = mutableSetOf<String>()
 
@@ -216,7 +216,7 @@ object SmsSchedule {
         list(context).forEach { sms ->
             when {
                 sms.status == ScheduledSmsStatus.PENDING &&
-                    missedDeadline(sms.sendAt, System.currentTimeMillis(), afterBoot) -> markOverdue(context, sms)
+                    missedDeadline(sms.sendAt, System.currentTimeMillis()) -> markOverdue(context, sms)
                 sms.status == ScheduledSmsStatus.PENDING -> arm(context, sms)
                 sms.status in setOf(ScheduledSmsStatus.SUBMITTING, ScheduledSmsStatus.UNKNOWN) -> {
                     reconcileAttempt(context, sms.id, sms.revision)

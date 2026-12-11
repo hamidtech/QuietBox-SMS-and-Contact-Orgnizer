@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tutorial_title">Interactive tutorial</string>
+    <string name="tutorial_search_terms">tutorial training demo practice</string>
+    <string name="tutorial_try">Try the tutorial</string>
+    <string name="tutorial_continue">Continue</string>
+    <string name="tutorial_steps">Step %1$d of %2$d</string>
+    <string name="tutorial_access">SMS access and notifications</string>
+    <string name="tutorial_access_detail">Set QuietBox as your default SMS app to receive, send and organize SMS. Android also controls whether QuietBox may show alerts. Your messages stay on the device. QuietBox supports text SMS. This offline practice uses sample messages and requests no permissions.</string>
+    <string name="tutorial_categories">Find a category</string>
+    <string name="tutorial_categories_detail">Open Banking in the practice Inbox, then return to the Inbox.</string>
+    <string name="tutorial_banking">Banking</string>
+    <string name="tutorial_sample_inbox">Practice Inbox</string>
+    <string name="tutorial_return_inbox">Return to Inbox</string>
+    <string name="tutorial_bank_sample">Example Bank · Demo transfer of 12.50 complete.</string>
+    <string name="tutorial_spam">Spam</string>
+    <string name="tutorial_spam_detail">Review the demo offer, mark the sample as Spam, then undo the change.</string>
+    <string name="tutorial_offer_sample">Demo offer · Visit example.invalid for a sample discount.</string>
+    <string name="tutorial_review">Review sample message</string>
+    <string name="tutorial_marked">Sample moved to Spam.</string>
+    <string name="tutorial_undo">Undo</string>
+    <string name="tutorial_cancel">Cancel</string>
+    <string name="tutorial_finish">Finish tutorial</string>
+</resources>

@@ -1,6 +1,6 @@
 # Interactive Tutorial
 
-[User story](../UserStories/interactive-tutorial.md) · **Lifecycle** Pilot design review
+[User story](../UserStories/interactive-tutorial.md) · **Lifecycle** Approved, implementation pending
 
 ```mermaid
 sequenceDiagram

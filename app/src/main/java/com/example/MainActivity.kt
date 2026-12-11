@@ -38,6 +38,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -63,6 +64,7 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -195,6 +197,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
         viewModel.onContactsPermissionUpdated()
     }
     var replayWelcome by rememberSaveable { mutableStateOf(false) }
+    var replayTutorial by rememberSaveable { mutableStateOf(false) }
     var showGroups by rememberSaveable { mutableStateOf(false) }
     if (showGroups) {
         val groupTimeline by viewModel.groupTimeline.collectAsStateWithLifecycle()
@@ -215,6 +218,14 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
             com.example.ui.screens.WelcomeScreen(finishing = false, onFinish = { replayWelcome = false })
+        }
+    }
+    if (replayTutorial) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { replayTutorial = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            com.example.ui.screens.InteractiveTutorial(onExit = { replayTutorial = false })
         }
     }
     val navController = rememberNavController()
@@ -528,6 +539,57 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                         allowed = categories.map { it.id }.toSet()
                                     )
                                 }
+                                var categorySender by rememberSaveable(recipient) { mutableStateOf<String?>(null) }
+                                var senderCategory by rememberSaveable(recipient) { mutableStateOf<String?>(null) }
+                                categorySender?.let { sender ->
+                                    val selectedId = senderCategory
+                                    if (selectedId == null) {
+                                        val hierarchy = remember(categories) { com.example.domain.CategoryHierarchy.fromLegacy(categories) }
+                                        com.example.ui.screens.CategoryPicker(
+                                            hierarchy, com.example.data.local.CategoryNavigationState(),
+                                            organization.categorySenderRules[DeviceSms.numberKey(sender)], emptyMap(),
+                                            onDismiss = { categorySender = null },
+                                            onChoose = { id ->
+                                                if (id == null) {
+                                                    viewModel.moveConversations(listOf(sender), null, com.example.domain.CategoryScope.ALL)
+                                                    categorySender = null
+                                                } else senderCategory = id
+                                            },
+                                            allowed = categories.map { it.id }.toSet()
+                                        )
+                                    } else {
+                                        fun apply(scope: com.example.domain.CategoryScope) {
+                                            viewModel.moveConversations(listOf(sender), selectedId, scope)
+                                            senderCategory = null
+                                            categorySender = null
+                                        }
+                                        androidx.compose.material3.AlertDialog(
+                                            onDismissRequest = { senderCategory = null },
+                                            title = { Text(stringResource(R.string.qb_header_category)) },
+                                            text = {
+                                                Column {
+                                                    Text(android.text.BidiFormatter.getInstance().unicodeWrap(sender))
+                                                    TextButton(onClick = { apply(com.example.domain.CategoryScope.FUTURE) }) {
+                                                        Text(stringResource(R.string.qb_header_category_future))
+                                                    }
+                                                    TextButton(onClick = { apply(com.example.domain.CategoryScope.ALL) }) {
+                                                        Text(stringResource(R.string.qb_header_category_all))
+                                                    }
+                                                }
+                                            },
+                                            confirmButton = {
+                                                TextButton(onClick = { apply(com.example.domain.CategoryScope.EXISTING) }) {
+                                                    Text(stringResource(R.string.qb_header_category_existing))
+                                                }
+                                            },
+                                            dismissButton = {
+                                                TextButton(onClick = { senderCategory = null }) {
+                                                    Text(stringResource(R.string.welcome_back))
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
                                 SmsComposer(
                                     simPreference = organization.simPreferences[DeviceSms.numberKey(recipient.ifBlank { newDraftRecipient })]
                                         ?: com.example.domain.SimPreference(),
@@ -578,6 +640,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     onReadingPosition = viewModel::saveReadingPosition,
                                     onDeleteSelected = viewModel::stageDeviceDeletes,
                                     onAssignCategory = { categoryMessage = it },
+                                    onCategorizeSender = { categorySender = it },
                                     explainClassification = viewModel::explainMessageClassification,
                                     onDismiss = ::closeChat
                                 )
@@ -587,6 +650,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             SettingsHome(
                                 onOpen = { navController.navigate(SettingsDetailRoute(it.name)) },
                                 onWelcome = { replayWelcome = true },
+                                onTutorial = { replayTutorial = true },
                                 onBack = { navController.popBackStack() }
                             )
                         }

@@ -1,6 +1,6 @@
 # Interactive Tutorial Research
 
-**Decision status** — Research complete on November 30, 2026. D30 approves an optional, skippable and replayable tour in principle. Issue #21 tracks the remaining interaction review. The shipped Welcome carousel introduces QuietBox. The synthetic pilot below is a design proposal.
+**Decision status** — Research complete on November 30, 2026. The owner approved the three-step offline synthetic tutorial on 2026-12-12. Issue #21 tracks implementation and acceptance. The shipped Welcome carousel introduces QuietBox separately.
 
 ## QuietBox constraints
 
@@ -52,20 +52,21 @@ The interaction-design guidance informed reversible progression and reduced moti
 | Persian layout, accessibility and reduced motion | Titles and actions remain legible and ordered at 200% font scaling, in RTL, in dark/light modes and with animations disabled. | Compose accessibility checks and manual TalkBack, Switch Access and hardware Back. [Compose accessibility tests](https://developer.android.com/develop/ui/compose/accessibility/testing) |
 | Feature changes and preview performance | Stable IDs let old state survive feature edits. No anchor measurement while inactive and no material startup regression on a low-range device. | Unit test for version/ID reconciliation; compare startup and frame timing with tour off and active. |
 
-## Synthetic pilot proposal for issue #21
+## Approved synthetic tutorial for issue #21
 
-**Entry.** Offer **Try the tutorial** and **Continue** when Welcome finishes. Continue opens ordinary QuietBox and records that this version’s invitation has been shown. If the owner chooses the full replay design, a searchable **Interactive tutorial** entry in Settings opens the same pilot independently of Welcome replay.
+**Entry.** Offer **Try the tutorial** and **Continue** when Welcome finishes. Continue opens ordinary QuietBox and records that this version’s invitation has been shown. A searchable **Interactive tutorial** entry in Settings replays the complete tutorial independently of Welcome replay.
 
 | Step | Skill | Practice fixture and observable result |
 | --- | --- | --- |
 | Access and privacy | Understand what the SMS role and notification permission enable. | Show explanation cards for Android access, on-device handling and the distinction between SMS and unsupported MMS. Next advances without opening an Android permission prompt. |
 | Find a category | Open Explorer and return to All. | Show a fictional bank sender at `+1 202-555-0101` with “Demo transfer of 12.50 complete.” Tap the category shortcut and choose Banking. The filtered demo shows the bank row. Back returns to the demo Inbox. |
-| Review Spam | Open full text and see the scope of a decision. | Show `+1 202-555-0102` with synthetic mixed text, “پیشنهاد آزمایشی — Demo offer at example.invalid”. Open the simulated **Spam** action. Cancel leaves both demo rows in place. If confirmation is included in the pilot, it changes only temporary demo state and offers Undo. |
-| Finish | Return to the app and find help again. | Finish or Skip returns to the entry point’s normal destination. Replay begins with fresh demo state. |
+| Review Spam | Open full text and see the scope of a decision. | Show `+1 202-555-0102` with synthetic mixed text, “پیشنهاد آزمایشی — Demo offer at example.invalid”. Open the simulated **Spam** action. Cancel leaves both demo rows in place. Confirm changes only temporary demo state and lets the user practice Undo. |
+
+Finish or Skip returns to the entry point’s normal destination. Replay begins with fresh demo state.
 
 Use the same control labels and available touch targets as QuietBox. Each step offers Back and Skip, and the demonstration can use a focusable description and Continue when an action target is hidden or impractical. Respect system font scale, RTL/LTR and reduced motion. All fixtures are bundled and work offline. The pilot must neither read device SMS or contacts nor call provider mutations, real rule actions or permission launchers.
 
-**Owner review.** Confirm the order, whether Settings replay starts the whole pilot or offers individual topics, and whether the simulated Spam step ends at Cancel or also shows reversible confirmation. The proposal keeps future tutorial revisions discoverable from Settings without repeating the initial invitation. Verify API 24 and API 36, 200% font scale, Persian and English, dark and light, rotation, offline access, Skip at every step and no production-state changes. Implementation and device results remain pending. [Issue #21](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/21)
+**Verification.** Keep future tutorial revisions discoverable from Settings without repeating the initial invitation. Verify API 24 and API 36, 200% font scale, Persian and English, dark and light, rotation, offline access, Skip at every step and no production-state changes. Implementation and device results remain pending. [Issue #21](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/21)
 
 ---
 

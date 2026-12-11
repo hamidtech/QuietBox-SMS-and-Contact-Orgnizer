@@ -13,7 +13,7 @@
 
 1. Save exact destination and text.
 2. Enqueue persistent WorkManager work for the requested time.
-3. Submit when Android runs the eligible work within the provisional dispatch tolerance. A missed send time produces an Overdue entry for review.
+3. Submit when Android runs the eligible work within the two-minute dispatch tolerance. A missed send time produces an Overdue entry for review.
 4. Reconcile the schedule with the exact outgoing SMS attempt. A confirmation moves it out of the queue. Failed and Unknown outcomes remain visible for review.
 
 ## Alternative flows
@@ -22,7 +22,7 @@ Edit the body or time, Cancel or use Send Now from the applicable queue. An Over
 
 ## Failure scenarios
 
-Android may defer WorkManager jobs under battery and background restrictions. The current two-minute dispatch tolerance is provisional. Boot recovery puts a past-due Pending entry in Overdue. If the role or selected SIM becomes unavailable, a submission can require attention. If a submission is interrupted and its outcome cannot be proven, QuietBox keeps it as Unknown without retrying it automatically. Worker tasks and notification actions check the schedule revision after an edit. Recovery and device acceptance remain tracked in #82. Carrier delivery has separate evidence.
+Android may defer WorkManager jobs under battery and background restrictions. The two-minute dispatch tolerance applies during normal dispatch and boot recovery. Boot recovery puts a Pending entry in Overdue when the tolerance has elapsed. If the role or selected SIM becomes unavailable, a submission can require attention. If a submission is interrupted and its outcome cannot be proven, QuietBox keeps it as Unknown without retrying it automatically. Worker tasks and notification actions check the schedule revision after an edit. Recovery and device acceptance remain tracked in #82. Carrier delivery has separate evidence.
 
 ## Acceptance criteria
 

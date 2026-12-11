@@ -95,7 +95,12 @@ enum class SettingsSection(val title: Int, val detail: Int, val group: SettingsG
 }
 
 @Composable
-fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcome: () -> Unit) {
+fun SettingsHome(
+    onOpen: (SettingsSection) -> Unit,
+    onBack: () -> Unit,
+    onWelcome: () -> Unit,
+    onTutorial: () -> Unit = {}
+) {
     var query by rememberSaveable { mutableStateOf("") }
     SettingsPage(
         stringResource(R.string.qb_settings), onBack,
@@ -113,6 +118,9 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
         val welcome = stringResource(R.string.qb_replay_welcome)
         val showWelcome = welcome.contains(needle, ignoreCase = true) ||
             "welcome onboarding introduction راهنما شروع".contains(needle, ignoreCase = true)
+        val tutorial = stringResource(R.string.tutorial_title)
+        val showTutorial = listOf(tutorial, stringResource(R.string.tutorial_search_terms))
+            .any { it.contains(needle, ignoreCase = true) }
         val matches = SettingsSection.entries.filterNot { it == SettingsSection.FILTER_UPDATES }.filter { section ->
             val keywords = when (section) {
                 SettingsSection.CONVERSATIONS -> "reply quote reaction chat wallpaper"
@@ -127,13 +135,14 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
             listOf(stringResource(section.title), stringResource(section.detail), keywords)
                 .any { it.contains(needle, ignoreCase = true) }
         }
-        if (matches.isEmpty() && !showWelcome) {
+        if (matches.isEmpty() && !showWelcome && !showTutorial) {
             Text(stringResource(R.string.qb_settings_no_results), style = MaterialTheme.typography.bodyMedium)
         }
         SettingsGroup.entries.forEach { group ->
             val sections = matches.filter { it.group == group }
             val includeWelcome = group == SettingsGroup.APP && showWelcome
-            if (sections.isNotEmpty() || includeWelcome) {
+            val includeTutorial = group == SettingsGroup.APP && showTutorial
+            if (sections.isNotEmpty() || includeWelcome || includeTutorial) {
                 Text(
                     stringResource(group.title),
                     Modifier.padding(start = 8.dp, top = 8.dp),
@@ -150,6 +159,9 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
                     }
                     if (includeWelcome) {
                         SettingsLink(welcome, vector = Icons.Outlined.HelpOutline, onClick = onWelcome)
+                    }
+                    if (includeTutorial) {
+                        SettingsLink(tutorial, vector = Icons.Outlined.HelpOutline, onClick = onTutorial)
                     }
                 }
             }

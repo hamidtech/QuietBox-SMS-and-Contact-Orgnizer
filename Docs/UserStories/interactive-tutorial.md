@@ -1,19 +1,19 @@
 # Interactive Tutorial
 
-**Feature ID** `interactive-tutorial` · **Lifecycle** Pilot design review · [Sequence diagram](../SequenceDiagrams/interactive-tutorial.md)
+**Feature ID** `interactive-tutorial` · **Lifecycle** Approved, implementation pending · [Sequence diagram](../SequenceDiagrams/interactive-tutorial.md)
 
 | Field | Value |
 | --- | --- |
 | Actor | Android device owner using QuietBox |
 | User goal | Practice QuietBox controls on synthetic examples at my own pace. |
-| Preconditions | D30 approves optional participation, skipping and replay. The pilot interaction requires owner review in #21 before app integration. |
+| Preconditions | D30 and #21 approve the three-step offline tutorial and optional participation. |
 | Trigger | Accept the invitation or replay from Settings. |
 
 ## Main flow
 
-1. Offer the pilot after Welcome. Continue to ordinary setup or Inbox when the user skips.
-2. Practice browsing a category and previewing a Spam decision using the bundled examples. Explain SMS role, notification permission, local handling and SMS-only support.
-3. Record the choice by tutorial version. A separate Settings entry can replay the pilot.
+1. Offer the tutorial once after Welcome. Continue to ordinary setup or Inbox when the user skips.
+2. Explain SMS role, notification permission, local handling and SMS-only support. Practice opening a bank category, then try Spam review and Undo using the bundled examples.
+3. Save that the invitation has been shown. A separate Settings entry replays the complete tutorial.
 
 ## Alternative flows
 
@@ -32,7 +32,7 @@ A missing, offscreen or disabled target can be bypassed with a focusable explana
 
 ## Related components and tests
 
-- **Components** Proposed app-owned Compose pilot, with Welcome and Settings entry points. [Pilot steps and synthetic fixtures](../UX/Interactive-Tutorial-Research.md#synthetic-pilot-proposal-for-issue-21)
+- **Components** Planned app-owned Compose tutorial with Welcome and Settings entry points. [Pilot steps and synthetic fixtures](../UX/Interactive-Tutorial-Research.md#approved-synthetic-tutorial-for-issue-21)
 - **Tests and scenarios** Proposed offline, no-mutation, skip, replay, missing target, rotation and restart checks on API 24 and API 36. Tests await implementation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---

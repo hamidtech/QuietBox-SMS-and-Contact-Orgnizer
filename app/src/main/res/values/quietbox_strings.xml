@@ -102,4 +102,15 @@
     <string name="qb_send_parts_results">%1$d sent callbacks · %2$d failed · %3$d parts</string>
     <string name="qb_exact_sender_blocked">Sender blocked. Find the rule in Blocklist and the message in Blocked.</string>
     <string name="qb_exact_sender_block_unavailable">This message or sender is no longer available to block.</string>
+    <string name="qb_header_copy">Copy</string>
+    <string name="qb_header_call">Call</string>
+    <string name="qb_header_save">Add contact</string>
+    <string name="qb_header_edit">Edit contact</string>
+    <string name="qb_header_more">More contact actions</string>
+    <string name="qb_header_category">Category</string>
+    <string name="qb_header_category_future">Future messages only</string>
+    <string name="qb_header_category_all">Existing and future messages</string>
+    <string name="qb_header_category_existing">Move existing messages</string>
+    <string name="qb_header_cancel">Cancel</string>
+    <string name="qb_header_spam">Spam</string>
 </resources>

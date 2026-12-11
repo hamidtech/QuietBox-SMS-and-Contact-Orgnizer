@@ -108,4 +108,15 @@
     <string name="qb_send_parts_results">%1$d تأیید ارسال · %2$d ناموفق · %3$d بخش</string>
     <string name="qb_exact_sender_blocked">فرستنده مسدود شد. قانون را در فهرست مسدودسازی و پیام را در پیام‌های مسدودشده پیدا کنید.</string>
     <string name="qb_exact_sender_block_unavailable">این پیام یا فرستنده دیگر برای مسدودسازی در دسترس نیست.</string>
+    <string name="qb_header_copy">کپی</string>
+    <string name="qb_header_call">تماس</string>
+    <string name="qb_header_save">افزودن مخاطب</string>
+    <string name="qb_header_edit">ویرایش مخاطب</string>
+    <string name="qb_header_more">گزینه‌های بیشتر مخاطب</string>
+    <string name="qb_header_category">دسته‌بندی</string>
+    <string name="qb_header_category_future">فقط پیام‌های آینده</string>
+    <string name="qb_header_category_all">پیام‌های موجود و آینده</string>
+    <string name="qb_header_category_existing">جابه‌جایی پیام‌های موجود</string>
+    <string name="qb_header_cancel">لغو</string>
+    <string name="qb_header_spam">هرزنامه</string>
 </resources>

@@ -2,6 +2,11 @@
 
 ## Unreleased — QuietBox 3.0 development
 
+- Keep Read and Delete first in incoming SMS notifications. The next action matches the message type and sender.
+- Add the approved conversation header with exact-number copying, scoped sender categories, Spam review and a compact details sheet.
+- Offer an optional offline tutorial in Welcome and a full replay from Settings.
+- Apply the approved two-minute scheduled dispatch tolerance to pending messages during normal execution and boot recovery.
+
 - Attempt an eligible notification even if incoming SMS classification fails; keep a notification-only fallback separate from actual indexed classification (#75, initial increment).
 - Suppress the generic incoming alert when an existing block, digest, or confirmed spam decision requires silence, even if notification setup fails (#75).
 - Use **Read** for all unread messages across verified numbers of the same contact (D18, #76). Preserve unrelated senders and post-action arrivals.

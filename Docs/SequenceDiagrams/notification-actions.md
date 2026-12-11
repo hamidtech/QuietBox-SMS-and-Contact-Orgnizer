@@ -9,11 +9,16 @@ sequenceDiagram
     participant Receiver as SmsNotificationActionReceiver
     participant Provider as SMS Provider
     participant App as QuietBox action UI
+    Note over OS,App: QuietBox supplies Read and Delete first, then Copy code, eligible Spam or Reply
+    Note over OS: Android controls visual order and visible action count
     User->>OS: Tap message action
     alt Quick reply permitted
         OS->>Receiver: Deliver reply and target ID
         Receiver->>Provider: Read and validate target
         Receiver->>App: Submit reply or save draft for SIM selection
+    else Copy code permitted
+        OS->>Receiver: Deliver Copy code with target identity
+        Receiver->>Provider: Verify the target SMS
     else Grouped Delete
         OS->>App: Open exact notification snapshot for scope selection
         App-->>User: Choose latest, all displayed messages or Cancel

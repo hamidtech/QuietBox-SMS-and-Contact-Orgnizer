@@ -181,21 +181,23 @@ class ExampleRobolectricTest {
         notifications.showIncomingSms(40, "Hamid", "15551234567", "Earlier", 1233)
         val first = manager.activeNotifications.single().notification
         assertSmsPresentation(first, "Hamid", listOf("Earlier", "Meet at five", "Checking in"))
-        assertEquals(listOf("Reply", "Read", "Delete"), first.actions.map { it.title.toString() })
-        assertEquals("sms_reply", first.actions.first().remoteInputs.single().resultKey)
-        assertEquals("43", shadowOf(first.actions[1].actionIntent).savedIntent.data?.lastPathSegment)
+        assertEquals(listOf("Read", "Delete", "Reply"), first.actions.map { it.title.toString() })
+        assertEquals("sms_reply", first.actions[2].remoteInputs.single().resultKey)
+        assertEquals("43", shadowOf(first.actions[0].actionIntent).savedIntent.data?.lastPathSegment)
         assertEquals(listOf(40L, 41L, 43L),
-            shadowOf(first.actions[2].actionIntent).savedIntent.getLongArrayExtra("ids")?.toList())
+            shadowOf(first.actions[1].actionIntent).savedIntent.getLongArrayExtra("ids")?.toList())
 
         notifications.showIncomingSms(42, "MCI", "MCI", "Service message", 1235, spamCandidateEligible = true)
         val shortCode = manager.activeNotifications.single { it.tag == "incoming-sms-mci" }.notification
-        assertEquals(listOf("Read", "Spam", "Delete"), shortCode.actions.map { it.title.toString() })
-        notifications.showIncomingSms(44, "", "15551230000", "Unknown contact", 1237)
+        assertEquals(listOf("Read", "Delete", "Spam"), shortCode.actions.map { it.title.toString() })
+        notifications.showIncomingSms(44, "", "15551230000", "Unknown contact", 1237, spamCandidateEligible = true)
         val unknownContact = manager.activeNotifications.single { it.tag == "incoming-sms-15551230000" }.notification
         assertSmsPresentation(unknownContact, "15551230000", listOf("Unknown contact"))
+        assertEquals(listOf("Read", "Delete", "Spam", "Reply"), unknownContact.actions.map { it.title.toString() })
         notifications.cancelIncomingSms(43)
         val remaining = manager.activeNotifications.single { it.tag == "incoming-sms-15551234567" }.notification
         assertSmsPresentation(remaining, "Hamid", listOf("Earlier", "Meet at five"))
+        assertEquals(listOf("Read", "Delete", "Reply"), remaining.actions.map { it.title.toString() })
     }
 
     @Test
@@ -213,7 +215,7 @@ class ExampleRobolectricTest {
         assertEquals(LocalNotificationHelper.SmsAlertSettings(true, false, false), helper.smsAlertSettings())
         helper.showIncomingSms(51, "BANK", "BANK", "رمز پویا: ١٢٣٤٥٦", 1234)
         val notice = manager.activeNotifications.single().notification
-        assertEquals(listOf("Copy code", "Read", "Delete"), notice.actions.map { it.title.toString() })
+        assertEquals(listOf("Read", "Delete", "Copy code"), notice.actions.map { it.title.toString() })
         assertSmsPresentation(notice, "BANK", listOf("Verification code"))
         assertEquals(Notification.VISIBILITY_PRIVATE, notice.visibility)
         assertEquals("New SMS", notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
@@ -237,7 +239,7 @@ class ExampleRobolectricTest {
             policy = com.example.domain.CategoryNotificationPolicy(preview = false))
         val notice = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
         assertSmsPresentation(notice, "Example sender", listOf("New SMS", "New SMS"))
-        assertEquals(listOf("Reply", "Read", "Delete"), notice.actions.map { it.title.toString() })
+        assertEquals(listOf("Read", "Delete", "Reply"), notice.actions.map { it.title.toString() })
         assertEquals("New SMS", notice.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
         assertEquals("New SMS", notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
         helper.cancelIncomingSms(52)

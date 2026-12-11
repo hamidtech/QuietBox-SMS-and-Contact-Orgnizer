@@ -351,33 +351,11 @@ class LocalNotificationHelper(private val context: Context) {
             message.setDefaults(sound or vibration)
         }
 
-        if (latest.verificationCode && !appLocked && policy.preview != false) {
-            message.addAction(NotificationCompat.Action.Builder(
-                0, "Copy code", smsAction(latest.id, latest.date, ACTION_COPY_SMS_OTP)
-            ).setAuthenticationRequired(true).setShowsUserInterface(false).build())
-        } else if (!appLocked && DeviceSms.canSendTo(latest.address)) {
-            val input = RemoteInput.Builder(REPLY_TEXT).setLabel("Reply by SMS").build()
-            message.addAction(NotificationCompat.Action.Builder(
-                0, "Reply", smsAction(latest.id, latest.date, ACTION_REPLY_SMS, reply = true)
-            ).addRemoteInput(input)
-                .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
-                .setShowsUserInterface(false)
-                .build())
-        }
-
         message.addAction(NotificationCompat.Action.Builder(
             0, "Read",
             smsAction(latest.id, latest.date, ACTION_MARK_SMS_READ)
         ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
             .setAuthenticationRequired(true).setShowsUserInterface(false).build())
-
-        if (latest.candidate) {
-            val candidate = PendingIntent.getActivity(
-                context, 0, SpamCandidateActivity.intent(context, latest.id, receivedAt = latest.date), PendingIntent.FLAG_IMMUTABLE
-            )
-            message.addAction(NotificationCompat.Action.Builder(0, "Spam", candidate)
-                .setAuthenticationRequired(true).setShowsUserInterface(true).build())
-        }
 
         val groupedDelete = entries.size > 1 || appLocked
         val deleteIntent = if (groupedDelete) PendingIntent.getActivity(context, 0,
@@ -388,6 +366,31 @@ class LocalNotificationHelper(private val context: Context) {
         message.addAction(NotificationCompat.Action.Builder(0, "Delete", deleteIntent)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_DELETE)
             .setAuthenticationRequired(true).setShowsUserInterface(groupedDelete).build())
+
+        val canCopyCode = latest.verificationCode && !appLocked && policy.preview != false
+        if (canCopyCode) {
+            message.addAction(NotificationCompat.Action.Builder(
+                0, "Copy code", smsAction(latest.id, latest.date, ACTION_COPY_SMS_OTP)
+            ).setAuthenticationRequired(true).setShowsUserInterface(false).build())
+        }
+
+        if (latest.candidate) {
+            val candidate = PendingIntent.getActivity(
+                context, 0, SpamCandidateActivity.intent(context, latest.id, receivedAt = latest.date), PendingIntent.FLAG_IMMUTABLE
+            )
+            message.addAction(NotificationCompat.Action.Builder(0, "Spam", candidate)
+                .setAuthenticationRequired(true).setShowsUserInterface(true).build())
+        }
+
+        if (!canCopyCode && !appLocked && DeviceSms.canSendTo(latest.address)) {
+            val input = RemoteInput.Builder(REPLY_TEXT).setLabel("Reply by SMS").build()
+            message.addAction(NotificationCompat.Action.Builder(
+                0, "Reply", smsAction(latest.id, latest.date, ACTION_REPLY_SMS, reply = true)
+            ).addRemoteInput(input)
+                .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+                .setShowsUserInterface(false)
+                .build())
+        }
 
         try {
             NotificationManagerCompat.from(context).notify(tag, 0, message.build())

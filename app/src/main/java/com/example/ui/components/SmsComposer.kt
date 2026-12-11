@@ -41,8 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
@@ -111,7 +110,7 @@ data class SmsClassificationExplanation(
 )
 private data class PendingComposerSend(val targets: List<String>, val body: String, val line: Int?, val keepGroup: Boolean)
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SmsComposer(
     initialRecipient: String,
@@ -155,6 +154,7 @@ fun SmsComposer(
     onReadingPosition: (String, ChatReadingPosition) -> Unit = { _, _ -> },
     onDeleteSelected: (List<DeviceSmsMessage>) -> Unit = {},
     onAssignCategory: ((DeviceSmsMessage) -> Unit)? = null,
+    onCategorizeSender: ((String) -> Unit)? = null,
     explainClassification: (suspend (DeviceSmsMessage) -> SmsClassificationExplanation?)? = null,
     simPreference: com.example.domain.SimPreference = com.example.domain.SimPreference(),
     onSimPreference: (String, com.example.domain.SimPreference) -> Unit = { _, _ -> },
@@ -486,36 +486,78 @@ fun SmsComposer(
         dismissButton = { TextButton(onClick = { confirmGroup = false }) { Text("Cancel") } }
     )
     var addressDetails by rememberSaveable(recipient) { mutableStateOf(false) }
-    var alertScope by rememberSaveable(initialRecipient) { mutableStateOf<ChatNotificationScope?>(null) }
-    alertScope?.let { scope ->
-        ChatNotificationSettings(initialRecipient, scope, onDismiss = { alertScope = null })
+    var headerActions by rememberSaveable(recipient) { mutableStateOf(false) }
+    var chooseCopyNumber by rememberSaveable(recipient) { mutableStateOf(false) }
+    val contactNumbers = remember(contact?.phones, recipient) {
+        (contact?.phones.orEmpty() + recipient).filter(String::isNotBlank).distinctBy(DeviceSms::numberKey)
     }
-    if (addressDetails) AlertDialog(
-        onDismissRequest = { addressDetails = false },
-        title = { Text("Phone number") },
+    val latestIncoming = remember(history, recipient) {
+        val key = DeviceSms.numberKey(recipient)
+        history.asSequence().filter { it.isIncoming && DeviceSms.numberKey(it.address) == key }
+            .maxWithOrNull(compareBy(DeviceSmsMessage::dateMillis, DeviceSmsMessage::id))
+    }
+    fun copyHeaderNumber() {
+        contactNumbers.singleOrNull()?.let { SensitiveClipboard.copy(context, it) }
+            ?: run { chooseCopyNumber = contactNumbers.isNotEmpty() }
+    }
+    if (chooseCopyNumber) AlertDialog(
+        onDismissRequest = { chooseCopyNumber = false },
+        title = { Text(stringResource(R.string.qb_number)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(android.text.BidiFormatter.getInstance().unicodeWrap(recipient))
-                operator?.let { Text("${it.operatorName} · original allocation") }
-                operator?.let { Text("Number portability may change the current carrier.") }
-                if (!readOnly && initialRecipient.isNotBlank()) {
-                    SettingsLink(
-                        stringResource(R.string.qb_sms_policy_conversation), vector = Icons.Outlined.Notifications
-                    ) {
-                        addressDetails = false
-                        alertScope = ChatNotificationScope.CONVERSATION
-                    }
-                    SettingsLink(
-                        stringResource(R.string.qb_sms_policy_sender), vector = Icons.Outlined.PersonOutline
-                    ) {
-                        addressDetails = false
-                        alertScope = ChatNotificationScope.SENDER
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                contactNumbers.forEach { number ->
+                    TextButton(onClick = { SensitiveClipboard.copy(context, number); chooseCopyNumber = false }) {
+                        Text(android.text.BidiFormatter.getInstance().unicodeWrap(number))
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { addressDetails = false }) { Text("Close") } }
+        confirmButton = { TextButton(onClick = { chooseCopyNumber = false }) { Text(stringResource(R.string.qb_header_cancel)) } }
     )
+    var alertScope by rememberSaveable(initialRecipient) { mutableStateOf<ChatNotificationScope?>(null) }
+    alertScope?.let { scope ->
+        ChatNotificationSettings(initialRecipient, scope, onDismiss = { alertScope = null })
+    }
+    if (addressDetails) ModalBottomSheet(onDismissRequest = { addressDetails = false }) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(contact?.displayName ?: stringResource(R.string.qb_number), style = MaterialTheme.typography.titleLarge)
+            contactNumbers.forEach { number ->
+                val display = android.text.BidiFormatter.getInstance().unicodeWrap(number)
+                Text(display, Modifier.combinedClickable(
+                    onLongClickLabel = stringResource(R.string.qb_header_copy),
+                    onLongClick = { SensitiveClipboard.copy(context, number) },
+                    onClick = { SensitiveClipboard.copy(context, number) }
+                ).heightIn(min = 48.dp).wrapContentHeight())
+                if (DeviceSms.canSendTo(number)) {
+                    Row {
+                        TextButton(onClick = { dialNumber(context, number) }) { Text(stringResource(R.string.qb_header_call)) }
+                        TextButton(onClick = {
+                            addressDetails = false
+                            if (number != recipient) onSwitchRecipient(number)
+                        }) { Text(stringResource(R.string.qb_message)) }
+                    }
+                }
+            }
+            if (DeviceSms.canSendTo(recipient)) {
+                TextButton(onClick = { openContactEditor(context, contact, recipient) }) {
+                    Text(stringResource(if (contact == null) R.string.qb_header_save else R.string.qb_header_edit))
+                }
+            }
+            if (!readOnly) {
+                SettingsLink(stringResource(R.string.qb_sms_policy_conversation), vector = Icons.Outlined.Notifications) {
+                    addressDetails = false
+                    alertScope = ChatNotificationScope.CONVERSATION
+                }
+                SettingsLink(stringResource(R.string.qb_sms_policy_sender), vector = Icons.Outlined.PersonOutline) {
+                    addressDetails = false
+                    alertScope = ChatNotificationScope.SENDER
+                }
+            }
+        }
+    }
     var showSchedule by rememberSaveable { mutableStateOf(false) }
     var pickSchedule by rememberSaveable { mutableStateOf(false) }
     if (pickSchedule) ScheduleSmsDialog(
@@ -577,14 +619,37 @@ fun SmsComposer(
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium.copy(
                             textDirection = contactTextDirection(contact?.displayName.orEmpty())),
-                        modifier = if (initialRecipient.isNotBlank()) Modifier.clickable { addressDetails = true } else Modifier
+                        modifier = if (initialRecipient.isNotBlank()) Modifier.fillMaxWidth()
+                            .heightIn(min = 48.dp).wrapContentHeight().combinedClickable(
+                                onClick = { headerActions = !headerActions },
+                                onLongClickLabel = stringResource(R.string.qb_header_copy),
+                                onLongClick = ::copyHeaderNumber
+                            ) else Modifier
                     )
                 }
-                if (DeviceSms.canSendTo(recipient)) {
-                    IconButton(onClick = { openContactEditor(context, contact, recipient) }) {
-                        Icon(Icons.Default.Person, if (contact == null) "Save contact" else "Edit contact")
+                if (initialRecipient.isNotBlank()) {
+                    IconButton(onClick = { addressDetails = true }) {
+                        Icon(Icons.Default.MoreVert, stringResource(R.string.qb_header_more))
                     }
-                    IconButton(onClick = { dialNumber(context, recipient) }) { Icon(Icons.Default.Call, "Call") }
+                }
+            }
+            if (headerActions && initialRecipient.isNotBlank() && !selecting) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+                    TextButton(onClick = ::copyHeaderNumber, enabled = contactNumbers.isNotEmpty()) {
+                        Text(stringResource(R.string.qb_header_copy))
+                    }
+                    if (!readOnly && onCategorizeSender != null) {
+                        TextButton(onClick = { headerActions = false; onCategorizeSender(recipient) }) {
+                            Text(stringResource(R.string.qb_header_category))
+                        }
+                    }
+                    if (!readOnly && latestIncoming != null) {
+                        TextButton(onClick = {
+                            headerActions = false
+                            context.startActivity(SpamCandidateActivity.intent(context, latestIncoming.id,
+                                receivedAt = latestIncoming.dateMillis, fromNotification = false))
+                        }) { Text(stringResource(R.string.qb_header_spam)) }
+                    }
                 }
             }
             if (initialRecipient.isNotBlank() && !selecting) {

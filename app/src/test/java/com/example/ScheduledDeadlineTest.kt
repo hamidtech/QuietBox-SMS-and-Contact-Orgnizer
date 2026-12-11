@@ -12,8 +12,4 @@ class ScheduledDeadlineTest {
         assertTrue(SmsSchedule.missedDeadline(due, due + SmsSchedule.DISPATCH_TOLERANCE_MILLIS + 1))
     }
 
-    @Test fun missedAtBootRequiresExplicitAction() {
-        assertTrue(SmsSchedule.missedDeadline(1000L, 1000L, afterBoot = true))
-        assertFalse(SmsSchedule.missedDeadline(1001L, 1000L, afterBoot = true))
-    }
 }
