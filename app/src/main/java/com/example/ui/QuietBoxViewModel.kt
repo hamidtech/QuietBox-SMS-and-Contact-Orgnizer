@@ -1099,6 +1099,31 @@ class QuietBoxViewModel(
 
     val installedCatalog = prefsRepo.filterCatalog.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    fun setInboxDensity(value: com.example.data.local.InboxDensity) {
+        viewModelScope.launch { prefsRepo.setInboxDensity(value) }
+    }
+
+    fun setInboxSort(value: com.example.data.local.InboxSort) {
+        viewModelScope.launch { prefsRepo.setInboxSort(value) }
+    }
+
+    fun readingPosition(address: String): com.example.ui.components.ChatReadingPosition? {
+        val positions = savedState.get<android.os.Bundle>("chat_reading_positions") ?: return null
+        val raw = positions.getLongArray(DeviceSms.numberKey(address)) ?: return null
+        return raw.takeIf { it.size == 2 }?.let {
+            com.example.ui.components.ChatReadingPosition(it[0], it[1].toInt().coerceAtLeast(0))
+        }
+    }
+
+    fun saveReadingPosition(address: String, value: com.example.ui.components.ChatReadingPosition) {
+        val key = DeviceSms.numberKey(address)
+        if (key.isBlank()) return
+        val positions = android.os.Bundle(savedState.get<android.os.Bundle>("chat_reading_positions") ?: android.os.Bundle())
+        if (!positions.containsKey(key) && positions.size() >= 100) positions.keySet().firstOrNull()?.let { positions.remove(it) }
+        positions.putLongArray(key, longArrayOf(value.messageId, value.offset.toLong()))
+        savedState["chat_reading_positions"] = positions
+    }
+
     fun setChatOptions(options: com.example.domain.ChatOptions) {
         viewModelScope.launch { prefsRepo.setChatOptions(options) }
     }

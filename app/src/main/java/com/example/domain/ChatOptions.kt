@@ -32,6 +32,11 @@ enum class MessageMetadata(val label: String) {
 }
 
 @Serializable
+enum class SendDelay(val seconds: Int, val label: String) {
+    OFF(0, "Off"), THREE(3, "3 seconds"), FIVE(5, "5 seconds"), TEN(10, "10 seconds")
+}
+
+@Serializable
 data class ChatOptions(
     val reaction: SmsReaction = SmsReaction.LOVE,
     val gesture: ReactionGesture = ReactionGesture.DOUBLE_TAP,
@@ -44,5 +49,6 @@ data class ChatOptions(
     val bubbleTone: ChatBubbleTone = ChatBubbleTone.THEME,
     val swipeReply: Boolean = true,
     val iconMenus: Boolean = true,
-    val messageMetadata: MessageMetadata = MessageMetadata.OPERATOR
+    val messageMetadata: MessageMetadata = MessageMetadata.OPERATOR,
+    val sendDelay: SendDelay = SendDelay.OFF
 )

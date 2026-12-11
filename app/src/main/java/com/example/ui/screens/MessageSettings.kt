@@ -36,6 +36,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
     com.example.ui.components.ChatWallpaperSettings(options, update)
+    SettingChoice("Send delay", options.sendDelay, com.example.domain.SendDelay.entries,
+        com.example.domain.SendDelay::label) { update(options.copy(sendDelay = it)) }
+    Text("Cancel before the countdown ends. Leaving the conversation or changing the draft cancels the delayed send.",
+        style = MaterialTheme.typography.bodySmall)
     SettingToggle("Swipe to reply in chat", "Swipe a message bubble to quote it in your reply.",
         options.swipeReply, Icons.Outlined.Reply) { update(options.copy(swipeReply = it)) }
     SettingChoice("Message metadata", options.messageMetadata, com.example.domain.MessageMetadata.entries,

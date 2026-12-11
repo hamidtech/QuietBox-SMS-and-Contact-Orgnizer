@@ -96,6 +96,9 @@ import java.util.Date
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ensureActive
 
+data class ChatReadingPosition(val messageId: Long, val offset: Int)
+private data class PendingComposerSend(val targets: List<String>, val body: String, val line: Int?, val keepGroup: Boolean)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SmsComposer(
@@ -133,6 +136,8 @@ fun SmsComposer(
     onCancelScheduled: (String) -> Unit,
     onEditScheduled: (ScheduledSms, String, Long) -> Unit = { _, _, _ -> },
     onSendScheduledNow: (ScheduledSms) -> Unit = {},
+    readingPosition: ChatReadingPosition? = null,
+    onReadingPosition: (String, ChatReadingPosition) -> Unit = { _, _ -> },
     onDismiss: () -> Unit
 ) {
     val recipient = initialRecipient.ifBlank { newDraftRecipient }
@@ -159,6 +164,8 @@ fun SmsComposer(
         }
     }
     val list = rememberLazyListState()
+    var positioned by remember(recipient, readOnly) { mutableStateOf(false) }
+    var initialUnreadId by remember(recipient, readOnly) { mutableStateOf<Long?>(null) }
     val scope = rememberCoroutineScope()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var starredOnly by rememberSaveable { mutableStateOf(false) }
@@ -174,7 +181,7 @@ fun SmsComposer(
         val wasAtBottom = list.firstVisibleItemIndex < latestIndex ||
             (list.firstVisibleItemIndex == latestIndex && list.firstVisibleItemScrollOffset == 0)
         val newLatest = updated.messages.firstOrNull()?.id
-        if (wasAtBottom && !list.isScrollInProgress && !currentFiltering &&
+        if (positioned && wasAtBottom && !list.isScrollInProgress && !currentFiltering &&
             scheduledToReveal == null && sentMessageToReveal == null &&
             newLatest != null && newLatest != value?.messages?.firstOrNull()?.id
         ) {
@@ -187,10 +194,23 @@ fun SmsComposer(
     val unreadByBubble = reactionModel?.unreadByBubble.orEmpty()
     val unreadCount = remember(unreadByBubble, readOnly) { if (readOnly) 0 else unreadByBubble.values.sumOf { it.size } }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(recipient, historyLoading, reactionModel, positioned) {
+        if (positioned || historyLoading || reactionModel == null) return@LaunchedEffect
+        if (messages.isNotEmpty() && messages.none { message -> history.any { it.id == message.id } }) return@LaunchedEffect
+        val firstUnread = if (readOnly) -1 else messages.indexOfLast { unreadByBubble[it.id].orEmpty().isNotEmpty() }
+        val anchor = if (firstUnread >= 0) firstUnread else
+            messages.indexOfFirst { it.id == readingPosition?.messageId }
+        if (firstUnread >= 0) initialUnreadId = messages[firstUnread].id
+        if (anchor >= 0) {
+            val offset = if (firstUnread >= 0) 0 else readingPosition?.offset ?: 0
+            list.scrollToItem(anchor + currentScheduled.size, offset.coerceAtLeast(0))
+        }
+        positioned = true
+    }
     val currentVisibleCallback by rememberUpdatedState(onVisibleMessages)
     val currentUnreadByBubble by rememberUpdatedState(unreadByBubble)
-    LaunchedEffect(lifecycle, list, recipient, readOnly) {
-        if (readOnly || recipient.isBlank()) return@LaunchedEffect
+    LaunchedEffect(lifecycle, list, recipient, readOnly, positioned) {
+        if (readOnly || recipient.isBlank() || !positioned) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             snapshotFlow {
                 val layout = list.layoutInfo
@@ -218,7 +238,7 @@ fun SmsComposer(
     }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         lines = DeviceSms.activeLines(context)
-        if (line != null && lines.none { it.id == line }) line = null
+        // A selected SIM must remain explicit when unavailable; never silently switch it.
     }
     var numberMenu by remember { mutableStateOf(false) }
     var searchMode by rememberSaveable(defaultSearch) { mutableStateOf(defaultSearch) }
@@ -244,6 +264,15 @@ fun SmsComposer(
     val filtered = matches?.takeIf { it.first === filterRequest }?.second
     val displayed = if (filtering) filtered.orEmpty() else messages
     val visibleScheduled = if (filtering || readOnly) emptyList() else scheduled
+    val rememberPosition by rememberUpdatedState(onReadingPosition)
+    LaunchedEffect(list, recipient, positioned, filtering, readOnly) {
+        if (!positioned || filtering || readOnly || recipient.isBlank()) return@LaunchedEffect
+        snapshotFlow {
+            if (list.isScrollInProgress) null else list.layoutInfo.visibleItemsInfo
+                .firstOrNull { it.index == list.firstVisibleItemIndex && it.key is Long }
+                ?.let { ChatReadingPosition(it.key as Long, list.firstVisibleItemScrollOffset) }
+        }.collect { anchor -> if (anchor != null) rememberPosition(recipient, anchor) }
+    }
     LaunchedEffect(sentMessageToReveal, displayed, visibleScheduled.size) {
         val sentId = sentMessageToReveal ?: return@LaunchedEffect
         val index = displayed.indexOfFirst { it.id == sentId }
@@ -292,7 +321,42 @@ fun SmsComposer(
     val canReply = initialRecipient.isBlank() || DeviceSms.canSendTo(recipient)
     val operator = remember(recipient) { com.example.domain.IranianMobileOperators.identify(recipient) }
     val smsLength = remember(body) { android.telephony.SmsMessage.calculateLength(body, false) }
-    val canSend = !sending && (isGroup || DeviceSms.canSendTo(recipient.trim())) && draftText.isNotBlank()
+    var delayedSend by remember(recipient) { mutableStateOf<PendingComposerSend?>(null) }
+    var remainingDelay by remember { mutableIntStateOf(0) }
+    val sendLatest by rememberUpdatedState(onSend)
+    val sendGroupLatest by rememberUpdatedState(onSendGroup)
+    fun submit(pending: PendingComposerSend) {
+        if (pending.targets.size > 1) sendGroupLatest(pending.targets, pending.body, pending.line, pending.keepGroup) {
+            keyboard?.hide()
+        } else sendLatest(pending.targets.single(), pending.body, pending.line) { sentId ->
+            search = ""
+            starredOnly = false
+            sentMessageToReveal = sentId
+        }
+    }
+    fun queueSend(pending: PendingComposerSend) {
+        if (options.sendDelay.seconds == 0) submit(pending)
+        else {
+            remainingDelay = options.sendDelay.seconds
+            delayedSend = pending
+        }
+    }
+    LaunchedEffect(recipient, body, line, groupTargets) { delayedSend = null }
+    androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { delayedSend = null }
+    LaunchedEffect(delayedSend) {
+        val pending = delayedSend ?: return@LaunchedEffect
+        while (remainingDelay > 0) {
+            kotlinx.coroutines.delay(1000)
+            remainingDelay--
+        }
+        if (delayedSend == pending && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            delayedSend = null
+            submit(pending)
+        }
+    }
+    val canSend = !sending && delayedSend == null &&
+        (line == null || lines.any { it.id == line }) &&
+        (isGroup || DeviceSms.canSendTo(recipient.trim())) && draftText.isNotBlank()
     if (confirmGroup && isGroup) AlertDialog(
         onDismissRequest = { confirmGroup = false },
         title = { Text("Send ${groupTargets.size} individual SMS?") },
@@ -312,7 +376,7 @@ fun SmsComposer(
         confirmButton = {
             TextButton(onClick = {
                 confirmGroup = false
-                onSendGroup(groupTargets, body, line, keepGroup) { keyboard?.hide() }
+                queueSend(PendingComposerSend(groupTargets.toList(), body, line, keepGroup))
             }) { Text("Send SMS") }
         },
         dismissButton = { TextButton(onClick = { confirmGroup = false }) { Text("Cancel") } }
@@ -511,6 +575,15 @@ fun SmsComposer(
                                 HorizontalDivider(Modifier.weight(1f))
                             }
                         }
+                        if (!filtering && initialUnreadId == message.id) {
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                HorizontalDivider(Modifier.weight(1f), color = colors.primary)
+                                Text("Unread messages", style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                                HorizontalDivider(Modifier.weight(1f), color = colors.primary)
+                            }
+                        }
                         val like = likes[message.id]
                         val stamp = if (message.dateMillis in today.timeInMillis until tomorrow.timeInMillis) times.format(date)
                             else "${shortDates.format(date)} · ${times.format(date)}"
@@ -605,6 +678,13 @@ fun SmsComposer(
                 }
                 LaunchedEffect(Unit) { searchFocus.requestFocus() }
             }
+            if (delayedSend != null) Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Sending in $remainingDelay s", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = { delayedSend = null }) { Text("Cancel") }
+            }
             if (error != null) {
                 Text(error, Modifier.padding(horizontal = 16.dp), color = colors.error, style = MaterialTheme.typography.bodySmall)
             }
@@ -617,7 +697,7 @@ fun SmsComposer(
                             if (lines.isNotEmpty()) lineMenu = true
                             else grantLines.launch(Manifest.permission.READ_PHONE_STATE)
                         },
-                        label = { Text(lines.firstOrNull { it.id == line }?.label ?: "Default SIM") },
+                        label = { Text(lines.firstOrNull { it.id == line }?.label ?: if (line == null) "Default SIM" else "SIM unavailable") },
                         leadingIcon = { Icon(Icons.Default.SimCard, null, Modifier.size(16.dp)) }
                     )
                     DropdownMenu(lineMenu, onDismissRequest = { lineMenu = false }) {
@@ -663,11 +743,7 @@ fun SmsComposer(
                                     onClick = {
                                         val sentBody = body
                                         if (isGroup) confirmGroup = true
-                                        else onSend(recipient, sentBody, line) { sentId ->
-                                            search = ""
-                                            starredOnly = false
-                                            sentMessageToReveal = sentId
-                                        }
+                                        else queueSend(PendingComposerSend(listOf(recipient), sentBody, line, false))
                                     },
                                     onLongClick = if (isGroup) null else ({ showSchedule = true })
                                 ),

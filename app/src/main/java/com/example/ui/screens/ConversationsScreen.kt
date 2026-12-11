@@ -131,7 +131,9 @@ fun ConversationsScreen(
     onManageCategories: () -> Unit,
     onCategoryPolicy: (String) -> Unit,
     categoryNavigation: CategoryNavigationState,
-    updateNavigation: ((CategoryNavigationState) -> CategoryNavigationState) -> Unit
+    updateNavigation: ((CategoryNavigationState) -> CategoryNavigationState) -> Unit,
+    density: com.example.data.local.InboxDensity = com.example.data.local.InboxDensity.DEFAULT,
+    sort: com.example.data.local.InboxSort = com.example.data.local.InboxSort.LATEST
 ) {
     val role = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onPermissionResult() }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onPermissionResult() }
@@ -259,14 +261,22 @@ fun ConversationsScreen(
     }
     var menuKey by remember { mutableStateOf<String?>(null) }
     val request = filter.copy(query = query)
-    val results by produceState<RankedConversations?>(null, index, request, hierarchy, organization, contactsGranted) {
+    val results by produceState<RankedConversations?>(null, index, request, hierarchy, organization, contactsGranted, sort, locale) {
         if (query.isNotEmpty()) delay(120)
         if (index != null) {
             val rows = withContext(Dispatchers.Default) {
                 if (request.knownContact != null && !contactsGranted) emptyList()
                 else index.filterPreviews(request, hierarchy, organization)
             }
-            value = RankedConversations(request, organization.pinned, rows)
+            val pinOrder = compareByDescending<ConversationPreview> { it.key in organization.pinned }
+            val ordered = when (sort) {
+                com.example.data.local.InboxSort.LATEST -> rows
+                com.example.data.local.InboxSort.NAME -> rows.sortedWith(pinOrder
+                    .thenBy { it.name.lowercase(locale) }.thenByDescending { it.time }.thenBy { it.key })
+                com.example.data.local.InboxSort.UNREAD -> rows.sortedWith(pinOrder
+                    .thenByDescending { it.unreadCount }.thenByDescending { it.time }.thenBy { it.key })
+            }
+            value = RankedConversations(request, organization.pinned, ordered)
         }
     }
     val previews = if (index == null) null else results?.takeIf { it.filter == request }?.rows
@@ -630,13 +640,14 @@ fun ConversationsScreen(
                                 onLongClickLabel = "Conversation options"
                             )
                         )
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 16.dp, vertical = density.paddingDp.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (selecting && !spamView) Checkbox(checked = preview.key in selected, onCheckedChange = null)
                         else ContactAvatar(
-                            preview.name, preview.photoUri, Modifier.size(44.dp)
+                            preview.name, preview.photoUri, Modifier.size(density.avatarDp.dp)
                         )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {

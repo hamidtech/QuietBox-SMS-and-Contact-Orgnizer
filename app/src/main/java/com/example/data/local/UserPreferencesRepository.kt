@@ -80,6 +80,16 @@ enum class InboxSwipe(val label: String) {
 }
 
 @Serializable
+enum class InboxDensity(val label: String, val avatarDp: Int, val paddingDp: Int) {
+    COMPACT("Compact", 36, 6), DEFAULT("Default", 44, 12), COMFORTABLE("Comfortable", 52, 18)
+}
+
+@Serializable
+enum class InboxSort(val label: String) {
+    LATEST("Latest activity"), NAME("Name"), UNREAD("Unread count")
+}
+
+@Serializable
 data class FocusAndPrivacyPrefs(
     val appearance: Appearance = Appearance(),
     val home: HomePage = HomePage.MESSAGES,
@@ -89,6 +99,8 @@ data class FocusAndPrivacyPrefs(
     val searchMatch: SearchMatch = SearchMatch.CONTAINS,
     val inboxLeft: InboxSwipe = InboxSwipe.TRASH,
     val inboxRight: InboxSwipe = InboxSwipe.READ,
+    val inboxDensity: InboxDensity = InboxDensity.DEFAULT,
+    val inboxSort: InboxSort = InboxSort.LATEST,
     val chat: ChatOptions = ChatOptions(),
     val focusEndTimeMillis: Long = 0L,
     val focusStartedAtMillis: Long = 0L,
@@ -184,6 +196,8 @@ class UserPreferencesRepository(private val context: Context) {
         val SEARCH_MATCH = stringPreferencesKey("search_match")
         val INBOX_LEFT = stringPreferencesKey("inbox_swipe_left")
         val INBOX_RIGHT = stringPreferencesKey("inbox_swipe_right")
+        val INBOX_DENSITY = stringPreferencesKey("inbox_density")
+        val INBOX_SORT = stringPreferencesKey("inbox_sort")
         val ORGANIZATION = stringPreferencesKey("conversation_organization")
         val FILTER_CATALOG = stringPreferencesKey("filter_catalog")
         val CATEGORIES = stringPreferencesKey("sms_categories")
@@ -221,6 +235,8 @@ class UserPreferencesRepository(private val context: Context) {
             searchMatch = SearchMatch.entries.firstOrNull { it.name == prefs[Keys.SEARCH_MATCH] } ?: SearchMatch.CONTAINS,
             inboxLeft = InboxSwipe.entries.firstOrNull { it.name == prefs[Keys.INBOX_LEFT] } ?: InboxSwipe.TRASH,
             inboxRight = InboxSwipe.entries.firstOrNull { it.name == prefs[Keys.INBOX_RIGHT] } ?: InboxSwipe.READ,
+            inboxDensity = InboxDensity.entries.firstOrNull { it.name == prefs[Keys.INBOX_DENSITY] } ?: InboxDensity.DEFAULT,
+            inboxSort = InboxSort.entries.firstOrNull { it.name == prefs[Keys.INBOX_SORT] } ?: InboxSort.LATEST,
             chat = prefs[Keys.CHAT]?.let { runCatching { Json.decodeFromString<ChatOptions>(it) }.getOrNull() } ?: ChatOptions(),
             appearance = Appearance(
                 ThemeMode.entries.firstOrNull { it.name == prefs[Keys.THEME_MODE] } ?: ThemeMode.SYSTEM,
@@ -565,6 +581,8 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.SEARCH_MATCH] = config.searchMatch.name
             prefs[Keys.INBOX_LEFT] = config.inboxLeft.name
             prefs[Keys.INBOX_RIGHT] = config.inboxRight.name
+            prefs[Keys.INBOX_DENSITY] = config.inboxDensity.name
+            prefs[Keys.INBOX_SORT] = config.inboxSort.name
             prefs[Keys.FOCUS_STRICT_MODE] = config.focusStrictMode
             prefs[Keys.FOCUS_ALLOW_URGENT_VIP] = config.focusAllowUrgentVip
             prefs[Keys.FOCUS_DISTRACTION_KEYWORDS] = config.focusDistractionKeywords
@@ -582,6 +600,14 @@ class UserPreferencesRepository(private val context: Context) {
             else prefs[Keys.FILTER_CATALOG] = Json.encodeToString(catalog)
             prefs[Keys.SENDER_RULES_VERSION] = 1
         }
+    }
+
+    suspend fun setInboxDensity(value: InboxDensity) {
+        context.dataStore.edit { it[Keys.INBOX_DENSITY] = value.name }
+    }
+
+    suspend fun setInboxSort(value: InboxSort) {
+        context.dataStore.edit { it[Keys.INBOX_SORT] = value.name }
     }
 
     suspend fun setChatOptions(options: ChatOptions) {
