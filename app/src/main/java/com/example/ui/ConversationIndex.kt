@@ -238,7 +238,8 @@ class ConversationIndex private constructor(
             oneTimeMoves: Map<String, CategoryMove> = emptyMap(),
             rules: Map<String, String> = emptyMap(),
             taxonomy: CategoryTaxonomy = CategoryTaxonomy.resolve(categories),
-            incomingSubscriptionIds: Map<Long, Int> = emptyMap()
+            incomingSubscriptionIds: Map<Long, Int> = emptyMap(),
+            futureMoves: Map<String, com.example.domain.FutureCategoryMove> = emptyMap()
         ): ConversationIndex {
             val coroutine = currentCoroutineContext()
             val byNumber = mutableMapOf<String, DeviceContact>()
@@ -303,7 +304,8 @@ class ConversationIndex private constructor(
                     }
                     val move = oneTimeMoves[key]?.takeIf { entry.time <= it.beforeOrAt }?.category
                     val assigned = knownAssignment(entry.category) ?: knownAssignment(move) ?:
-                        knownAssignment(rules[key]) ?: knownAssignment(legacyMoves[key])
+                        knownAssignment(futureMoves[key]?.takeIf { entry.time > it.after }?.category) ?:
+                         knownAssignment(rules[key]) ?: knownAssignment(legacyMoves[key])
                     val external = taxonomy.snapshot?.let {
                         taxonomy.classification(CategoryClassificationInput(entry.address, entry.body))
                     }

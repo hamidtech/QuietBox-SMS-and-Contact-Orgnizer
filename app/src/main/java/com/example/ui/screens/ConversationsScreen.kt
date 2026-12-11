@@ -109,7 +109,7 @@ fun ConversationsScreen(
     rightSwipe: InboxSwipe,
     onRead: (String) -> Unit,
     onDelete: (List<String>, Boolean) -> Unit,
-    onMove: (List<String>, String?, Boolean) -> Unit,
+    onMove: (List<String>, String?, com.example.domain.CategoryScope) -> Unit,
     drafts: Map<String, String>,
     palette: ChipPalette,
     defaultSearch: SearchMatch,
@@ -120,6 +120,7 @@ fun ConversationsScreen(
     onGroups: () -> Unit,
     organization: ConversationOrganization,
     onFlag: (String, ConversationFlag) -> Unit,
+    onMute: (String, Int?) -> Unit,
     onUnread: (String) -> Unit,
     categories: List<SmsCategory>,
     canRead: Boolean,
@@ -236,6 +237,16 @@ fun ConversationsScreen(
             requestedContactFilter = null
             requestedSmartId = null
         }
+    }
+    var muteAddress by remember { mutableStateOf<String?>(null) }
+    muteAddress?.let { address ->
+        AlertDialog(onDismissRequest = { muteAddress = null }, title = { Text("Mute notifications") },
+            text = { Column {
+                listOf("1 hour" to 1, "8 hours" to 8, "24 hours" to 24, "Always" to null).forEach { (label, hours) ->
+                    TextButton(onClick = { onMute(address, hours); muteAddress = null }) { Text(label) }
+                }
+            } },
+            confirmButton = {}, dismissButton = { TextButton(onClick = { muteAddress = null }) { Text("Cancel") } })
     }
     var trashAddresses by remember { mutableStateOf<List<String>?>(null) }
     var moveAddresses by remember { mutableStateOf<List<String>?>(null) }
@@ -737,8 +748,9 @@ fun ConversationsScreen(
                                         pendingPinnedConversation = preview.key.takeUnless { it in organization.pinned }
                                         onFlag(preview.address, ConversationFlag.PINNED)
                                     }
-                                    addAction(if (preview.key in organization.muted) "Unmute" else "Mute", Icons.Default.NotificationsOff) {
-                                        onFlag(preview.address, ConversationFlag.MUTED)
+                                    val muted = organization.isMuted(preview.key, minute * 60_000L)
+                                    addAction(if (muted) "Unmute" else "Mute", Icons.Default.NotificationsOff) {
+                                        if (muted) onMute(preview.address, 0) else muteAddress = preview.address
                                     }
                                     addAction(if (preview.key in organization.archived) "Restore" else "Archive", Icons.Default.Archive) {
                                         onFlag(preview.address, ConversationFlag.ARCHIVED)
@@ -801,26 +813,27 @@ fun ConversationsScreen(
                 if (id == null) {
                     moveAddresses = null
                     clearSelection()
-                    onMove(addresses, null, false)
+                    onMove(addresses, null, com.example.domain.CategoryScope.ALL)
                 } else moveCategory = categories.firstOrNull { it.id == id }
             }, allowed = allowed)
         } else {
-            fun applyMove(asRule: Boolean) {
+            fun applyMove(scope: com.example.domain.CategoryScope) {
                 moveCategory = null
                 moveAddresses = null
                 clearSelection()
-                onMove(addresses, category.id, asRule)
+                onMove(addresses, category.id, scope)
             }
             AlertDialog(
                 onDismissRequest = { moveCategory = null },
                 title = { Text("Move to ${category.name}") },
                 text = {
                     Column {
-                        Text("A sender rule also puts future messages from these senders in this category.")
-                        TextButton(onClick = { applyMove(true) }) { Text("Create sender rule") }
+                        Text("Choose which messages from these senders to categorize.")
+                        TextButton(onClick = { applyMove(com.example.domain.CategoryScope.FUTURE) }) { Text("Future messages only") }
+                        TextButton(onClick = { applyMove(com.example.domain.CategoryScope.ALL) }) { Text("Existing and future messages") }
                     }
                 },
-                confirmButton = { TextButton(onClick = { applyMove(false) }) { Text("Move existing messages") } },
+                confirmButton = { TextButton(onClick = { applyMove(com.example.domain.CategoryScope.EXISTING) }) { Text("Move existing messages") } },
                 dismissButton = { TextButton(onClick = { moveCategory = null }) { Text("Back") } }
             )
         }

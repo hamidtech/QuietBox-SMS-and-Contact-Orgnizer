@@ -747,11 +747,12 @@ class QuietBoxViewModel(
     private data class CategoryAssignments(
         val legacy: Map<String, String>,
         val oneTime: Map<String, com.example.domain.CategoryMove>,
-        val rules: Map<String, String>
+        val rules: Map<String, String>,
+        val future: Map<String, com.example.domain.FutureCategoryMove>
     )
 
     private val categoryAssignments = prefsRepo.organization.map {
-        CategoryAssignments(it.categoryOverrides, it.categoryMoves, it.categorySenderRules)
+        CategoryAssignments(it.categoryOverrides, it.categoryMoves, it.categorySenderRules, it.futureCategoryMoves)
     }.distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -767,7 +768,7 @@ class QuietBoxViewModel(
             val (incoming, sent, contacts, filters) = inputs
             ConversationIndex.build(
                 incoming, sent, contacts, filters, assignments.legacy, assignments.oneTime,
-                assignments.rules, incomingSubscriptionIds = subscriptions
+                assignments.rules, incomingSubscriptionIds = subscriptions, futureMoves = assignments.future
             )
         }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
@@ -1001,10 +1002,17 @@ class QuietBoxViewModel(
         viewModelScope.launch { prefsRepo.setSearchMatch(value) }
     }
 
-    fun moveConversations(addresses: List<String>, category: String?, asRule: Boolean) {
+    fun setConversationMute(address: String, hours: Int?) {
+        viewModelScope.launch { prefsRepo.setConversationMute(DeviceSms.numberKey(address), hours) }
+    }
+
+    fun moveConversations(addresses: List<String>, category: String?, asRule: Boolean) =
+        moveConversations(addresses, category, if (asRule) com.example.domain.CategoryScope.ALL else com.example.domain.CategoryScope.EXISTING)
+
+    fun moveConversations(addresses: List<String>, category: String?, scope: com.example.domain.CategoryScope) {
         viewModelScope.launch {
             val keys = addresses.map(DeviceSms::numberKey).filter(String::isNotBlank).toSet()
-            prefsRepo.moveConversations(keys, category, asRule, System.currentTimeMillis())
+            prefsRepo.moveConversations(keys, category, scope, System.currentTimeMillis())
         }
     }
 

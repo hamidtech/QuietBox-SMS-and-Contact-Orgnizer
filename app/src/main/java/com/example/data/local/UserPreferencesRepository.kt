@@ -421,6 +421,8 @@ class UserPreferencesRepository(private val context: Context) {
                 saved.copy(
                     pinned = saved.pinned.mapTo(linkedSetOf(), com.example.data.sms.DeviceSms::numberKey),
                     muted = saved.muted.mapTo(linkedSetOf(), com.example.data.sms.DeviceSms::numberKey),
+                    muteUntil = saved.muteUntil.entries.groupBy { com.example.data.sms.DeviceSms.numberKey(it.key) }
+                        .mapValues { (_, entries) -> entries.maxOf { it.value } },
                     archived = saved.archived.mapTo(linkedSetOf(), com.example.data.sms.DeviceSms::numberKey)
                 )
             }
@@ -431,35 +433,28 @@ class UserPreferencesRepository(private val context: Context) {
             val current = organizationFrom(prefs)
             val updated = when (flag) {
                 ConversationFlag.PINNED -> current.copy(pinned = current.pinned.toggle(key))
-                ConversationFlag.MUTED -> current.copy(muted = current.muted.toggle(key))
+                ConversationFlag.MUTED -> current.withMute(key,
+                    if (current.isMuted(key)) 0 else null, System.currentTimeMillis())
                 ConversationFlag.ARCHIVED -> current.copy(archived = current.archived.toggle(key))
             }
             prefs[Keys.ORGANIZATION] = Json.encodeToString(updated)
         }
     }
 
-    suspend fun moveConversations(addresses: Set<String>, category: String?, asRule: Boolean, now: Long) {
+    suspend fun setConversationMute(key: String, hours: Int?) {
         context.dataStore.edit { prefs ->
             val current = organizationFrom(prefs)
-            val updated = when {
-                category == null -> current.copy(
-                    categoryOverrides = current.categoryOverrides - addresses,
-                    categoryMoves = current.categoryMoves - addresses,
-                    categorySenderRules = current.categorySenderRules - addresses
-                )
-                asRule -> current.copy(
-                    categoryOverrides = current.categoryOverrides - addresses,
-                    categoryMoves = current.categoryMoves - addresses,
-                    categorySenderRules = current.categorySenderRules + addresses.associateWith { category }
-                )
-                else -> current.copy(
-                    categoryOverrides = current.categoryOverrides - addresses,
-                    categoryMoves = current.categoryMoves + addresses.associateWith {
-                        com.example.domain.CategoryMove(category, now)
-                    }
-                )
-            }
-            prefs[Keys.ORGANIZATION] = Json.encodeToString(updated)
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(current.withMute(key, hours, System.currentTimeMillis()))
+        }
+    }
+
+    suspend fun moveConversations(addresses: Set<String>, category: String?, asRule: Boolean, now: Long) =
+        moveConversations(addresses, category, if (asRule) com.example.domain.CategoryScope.ALL else com.example.domain.CategoryScope.EXISTING, now)
+
+    suspend fun moveConversations(addresses: Set<String>, category: String?, scope: com.example.domain.CategoryScope, now: Long) {
+        context.dataStore.edit { prefs ->
+            val current = organizationFrom(prefs)
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(current.moveCategory(addresses, category, scope, now))
         }
     }
 

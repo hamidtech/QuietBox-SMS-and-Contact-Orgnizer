@@ -471,6 +471,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onGroups = { showGroups = true },
                                 organization = organization,
                                 onFlag = viewModel::toggleConversation,
+                                onMute = viewModel::setConversationMute,
                                 onUnread = viewModel::markConversationUnread,
                                 categories = categories,
                                 canRead = smsAccess.canRead,

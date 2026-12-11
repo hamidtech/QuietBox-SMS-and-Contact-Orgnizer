@@ -27,8 +27,8 @@ class NotificationDeleteActivity : ComponentActivity() {
         if (!DeviceSms.isDefault(this) || getSystemService(KeyguardManager::class.java).isDeviceLocked) {
             finish(); return
         }
-        val ids = intent.getLongArrayExtra("ids").orEmpty()
-        val dates = intent.getLongArrayExtra("dates").orEmpty()
+        val ids = (intent.getLongArrayExtra("ids") ?: longArrayOf())
+        val dates = (intent.getLongArrayExtra("dates") ?: longArrayOf())
         val addresses = intent.getStringArrayListExtra("addresses").orEmpty()
         if (ids.size !in 2..25 || dates.size != ids.size || addresses.size != ids.size) {
             finish(); return

@@ -103,6 +103,7 @@ class QuietBoxRepository(
         val taxonomy = CategoryTaxonomy.resolve(categories)
         val configured = (CandidateClassification.assignedCategory(result.reason)
             ?: organization.categoryMoves[key]?.takeIf { receivedAt <= it.beforeOrAt }?.category
+            ?: organization.futureCategoryMoves[key]?.takeIf { receivedAt > it.after }?.category
             ?: organization.categorySenderRules[key] ?: organization.categoryOverrides[key])
             ?.takeIf { taxonomy.hierarchy.node(it)?.enabled == true }
         val senderKey = normalizedSmsSender(address)
@@ -127,7 +128,7 @@ class QuietBoxRepository(
             categoryIds = categoryIds,
             intent = classified?.messageIntent?.let(policies.intents::get),
             sender = policies.senders[senderKey],
-            conversation = if (key in organization.muted) {
+            conversation = if (organization.isMuted(key)) {
                 (conversation ?: CategoryNotificationPolicy()).copy(muted = true)
             } else conversation
         )
