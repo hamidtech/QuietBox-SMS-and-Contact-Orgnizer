@@ -1,5 +1,20 @@
 # QuietBox release and backlog handoff
 
+## 3.0 initial development checkpoint — 2026-12-11
+
+The owner authorized development against the [3.0 master backlog](../Product/QuietBox-3.0-Master-Backlog.md), including approved D18. The branch `development/quietbox-3.0` is based on rc.8 and integrates main's Catalog v3 and permanent signing workflow at `a98a79d`. Neither the 2.9 preview nor 3.0 has been merged to main. [Draft PR #78](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/78) targets rc.8 for incremental review; retain the owner approval gate.
+
+| Work item | Tracking | Implementation / remaining verification |
+| --- | --- | --- |
+| R01 | [#75](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/75) | Initial fallback in `1e21def`: classify with bounded timeout, save provider SMS, attempt policy-resolved notification even if classification unavailable, avoid synthetic classification in index, suppress speculative spam suggestion. Index/reaction steps bounded. Explicit rule enforcement when classification itself fails, process death, policy failure, duplicate-notice prevention and complete provider reconciliation remain open. |
+| N01 / D18 | [#76](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/76) | `448d099`: Read across verified contact IDs/numbers with snapshot cutoff, exact ID/address/date validation, bounded batch updates and notification cleanup. Ambiguous/shared secondary numbers excluded; no Contacts permission falls back to sender only. Unit tests cover membership; provider race, high-volume and physical-device tests pending. |
+| N02 / N03 | [#77](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/77) | `1e21def` shortens label; `6b57af2` uses known exact identity, trusted sender assignments and allowlist/rules; revalidates stale notification review entry and apply. Keyword/prefix-only evidence is not identity. Unit fixtures added; actual notification and manual chat regression pending. |
+
+CI: [run 153](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48732717274) passed documentation, visual/export checks and compilation, but host suite reported 72/73 passed. The one failed test compared CancellationException object identity; coroutine stack-trace recovery can copy it. This checkpoint corrects the test to assert the propagated cancellation message, not identity. [Run 154](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48733447811) and [run 155](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48733785908) are intermediate runs before the test correction. Verify the latest exact commit's Android CI, lint and emulator results before claiming success. No physical tests, signed APK or stable publication yet.
+
+Next work: verify latest CI and address failures; finish R01 acceptance and N01/N02/N03 integration tests; continue approved R02/R03 send state/partial retry, R04 provider consistency, R05 SIM and R06 scheduled reliability. Reuse #17/#18/#21 and #14, register other actionable backlog items as issues before implementing. D01, D20 and D23 remain design gates. No exact alarm permission, Research Export, Google Play publication, or unapproved stable release.
+
+
 ## 2.9 integration checkpoint
 
 - [PR #9](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/9) merged into the 2.9 preview as `1109172`. [PR #7](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/7) targets main and remains draft at this checkpoint.

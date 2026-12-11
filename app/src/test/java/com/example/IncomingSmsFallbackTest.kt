@@ -48,7 +48,7 @@ class IncomingSmsFallbackTest {
     }
 
     @Test
-    fun parentCancellationIsNotConvertedToFallback() = runBlocking {
+    fun cancellationIsNotConvertedToFallback() = runBlocking {
         val cancelled = CancellationException("synthetic parent cancellation")
         val caught = try {
             optionalIncomingStep<Unit>(1000) { throw cancelled }
@@ -56,6 +56,7 @@ class IncomingSmsFallbackTest {
         } catch (error: CancellationException) {
             error
         }
-        assertSame(cancelled, caught)
+        // Coroutine stack-trace recovery may copy the exception instance.
+        assertEquals(cancelled.message, caught?.message)
     }
 }

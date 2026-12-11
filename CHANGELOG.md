@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — QuietBox 3.0 development
+
+- Attempt an eligible notification even if incoming SMS classification fails; keep a notification-only fallback separate from actual indexed classification (#75, initial increment).
+- Use **Read** for all unread messages across verified numbers of the same contact (D18, #76). Preserve unrelated senders and post-action arrivals.
+- Shorten the notification review action to **Spam** and exclude known sender identities. Recheck eligibility at review entry and Apply (#77).
+- Changes are development work, not a released or verified APK; see [handoff](Docs/Development/Handoff.md) for test evidence and remaining checks.
+
 ## 2.9.0-rc.3 · Release candidate
 
 ### Added
