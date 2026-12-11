@@ -86,6 +86,7 @@ class ExampleRobolectricTest {
             assertTrue(dao.getAllFilterRulesOnce().any { it.name == localRule.name })
         } finally {
             file.delete()
+            preferences.saveDraft("12345", "")
         }
     }
 

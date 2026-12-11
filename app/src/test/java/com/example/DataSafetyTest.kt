@@ -50,12 +50,18 @@ class DataSafetyTest {
     fun draftsRemainBoundToTheirAddressAcrossHandoffs() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val preferences = UserPreferencesRepository(context)
-        preferences.saveDraft("15551234567", "first number")
-        preferences.saveDraft("15557654321", "شماره دوم")
-        preferences.saveDraft("handoff", "forwarded text")
-        assertEquals("first number", preferences.getDraftForChat("15551234567", "15551234567"))
-        assertEquals("شماره دوم", preferences.getDraftForChat("15557654321", "15557654321"))
-        assertEquals(mapOf("15551234567" to "first number", "15557654321" to "شماره دوم"), preferences.inboxDrafts.first())
+        val before = preferences.inboxDrafts.first()
+        val previousHandoff = preferences.getDraftForChat("handoff", "handoff")
+        val expected = mapOf("15551234567" to "first number", "15557654321" to "شماره دوم")
+        try {
+            expected.forEach { (key, body) -> preferences.saveDraft(key, body) }
+            preferences.saveDraft("handoff", "forwarded text")
+            expected.forEach { (key, body) -> assertEquals(body, preferences.getDraftForChat(key, key)) }
+            assertEquals(before + expected, preferences.inboxDrafts.first())
+        } finally {
+            expected.keys.forEach { key -> preferences.saveDraft(key, before[key].orEmpty()) }
+            preferences.saveDraft("handoff", previousHandoff)
+        }
     }
 
     @Test
