@@ -403,6 +403,43 @@ class LocalNotificationHelper(private val context: Context) {
         }
     }
 
+    @SuppressLint("MissingPermission")
+    internal fun showOverdueSms(sms: com.example.data.sms.ScheduledSms) {
+        if (!hasNotificationPermission()) return
+        fun action(name: String): PendingIntent = PendingIntent.getBroadcast(context, 0,
+            Intent(context, com.example.data.sms.ScheduledSmsReceiver::class.java)
+                .setAction(name)
+                .setData(Uri.Builder().scheme("quietbox-schedule").authority("overdue")
+                    .appendPath(sms.id).appendQueryParameter("time", sms.sendAt.toString()).build()),
+            PendingIntent.FLAG_IMMUTABLE)
+        val time = android.text.format.DateFormat.getDateFormat(context).format(java.util.Date(sms.sendAt)) +
+            " " + android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(sms.sendAt))
+        val preview = "To: ${sms.recipient} · Planned: $time · " +
+            (sms.subscriptionId?.let { id -> DeviceSms.activeLines(context).firstOrNull { it.id == id }?.label
+                ?: "Selected SIM unavailable" } ?: "Default SIM")
+        val notice = NotificationCompat.Builder(context, CHANNEL_SMS)
+            .setSmallIcon(R.drawable.ic_stat_quietbox)
+            .setContentTitle("Overdue scheduled SMS")
+            .setContentText(preview)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicSmsNotification(CHANNEL_SMS))
+            .setContentIntent(openConversation(0, sms.recipient))
+            .setOnlyAlertOnce(true)
+            .addAction(NotificationCompat.Action.Builder(0, "Send Now",
+                action(com.example.data.sms.SmsSchedule.SEND_NOW)).setAuthenticationRequired(true).build())
+            .addAction(NotificationCompat.Action.Builder(0, "Delete",
+                action(com.example.data.sms.SmsSchedule.DELETE_OVERDUE)).setAuthenticationRequired(true).build())
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify("overdue-sms-${sms.id}", 0, notice)
+        } catch (_: SecurityException) { }
+    }
+
+    internal fun clearOverdueSms(id: String) {
+        NotificationManagerCompat.from(context).cancel("overdue-sms-$id", 0)
+    }
+
     fun showFocusCompleted(label: String, minutes: Int, blockedCount: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(

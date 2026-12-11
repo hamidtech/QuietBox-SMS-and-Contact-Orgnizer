@@ -839,6 +839,28 @@ class QuietBoxViewModel(
         catch (_: java.io.IOException) { _snackbarMessages.emit("Could not save the draft on this phone.") }
     }
 
+    fun editScheduledSms(item: com.example.data.sms.ScheduledSms, body: String, time: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                SmsSchedule.edit(getApplication<Application>(), item.id, item.sendAt, body, time)
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _snackbarMessages.emit(error.message ?: "Could not edit scheduled SMS.")
+            }
+        }
+    }
+
+    fun sendScheduledSmsNow(item: com.example.data.sms.ScheduledSms) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                SmsSchedule.sendNow(getApplication<Application>(), item.id, item.sendAt)
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _snackbarMessages.emit(error.message ?: "Could not send scheduled SMS.")
+            }
+        }
+    }
+
     fun cancelScheduledSms(id: String) {
         viewModelScope.launch(Dispatchers.IO) {
             try {

@@ -131,6 +131,8 @@ fun SmsComposer(
     scheduled: List<ScheduledSms>,
     onSchedule: (String, String, Long, Int?, (String) -> Unit) -> Unit,
     onCancelScheduled: (String) -> Unit,
+    onEditScheduled: (ScheduledSms, String, Long) -> Unit = { _, _, _ -> },
+    onSendScheduledNow: (ScheduledSms) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val recipient = initialRecipient.ifBlank { newDraftRecipient }
@@ -486,11 +488,7 @@ fun SmsComposer(
                                     style = MaterialTheme.typography.labelMedium
                                 )
                             }
-                            if (item.status != ScheduledSmsStatus.SUBMITTING) {
-                                TextButton(onClick = { onCancelScheduled(item.id) }) {
-                                    Text(if (item.status == ScheduledSmsStatus.PENDING) "Cancel" else "Dismiss")
-                                }
-                            }
+                            ScheduledMessageActions(item, onCancelScheduled, onEditScheduled, onSendScheduledNow)
                         }
                     }
                 }
@@ -964,6 +962,7 @@ fun scheduledSmsLabel(sms: ScheduledSms, date: String, time: String): String = w
     ScheduledSmsStatus.PENDING -> "Scheduled · $date $time"
     ScheduledSmsStatus.SUBMITTING -> "Sending…"
     ScheduledSmsStatus.FAILED -> "Could not confirm sending"
+    ScheduledSmsStatus.OVERDUE -> "Overdue · $date $time"
 }
 
 @Composable

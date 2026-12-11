@@ -296,7 +296,9 @@ fun PrivacySettings(redact: Boolean, onToggle: (Boolean) -> Unit, onWipe: () -> 
 }
 
 @Composable
-fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.domain.DeviceContact>, onCancel: (String) -> Unit) {
+fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.domain.DeviceContact>,
+    onCancel: (String) -> Unit, onEdit: (ScheduledSms, String, Long) -> Unit = { _, _, _ -> },
+    onSendNow: (ScheduledSms) -> Unit = {}) {
     val byNumber = remember(contacts) {
         buildMap {
             contacts.sortedByDescending { it.isStarred }.forEach { contact ->
@@ -326,9 +328,7 @@ fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.doma
                 Text(item.body, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(status, style = MaterialTheme.typography.bodySmall)
             }
-            if (item.status != ScheduledSmsStatus.SUBMITTING) TextButton(onClick = { onCancel(item.id) }) {
-                Text(if (item.status == ScheduledSmsStatus.PENDING) "Cancel" else "Dismiss")
-            }
+            com.example.ui.components.ScheduledMessageActions(item, onCancel, onEdit, onSendNow)
         }
         HorizontalDivider()
     }

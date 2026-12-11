@@ -546,6 +546,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     },
                                     onSchedule = viewModel::scheduleSms,
                                     onCancelScheduled = viewModel::cancelScheduledSms,
+                                    onEditScheduled = viewModel::editScheduledSms,
+                                    onSendScheduledNow = viewModel::sendScheduledSmsNow,
                                     onDismiss = ::closeChat
                                 )
                             }
@@ -618,7 +620,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     }
                                     SettingsSection.SCHEDULED -> {
                                         val scheduledContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
-                                        ScheduledSettings(scheduled, scheduledContacts, viewModel::cancelScheduledSms)
+                                        ScheduledSettings(scheduled, scheduledContacts, viewModel::cancelScheduledSms,
+                                            viewModel::editScheduledSms, viewModel::sendScheduledSmsNow)
                                     }
                                     SettingsSection.FOCUS -> {
                                         SettingsLink("Focus Shield", "Focus rules and daily work hours", icon = R.drawable.qb_feature_focus) { navController.navigate(FocusRoute) }
