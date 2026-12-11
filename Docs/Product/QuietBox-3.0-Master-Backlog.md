@@ -12,7 +12,7 @@ The owner is transferring implementation from ChatGPT's GitHub connector to Code
 
 ### 0.0 Development evidence after transfer
 
-The checkout continued at `b887e2d`. The verified Android evidence and outstanding acceptance are in the [current development handoff](../Development/Handoff.md). Sections 0.1 and 0.2 record the original transfer and baseline CI failures. Section 0.3 records the implementation ledger after the transfer. Every acceptance requirement in sections 1–13 remains active.
+The checkout continued at `b887e2d`. Android revision `279cf56` passed host verification, API 36 instrumentation and complete release smoke, API 24 instrumentation, and APK identity and permission checks. The [current development handoff](../Development/Handoff.md) records the exact results and incomplete acceptance. Sections 0.1 and 0.2 record the original transfer and baseline CI failures. Section 0.3 records the implementation ledger after the transfer. Every acceptance requirement in sections 1–13 remains active.
 
 ### 0.1 Repository and starting point
 
