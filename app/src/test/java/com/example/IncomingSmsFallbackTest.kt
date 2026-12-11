@@ -48,6 +48,16 @@ class IncomingSmsFallbackTest {
     }
 
     @Test
+    fun knownQuietDecisionsAreIneligibleForNotificationFallback() {
+        for (priority in listOf(MessagePriority.BLOCKED, MessagePriority.DIGEST, MessagePriority.SPAM)) {
+            val decision = incomingNotificationDecision(FilterEvaluationResult(priority, 1L, "Explicit rule",
+                "Matched explicit rule", false))
+            assertFalse(shouldNotifyIncomingSms(decision))
+        }
+        assertTrue(shouldNotifyIncomingSms(incomingNotificationDecision(null)))
+    }
+
+    @Test
     fun cancellationIsNotConvertedToFallback() = runBlocking {
         val cancelled = CancellationException("synthetic parent cancellation")
         val caught = try {

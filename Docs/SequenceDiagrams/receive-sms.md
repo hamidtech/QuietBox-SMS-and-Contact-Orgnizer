@@ -15,10 +15,17 @@ sequenceDiagram
     alt Classification available
         Receiver->>Repo: Index real classification if possible
     else Classification unavailable
-        Note over Receiver,Repo: Keep SMS unread; no synthetic classification
+        Note over Receiver,Repo: Keep SMS unread without synthetic classification
     end
     Receiver->>Repo: Resolve notification policy
-    Repo->>OS: Attempt eligible notification
+    alt Regular notification completes
+        Repo->>OS: Notify if eligible
+    else Regular notification fails
+        Receiver->>Receiver: Check classification and known mute
+        opt Eligible, access available and no prior alert
+            Receiver->>OS: Post generic notice without SMS content
+        end
+    end
     Note over Receiver,Repo: Later sync reconciles unindexed SMS
 ```
 

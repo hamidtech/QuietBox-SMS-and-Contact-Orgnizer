@@ -3,6 +3,7 @@
 ## Unreleased — QuietBox 3.0 development
 
 - Attempt an eligible notification even if incoming SMS classification fails; keep a notification-only fallback separate from actual indexed classification (#75, initial increment).
+- Suppress the generic incoming alert when an existing block, digest, or confirmed spam decision requires silence, even if notification setup fails (#75).
 - Use **Read** for all unread messages across verified numbers of the same contact (D18, #76). Preserve unrelated senders and post-action arrivals.
 - Shorten the notification review action to **Spam** and exclude known sender identities. Recheck eligibility at review entry and Apply (#77).
 - Preserve incoming SMS before optional classification; retain original send attempts on retry; expose Unknown when no send callback confirms success.

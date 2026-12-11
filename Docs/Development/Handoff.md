@@ -22,7 +22,7 @@ Source evidence below describes 3.0 changes on the development branch. Keep thes
 
 | IDs | Issues | Branch evidence and remaining acceptance |
 | --- | --- | --- |
-| R01 | #75 | Provider-backed recovery work for unread/unseen receipts and muted generic fallback. Crash and storage failure injection, role loss and concurrent arrivals still require coverage. |
+| R01 | #75 | Provider-backed recovery for unread/unseen receipts. Known Blocked, Digest and confirmed Spam decisions stay quiet if notification setup fails. Crash and storage failure injection, role loss, concurrent arrivals and unavailable policy data still require coverage. |
 | R02, R03 | #79 | Date-bound callback journal, individual part outcomes, late results, uncertainty and manual retry. Real carrier partial retry and late delivery are blocked without a representative line. |
 | R04, R07 | #80 | Trash journal reconciles each provider identity in a Room transaction and preserves exact staged scope. Full provider failure, cancellation and cross-process concurrency cases remain. |
 | R05 | #81 | Explicit SIM choices, prior-attempt SIM retention, recovery when saved line is unavailable. SIM swaps, eSIM, permission loss and group/schedule paths need device evidence. |

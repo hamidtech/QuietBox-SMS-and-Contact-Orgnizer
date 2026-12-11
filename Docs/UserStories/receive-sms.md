@@ -22,18 +22,19 @@ Confirmed spam may bypass notification; notification permission denial still sto
 
 ## Failure scenarios
 
-Provider insert failure cannot be reported as a saved message; unsupported MMS remains out of scope. If policy resolution itself fails, the receiver may issue a generic processing notice without SMS content; complete failure recovery and verification of explicit block/mute policies during degraded processing remain tracked in #75.
+A provider insert failure is reported separately from a saved SMS. If the regular notification step fails after saving the message, a known Blocked, Digest or confirmed Spam outcome remains quiet. When classification is unavailable or the outcome allows an alert, the receiver can show a generic notice without SMS content. It checks for an existing alert, known conversation mute and current SMS access. Recovery when policy data itself is unavailable, plus process-death and device behavior, remain tracked in #75.
 
 ## Acceptance criteria
 
 1. Message is present once and has correct address.
 2. Bounded classification timeout or exception does not prevent the eligible notification attempt; parent cancellation is not swallowed.
-3. System and local read states reconcile.
+3. The generic notice follows the same classification eligibility as the regular alert. Confirmed Spam, Blocked and Digest stay quiet if the regular notification step fails.
+4. System and local read states reconcile.
 
 ## Related components and tests
 
 - **Components** SmsIncomingReceiver, QuietBoxRepository, SmsSyncRepository, LocalNotificationHelper.
-- **Tests and scenarios** Emulator synthetic receive; host classification and notification tests. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Tests and scenarios** Emulator synthetic receive and host coverage for unavailable classification, eligibility of known quiet outcomes, and cancellation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---
 

@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
 import com.example.data.local.QuietBoxDatabase
 import com.example.data.local.QuietBoxRepository
 import com.example.data.local.UserPreferencesRepository
+import com.example.data.local.shouldNotifyIncomingSms
 import com.example.domain.FilterEvaluationResult
 import com.example.domain.MessagePriority
 import com.example.domain.MessagePlatform
@@ -118,6 +119,7 @@ internal object IncomingSmsReceipt {
         val rulesOnly = classification ?: optionalIncomingStep(1_000) {
             repo.classifyIncomingSms(senderName, sender, body, now, includeModel = false)
         }
+        val notificationDecision = incomingNotificationDecision(rulesOnly)
         val read = rulesOnly?.let { isConfirmedSpam(it.priority.name, it.reason) } == true
         if (read) {
             optionalIncomingStep(500) {
@@ -148,12 +150,12 @@ internal object IncomingSmsReceipt {
         // With no classifier result, never offer an unsolicited spam action.
         val posted = optionalIncomingStep(3_000) {
             repo.notifyIncomingSms(id, senderName, sender, body, now,
-                incomingNotificationDecision(rulesOnly), reactionEmoji = emoji,
+                notificationDecision, reactionEmoji = emoji,
                 allowSpamCandidate = classification != null,
                 forcePrivatePreview = rulesOnly == null)
             true
         }
-        if (posted == true || read || alerts.hasIncomingSms(id)) {
+        if (posted == true || !shouldNotifyIncomingSms(notificationDecision) || alerts.hasIncomingSms(id)) {
             settle(app, id, now)
         } else {
             val knownMuted = optionalIncomingStep(500) {
