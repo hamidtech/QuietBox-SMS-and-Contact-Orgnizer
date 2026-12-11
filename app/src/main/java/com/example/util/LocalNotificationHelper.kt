@@ -269,7 +269,7 @@ class LocalNotificationHelper(private val context: Context) {
         }
 
         message.addAction(NotificationCompat.Action.Builder(
-            0, if (entries.size > 1) "Read latest" else "Mark as read",
+            0, "Read",
             smsAction(latest.id, latest.date, ACTION_MARK_SMS_READ)
         ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
             .setAuthenticationRequired(true).setShowsUserInterface(false).build())
@@ -301,16 +301,19 @@ class LocalNotificationHelper(private val context: Context) {
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .build()
 
-    fun cancelIncomingSms(id: Long) {
+    fun cancelIncomingSms(id: Long) = cancelIncomingSms(setOf(id))
+
+    fun cancelIncomingSms(ids: Set<Long>) {
+        if (ids.isEmpty()) return
         synchronized(smsLock) {
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.activeNotifications.filter { it.tag?.startsWith(SMS_TAG_PREFIX) == true }.forEach { active ->
                 val entries = notificationEntries(active.notification)
-                if (entries.isEmpty() && active.tag == "$SMS_TAG_PREFIX$id") {
+                if (entries.isEmpty() && active.tag?.removePrefix(SMS_TAG_PREFIX)?.toLongOrNull()?.let { it in ids } == true) {
                     manager.cancel(active.tag, active.id) // Clean up a notification from an older version.
                     return@forEach
                 }
-                val remaining = entries.filterNot { it.id == id }
+                val remaining = entries.filterNot { it.id in ids }
                 if (remaining.size == entries.size) return@forEach
                 if (remaining.isEmpty()) manager.cancel(active.tag, active.id)
                 else postConversation(active.tag, existingSmsChannel(active.notification) ?: CHANNEL_SMS, remaining, alert = false)

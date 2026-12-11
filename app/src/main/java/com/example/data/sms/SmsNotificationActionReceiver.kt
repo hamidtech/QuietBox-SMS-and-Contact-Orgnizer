@@ -39,6 +39,7 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
         if (!DeviceSms.isDefault(app)) return
         if (action != ACTION_REPLY_SMS && app.getSystemService(KeyguardManager::class.java).isDeviceLocked) return
 
+        val actionStartedAt = System.currentTimeMillis()
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             val alerts = LocalNotificationHelper(app)
@@ -70,10 +71,16 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                         alerts.showQueuedReply(id, sms.address)
                     }
                     ACTION_MARK_SMS_READ -> {
-                        if (SmsSyncRepository(app).markDeviceSmsRead(id)) {
-                            dao.markDeviceSmsRead(id)
-                            alerts.cancelIncomingSms(id)
-                        } else alerts.showSmsNotice("Could not mark SMS as read", "Open the conversation to try again.")
+                        val outcome = ContactNotificationRead(app).mark(sms.address, id, date, actionStartedAt)
+                        // The provider is authoritative. Reconcile only the IDs verified read.
+                        try {
+                            dao.reconcileSmsRead(outcome.readIds.toList(), emptyList())
+                        } finally {
+                            alerts.cancelIncomingSms(outcome.readIds)
+                        }
+                        if (!outcome.complete) alerts.showSmsNotice(
+                            "Could not mark all SMS as read", "Open the conversation to try again."
+                        )
                     }
                     ACTION_DELETE_SMS -> {
                         val batch = PendingSmsDeletes.NOTIFICATION_BATCH_PREFIX + UUID.randomUUID()
@@ -106,6 +113,8 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                     ACTION_REPLY_SMS -> alerts.showSmsNotice("Could not complete quick reply", "Open QuietBox to check the conversation.")
                     ACTION_UNDO_SPAM ->
                         alerts.showSmsNotice("Could not undo the change", "Open QuietBox to check the conversation.")
+                    ACTION_MARK_SMS_READ ->
+                        alerts.showSmsNotice("Could not mark all SMS as read", "Open the conversation to try again.")
                 }
             } finally {
                 pending.finish()
