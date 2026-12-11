@@ -76,8 +76,9 @@ class QuietBoxRepository(
 
     suspend fun clearLegacyDismissals() = dao.deleteDismissedSmsIds()
 
-    suspend fun removeMissingSms(present: Set<Long>) {
-        dao.getIndexedSmsIds().filterNot(present::contains).chunked(500).forEach { dao.deleteIndexedSms(it) }
+    suspend fun removeMissingSms(present: Set<Long>, candidates: Set<Long>? = null) {
+        (candidates ?: dao.getIndexedSmsIds().toSet()).filterNot(present::contains)
+            .chunked(500).forEach { dao.deleteIndexedSms(it) }
     }
 
     suspend fun indexedSms(ids: List<Long>): List<InboxMessageEntity> =

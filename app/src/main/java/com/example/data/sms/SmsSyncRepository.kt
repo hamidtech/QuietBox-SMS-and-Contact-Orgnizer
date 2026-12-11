@@ -181,8 +181,9 @@ class SmsSyncRepository(private val context: Context) {
         }
         check(DeviceSms.canRead(context)) { "SMS access changed during synchronization." }
         repository.reconcileSmsRead(becameRead, becameUnread)
-        val concurrentlyIndexed = repository.getSyncedExternalSmsIds() - existingIds
-        repository.removeMissingSms(presentIds + concurrentlyIndexed)
+        // Remove only IDs known before the provider snapshot. Concurrent receiver
+        // insertions are not deletion candidates, even between this call and DAO work.
+        repository.removeMissingSms(presentIds, candidates = existingIds)
 
         for (id in confirmedSpamToMarkRead) markDeviceSmsRead(id)
         return SmsSyncResult(newlyImportedCount = newlyImported, totalScannedCount = scanned, subscriptionIds = subscriptionIds)

@@ -175,7 +175,17 @@ fun SmsComposer(
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var starredOnly by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
-    val filtering = search.isNotBlank() || starredOnly
+    var contentFilter by rememberSaveable { mutableStateOf(ChatContentFilter.ALL) }
+    var fromDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var untilDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    fun clearSearchFilters() {
+        search = ""
+        contentFilter = ChatContentFilter.ALL
+        fromDay = null
+        untilDay = null
+    }
+    val filtering = search.isNotBlank() || starredOnly || contentFilter != ChatContentFilter.ALL ||
+        fromDay != null || untilDay != null
     val currentScheduled by rememberUpdatedState(if (filtering || readOnly) emptyList() else scheduled)
     val currentFiltering by rememberUpdatedState(filtering)
     var scheduledToReveal by remember(recipient) { mutableStateOf<String?>(null) }
@@ -270,16 +280,19 @@ fun SmsComposer(
     }
     androidx.activity.compose.BackHandler(enabled = searchOpen) {
         searchOpen = false
-        search = ""
+        clearSearchFilters()
         keyboard?.hide()
     }
-    val filterRequest = remember(messages, matcher, starredOnly, starred) { Any() }
+    val filterRequest = remember(messages, matcher, starredOnly, starred, contentFilter, fromDay, untilDay) { Any() }
     val matches by produceState<Pair<Any, List<DeviceSmsMessage>>?>(null, filterRequest) {
         if (!filtering || !matcher.valid) return@produceState
         val filtered = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             messages.filter {
                 ensureActive()
-                (!starredOnly || it.id in starred) && (search.isBlank() || matcher.matches(it.body))
+                (!starredOnly || it.id in starred) && (search.isBlank() || matcher.matches(it.body)) &&
+                    (fromDay?.let { start -> it.dateMillis >= start } ?: true) &&
+                    (untilDay?.let { end -> it.dateMillis < end } ?: true) &&
+                    contentFilter.matches(it.body)
             }
         }
         value = filterRequest to filtered
@@ -312,7 +325,7 @@ fun SmsComposer(
                 " " + DateFormat.getTimeFormat(context).format(Date(row.dateMillis))
             "${if (row.isIncoming) "From" else "To"}: ${row.address} · $stamp\n${row.body}"
         }
-    var searchResultIndex by remember(search, searchMode, starredOnly) { mutableIntStateOf(0) }
+    var searchResultIndex by remember(search, searchMode, starredOnly, contentFilter, fromDay, untilDay) { mutableIntStateOf(0) }
     val visibleScheduled = if (filtering || readOnly) emptyList() else scheduled
     val rememberPosition by rememberUpdatedState(onReadingPosition)
     LaunchedEffect(list, recipient, positioned, filtering, readOnly) {
@@ -341,6 +354,18 @@ fun SmsComposer(
     }
     var jumpTarget by remember(initialRecipient) { mutableStateOf<Long?>(null) }
     var highlighted by remember(initialRecipient) { mutableStateOf<Long?>(null) }
+    var filterMenu by remember { mutableStateOf(false) }
+    fun chooseDay(initial: Long?, onSelected: (Long, Long) -> Unit) {
+        val date = java.util.Calendar.getInstance().apply { timeInMillis = initial ?: System.currentTimeMillis() }
+        android.app.DatePickerDialog(context, { _, year, month, day ->
+            val start = java.util.Calendar.getInstance().apply {
+                clear(); set(year, month, day, 0, 0, 0)
+            }
+            val end = (start.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_MONTH, 1) }
+            onSelected(start.timeInMillis, end.timeInMillis)
+        }, date.get(java.util.Calendar.YEAR), date.get(java.util.Calendar.MONTH), date.get(java.util.Calendar.DAY_OF_MONTH)).show()
+    }
+
     fun goToSearchResult(next: Int) {
         if (displayed.isEmpty()) return
         searchResultIndex = next.coerceIn(0, displayed.lastIndex)
@@ -484,6 +509,7 @@ fun SmsComposer(
                 starredOnly = false
                 keyboard?.hide()
                 scheduledToReveal = id
+                if (simPreference.mode == com.example.domain.SimMode.ASK) line = null
             }
         }
     )
@@ -766,7 +792,42 @@ fun SmsComposer(
                     Modifier.weight(1f), error = if (!matcher.valid) stringResource(R.string.qb_bad_regex) else null,
                     focusRequester = searchFocus)
                 SearchModeMenu(searchMode) { searchMode = it }
-                IconButton(onClick = { searchOpen = false; search = ""; keyboard?.hide() }) {
+                Box {
+                    TextButton(onClick = { filterMenu = true }) { Text("Filters") }
+                    DropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
+                        ChatContentFilter.entries.forEach { choice ->
+                            DropdownMenuItem(text = { Text(if (choice == contentFilter) "✓ ${choice.label}" else choice.label) },
+                                onClick = { contentFilter = choice; filterMenu = false })
+                        }
+                        HorizontalDivider()
+                        DropdownMenuItem(text = { Text("From: " + (fromDay?.let { dates.format(Date(it)) } ?: "Any date")) },
+                            onClick = { filterMenu = false; chooseDay(fromDay) { start, _ ->
+                                fromDay = start
+                                if (untilDay?.let { it <= start } == true) untilDay = null
+                            } })
+                        DropdownMenuItem(text = { Text("Through: " + (untilDay?.let { dates.format(Date(it - 1)) } ?: "Any date")) },
+                            onClick = { filterMenu = false; chooseDay(untilDay?.minus(1)) { _, end ->
+                                untilDay = end
+                                if (fromDay?.let { it >= end } == true) fromDay = null
+                            } })
+                        DropdownMenuItem(text = { Text("Jump to date") }, onClick = {
+                            filterMenu = false
+                            chooseDay(null) { start, end ->
+                                val target = messages.filter { it.dateMillis in start until end }.minByOrNull { it.dateMillis }
+                                    ?: messages.minByOrNull { kotlin.math.abs(it.dateMillis - start) }
+                                clearSearchFilters()
+                                starredOnly = false
+                                searchOpen = false
+                                keyboard?.hide()
+                                jumpTarget = target?.id
+                            }
+                        })
+                        DropdownMenuItem(text = { Text("Clear filters") }, onClick = {
+                            clearSearchFilters(); starredOnly = false; filterMenu = false
+                        })
+                    }
+                }
+                IconButton(onClick = { searchOpen = false; clearSearchFilters(); keyboard?.hide() }) {
                     Icon(Icons.Default.Close, "Close search")
                 }
                 LaunchedEffect(Unit) { searchFocus.requestFocus() }

@@ -118,7 +118,7 @@ fun BackupSettings() {
             onDismissRequest = { preview = null },
             title = { Text("Restore QuietBox backup?") },
             text = { Column {
-                Text("Replace settings and categories, merge ${backup.rules.size} rules, and match message stars.")
+                Text("Replace settings and categories, merge ${backup.rules.size} rules, and match message stars. Fixed SIM preferences require reselection after restoring.")
                 backup.sms?.let { rows ->
                     Text("${rows.count { it.restorable }} restorable SMS; ${rows.count { !it.restorable }} archive-only. Existing matching messages are retained. Nothing is sent.")
                     Text("Restore is incremental: if interrupted, retry the same file. It does not roll back SMS already restored.")

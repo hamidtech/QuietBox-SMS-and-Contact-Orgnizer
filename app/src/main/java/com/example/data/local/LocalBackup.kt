@@ -157,7 +157,12 @@ class LocalBackup(private val context: Context) {
         val stars = if (backup.starredMessageKeys.isEmpty()) emptySet()
         else readMessageKeys { true }.filterValues { it in backup.starredMessageKeys }.keys
         val local = prefs.organization.first()
-        val organization = backup.organization.copy(starred = local.starred + stars)
+        val organization = backup.organization.copy(starred = local.starred + stars,
+            simPreferences = backup.organization.simPreferences.mapValues { (_, preference) ->
+                // Subscription IDs are device-local. Require a new explicit choice after restore.
+                if (preference.mode == com.example.domain.SimMode.FIXED)
+                    com.example.domain.SimPreference(com.example.domain.SimMode.ASK) else preference
+            })
         // Rule import is idempotent and preserves rules not present in the backup.
         dao.mergeBackupRules(backup.rules.map(BackupRule::toEntity))
         prefs.restoreBackup(backup.settings, backup.categories, organization, backup.catalog,

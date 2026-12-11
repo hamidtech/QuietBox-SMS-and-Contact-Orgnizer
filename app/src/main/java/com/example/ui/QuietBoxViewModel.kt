@@ -807,7 +807,13 @@ class QuietBoxViewModel(
         viewModelScope.launch {
             try {
                 val scheduledId = withContext(Dispatchers.IO) {
-                    SmsSchedule.schedule(getApplication<Application>(), recipient.trim(), body, time, line)
+                    val app = getApplication<Application>()
+                    val selected = line ?: DeviceSms.preferredSubscription(app, recipient)
+                        ?: android.telephony.SubscriptionManager.getDefaultSmsSubscriptionId().takeIf { it >= 0 }
+                    if (selected != null) check(DeviceSms.activeLines(app).any { it.id == selected }) {
+                        "Choose an available SIM before scheduling."
+                    }
+                    SmsSchedule.schedule(app, recipient.trim(), body, time, selected)
                 }
                 if (submittedGeneration == draftGeneration) {
                     finishCompose(recipient, body)
