@@ -83,6 +83,34 @@ def tap_description(value):
     tap_node(description(value))
 
 
+def tap_settings_item(label):
+    wait_for_text("Settings", exact=True)
+    for scroll_forward in (True, False):
+        last_visible = None
+        for _ in range(8):
+            root = ui_root()
+            for node in root.iter("node"):
+                if node.get("text") == label and node.get("enabled") == "true":
+                    left, top, right, bottom = bounds(node)
+                    if bottom - top >= 16 and right > left:
+                        tap_node(node)
+                        return
+            scrollable = next((node for node in root.iter("node") if node.get("scrollable") == "true"), None)
+            if scrollable is None:
+                raise AssertionError(f"No scrollable Settings content while looking for {label!r}")
+            visible = tuple((node.get("text"), node.get("bounds")) for node in scrollable.iter("node")
+                            if node.get("text"))
+            if visible == last_visible:
+                break
+            last_visible = visible
+            left, top, right, bottom = bounds(scrollable)
+            x = str((left + right) // 2)
+            near_top, near_bottom = top + (bottom - top) // 4, top + (bottom - top) * 4 // 5
+            start, end = (near_bottom, near_top) if scroll_forward else (near_top, near_bottom)
+            adb("shell", "input", "swipe", x, str(start), x, str(end), "420")
+    raise AssertionError(f"Settings item {label!r} was not reachable; visible rows: {last_visible}")
+
+
 def install_release():
     release = Path("app/build/outputs/apk/release/app-release-unsigned.apk")
     sdk = Path(os.environ["ANDROID_HOME"])
@@ -335,7 +363,15 @@ tap("Move latest messages to Trash", exact=True)
 wait_for_text("QuietBoxLatestBankSmoke", present=False, exact=True)
 wait_for_text("QuietBoxBankSenderSmoke", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
+# The notice is brief by design. Check the persistent recovery action that
+# remains available from Trash for the remainder of the five-minute window.
+tap_description("Settings")
+tap_settings_item("Trash & verification codes")
+wait_for_text("1 SMS · Undo for")
 tap("Undo", exact=True)
+wait_for_text("1 SMS · Undo for", present=False)
+tap_description("Back")
+tap_description("Back")
 wait_for_text("QuietBoxLatestBankSmoke", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 tap_description("Settings")
@@ -346,33 +382,6 @@ tap("Replay welcome", exact=True)
 wait_for_text("Your SMS, in one inbox", exact=True)
 tap("Skip", exact=True)
 tap("Clear", exact=True)
-
-def tap_settings_item(label):
-    wait_for_text("Settings", exact=True)
-    for scroll_forward in (True, False):
-        last_visible = None
-        for _ in range(8):
-            root = ui_root()
-            for node in root.iter("node"):
-                if node.get("text") == label and node.get("enabled") == "true":
-                    left, top, right, bottom = bounds(node)
-                    if bottom - top >= 16 and right > left:
-                        tap_node(node)
-                        return
-            scrollable = next((node for node in root.iter("node") if node.get("scrollable") == "true"), None)
-            if scrollable is None:
-                raise AssertionError(f"No scrollable Settings content while looking for {label!r}")
-            visible = tuple((node.get("text"), node.get("bounds")) for node in scrollable.iter("node")
-                            if node.get("text"))
-            if visible == last_visible:
-                break
-            last_visible = visible
-            left, top, right, bottom = bounds(scrollable)
-            x = str((left + right) // 2)
-            near_top, near_bottom = top + (bottom - top) // 4, top + (bottom - top) * 4 // 5
-            start, end = (near_bottom, near_top) if scroll_forward else (near_top, near_bottom)
-            adb("shell", "input", "swipe", x, str(start), x, str(end), "420")
-    raise AssertionError(f"Settings item {label!r} was not reachable; visible rows: {last_visible}")
 
 
 tap_settings_item("Appearance")
