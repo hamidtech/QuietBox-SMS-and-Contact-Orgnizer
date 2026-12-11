@@ -12,7 +12,7 @@ sequenceDiagram
     User->>UI: Start Focus
     UI->>Repo: Persist session policy
     Repo->>Worker: Schedule completion
-    Repo->>Engine: Evaluate eligible SMS alerts
+    Repo->>Engine: Evaluate disposition and separate urgent alert eligibility
     Worker->>Repo: Record completion
 ```
 

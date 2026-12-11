@@ -135,6 +135,8 @@ fun ConversationsScreen(
     onCategoryPolicy: (String) -> Unit,
     categoryNavigation: CategoryNavigationState,
     updateNavigation: ((CategoryNavigationState) -> CategoryNavigationState) -> Unit,
+    weeklyCandidateCount: Int = 0,
+    onOpenWeeklyReview: () -> Unit = {},
     density: com.example.data.local.InboxDensity = com.example.data.local.InboxDensity.DEFAULT,
     sort: com.example.data.local.InboxSort = com.example.data.local.InboxSort.LATEST
 ) {
@@ -490,6 +492,11 @@ fun ConversationsScreen(
                 }
             }
         )
+        if (weeklyCandidateCount > 0 && categoryInbox == null && !selecting && canRead && isDefault) {
+            TextButton(onClick = onOpenWeeklyReview, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.weekly_inbox_count, weeklyCandidateCount))
+            }
+        }
         if (!canRead || !isDefault) {
             SmsAccessGuide(isDefault, { role.launch(it) }, {
                 permissions.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.SEND_SMS))

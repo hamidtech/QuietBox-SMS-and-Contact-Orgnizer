@@ -11,9 +11,9 @@
 
 ## Main flow
 
-1. Evaluate configured explicit rules.
-2. Distinguish advisory model suggestions.
-3. Place confirmed spam separately and apply confirmed alert/read policy.
+1. Evaluate explicit rules. Exact user rules precede general user rules and bundled rules within the same decision.
+2. Apply explicit Block or Spam before Urgent alert handling. An exact Allow suppresses bundled Block or Spam matches and model suggestions. A conflicting explicit Block or Spam still applies.
+3. Keep model-only suggestions in their normal message disposition. Place confirmed Spam separately and apply its alert/read policy.
 
 ## Alternative flows
 
@@ -27,13 +27,13 @@ Missing model or uncertain sender is not conclusive spam; retain reachable SMS.
 
 1. Confirmed spam is kept out of All, Unread and category counts.
 2. A clean message in the same conversation remains visible.
-3. Advisory matches alone are not automatically suppressed.
-4. **Block sender** in Cleanup records a Blocked classification and a rule for the exact sender without deleting the SMS. A future SMS evaluated as Blocked is suppressed from normal alerts. Rule precedence remains subject to D20.
+3. Advisory matches alone do not suppress a normal message. Verify that explicit Block and Spam win against Urgent and against a conflicting Allow.
+4. **Block sender** in Cleanup records a Blocked classification and a rule for the exact sender without deleting the SMS. A future SMS evaluated as Blocked is suppressed from normal alerts. D20 keeps message disposition and Urgent alert behavior separate.
 
 ## Related components and tests
 
 - **Components** FilterEngine, QuietBoxRepository, SmsSyncRepository, ConversationIndex.
-- **Tests and scenarios** Classification and mixed-thread regression; Android alert behavior pending device confirmation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Tests and scenarios** Host classification and mixed-thread regressions, including explicit restrictions, exact Allow and advisory model outcomes. Android alert behavior remains pending device confirmation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---
 

@@ -17,7 +17,7 @@
 
 ## Alternative flows
 
-Choose a plain phrase or supported regex. Basic and Advanced share the same local rules. Advanced offers a dry run and overlap preview, and shows recent tracked changes.
+Choose a plain phrase or supported regex. Basic and Advanced share the same local rules. Advanced offers a dry run and overlap preview, and shows recent tracked changes. The rule editor exposes matching sender conflicts between exact Allow and Block or Spam.
 
 ## Failure scenarios
 
@@ -28,7 +28,7 @@ Reject broad candidate terms, invalid expressions and unsupported regex. A rollb
 1. New matching messages follow the explicit rule.
 2. Unrelated text does not match.
 3. Unsupported patterns cannot silently become catch-alls.
-4. Verify that tracked local create, toggle and delete operations appear in Advanced history. Rollback restores the previous rule configuration and records the reversal. Rule precedence remains subject to D20.
+4. Verify that tracked local create, toggle and delete operations appear in Advanced history. Rollback restores the previous rule configuration and records the reversal. D20 gives an explicit Block or Spam precedence over a simultaneous Allow. The category choice uses the per-message assignment first, then the existing sender assignment, then the evaluated category rule and catalog or local inference.
 
 ## Related components and tests
 

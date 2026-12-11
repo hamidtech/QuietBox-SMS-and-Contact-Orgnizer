@@ -196,6 +196,11 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
         viewModel.onSmsPermissionUpdated()
         viewModel.onContactsPermissionUpdated()
     }
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val weeklyReview = remember(appContext) { com.example.data.sms.WeeklySpamReview(appContext) }
+    val weeklyState by weeklyReview.state.collectAsStateWithLifecycle(com.example.data.sms.WeeklySpamReview.State(true))
+    var showWeeklyReview by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(weeklyReview) { weeklyReview.schedule() }
     var replayWelcome by rememberSaveable { mutableStateOf(false) }
     var replayTutorial by rememberSaveable { mutableStateOf(false) }
     var showGroups by rememberSaveable { mutableStateOf(false) }
@@ -228,6 +233,17 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
             com.example.ui.screens.InteractiveTutorial(onExit = { replayTutorial = false })
         }
     }
+    if (showWeeklyReview) {
+        val reviewCategories by viewModel.categories.collectAsStateWithLifecycle()
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { showWeeklyReview = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            com.example.ui.screens.WeeklySpamReviewScreen(weeklyState, weeklyReview, reviewCategories) {
+                showWeeklyReview = false
+            }
+        }
+    }
     val navController = rememberNavController()
     val motionDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -248,7 +264,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val sending by viewModel.sending.collectAsStateWithLifecycle()
     val sendError by viewModel.sendError.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
-    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     LaunchedEffect(categories) { com.example.util.LocalNotificationHelper(appContext).syncCategoryChannels(categories) }
     val catalogWork = remember(appContext) {
         androidx.work.WorkManager.getInstance(appContext)
@@ -496,6 +511,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onCategoryPolicy = { id -> navController.navigate(SettingsDetailRoute(SettingsSection.NOTIFICATIONS.name, id)) },
                                 categoryNavigation = categoryNavigation,
                                 updateNavigation = viewModel::updateCategoryNavigation,
+                                weeklyCandidateCount = weeklyState.newCount.takeIf { weeklyState.enabled } ?: 0,
+                                onOpenWeeklyReview = { showWeeklyReview = true },
                                 density = prefs.inboxDensity,
                                 sort = prefs.inboxSort
                             )
@@ -694,6 +711,13 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     )
                                     SettingsSection.CLEANUP -> {
                                         CleanupSettings(prefs, viewModel::setSwipeDelete, viewModel::setPersianSpamEnabled)
+                                        com.example.ui.screens.SettingToggle(
+                                            stringResource(R.string.weekly_title), stringResource(R.string.weekly_intro),
+                                            weeklyState.enabled, Icons.Outlined.Search, weeklyReview::setEnabled
+                                        )
+                                        TextButton(onClick = { showWeeklyReview = true }) {
+                                            Text(stringResource(R.string.weekly_open))
+                                        }
                                         SpamLearningSettings(filterRules, prefs.persianSpamEnabled)
                                         SettingsLink(
                                             stringResource(R.string.qb_spam_open_cleanup),

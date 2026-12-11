@@ -244,7 +244,8 @@ class ConversationIndex private constructor(
 
     private data class Entry(
         val address: String, val name: String, val body: String, val time: Long,
-        val unread: Boolean, val spam: Boolean, val id: Long? = null, val category: String? = null
+        val unread: Boolean, val spam: Boolean, val id: Long? = null, val category: String? = null,
+        val ruleCategory: String? = null
     ) {
         var classifiedAs: Set<String> = emptySet()
         var intent: String? = null
@@ -286,7 +287,7 @@ class ConversationIndex private constructor(
                     isConfirmedSpam(it.priority, it.filterReason), it.externalSmsId,
                     messageCategories[it.externalSmsId]?.takeIf { assignment ->
                         assignment.matches(it.senderHandle, it.receivedAtMillis)
-                    }?.category ?: CandidateClassification.assignedCategory(it.filterReason)).apply {
+                    }?.category, CandidateClassification.assignedCategory(it.filterReason)).apply {
                     simId = it.externalSmsId?.let(incomingSubscriptionIds::get)
                 })
             }
@@ -332,7 +333,7 @@ class ConversationIndex private constructor(
                     val move = oneTimeMoves[key]?.takeIf { entry.time <= it.beforeOrAt }?.category
                     val assigned = knownAssignment(entry.category) ?: knownAssignment(move) ?:
                         knownAssignment(futureMoves[key]?.filter { entry.time > it.after }?.maxByOrNull { it.after }?.category) ?:
-                         knownAssignment(rules[key]) ?: knownAssignment(legacyMoves[key])
+                         knownAssignment(rules[key]) ?: knownAssignment(legacyMoves[key]) ?: knownAssignment(entry.ruleCategory)
                     val external = taxonomy.snapshot?.let {
                         taxonomy.classification(CategoryClassificationInput(entry.address, entry.body))
                     }

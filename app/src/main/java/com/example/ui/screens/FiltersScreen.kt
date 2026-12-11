@@ -91,6 +91,23 @@ fun FiltersScreen(
 ) {
     var showCreateSheet by rememberSaveable { mutableStateOf(false) }
     var advanced by rememberSaveable { mutableStateOf(false) }
+    val ruleConflicts = remember(rules) {
+        val restrictive = rules.filter {
+            it.isEnabled && it.action in setOf(RuleAction.BLOCK_DROP.name, RuleAction.MARK_SPAM.name)
+        }
+        buildMap<Long, String> {
+            rules.filter { it.isEnabled && it.action == RuleAction.ALLOW_SENDER.name }.forEach { allow ->
+                val blocking = restrictive.firstOrNull {
+                    com.example.domain.FilterEngine.matchesRule(it, allow.pattern, allow.pattern, "",
+                        com.example.domain.MessagePlatform.GOOGLE_MESSAGES)
+                }
+                if (blocking != null) {
+                    put(allow.id, blocking.name)
+                    put(blocking.id, blocking.name)
+                }
+            }
+        }
+    }
     var simulate by remember { mutableStateOf<FilterRuleEntity?>(null) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
     var selectedChange by remember { mutableStateOf<com.example.data.local.FilterRuleChange?>(null) }
@@ -223,6 +240,7 @@ fun FiltersScreen(
                 }
                 items(items = rules, key = { it.id }) { rule ->
                     FilterRuleCard(
+                        conflictWinner = ruleConflicts[rule.id],
                         rule = rule,
                         categoryName = CandidateClassification.savedRule(rule)?.categoryId?.let { categoryNames[it] },
                         onToggle = { enabled -> onToggleRule(rule, enabled) },
@@ -287,7 +305,8 @@ fun FiltersScreen(
                 }
 
                 Text("Match By", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (action == RuleAction.ALLOW_SENDER) Text("Exact sender")
+                else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(RuleTarget.KEYWORD, RuleTarget.SENDER).forEach { item ->
                         FilterChip(
                             selected = target == item,
@@ -302,15 +321,15 @@ fun FiltersScreen(
                     QuietBoxFormInput(
                         value = pattern,
                         onValueChange = { pattern = it },
-                        label = if (target == RuleTarget.KEYWORD) "Keywords (comma-separated)" else "Sender name or number",
-                        hint = if (target == RuleTarget.KEYWORD) "e.g., invoice, deadline, urgent" else "e.g., +1555 or PromoBot",
+                        label = if (action != RuleAction.ALLOW_SENDER && target == RuleTarget.KEYWORD) "Keywords (comma-separated)" else "Sender name or number",
+                        hint = if (action != RuleAction.ALLOW_SENDER && target == RuleTarget.KEYWORD) "e.g., invoice, deadline, urgent" else "e.g., +1555 or PromoBot",
                         singleLine = false,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("rule_pattern_input")
                     )
 
-                    Row(
+                    if (action != RuleAction.ALLOW_SENDER) Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -331,28 +350,32 @@ fun FiltersScreen(
                     }
                 }
 
-                val regexSupported = !isRegex || com.example.domain.FilterEngine.supportsRuleRegex(pattern)
+                val exactAllow = action == RuleAction.ALLOW_SENDER
+                val effectiveTarget = if (exactAllow) RuleTarget.EXACT_SENDER else target
+                val effectivePattern = if (exactAllow) com.example.domain.normalizedSmsSender(pattern) else pattern.trim()
+                val effectiveRegex = !exactAllow && isRegex
+                val regexSupported = !effectiveRegex || com.example.domain.FilterEngine.supportsRuleRegex(effectivePattern)
                 if (isRegex && pattern.isNotBlank() && !regexSupported) {
                     Text("This expression is not supported.", color = MaterialTheme.colorScheme.error)
                 }
-                if (advanced) TextButton(enabled = ruleName.isNotBlank() && pattern.isNotBlank() && regexSupported,
+                if (advanced) TextButton(enabled = ruleName.isNotBlank() && effectivePattern.isNotBlank() && regexSupported,
                     onClick = {
-                        simulate = FilterRuleEntity(name = ruleName.trim(), target = target.name,
-                            pattern = pattern.trim(), isRegex = isRegex, action = action.name)
+                        simulate = FilterRuleEntity(name = ruleName.trim(), target = effectiveTarget.name,
+                            pattern = effectivePattern, isRegex = effectiveRegex, action = action.name)
                     }) { Text("Preview impact") }
                 Button(
                     onClick = {
                         onSaveRule(
                             ruleName,
-                            target,
-                            pattern,
-                            isRegex,
+                            effectiveTarget,
+                            effectivePattern,
+                            effectiveRegex,
                             null,
                             action
                         )
                         showCreateSheet = false
                     },
-                    enabled = ruleName.isNotBlank() && pattern.isNotBlank() && regexSupported,
+                    enabled = ruleName.isNotBlank() && effectivePattern.isNotBlank() && regexSupported,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
@@ -367,6 +390,7 @@ fun FiltersScreen(
 
 @Composable
 private fun FilterRuleCard(
+    conflictWinner: String?,
     rule: FilterRuleEntity,
     categoryName: String?,
     onToggle: (Boolean) -> Unit,
@@ -383,7 +407,7 @@ private fun FilterRuleCard(
         RuleAction.BLOCK_DROP -> MessagePriority.BLOCKED
         RuleAction.MARK_SPAM -> MessagePriority.SPAM
         RuleAction.MUTE_DIGEST -> MessagePriority.DIGEST
-        RuleAction.ASSIGN_CATEGORY -> MessagePriority.NORMAL
+        RuleAction.ASSIGN_CATEGORY, RuleAction.ALLOW_SENDER -> MessagePriority.NORMAL
     }
 
     Card(
@@ -429,6 +453,10 @@ private fun FilterRuleCard(
                 )
             }
 
+            conflictWinner?.let {
+                Text(stringResource(R.string.qb_rule_allow_conflict, it), color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
+            }
             onSimulate?.let { preview ->
                 TextButton(onClick = preview) { Text("Preview impact") }
                 Text("Created: " + android.text.format.DateFormat.getDateFormat(androidx.compose.ui.platform.LocalContext.current)

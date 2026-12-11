@@ -128,7 +128,7 @@ fun SettingsHome(
                 SettingsSection.NOTIFICATIONS -> "banner heads-up vibration mark read popup"
                 SettingsSection.TRASH -> "otp verification restore undo delete"
                 SettingsSection.CATEGORIES -> "catalog update refresh filters github قواعد بروزرسانی کاتالوگ"
-                SettingsSection.CLEANUP -> "swipe search bulk filter sender spam learning feedback block هرزنامه یادگیری مسدود"
+                SettingsSection.CLEANUP -> "swipe search bulk filter sender spam learning feedback block weekly review مرور هفتگی هرزنامه یادگیری مسدود"
                 SettingsSection.INBOX -> "swipe search inbox"
                 else -> ""
             }

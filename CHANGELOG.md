@@ -3,6 +3,8 @@
 ## Unreleased — QuietBox 3.0 development
 
 - Keep Read and Delete first in incoming SMS notifications. The next action matches the message type and sender.
+- Apply explicit Spam and Block before urgent alerts. Add exact sender Allow and surface conflicts in rules.
+- Add on-device weekly Spam review with a 30-day first scan and explicit, scoped actions.
 - Add the approved conversation header with exact-number copying, scoped sender categories, Spam review and a compact details sheet.
 - Offer an optional offline tutorial in Welcome and a full replay from Settings.
 - Apply the approved two-minute scheduled dispatch tolerance to pending messages during normal execution and boot recovery.

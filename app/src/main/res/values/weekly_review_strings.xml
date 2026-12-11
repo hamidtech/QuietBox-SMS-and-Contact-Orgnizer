@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weekly_title">Weekly Spam review</string>
+    <string name="weekly_intro">Review possible Spam found on this device. Only your selected actions change messages.</string>
+    <string name="weekly_empty">No messages to review.</string>
+    <string name="weekly_selected">%1$d selected</string>
+    <string name="weekly_completed">%1$d messages updated</string>
+    <string name="weekly_skipped">Set aside for later</string>
+    <string name="weekly_model_reason">Suggested by the on-device Spam filter</string>
+    <string name="weekly_preview">Apply to the %1$d selected messages? Other messages and future messages from these senders stay as they are.</string>
+    <string name="weekly_apply">Apply</string>
+    <string name="weekly_keep">Keep</string>
+    <string name="weekly_later">For later</string>
+    <string name="weekly_open">Open weekly review</string>
+    <string name="weekly_inbox_count">Review %1$d possible Spam messages</string>
+</resources>

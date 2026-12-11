@@ -113,4 +113,5 @@
     <string name="qb_header_category_existing">Move existing messages</string>
     <string name="qb_header_cancel">Cancel</string>
     <string name="qb_header_spam">Spam</string>
+    <string name="qb_rule_allow_conflict">Allow conflicts with %1$s. The block or Spam rule takes effect.</string>
 </resources>

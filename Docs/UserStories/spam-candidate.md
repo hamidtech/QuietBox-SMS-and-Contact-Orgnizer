@@ -34,6 +34,14 @@ Known contacts are not candidate actions; malformed input or unavailable SMS fai
 - **Components** SmsNotificationActionReceiver, CandidateClassification, QuietBoxViewModel, QuietBoxRepository.
 - **Tests and scenarios** Rules, eligibility and undo tests; notification entry and process recovery device validation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Weekly review
+
+The weekly scan runs on the device on an approximate WorkManager schedule. It checks up to 30 days of indexed SMS initially and new eligible items since the last successful scan thereafter. The Inbox shows the count when new candidates exist. In **Settings → Spam & blocking**, the weekly review switch controls scheduled scans and **Open weekly review** also reaches items set aside with **For later**.
+
+The dedicated review groups candidates by sender and shows the full text and reason. Select one or more messages, choose **Keep**, **Spam**, **Category** or **For later**, then review the count and confirm. Keep removes the item from the queue. For later retains it for deliberate review without adding it to the new-candidate count. A category assignment targets only the selected SMS. The background scan prepares suggestions without moving messages, writing to Android SMS storage or creating sender rules. Confirmed weekly actions do not create a future sender rule.
+
+Verify first and subsequent scan boundaries, empty and populated notices, skipped-item access, stale targets and Settings opt-out on Android. Physical and integrated device acceptance remains pending.
+
 ## Notification eligibility (3.0, N02)
 
 A notification offers **Spam** only for an eligible unrecognized sender. Saved contacts, known exact directory/category sender mappings, explicit applicable sender assignments, allowlisted senders, active exact sender rules, confirmed spam and already-reviewed messages do not receive this unsolicited action. Keyword matches and fallback prefixes alone are not sender identity. Recheck on review entry and Apply; the existing deliberate in-chat workflow is separate. If the eligibility check fails or times out, omit the Spam suggestion rather than delay the SMS notification. Actual carrier/device and regression evidence remains tracked in #77.

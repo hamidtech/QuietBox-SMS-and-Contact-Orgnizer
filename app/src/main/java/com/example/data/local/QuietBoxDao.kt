@@ -46,7 +46,27 @@ interface QuietBoxDao {
     @Query("SELECT * FROM inbox_messages WHERE priority = 'NORMAL' AND filterReason = 'Passed local filter check' AND externalSmsId IS NOT NULL")
     suspend fun getUnreviewedNormalSms(): List<InboxMessageEntity>
 
-    @Query("UPDATE inbox_messages SET priority = 'SPAM', filterReason = :reason WHERE id = :id AND priority = 'NORMAL' AND filterReason = 'Passed local filter check'")
+    @Query("""
+        SELECT * FROM inbox_messages WHERE externalSmsId IS NOT NULL AND isArchived = 0
+            AND receivedAtMillis > :since AND receivedAtMillis <= :until
+            AND externalSmsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions)
+            AND (priority = 'NORMAL' OR filterReason = :modelReason)
+        ORDER BY receivedAtMillis DESC
+    """)
+    suspend fun weeklySpamScan(since: Long, until: Long, modelReason: String): List<InboxMessageEntity>
+
+    @Query("""
+        UPDATE inbox_messages SET priority = :priority, filterReason = :newReason,
+            matchedRuleId = NULL, matchedRuleName = NULL
+        WHERE id = :id AND externalSmsId = :smsId AND senderHandle = :address AND receivedAtMillis = :date
+            AND filterReason = :oldReason AND isArchived = 0
+            AND :smsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions)
+    """)
+    suspend fun finishWeeklySpamReview(
+        id: Long, smsId: Long, address: String, date: Long, oldReason: String, priority: String, newReason: String
+    ): Int
+
+    @Query("UPDATE inbox_messages SET filterReason = :reason WHERE id = :id AND priority = 'NORMAL' AND filterReason = 'Passed local filter check'")
     suspend fun markModelSpam(id: Long, reason: String)
 
     @Query("SELECT externalSmsId FROM inbox_messages WHERE externalSmsId IS NOT NULL UNION SELECT externalSmsId FROM dismissed_sms")

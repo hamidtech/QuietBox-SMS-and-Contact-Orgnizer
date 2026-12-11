@@ -468,7 +468,8 @@ class ExampleRobolectricTest {
             focusAllowUrgentVip = true,
             focusDistractionKeywords = setOf("sale", "promo")
         )
-        assertEquals(MessagePriority.URGENT, result.priority)
+        assertEquals(MessagePriority.NORMAL, result.priority)
+        assertTrue(result.urgentAlert)
     }
 
     @Test

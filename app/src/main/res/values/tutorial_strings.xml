@@ -21,4 +21,5 @@
     <string name="tutorial_undo">Undo</string>
     <string name="tutorial_cancel">Cancel</string>
     <string name="tutorial_finish">Finish tutorial</string>
+    <string name="tutorial_spam_heading">Review Spam</string>
 </resources>

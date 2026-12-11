@@ -119,4 +119,5 @@
     <string name="qb_header_category_existing">جابه‌جایی پیام‌های موجود</string>
     <string name="qb_header_cancel">لغو</string>
     <string name="qb_header_spam">هرزنامه</string>
+    <string name="qb_rule_allow_conflict">اجازه با قاعدهٔ %1$s تعارض دارد. مسدودسازی یا هرزنامه اعمال می‌شود.</string>
 </resources>

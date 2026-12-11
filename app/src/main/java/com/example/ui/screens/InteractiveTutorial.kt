@@ -58,7 +58,7 @@ internal fun InteractiveTutorial(onExit: () -> Unit) {
                 val title = when (step) {
                     0 -> R.string.tutorial_access
                     1 -> R.string.tutorial_categories
-                    else -> R.string.tutorial_spam
+                    else -> R.string.tutorial_spam_heading
                 }
                 Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
                 when (step) {

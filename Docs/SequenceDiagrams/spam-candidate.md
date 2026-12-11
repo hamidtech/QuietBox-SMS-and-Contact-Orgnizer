@@ -18,7 +18,24 @@ sequenceDiagram
     Repo->>UI: Show result and Undo
 ```
 
-The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
+The diagram follows the immediate review path. The user story records alternative flows, platform constraints and failure behavior.
+
+## Weekly review
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Worker as Weekly scan
+    participant Store as Local SMS index and review state
+    participant UI as Inbox and weekly review
+    Worker->>Store: Scan the initial or incremental review window
+    Worker->>Store: Store candidate references only
+    Store-->>UI: Publish new candidate count
+    User->>UI: Open grouped review and select messages
+    UI-->>User: Show full text, reason and action scope
+    User->>UI: Confirm Keep, Spam, Category or For later
+    UI->>Store: Validate and apply to the selected messages
+```
 
 ---
 

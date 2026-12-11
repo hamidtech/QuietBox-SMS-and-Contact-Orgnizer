@@ -12,7 +12,7 @@
 ## Main flow
 
 1. Store session and policy.
-2. Apply configured urgent and distraction rules.
+2. Evaluate message disposition and apply configured urgent and distraction preferences to alerts. Urgent can pass Focus filtering where allowed. Explicit Block and Spam still take precedence.
 3. Schedule completion.
 4. Show local aggregate activity.
 
