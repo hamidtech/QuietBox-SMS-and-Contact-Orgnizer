@@ -1,5 +1,23 @@
 # QuietBox release and backlog handoff
 
+## 3.0 integrated development batch — 2026-12-11
+
+The owner requested implementation before one consolidated test checkpoint. Work packages #79–#100 were registered before coding; existing #14, #17, #18, #21, #75–#77 are reused. The following entries are **implemented increments, not accepted or complete work packages**. No issue is closed without acceptance evidence.
+
+| Commit | Scope |
+| --- | --- |
+| 463df3d | #79 send uncertainty and manual retry, #81 explicit SIM validation, #83 policy retention, #88 segment counter, #99 clipboard, #14 remove QA from production Settings |
+| 0e838db | #82 scheduled Edit/Send Now/Overdue/Delete; provisional two-minute tolerance, overdue at boot |
+| c8844af | #87 first unread and reading position; #88 optional cancellable delay; #89 Inbox density and sorting |
+| 84b735d | #83 notification avatar; #17 catalog download/apply progress; #91 independent spam review page |
+| 313031c | #75 explicit-rule fallback; #84 grouped notification deletion with bounded snapshot and confirmation |
+| 1cc6d54 | #87 contextual message selection, search highlighting/navigation, text selection; #89 bulk Inbox actions |
+| Integration | Save incoming provider row before optional classification; retain failed original when retrying; development-only 3.0.0-alpha.1 (28), without changing package ID or signing configuration |
+
+Five new targeted host test cases supplement the 12 from the initial checkpoint. The final branch push triggers Android CI, including unit tests, lint, APK build, API 36 instrumentation and SMS smoke, API 24 adaptive checks and documentation validation. Check the exact final commit and actual logs; no success or signed APK is asserted here. No stable release or merge to main.
+
+Still open: complete send journal/partial retry and provider reconciliation; per-contact SIM policies; scheduled stale edit/action races and agreed grace period; native conversation notification and mute/lockscreen/OEM behavior; widget and bubbles; complete category scopes and identity/intent; advanced Rule Intelligence and independent model evaluation; dates/link/OTP search and remaining UX acceptance; performance/paging/refactoring; full encrypted SMS/config backup and restore, app lock, permissions lifecycle, approved onboarding; physical device and signed upgrade verification. D01, D20, D23 and tutorial approval remain gates. See the [master backlog](../Product/QuietBox-3.0-Master-Backlog.md) and open issues. This alpha is not the final 3.0 feature-complete build.
+
 ## 3.0 initial development checkpoint — 2026-12-11
 
 The owner authorized development against the [3.0 master backlog](../Product/QuietBox-3.0-Master-Backlog.md), including approved D18. The branch `development/quietbox-3.0` is based on rc.8 and integrates main's Catalog v3 and permanent signing workflow at `a98a79d`. Neither the 2.9 preview nor 3.0 has been merged to main. [Draft PR #78](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/78) targets rc.8 for incremental review; retain the owner approval gate.

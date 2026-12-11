@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CATEGORY_RELEASE_CANDIDATE: ${{ github.ref == 'refs/heads/preview/quietbox-2.9.0-rc.8' }}
+      DEVELOPMENT_CANDIDATE: ${{ github.ref == 'refs/heads/development/quietbox-3.0' }}
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -70,6 +71,9 @@ jobs:
           if [[ "$CATEGORY_RELEASE_CANDIDATE" == "true" ]]; then
             version+=("-PquietboxPreview=true")
           fi
+          if [[ "$DEVELOPMENT_CANDIDATE" == "true" ]]; then
+            version+=("-PquietboxDevelopment=true")
+          fi
           gradle "${version[@]}" :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
 
       - name: Enable KVM for the Android emulator
@@ -90,7 +94,7 @@ jobs:
           target: google_apis
           arch: x86_64
           script: |
-            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" :app:connectedDebugAndroidTest --stacktrace
+            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" -PquietboxDevelopment="$DEVELOPMENT_CANDIDATE" :app:connectedDebugAndroidTest --stacktrace
             python3 .github/scripts/sms-role-smoke.py
 
       - name: Verify GitHub APK permissions
@@ -103,6 +107,10 @@ jobs:
           if [[ "$CATEGORY_RELEASE_CANDIDATE" == "true" ]]; then
             badging="$("$aapt2" dump badging "$apk")"
             [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='27' versionName='2.9.0-rc.8'"* ]]
+          fi
+          if [[ "$DEVELOPMENT_CANDIDATE" == "true" ]]; then
+            badging="$("$aapt2" dump badging "$apk")"
+            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='28' versionName='3.0.0-alpha.1'"* ]]
           fi
           permissions="$("$aapt2" dump permissions "$apk")"
           if [[ "$permissions" == *android.permission.REQUEST_INSTALL_PACKAGES* ]]; then
@@ -169,7 +177,7 @@ jobs:
           target: default
           arch: x86_64
           script: |
-            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.AppIdentityTest,com.example.QaChecklistUiTest --stacktrace
+            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" -PquietboxDevelopment="$DEVELOPMENT_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.AppIdentityTest,com.example.QaChecklistUiTest --stacktrace
 
       - name: Upload minimum Android emulator test results
         if: always() && steps.minimum_android.outcome != 'skipped' && steps.minimum_android.outcome != ''

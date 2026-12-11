@@ -176,9 +176,7 @@ object DeviceSms {
             else resolver.delete(uri, null, null)
             throw e
         }
-        if (retryOf != null) {
-            resolver.delete(uri(retryOf), "${Telephony.Sms.TYPE} = ?", arrayOf(Telephony.Sms.MESSAGE_TYPE_FAILED.toString()))
-        }
+        // Retain the previous attempt for audit and delivery reconciliation.
         id
     }
 

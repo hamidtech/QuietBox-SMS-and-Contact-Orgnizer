@@ -35,6 +35,22 @@ class SmsIncomingReceiver : BroadcastReceiver() {
                 val sender = first.displayOriginatingAddress ?: first.originatingAddress.orEmpty()
                 val body = parts.joinToString("") { it.displayMessageBody ?: it.messageBody.orEmpty() }
                 val now = System.currentTimeMillis()
+                val saved = app.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, ContentValues().apply {
+                    put(Telephony.Sms.ADDRESS, sender)
+                    put(Telephony.Sms.BODY, body)
+                    put(Telephony.Sms.DATE, now)
+                    put(Telephony.Sms.DATE_SENT, first.timestampMillis)
+                    put(Telephony.Sms.READ, 0)
+                    put(Telephony.Sms.SEEN, 0)
+                    put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
+                    val subscription = intent.getIntExtra("subscription", -1)
+                    if (subscription >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, subscription)
+                })
+                if (saved == null) {
+                    alerts.showSmsNotice("Incoming SMS could not be saved", sender)
+                    return@launch
+                }
+                val id = ContentUris.parseId(saved)
                 val sync = SmsSyncRepository(app)
                 val senderName = sync.resolveContactName(sender)
                 // Database initialization and optional intelligence must not prevent provider receipt.
@@ -56,22 +72,14 @@ class SmsIncomingReceiver : BroadcastReceiver() {
                     repo.classifyIncomingSms(senderName, sender, body, now, includeModel = false)
                 }
                 val read = rulesOnly?.let { isConfirmedSpam(it.priority.name, it.reason) } == true
-                val saved = app.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, ContentValues().apply {
-                    put(Telephony.Sms.ADDRESS, sender)
-                    put(Telephony.Sms.BODY, body)
-                    put(Telephony.Sms.DATE, now)
-                    put(Telephony.Sms.DATE_SENT, first.timestampMillis)
-                    put(Telephony.Sms.READ, if (read) 1 else 0)
-                    put(Telephony.Sms.SEEN, if (read) 1 else 0)
-                    put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
-                    val subscription = intent.getIntExtra("subscription", -1)
-                    if (subscription >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, subscription)
-                })
-                if (saved == null) {
-                    alerts.showSmsNotice("Incoming SMS could not be saved", sender)
-                    return@launch
+                if (read) {
+                    optionalIncomingStep(500) {
+                        app.contentResolver.update(saved, ContentValues().apply {
+                            put(Telephony.Sms.READ, 1)
+                            put(Telephony.Sms.SEEN, 1)
+                        }, null, null)
+                    }
                 }
-                val id = ContentUris.parseId(saved)
                 // Never index a synthetic NORMAL classification as a real classification.
                 // A later provider reconciliation can classify messages that were not indexed here.
                 if (classification != null) {

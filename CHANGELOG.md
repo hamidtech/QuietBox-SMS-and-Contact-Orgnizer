@@ -5,6 +5,12 @@
 - Attempt an eligible notification even if incoming SMS classification fails; keep a notification-only fallback separate from actual indexed classification (#75, initial increment).
 - Use **Read** for all unread messages across verified numbers of the same contact (D18, #76). Preserve unrelated senders and post-action arrivals.
 - Shorten the notification review action to **Spam** and exclude known sender identities. Recheck eligibility at review entry and Apply (#77).
+- Preserve incoming SMS before optional classification; retain original send attempts on retry; expose Unknown when no send callback confirms success.
+- Add explicit scheduled Edit, Send Now and Overdue actions; never silently send a missed message outside the provisional grace interval.
+- Add configurable Inbox density/sorting, unread-first chat navigation, cancellable send delay, multi-message selection, search highlighting and bulk Inbox actions.
+- Add contact avatars to SMS notifications, catalog progress, grouped notification deletion confirmation and a dedicated spam-review page.
+- Keep QA controls out of production Settings; mark sensitive clipboard content.
+- Development CI identifies its unsigned test build as 3.0.0-alpha.1 (28).
 - Changes are development work, not a released or verified APK; see [handoff](Docs/Development/Handoff.md) for test evidence and remaining checks.
 
 ## 2.9.0-rc.3 · Release candidate
