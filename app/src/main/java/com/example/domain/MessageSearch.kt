@@ -29,6 +29,41 @@ class MessageSearch(query: String, private val mode: SearchMatch) {
     } else null
     val valid = mode != SearchMatch.REGEX || query.isBlank() || compiled != null
 
+    /** Highlight source offsets, never offsets into a normalized string. */
+    fun highlightRanges(text: String): List<IntRange> {
+        if (queryBlank || !valid || text.isEmpty()) return emptyList()
+        if (mode == SearchMatch.REGEX) {
+            val matcher = compiled?.matcher(text) ?: return emptyList()
+            return buildList {
+                while (matcher.find() && size < 200) {
+                    if (matcher.end() > matcher.start()) add(matcher.start() until matcher.end())
+                }
+            }
+        }
+        if (mode == SearchMatch.EXACT) return if (matches(text)) listOf(text.indices) else emptyList()
+        val offsets = mutableListOf<Int>()
+        val normalized = buildString {
+            text.forEachIndexed { index, char ->
+                val part = normalizedSearchText(char.toString())
+                append(part)
+                repeat(part.length) { offsets.add(index) }
+            }
+        }
+        val terms = if (mode == SearchMatch.ALL_WORDS) words else listOf(needle)
+        return buildList {
+            for (term in terms.filter(String::isNotEmpty)) {
+                var from = 0
+                while (from < normalized.length && size < 200) {
+                    val at = normalized.indexOf(term, from)
+                    if (at < 0) break
+                    val end = at + term.length - 1
+                    if (at in offsets.indices && end in offsets.indices) add(offsets[at]..offsets[end])
+                    from = at + term.length
+                }
+            }
+        }.distinct()
+    }
+
     fun matches(text: String): Boolean {
         if (mode == SearchMatch.REGEX) return queryBlank || compiled?.matcher(text)?.find() == true
         if (needle.isEmpty()) return true

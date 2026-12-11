@@ -138,6 +138,7 @@ fun SmsComposer(
     onSendScheduledNow: (ScheduledSms) -> Unit = {},
     readingPosition: ChatReadingPosition? = null,
     onReadingPosition: (String, ChatReadingPosition) -> Unit = { _, _ -> },
+    onDeleteSelected: (List<DeviceSmsMessage>) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val recipient = initialRecipient.ifBlank { newDraftRecipient }
@@ -263,6 +264,33 @@ fun SmsComposer(
     }
     val filtered = matches?.takeIf { it.first === filterRequest }?.second
     val displayed = if (filtering) filtered.orEmpty() else messages
+    var selectedIds by remember(recipient, readOnly) { mutableStateOf<Set<Long>>(emptySet()) }
+    val selectedRows = remember(selectedIds, messages) { messages.filter { it.id in selectedIds }.asReversed() }
+    val selecting = selectedIds.isNotEmpty()
+    fun toggleMessage(id: Long) {
+        selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
+    }
+    LaunchedEffect(messages) { selectedIds = selectedIds.intersect(messages.mapTo(hashSetOf()) { it.id }) }
+    androidx.activity.compose.BackHandler(enabled = selecting) { selectedIds = emptySet() }
+    var confirmDeleteSelection by remember { mutableStateOf(false) }
+    if (confirmDeleteSelection) AlertDialog(
+        onDismissRequest = { confirmDeleteSelection = false },
+        title = { Text("Move ${selectedRows.size} messages to Trash?") },
+        text = { Text("Only the selected messages will be affected. Undo is available for five minutes.") },
+        confirmButton = { TextButton(onClick = {
+            confirmDeleteSelection = false
+            onDeleteSelected(selectedRows)
+            selectedIds = emptySet()
+        }) { Text("Move to Trash") } },
+        dismissButton = { TextButton(onClick = { confirmDeleteSelection = false }) { Text("Cancel") } }
+    )
+    fun selectedText(): String = if (selectedRows.size == 1) selectedRows.single().body else
+        selectedRows.joinToString("\n\n") { row ->
+            val stamp = DateFormat.getDateFormat(context).format(Date(row.dateMillis)) +
+                " " + DateFormat.getTimeFormat(context).format(Date(row.dateMillis))
+            "${if (row.isIncoming) "From" else "To"}: ${row.address} · $stamp\n${row.body}"
+        }
+    var searchResultIndex by remember(search, searchMode, starredOnly) { mutableIntStateOf(0) }
     val visibleScheduled = if (filtering || readOnly) emptyList() else scheduled
     val rememberPosition by rememberUpdatedState(onReadingPosition)
     LaunchedEffect(list, recipient, positioned, filtering, readOnly) {
@@ -291,6 +319,13 @@ fun SmsComposer(
     }
     var jumpTarget by remember(initialRecipient) { mutableStateOf<Long?>(null) }
     var highlighted by remember(initialRecipient) { mutableStateOf<Long?>(null) }
+    fun goToSearchResult(next: Int) {
+        if (displayed.isEmpty()) return
+        searchResultIndex = next.coerceIn(0, displayed.lastIndex)
+        keyboard?.hide()
+        jumpTarget = displayed[searchResultIndex].id
+    }
+
     LaunchedEffect(jumpTarget, displayed, visibleScheduled.size) {
         val target = jumpTarget ?: return@LaunchedEffect
         val index = displayed.indexOfFirst { it.id == target }
@@ -434,7 +469,28 @@ fun SmsComposer(
         Box {
         ChatWallpaperBackground(options, Modifier.matchParentSize())
         Column {
-            Row(
+            if (selecting) {
+                MessageSelectionToolbar(selectedRows.size, selectedRows.isNotEmpty() &&
+                    selectedRows.all { it.id in starred },
+                    onClose = { selectedIds = emptySet() },
+                    onCopy = { SensitiveClipboard.copy(context, selectedText()); selectedIds = emptySet() },
+                    onStar = {
+                        val allStarred = selectedRows.all { it.id in starred }
+                        selectedRows.filter { if (allStarred) it.id in starred else it.id !in starred }.forEach { onStar(it.id) }
+                        selectedIds = emptySet()
+                    },
+                    onDelete = { confirmDeleteSelection = true },
+                    onForward = { val text = selectedText(); selectedIds = emptySet(); onForward(text) },
+                    onShare = {
+                        val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, selectedText())
+                        }
+                        context.startActivity(android.content.Intent.createChooser(share, null))
+                        selectedIds = emptySet()
+                    }
+                )
+            } else Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -461,7 +517,7 @@ fun SmsComposer(
                     IconButton(onClick = { dialNumber(context, recipient) }) { Icon(Icons.Default.Call, "Call") }
                 }
             }
-            if (initialRecipient.isNotBlank()) {
+            if (initialRecipient.isNotBlank() && !selecting) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
@@ -608,6 +664,10 @@ fun SmsComposer(
                                 }
                             },
                             highlighted = highlighted == message.id,
+                            selectionActive = selecting,
+                            selected = message.id in selectedIds,
+                            onSelect = { toggleMessage(message.id) },
+                            highlights = if (search.isNotBlank()) matcher.highlightRanges(reply?.message ?: message.body) else emptyList(),
                             isStarred = message.id in starred,
                             onStar = { onStar(message.id) },
                             onDelete = { onDelete(message) },
@@ -663,7 +723,16 @@ fun SmsComposer(
                 }
             }
             }
-            if (searchOpen) Row(
+            if (searchOpen && !selecting && filtering) Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(if (displayed.isEmpty()) "0 results" else "${searchResultIndex.coerceAtMost(displayed.lastIndex) + 1} of ${displayed.size} results",
+                    Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                TextButton(enabled = searchResultIndex > 0, onClick = { goToSearchResult(searchResultIndex - 1) }) { Text("Previous") }
+                TextButton(enabled = searchResultIndex < displayed.lastIndex, onClick = { goToSearchResult(searchResultIndex + 1) }) { Text("Next") }
+            }
+            if (searchOpen && !selecting) Row(
                 Modifier.fillMaxWidth().padding(horizontal = QuietBoxControls.inset, vertical = QuietBoxControls.gap),
                 horizontalArrangement = Arrangement.spacedBy(QuietBoxControls.gap),
                 verticalAlignment = Alignment.CenterVertically
@@ -688,7 +757,10 @@ fun SmsComposer(
             if (error != null) {
                 Text(error, Modifier.padding(horizontal = 16.dp), color = colors.error, style = MaterialTheme.typography.bodySmall)
             }
-            if (!searchOpen && readOnly) {
+            if (selecting) {
+                Text("Tap messages to add or remove them from the selection.", Modifier.padding(12.dp),
+                    style = MaterialTheme.typography.labelSmall)
+            } else if (!searchOpen && readOnly) {
                 Text("Spam messages", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
             } else if (!searchOpen && canReply) {
                 Box(Modifier.padding(horizontal = 12.dp)) {
@@ -801,6 +873,10 @@ private fun MessageBubble(
     reply: SmsReply.Quote?,
     onJumpToReply: (() -> Unit)?,
     highlighted: Boolean,
+    selectionActive: Boolean,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    highlights: List<IntRange>,
     modifier: Modifier = Modifier,
     isStarred: Boolean,
     onStar: () -> Unit,
@@ -836,6 +912,18 @@ private fun MessageBubble(
     }
     var showMenu by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
+    var showSelectableText by remember { mutableStateOf(false) }
+    if (showSelectableText) AlertDialog(
+        onDismissRequest = { showSelectableText = false },
+        title = { Text("Select text") },
+        text = {
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(message.body, Modifier.verticalScroll(rememberScrollState()),
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+            }
+        },
+        confirmButton = { TextButton(onClick = { showSelectableText = false }) { Text("Done") } }
+    )
     var confirmRetry by remember(message.id) { mutableStateOf(false) }
     var retryLine by remember(message.id) { mutableStateOf<Int?>(null) }
     if (confirmRetry && onRetry != null) AlertDialog(
@@ -855,7 +943,13 @@ private fun MessageBubble(
         swipeOffset, if (dragging || !options.messageMotion) snap() else tween(190),
         label = "Swipe to reply"
     )
-    val actions = Modifier.pointerInput(message.id, options.gesture, options.reaction, onReact != null, onRetry != null) {
+    val selectLatest by rememberUpdatedState(onSelect)
+    LaunchedEffect(selectionActive) { if (selectionActive) { showMenu = false; swipeOffset = 0f } }
+    val actions = Modifier.pointerInput(message.id, selectionActive, options.gesture, options.reaction, onReact != null, onRetry != null) {
+        if (selectionActive) {
+            detectTapGestures(onTap = { selectLatest() }, onLongPress = { selectLatest() })
+            return@pointerInput
+        }
         detectTapGestures(
             onLongPress = {
                 showMenu = true
@@ -864,7 +958,7 @@ private fun MessageBubble(
                 { currentReaction?.invoke(options.reaction.takeIf { it in SmsReaction.compatible } ?: SmsReaction.LOVE) }
             } else null
         )
-    }.then(if (onQuote == null || !options.swipeReply) Modifier else Modifier.pointerInput(message.id) {
+    }.then(if (selectionActive || onQuote == null || !options.swipeReply) Modifier else Modifier.pointerInput(message.id) {
         var distance = 0f
         val limit = 84.dp.toPx()
         detectHorizontalDragGestures(
@@ -883,11 +977,15 @@ private fun MessageBubble(
     }).semantics {
         if (status == "Sent" || status == "Delivered") contentDescription = status
         customActions = buildList {
-            add(CustomAccessibilityAction("Message options") { showMenu = true; true })
-            if (onQuote != null) add(CustomAccessibilityAction("Reply") { onQuote(); true })
+            add(CustomAccessibilityAction(if (selected) "Deselect message" else "Select message") { onSelect(); true })
+            if (!selectionActive) {
+                add(CustomAccessibilityAction("Message options") { showMenu = true; true })
+                if (onQuote != null) add(CustomAccessibilityAction("Reply") { onQuote(); true })
+            }
         }
     }
     val targetColor = when {
+        selected -> colors.secondaryContainer
         message.isFailed -> colors.errorContainer
         incoming -> colors.surfaceContainerHigh
         else -> chatOutgoingColor(options)
@@ -900,7 +998,8 @@ private fun MessageBubble(
             horizontalAlignment = if (incoming) Alignment.Start else Alignment.End
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!incoming) MessageQuickActions(onReact)
+                if (!incoming && !selectionActive) MessageQuickActions(onReact)
+                if (selectionActive) Checkbox(selected, onCheckedChange = { onSelect() })
                 Box(Modifier.weight(1f, fill = false)) {
                     Surface(
                         modifier = actions,
@@ -911,7 +1010,7 @@ private fun MessageBubble(
                 ),
                 color = animatedColor,
                 border = when {
-                    highlighted -> BorderStroke(2.dp, colors.primary)
+                    selected || highlighted -> BorderStroke(2.dp, colors.primary)
                     message.isFailed -> BorderStroke(1.dp, colors.error.copy(alpha = .50f))
                     else -> null
                 },
@@ -923,10 +1022,12 @@ private fun MessageBubble(
             ) {
                 Column(Modifier.padding(horizontal = 13.dp, vertical = 9.dp)) {
                     if (reply != null) {
-                        ReplyQuoteCard(reply.excerpt, onJump = onJumpToReply)
+                        ReplyQuoteCard(reply.excerpt, onJump = if (selectionActive) null else onJumpToReply)
                         Spacer(Modifier.height(4.dp))
                     }
-                    SmsBodyText(reply?.message ?: message.body)
+                    if (selectionActive) Text(reply?.message ?: message.body,
+                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                    else SmsBodyText(reply?.message ?: message.body, highlights)
                 }
             }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false; showLines = false }) {
@@ -941,7 +1042,9 @@ private fun MessageBubble(
                             })
                         }
                     }
+                    DropdownMenuItem(text = { Text("Select messages") }, onClick = { showMenu = false; onSelect() })
                     DropdownMenuItem(text = { Text("Copy text") }, onClick = { showMenu = false; onCopy(message.body) })
+                    DropdownMenuItem(text = { Text("Select text") }, onClick = { showMenu = false; showSelectableText = true })
                     val otp = VerificationCode.find(message.body)
                     if (otp != null) {
                         DropdownMenuItem(text = { Text("Copy code") }, onClick = { showMenu = false; onCopy(otp) })
@@ -966,7 +1069,7 @@ private fun MessageBubble(
                     DropdownMenuItem(text = { Text("Message details") }, onClick = { showMenu = false; showDetails = true })
                     }
                 }
-                if (incoming) MessageQuickActions(onReact)
+                if (incoming && !selectionActive) MessageQuickActions(onReact)
             }
             AnimatedVisibility(
                 visible = like != null,
@@ -1105,4 +1208,27 @@ private fun SmsMessageDetails(message: DeviceSmsMessage, reaction: DeviceSmsMess
             }
         }
     }, confirmButton = { TextButton(onClick = onClose) { Text("Close") } })
+}
+
+@Composable
+private fun MessageSelectionToolbar(count: Int, allStarred: Boolean, onClose: () -> Unit,
+    onCopy: () -> Unit, onStar: () -> Unit, onDelete: () -> Unit, onForward: () -> Unit, onShare: () -> Unit) {
+    var more by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Exit selection") }
+        Text("$count selected", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        TextButton(onClick = onCopy) { Text("Copy") }
+        IconButton(onClick = onStar) {
+            Icon(if (allStarred) Icons.Default.Star else Icons.Outlined.StarBorder, if (allStarred) "Unstar" else "Star")
+        }
+        Box {
+            TextButton(onClick = { more = true }) { Text("More") }
+            DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                DropdownMenuItem(text = { Text("Forward") }, onClick = { more = false; onForward() })
+                DropdownMenuItem(text = { Text("Share") }, onClick = { more = false; onShare() })
+                DropdownMenuItem(text = { Text("Move to Trash", color = MaterialTheme.colorScheme.error) },
+                    onClick = { more = false; onDelete() })
+            }
+        }
+    }
 }

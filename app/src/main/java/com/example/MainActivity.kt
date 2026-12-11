@@ -552,6 +552,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     onSendScheduledNow = viewModel::sendScheduledSmsNow,
                                     readingPosition = viewModel.readingPosition(recipient),
                                     onReadingPosition = viewModel::saveReadingPosition,
+                                    onDeleteSelected = viewModel::stageDeviceDeletes,
                                     onDismiss = ::closeChat
                                 )
                             }

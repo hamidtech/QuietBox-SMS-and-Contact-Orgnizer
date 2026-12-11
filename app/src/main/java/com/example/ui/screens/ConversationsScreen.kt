@@ -376,8 +376,29 @@ fun ConversationsScreen(
             ) {
                 Text("${selected.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = { selected = selected + previews.orEmpty().filterNot { it.isSpam }.associateBy { it.key } }) { Text("Select all") }
-                TextButton(onClick = { moveAddresses = selected.values.map { it.address } }, enabled = selected.isNotEmpty()) { Text("Move") }
-                TextButton(onClick = { trashAddresses = selected.values.map { it.address } }, enabled = selected.isNotEmpty()) { Text("Delete") }
+                Box {
+                    var bulkMenu by remember { mutableStateOf(false) }
+                    TextButton(onClick = { bulkMenu = true }, enabled = selected.isNotEmpty()) { Text("Actions") }
+                    DropdownMenu(expanded = bulkMenu, onDismissRequest = { bulkMenu = false }) {
+                        DropdownMenuItem(text = { Text("Read selected") }, onClick = {
+                            bulkMenu = false
+                            selected.values.forEach { onRead(it.address) }
+                            clearSelection()
+                        })
+                        DropdownMenuItem(text = { Text("Move") }, onClick = {
+                            bulkMenu = false; moveAddresses = selected.values.map { it.address }
+                        })
+                        DropdownMenuItem(text = { Text("Archive selected") }, onClick = {
+                            bulkMenu = false
+                            selected.values.filterNot { it.key in organization.archived }
+                                .forEach { onFlag(it.address, ConversationFlag.ARCHIVED) }
+                            clearSelection()
+                        })
+                        DropdownMenuItem(text = { Text("Delete") }, onClick = {
+                            bulkMenu = false; trashAddresses = selected.values.map { it.address }
+                        })
+                    }
+                }
                 TextButton(onClick = ::clearSelection) { Text("Done") }
             }
         } else TopAppBar(

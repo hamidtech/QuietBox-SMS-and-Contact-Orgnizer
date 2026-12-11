@@ -79,13 +79,19 @@ private fun locationCoordinates(value: String): String? {
 private fun SmsBodyLink.overlaps(other: SmsBodyLink) = start < other.end && other.start < end
 
 @Composable
-internal fun SmsBodyText(body: String) {
+internal fun SmsBodyText(body: String, highlights: List<IntRange> = emptyList()) {
     val context = LocalContext.current
     val ink = LocalContentColor.current
     val links = remember(body) { smsBodyLinks(body) }
-    val text = remember(body, links, context, ink) {
+    val highlightColor = MaterialTheme.colorScheme.tertiaryContainer
+    val highlightInk = MaterialTheme.colorScheme.onTertiaryContainer
+    val text = remember(body, links, context, ink, highlights, highlightColor, highlightInk) {
         buildAnnotatedString {
             append(body)
+            highlights.filter { it.first >= 0 && it.last < body.length && !it.isEmpty() }.forEach {
+                addStyle(SpanStyle(background = highlightColor, color = highlightInk,
+                    fontWeight = FontWeight.SemiBold), it.first, it.last + 1)
+            }
             val styles = TextLinkStyles(style = SpanStyle(
                 color = ink,
                 fontWeight = FontWeight.SemiBold,

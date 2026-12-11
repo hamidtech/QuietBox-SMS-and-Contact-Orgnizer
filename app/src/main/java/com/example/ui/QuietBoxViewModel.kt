@@ -1051,6 +1051,14 @@ class QuietBoxViewModel(
         viewModelScope.launch { stageTrash(listOf(message)) }
     }
 
+    fun stageDeviceDeletes(messages: List<DeviceSmsMessage>) {
+        val current = _conversation.value.associateBy { it.id }
+        val verified = messages.distinctBy { it.id }.filter { message ->
+            current[message.id]?.let { it.address == message.address && it.dateMillis == message.dateMillis } == true
+        }
+        viewModelScope.launch { stageTrash(verified) }
+    }
+
     private suspend fun stageTrash(messages: List<DeviceSmsMessage>) {
         val app = getApplication<Application>()
         if (messages.isEmpty() || !DeviceSms.isDefault(app)) return
