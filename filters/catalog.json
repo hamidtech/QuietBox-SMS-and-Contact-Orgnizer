@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "rules": [
     {
       "name": "Persian sale offers",
@@ -48,7 +48,6 @@
         "30009417",
         "keshavarzibank",
         "bankkeshavarzi",
-        "3000940",
         "bankmaskan",
         "maskanbank",
         "bim",
@@ -113,7 +112,9 @@
         "mehreghtesad",
         "kosarbank",
         "noorbank",
-        "caspian"
+        "caspian",
+        "3000941001",
+        "70071001"
       ]
     },
     {
@@ -198,7 +199,9 @@
         "1000013",
         "1000014",
         "1000020",
-        "50003101"
+        "50003101",
+        "10002177504050",
+        "5000434848"
       ]
     },
     {
@@ -212,13 +215,20 @@
         "nigc",
         "abfa",
         "postir",
-        "iranpost",
         "tipax",
         "snapp",
         "tapsi",
         "shatel",
         "asiatech",
-        "adliran"
+        "10000100004010",
+        "10000100007010",
+        "10005005008080",
+        "200088943067",
+        "30005206",
+        "30007471",
+        "300084130",
+        "50003312",
+        "90002540"
       ]
     },
     {
@@ -228,7 +238,16 @@
       "senders": [
         "ADLIRAN",
         "MALIAT",
-        "IRAN POST"
+        "IRAN POST",
+        "09200001420",
+        "09200006398",
+        "11012020",
+        "40403909",
+        "markaz-amar",
+        "police fata",
+        "v.maskan",
+        "v.refah",
+        "yaraneh-iri"
       ]
     },
     {
@@ -236,7 +255,6 @@
       "name": "Promotions",
       "color": "AMBER",
       "senders": [
-        "7007584",
         "30005804"
       ]
     },
