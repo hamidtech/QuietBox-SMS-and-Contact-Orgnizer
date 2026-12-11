@@ -1,5 +1,11 @@
 # QuietBox release and backlog handoff
 
+## CURRENT — Codex transfer, 2026-12-11
+
+Read [Master Backlog section 0](../Product/QuietBox-3.0-Master-Backlog.md#0-current-execution-handoff--read-first-2026-12-11) first. It contains the complete 59-ID implementation ledger, verified current CI outcomes, outstanding work and the owner-approved execution/release gates. This replaces older "next work" status statements below, which remain historical.
+
+Latest code checkpoint: `471361457c0d8c5f6e4093cc5bf1756c1aef84be` on `development/quietbox-3.0`, draft PR #78. CI #158 ultimately failed in API36 Smoke Test because the old test expected Delete directly on the selected Inbox toolbar, whereas the new toolbar has Actions. CI #159 failed dependency resolution (Maven Central HTTP 429 for kotlinx-coroutines-test:1.9.0); latest code compilation and device tests are not established. Continue all approved work in Codex, fix real failures, and run final integrated QA. No 3.0 feature-complete or signed release is claimed.
+
 ## 3.0 second follow-up batch — 2026-12-11
 
 - 737d0c4: Quick Message widget with manual recipient / favorite contact picker, exact-number deep link and composer focus. One recipient per widget; name displayed, no automatic sending; launcher/device evidence pending.
