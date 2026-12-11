@@ -30,7 +30,7 @@ class NotificationDeleteActivity : ComponentActivity() {
         val ids = (intent.getLongArrayExtra("ids") ?: longArrayOf())
         val dates = (intent.getLongArrayExtra("dates") ?: longArrayOf())
         val addresses = intent.getStringArrayListExtra("addresses").orEmpty()
-        if (ids.size !in 2..25 || dates.size != ids.size || addresses.size != ids.size) {
+        if (ids.size !in 1..25 || dates.size != ids.size || addresses.size != ids.size) {
             finish(); return
         }
         val snapshot = ids.indices.map { ReadTarget(ids[it], addresses[it], dates[it]) }
@@ -58,12 +58,17 @@ class NotificationDeleteActivity : ComponentActivity() {
                     onDismissRequest = { if (!busy) finish() },
                     title = { Text("Move messages to Trash") },
                     text = { Column {
-                        Text("Delete the latest SMS or all ${snapshot.size} messages shown in this notification? Older messages outside it are unchanged. Restore them from Trash within five minutes.")
+                        Text(if (snapshot.size == 1) "Move this SMS to Trash? You can restore it within five minutes."
+                            else "Delete the latest SMS or all ${snapshot.size} messages shown in this notification? You can restore them within five minutes.")
                         error?.let { Text(it) }
                     } },
-                    confirmButton = { Button(enabled = !busy, onClick = { stage(true) }) { Text("Delete all ${snapshot.size}") } },
+                    confirmButton = { Button(enabled = !busy, onClick = { stage(true) }) {
+                        Text(if (snapshot.size == 1) "Delete" else "Delete all ${snapshot.size}")
+                    } },
                     dismissButton = { Column {
-                        TextButton(enabled = !busy, onClick = { stage(false) }) { Text("Delete latest") }
+                        if (snapshot.size > 1) {
+                            TextButton(enabled = !busy, onClick = { stage(false) }) { Text("Delete latest") }
+                        }
                         TextButton(enabled = !busy, onClick = { finish() }) { Text("Cancel") }
                     } }
                 )
