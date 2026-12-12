@@ -6,12 +6,19 @@ on:
   pull_request:
     branches: [main, 'preview/quietbox-2.9.0']
   workflow_dispatch:
+    inputs:
+      stage_verified_apk:
+        description: Stage the pinned, already verified 3.0 alpha APK for signing
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build-and-test:
+    if: github.event_name != 'workflow_dispatch' || !inputs.stage_verified_apk
     name: Build, Lint & Test
     runs-on: ubuntu-latest
     env:
@@ -219,3 +226,35 @@ jobs:
           name: android-emulator-api-24-test-results
           path: app/build/outputs/androidTest-results/connected/
           if-no-files-found: ignore
+
+  stage-tested-apk:
+    name: Stage APK from the completed Android CI run
+    if: github.event_name == 'workflow_dispatch' && inputs.stage_verified_apk && github.ref == 'refs/heads/preview/quietbox-3.0.0-alpha.1'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_RUN: '48873613621'
+      SOURCE_COMMIT: c2e5d425fa84449e4d9d7921708876f38a3485cf
+      SOURCE_APK_SHA: 28586b5486055717737beced861f96a9715670ce127de98a8087f378aebefb26
+    steps:
+      - name: Verify the original run and byte-for-byte APK checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" |
+            jq -e --arg sha "$SOURCE_COMMIT" '
+              .name == "Android CI & APK Build" and .path == ".github/workflows/android-ci.yml"
+              and .head_branch == "development/quietbox-3.0" and .head_sha == $sha
+              and .status == "completed" and .conclusion == "success"
+            '
+          gh run download "$SOURCE_RUN" --name QuietBox-release-candidate --dir verified-apk
+          printf '%s  %s\n' "$SOURCE_APK_SHA" verified-apk/app-release-unsigned.apk | sha256sum --check
+      - name: Upload the verified APK for the main-branch signer
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: QuietBox-preview-unsigned
+          path: verified-apk/app-release-unsigned.apk
+          if-no-files-found: error
