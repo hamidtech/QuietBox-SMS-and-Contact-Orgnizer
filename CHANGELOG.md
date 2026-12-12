@@ -18,7 +18,7 @@
 - Add configurable Inbox density/sorting, unread-first chat navigation, cancellable send delay, multi-message selection, search highlighting and bulk Inbox actions.
 - Add contact avatars to SMS notifications, catalog progress, grouped notification deletion confirmation and a dedicated spam-review page.
 - Keep QA controls out of production Settings; mark sensitive clipboard content.
-- Development CI identifies its unsigned test build as 3.0.0-alpha.1 (28).
+- The 3.0.0-alpha.1 (28) test APK uses the same permanent signing certificate as Stable 2.8.1. [Signing evidence](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48931534770)
 - Add persistent timed mute and dated future-only category assignments.
 - Add optional encrypted local backup, opt-in SMS archive and non-transmitting historical restore.
 - Add device-authenticated app lock, Basic/Advanced rule matching previews and lighter SMS synchronization.

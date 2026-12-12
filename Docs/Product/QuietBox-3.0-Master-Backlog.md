@@ -20,7 +20,7 @@ The checkout continued at `b887e2d`. Android revision `279cf56` passed host veri
 - Continue on `development/quietbox-3.0`, not main, the old RC.8 branch, or `docs/quietbox-3.0-master-backlog`. Fetch latest remote head first. Last code checkpoint: `471361457c0d8c5f6e4093cc5bf1756c1aef84be`. This handoff is a documentation-only update after that checkpoint.
 - [Draft PR #78](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/pull/78) remains open, targeting `preview/quietbox-2.9.0-rc.8`. Preserve its review/merge gate. Main remains `4dd3d970a1028693f6208ec8b56b39f8e3e28a38`, RC.8 remains `64f4468aa83949ee94686814164cb2486ffed979`.
 - Development baseline already incorporates main's Catalog v3 and permanent signing workflow at `a98a79d`; don't repeat the merge or discard the development work. Check branch divergence and pending PRs #7/#12/#13/#74 before any integration decision.
-- Development build is `3.0.0-alpha.1`, versionCode 28, application ID `com.aistudio.quietbox.mvtqrw`. Preserve permanent signing identity, existing installed data and upgrade compatibility; never generate a replacement signing key. No 3.0 signed candidate or approved stable release is established by this handoff.
+- Development build is `3.0.0-alpha.1`, versionCode 28, application ID `com.aistudio.quietbox.mvtqrw`. Preserve permanent signing identity, existing installed data and upgrade compatibility; never generate a replacement signing key. The [signed 3.0 alpha candidate](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48931534770) matches the Stable 2.8.1 certificate. Physical upgrade and stable release approval remain pending.
 - Read [Development Handoff](../Development/Handoff.md), [Decision Review](../UX/QuietBox-3.0-Decision-Review.md), [D01 concepts](../UX/QuietBox-3.0-Contact-Concepts.svg), root AGENTS.md, development workflow, design/QA docs, changelog, and existing issues. Older checkpoint notes are historical, not current pending lists.
 
 ### 0.2 Verified CI state and first actions
@@ -67,7 +67,7 @@ Status codes: **PARTIAL** = code increment exists, remaining implementation and/
 | P03/P04 | #98 | VERIFY/PARTIAL: device authentication lock and FLAG_SECURE; API30+ biometric/device credential, older OS credential. Verify lifecycle/recovery, notification deep-links/actions, redaction and background receiving. |
 | P05/P06 | #99 | PARTIAL: sensitive full-text/OTP clipboard helper and some role checks. Finish substring copying privacy, all permission/role lifecycle and recovery. |
 | P07 | #21 | OPEN: Owner approved the three-step offline synthetic tutorial on 2026-12-12. Implement the optional invitation, exit and full Settings replay. |
-| P08 | #100 | OPEN: integrated release QA, exact signed identity, upgrade and release evidence. No Google Play distribution initiative; no main merge/stable publication without owner approval. |
+| P08 | #100 | OPEN: signed APK identity and checksum verified. Physical upgrade, integrated QA and release acceptance remain. No Google Play distribution initiative; no main merge/stable publication without owner approval. |
 | Cross-cutting | #14, #73, #74, #100 | QA navigation removed in code; verify production UI/source and update smoke checks. Issue-first mandatory, document all work. Execute Q01–Q03 against final exact head. |
 
 ### 0.4 Completion order and non-negotiable gates
