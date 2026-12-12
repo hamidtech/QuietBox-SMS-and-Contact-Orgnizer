@@ -80,6 +80,16 @@ enum class InboxSwipe(val label: String) {
 }
 
 @Serializable
+enum class InboxDensity(val label: String, val avatarDp: Int, val paddingDp: Int) {
+    COMPACT("Compact", 36, 6), DEFAULT("Default", 44, 12), COMFORTABLE("Comfortable", 52, 18)
+}
+
+@Serializable
+enum class InboxSort(val label: String) {
+    LATEST("Latest activity"), NAME("Name"), UNREAD("Unread count")
+}
+
+@Serializable
 data class FocusAndPrivacyPrefs(
     val appearance: Appearance = Appearance(),
     val home: HomePage = HomePage.MESSAGES,
@@ -89,6 +99,8 @@ data class FocusAndPrivacyPrefs(
     val searchMatch: SearchMatch = SearchMatch.CONTAINS,
     val inboxLeft: InboxSwipe = InboxSwipe.TRASH,
     val inboxRight: InboxSwipe = InboxSwipe.READ,
+    val inboxDensity: InboxDensity = InboxDensity.DEFAULT,
+    val inboxSort: InboxSort = InboxSort.LATEST,
     val chat: ChatOptions = ChatOptions(),
     val focusEndTimeMillis: Long = 0L,
     val focusStartedAtMillis: Long = 0L,
@@ -184,6 +196,8 @@ class UserPreferencesRepository(private val context: Context) {
         val SEARCH_MATCH = stringPreferencesKey("search_match")
         val INBOX_LEFT = stringPreferencesKey("inbox_swipe_left")
         val INBOX_RIGHT = stringPreferencesKey("inbox_swipe_right")
+        val INBOX_DENSITY = stringPreferencesKey("inbox_density")
+        val INBOX_SORT = stringPreferencesKey("inbox_sort")
         val ORGANIZATION = stringPreferencesKey("conversation_organization")
         val FILTER_CATALOG = stringPreferencesKey("filter_catalog")
         val CATEGORIES = stringPreferencesKey("sms_categories")
@@ -221,6 +235,8 @@ class UserPreferencesRepository(private val context: Context) {
             searchMatch = SearchMatch.entries.firstOrNull { it.name == prefs[Keys.SEARCH_MATCH] } ?: SearchMatch.CONTAINS,
             inboxLeft = InboxSwipe.entries.firstOrNull { it.name == prefs[Keys.INBOX_LEFT] } ?: InboxSwipe.TRASH,
             inboxRight = InboxSwipe.entries.firstOrNull { it.name == prefs[Keys.INBOX_RIGHT] } ?: InboxSwipe.READ,
+            inboxDensity = InboxDensity.entries.firstOrNull { it.name == prefs[Keys.INBOX_DENSITY] } ?: InboxDensity.DEFAULT,
+            inboxSort = InboxSort.entries.firstOrNull { it.name == prefs[Keys.INBOX_SORT] } ?: InboxSort.LATEST,
             chat = prefs[Keys.CHAT]?.let { runCatching { Json.decodeFromString<ChatOptions>(it) }.getOrNull() } ?: ChatOptions(),
             appearance = Appearance(
                 ThemeMode.entries.firstOrNull { it.name == prefs[Keys.THEME_MODE] } ?: ThemeMode.SYSTEM,
@@ -405,6 +421,8 @@ class UserPreferencesRepository(private val context: Context) {
                 saved.copy(
                     pinned = saved.pinned.mapTo(linkedSetOf(), com.example.data.sms.DeviceSms::numberKey),
                     muted = saved.muted.mapTo(linkedSetOf(), com.example.data.sms.DeviceSms::numberKey),
+                    muteUntil = saved.muteUntil.entries.groupBy { com.example.data.sms.DeviceSms.numberKey(it.key) }
+                        .mapValues { (_, entries) -> entries.maxOf { it.value } },
                     archived = saved.archived.mapTo(linkedSetOf(), com.example.data.sms.DeviceSms::numberKey)
                 )
             }
@@ -415,35 +433,49 @@ class UserPreferencesRepository(private val context: Context) {
             val current = organizationFrom(prefs)
             val updated = when (flag) {
                 ConversationFlag.PINNED -> current.copy(pinned = current.pinned.toggle(key))
-                ConversationFlag.MUTED -> current.copy(muted = current.muted.toggle(key))
+                ConversationFlag.MUTED -> current.withMute(key,
+                    if (current.isMuted(key)) 0 else null, System.currentTimeMillis())
                 ConversationFlag.ARCHIVED -> current.copy(archived = current.archived.toggle(key))
             }
             prefs[Keys.ORGANIZATION] = Json.encodeToString(updated)
         }
     }
 
-    suspend fun moveConversations(addresses: Set<String>, category: String?, asRule: Boolean, now: Long) {
+    suspend fun setSimPreference(keys: Set<String>, preference: com.example.domain.SimPreference) {
+        require(preference.mode != com.example.domain.SimMode.FIXED || (preference.fixedLine ?: -1) >= 0)
         context.dataStore.edit { prefs ->
             val current = organizationFrom(prefs)
-            val updated = when {
-                category == null -> current.copy(
-                    categoryOverrides = current.categoryOverrides - addresses,
-                    categoryMoves = current.categoryMoves - addresses,
-                    categorySenderRules = current.categorySenderRules - addresses
-                )
-                asRule -> current.copy(
-                    categoryOverrides = current.categoryOverrides - addresses,
-                    categoryMoves = current.categoryMoves - addresses,
-                    categorySenderRules = current.categorySenderRules + addresses.associateWith { category }
-                )
-                else -> current.copy(
-                    categoryOverrides = current.categoryOverrides - addresses,
-                    categoryMoves = current.categoryMoves + addresses.associateWith {
-                        com.example.domain.CategoryMove(category, now)
-                    }
-                )
-            }
-            prefs[Keys.ORGANIZATION] = Json.encodeToString(updated)
+            val updated = if (preference.mode == com.example.domain.SimMode.DEFAULT)
+                current.simPreferences - keys else current.simPreferences + keys.associateWith { preference }
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(current.copy(simPreferences = updated))
+        }
+    }
+
+    suspend fun setConversationMute(key: String, hours: Int?) {
+        context.dataStore.edit { prefs ->
+            val current = organizationFrom(prefs)
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(current.withMute(key, hours, System.currentTimeMillis()))
+        }
+    }
+
+    suspend fun moveConversations(addresses: Set<String>, category: String?, asRule: Boolean, now: Long) =
+        moveConversations(addresses, category, if (asRule) com.example.domain.CategoryScope.ALL else com.example.domain.CategoryScope.EXISTING, now)
+
+    suspend fun assignMessageCategory(message: com.example.data.sms.DeviceSmsMessage, category: String?) {
+        context.dataStore.edit { prefs ->
+            val organization = organizationFrom(prefs)
+            val assignments = organization.messageCategories
+            val updated = if (category == null) assignments - message.id else assignments + (
+                message.id to com.example.domain.MessageCategoryOverride(category, message.address, message.dateMillis)
+            )
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(organization.copy(messageCategories = updated))
+        }
+    }
+
+    suspend fun moveConversations(addresses: Set<String>, category: String?, scope: com.example.domain.CategoryScope, now: Long) {
+        context.dataStore.edit { prefs ->
+            val current = organizationFrom(prefs)
+            prefs[Keys.ORGANIZATION] = Json.encodeToString(current.moveCategory(addresses, category, scope, now))
         }
     }
 
@@ -457,6 +489,14 @@ class UserPreferencesRepository(private val context: Context) {
     private fun drafts(prefs: Preferences): Map<String, String> = prefs[Keys.DRAFTS]?.let {
         runCatching { Json.decodeFromString<Map<String, String>>(it) }.getOrNull()
     }.orEmpty()
+
+    suspend fun backupDrafts(): BackupDrafts {
+        val snapshot = context.dataStore.data.first()
+        val group = snapshot[Keys.GROUP_DRAFT_TO]?.let {
+            runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull()
+        }.orEmpty()
+        return BackupDrafts(drafts(snapshot) - "handoff", snapshot[Keys.NEW_DRAFT_TO], group)
+    }
 
     suspend fun getDraftForChat(key: String, address: String): String {
         val snapshot = context.dataStore.data.first()
@@ -550,9 +590,24 @@ class UserPreferencesRepository(private val context: Context) {
         categories: List<SmsCategory>,
         organization: ConversationOrganization,
         catalog: FilterCatalog?,
-        navigation: CategoryNavigationState? = null
+        navigation: CategoryNavigationState? = null,
+        notificationPolicies: CategoryNotificationPolicies? = null,
+        backupDrafts: BackupDrafts? = null
     ) {
         context.dataStore.edit { prefs ->
+            backupDrafts?.let { archive ->
+                val existing = drafts(prefs)
+                val restored = archive.messages - "handoff"
+                if ("new" in restored && "new" !in existing) {
+                    prefs.remove(Keys.NEW_DRAFT_TO)
+                    prefs.remove(Keys.GROUP_DRAFT_TO)
+                    if (archive.groupRecipients.isNotEmpty()) {
+                        prefs[Keys.GROUP_DRAFT_TO] = Json.encodeToString(archive.groupRecipients)
+                    } else archive.newRecipient?.let { prefs[Keys.NEW_DRAFT_TO] = it }
+                }
+                prefs[Keys.DRAFTS] = Json.encodeToString(restored + existing)
+            }
+            notificationPolicies?.let { prefs[notificationPolicyKey] = organizationJson.encodeToString(CategoryNotificationPolicies.serializer(), it) }
             navigation?.let { prefs[categoryNavigationKey] = organizationJson.encodeToString(it) }
             prefs[Keys.THEME_MODE] = config.appearance.mode.name
             prefs[Keys.ACCENT] = config.appearance.accent.name
@@ -565,6 +620,8 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.SEARCH_MATCH] = config.searchMatch.name
             prefs[Keys.INBOX_LEFT] = config.inboxLeft.name
             prefs[Keys.INBOX_RIGHT] = config.inboxRight.name
+            prefs[Keys.INBOX_DENSITY] = config.inboxDensity.name
+            prefs[Keys.INBOX_SORT] = config.inboxSort.name
             prefs[Keys.FOCUS_STRICT_MODE] = config.focusStrictMode
             prefs[Keys.FOCUS_ALLOW_URGENT_VIP] = config.focusAllowUrgentVip
             prefs[Keys.FOCUS_DISTRACTION_KEYWORDS] = config.focusDistractionKeywords
@@ -582,6 +639,14 @@ class UserPreferencesRepository(private val context: Context) {
             else prefs[Keys.FILTER_CATALOG] = Json.encodeToString(catalog)
             prefs[Keys.SENDER_RULES_VERSION] = 1
         }
+    }
+
+    suspend fun setInboxDensity(value: InboxDensity) {
+        context.dataStore.edit { it[Keys.INBOX_DENSITY] = value.name }
+    }
+
+    suspend fun setInboxSort(value: InboxSort) {
+        context.dataStore.edit { it[Keys.INBOX_SORT] = value.name }
     }
 
     suspend fun setChatOptions(options: ChatOptions) {

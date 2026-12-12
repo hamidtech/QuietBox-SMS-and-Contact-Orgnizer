@@ -11,7 +11,7 @@ In Android notification settings, **Categories** lists built-in and previously c
 | Action scope | User expectation |
 | --- | --- |
 | Latest-message Delete | Stage only the presented incoming message in Settings → Trash for five minutes. The affected alert is refreshed or dismissed without posting a follow-up. |
-| Mark as read | Update only the latest SMS in an alert. Grouped alerts call this action Read latest. |
+| Read | Mark unread SMS received before the gesture across the verified numbers of this contact. For an unknown or ambiguous sender, use its own address. |
 | Spam Candidate | Offer classification review for eligible senders. If Android shows only three shade actions, use the eligible conversation’s long-press menu in Inbox. |
 | Spam Undo | The operation has a five-second window. It restores its own rule and message state. Older messages and a newer arriving message remain independently addressable. |
 | Delete from app | Keep the existing five-minute application Trash recovery policy. Recover the selected records from Trash. |

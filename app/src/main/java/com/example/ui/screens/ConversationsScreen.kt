@@ -109,8 +109,10 @@ fun ConversationsScreen(
     rightSwipe: InboxSwipe,
     onRead: (String) -> Unit,
     onDelete: (List<String>, Boolean) -> Unit,
-    onMove: (List<String>, String?, Boolean) -> Unit,
+    onMove: (List<String>, String?, com.example.domain.CategoryScope) -> Unit,
     drafts: Map<String, String>,
+    scheduled: List<com.example.data.sms.ScheduledSms> = emptyList(),
+    onScopedRead: (List<com.example.data.sms.ReadTarget>) -> Unit = {},
     palette: ChipPalette,
     defaultSearch: SearchMatch,
     iconMenus: Boolean,
@@ -120,6 +122,7 @@ fun ConversationsScreen(
     onGroups: () -> Unit,
     organization: ConversationOrganization,
     onFlag: (String, ConversationFlag) -> Unit,
+    onMute: (String, Int?) -> Unit,
     onUnread: (String) -> Unit,
     categories: List<SmsCategory>,
     canRead: Boolean,
@@ -131,7 +134,11 @@ fun ConversationsScreen(
     onManageCategories: () -> Unit,
     onCategoryPolicy: (String) -> Unit,
     categoryNavigation: CategoryNavigationState,
-    updateNavigation: ((CategoryNavigationState) -> CategoryNavigationState) -> Unit
+    updateNavigation: ((CategoryNavigationState) -> CategoryNavigationState) -> Unit,
+    weeklyCandidateCount: Int = 0,
+    onOpenWeeklyReview: () -> Unit = {},
+    density: com.example.data.local.InboxDensity = com.example.data.local.InboxDensity.DEFAULT,
+    sort: com.example.data.local.InboxSort = com.example.data.local.InboxSort.LATEST
 ) {
     val role = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onPermissionResult() }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onPermissionResult() }
@@ -235,6 +242,16 @@ fun ConversationsScreen(
             requestedSmartId = null
         }
     }
+    var muteAddress by remember { mutableStateOf<String?>(null) }
+    muteAddress?.let { address ->
+        AlertDialog(onDismissRequest = { muteAddress = null }, title = { Text("Mute notifications") },
+            text = { Column {
+                listOf("1 hour" to 1, "8 hours" to 8, "24 hours" to 24, "Always" to null).forEach { (label, hours) ->
+                    TextButton(onClick = { onMute(address, hours); muteAddress = null }) { Text(label) }
+                }
+            } },
+            confirmButton = {}, dismissButton = { TextButton(onClick = { muteAddress = null }) { Text("Cancel") } })
+    }
     var trashAddresses by remember { mutableStateOf<List<String>?>(null) }
     var moveAddresses by remember { mutableStateOf<List<String>?>(null) }
     var moveCategory by remember { mutableStateOf<SmsCategory?>(null) }
@@ -259,17 +276,49 @@ fun ConversationsScreen(
     }
     var menuKey by remember { mutableStateOf<String?>(null) }
     val request = filter.copy(query = query)
-    val results by produceState<RankedConversations?>(null, index, request, hierarchy, organization, contactsGranted) {
+    val results by produceState<RankedConversations?>(null, index, request, hierarchy, organization, contactsGranted, sort, locale) {
         if (query.isNotEmpty()) delay(120)
         if (index != null) {
             val rows = withContext(Dispatchers.Default) {
                 if (request.knownContact != null && !contactsGranted) emptyList()
                 else index.filterPreviews(request, hierarchy, organization)
             }
-            value = RankedConversations(request, organization.pinned, rows)
+            val pinOrder = compareByDescending<ConversationPreview> { it.key in organization.pinned }
+            val ordered = when (sort) {
+                com.example.data.local.InboxSort.LATEST -> rows
+                com.example.data.local.InboxSort.NAME -> rows.sortedWith(pinOrder
+                    .thenBy { it.name.lowercase(locale) }.thenByDescending { it.time }.thenBy { it.key })
+                com.example.data.local.InboxSort.UNREAD -> rows.sortedWith(pinOrder
+                    .thenByDescending { it.unreadCount }.thenByDescending { it.time }.thenBy { it.key })
+            }
+            value = RankedConversations(request, organization.pinned, ordered)
         }
     }
     val previews = if (index == null) null else results?.takeIf { it.filter == request }?.rows
+    var confirmRead by remember { mutableStateOf<Pair<Boolean, List<com.example.data.sms.ReadTarget>>?>(null) }
+    fun readScope(entireInbox: Boolean, keys: Set<String>) {
+        val scope = if (entireInbox) CategoryFilter() else request
+        val targets = index?.unreadTargets(scope, keys).orEmpty()
+        if (targets.isNotEmpty()) confirmRead = entireInbox to targets
+    }
+    confirmRead?.let { (entireInbox, targets) ->
+        AlertDialog(
+            onDismissRequest = { confirmRead = null },
+            title = { Text(if (entireInbox) "Mark all Inbox messages read?" else "Mark messages in this view read?") },
+            text = { Text("${targets.size} unread messages") },
+            confirmButton = { TextButton(onClick = {
+                confirmRead = null
+                clearSelection()
+                onScopedRead(targets)
+            }) { Text("Read") } },
+            dismissButton = { TextButton(onClick = { confirmRead = null }) { Text("Cancel") } }
+        )
+    }
+    val scheduledBySender = remember(scheduled) {
+        scheduled.filter { it.status in setOf(com.example.data.sms.ScheduledSmsStatus.PENDING,
+            com.example.data.sms.ScheduledSmsStatus.OVERDUE) }.groupBy { DeviceSms.numberKey(it.recipient) }
+            .mapValues { (_, rows) -> rows.minBy { it.sendAt } }
+    }
     LaunchedEffect(scrollRequest, previews != null) {
         if (scrollRequest > 0 && previews != null) {
             if (animateScrollToTop) listState.animateScrollToItem(0) else listState.scrollToItem(0)
@@ -325,7 +374,7 @@ fun ConversationsScreen(
         return
     }
     val simLines = remember(advancedOpen, context) { if (advancedOpen) DeviceSms.activeLines(context) else emptyList() }
-    if (advancedOpen) ConversationFilters(filter, taxonomy.supportedIntents, simLines, { advancedOpen = false }, {
+    if (advancedOpen) ConversationFilters(filter, taxonomy.supportedIntents + com.example.domain.LocalMessageIntent.keys, simLines, { advancedOpen = false }, {
         filter = it
         activeSmartId = null
         advancedOpen = false
@@ -366,8 +415,38 @@ fun ConversationsScreen(
             ) {
                 Text("${selected.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = { selected = selected + previews.orEmpty().filterNot { it.isSpam }.associateBy { it.key } }) { Text("Select all") }
-                TextButton(onClick = { moveAddresses = selected.values.map { it.address } }, enabled = selected.isNotEmpty()) { Text("Move") }
-                TextButton(onClick = { trashAddresses = selected.values.map { it.address } }, enabled = selected.isNotEmpty()) { Text("Delete") }
+                Box {
+                    var bulkMenu by remember { mutableStateOf(false) }
+                    TextButton(onClick = { bulkMenu = true }, enabled = selected.isNotEmpty()) { Text("Actions") }
+                    DropdownMenu(expanded = bulkMenu, onDismissRequest = { bulkMenu = false }) {
+                        DropdownMenuItem(text = { Text("Read selected") }, onClick = {
+                            bulkMenu = false
+                            readScope(false, selected.keys)
+                        })
+                        DropdownMenuItem(text = { Text("Read this view") }, onClick = {
+                            bulkMenu = false
+                            readScope(false, previews.orEmpty().filterNot { it.isSpam }.mapTo(linkedSetOf()) { it.key })
+                        })
+                        DropdownMenuItem(text = { Text("Read entire Inbox") }, onClick = {
+                            bulkMenu = false
+                            val keys = index?.previews(null).orEmpty().filterNot { it.key in organization.archived }
+                                .mapTo(linkedSetOf()) { it.key }
+                            readScope(true, keys)
+                        })
+                        DropdownMenuItem(text = { Text("Move") }, onClick = {
+                            bulkMenu = false; moveAddresses = selected.values.map { it.address }
+                        })
+                        DropdownMenuItem(text = { Text("Archive selected") }, onClick = {
+                            bulkMenu = false
+                            selected.values.filterNot { it.key in organization.archived }
+                                .forEach { onFlag(it.address, ConversationFlag.ARCHIVED) }
+                            clearSelection()
+                        })
+                        DropdownMenuItem(text = { Text("Delete") }, onClick = {
+                            bulkMenu = false; trashAddresses = selected.values.map { it.address }
+                        })
+                    }
+                }
                 TextButton(onClick = ::clearSelection) { Text("Done") }
             }
         } else TopAppBar(
@@ -413,6 +492,11 @@ fun ConversationsScreen(
                 }
             }
         )
+        if (weeklyCandidateCount > 0 && categoryInbox == null && !selecting && canRead && isDefault) {
+            TextButton(onClick = onOpenWeeklyReview, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.weekly_inbox_count, weeklyCandidateCount))
+            }
+        }
         if (!canRead || !isDefault) {
             SmsAccessGuide(isDefault, { role.launch(it) }, {
                 permissions.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.SEND_SMS))
@@ -519,7 +603,7 @@ fun ConversationsScreen(
                     .takeIf { filter.archive == ArchiveScope.ALL },
                 FilterRemoval(stringResource(R.string.qbc_category_only)) { filter.copy(includeDescendants = true) }
                     .takeIf { !filter.includeDescendants },
-                filter.messageIntent?.let { FilterRemoval(it) { filter.copy(messageIntent = null) } },
+                filter.messageIntent?.let { FilterRemoval(messageIntentLabel(it)) { filter.copy(messageIntent = null) } },
                 FilterRemoval("SIM") { filter.copy(simId = null) }.takeIf { filter.simId != null }
             )
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -630,13 +714,14 @@ fun ConversationsScreen(
                                 onLongClickLabel = "Conversation options"
                             )
                         )
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 16.dp, vertical = density.paddingDp.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (selecting && !spamView) Checkbox(checked = preview.key in selected, onCheckedChange = null)
                         else ContactAvatar(
-                            preview.name, preview.photoUri, Modifier.size(44.dp)
+                            preview.name, preview.photoUri, Modifier.size(density.avatarDp.dp)
                         )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -655,9 +740,18 @@ fun ConversationsScreen(
                                     }
                                 }
                             }
-                            val draft = drafts[preview.key].takeUnless { spamView }
-                            val snippet = if (draft.isNullOrBlank()) preview.body
-                                else stringResource(R.string.qbc_draft_preview, preview.body)
+                            val summaryAllowed = !spamView && request.categoryId == null && request.messageIntent == null &&
+                                request.simId == null && request.fromMillis == null && request.toMillis == null && query.isBlank()
+                            val draft = drafts[preview.key]?.takeIf { summaryAllowed && it.isNotBlank() }
+                            val planned = scheduledBySender[preview.key]?.takeIf { summaryAllowed }
+                            val snippet = when {
+                                draft != null -> stringResource(R.string.qbc_draft_preview, com.example.domain.SmsReply.draft(draft)?.message ?: draft)
+                                preview.failed -> stringResource(R.string.qb_failed_message_preview, preview.body)
+                                planned?.status == com.example.data.sms.ScheduledSmsStatus.OVERDUE ->
+                                    stringResource(R.string.qb_overdue_message_preview, planned.body)
+                                planned != null -> stringResource(R.string.qb_scheduled_message_preview, planned.body)
+                                else -> preview.body
+                            }
                             Text(snippet.lineSequence().joinToString(" "), maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
                                 color = if (draft.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
@@ -705,8 +799,9 @@ fun ConversationsScreen(
                                         pendingPinnedConversation = preview.key.takeUnless { it in organization.pinned }
                                         onFlag(preview.address, ConversationFlag.PINNED)
                                     }
-                                    addAction(if (preview.key in organization.muted) "Unmute" else "Mute", Icons.Default.NotificationsOff) {
-                                        onFlag(preview.address, ConversationFlag.MUTED)
+                                    val muted = organization.isMuted(preview.key, minute * 60_000L)
+                                    addAction(if (muted) "Unmute" else "Mute", Icons.Default.NotificationsOff) {
+                                        if (muted) onMute(preview.address, 0) else muteAddress = preview.address
                                     }
                                     addAction(if (preview.key in organization.archived) "Restore" else "Archive", Icons.Default.Archive) {
                                         onFlag(preview.address, ConversationFlag.ARCHIVED)
@@ -769,26 +864,27 @@ fun ConversationsScreen(
                 if (id == null) {
                     moveAddresses = null
                     clearSelection()
-                    onMove(addresses, null, false)
+                    onMove(addresses, null, com.example.domain.CategoryScope.ALL)
                 } else moveCategory = categories.firstOrNull { it.id == id }
             }, allowed = allowed)
         } else {
-            fun applyMove(asRule: Boolean) {
+            fun applyMove(scope: com.example.domain.CategoryScope) {
                 moveCategory = null
                 moveAddresses = null
                 clearSelection()
-                onMove(addresses, category.id, asRule)
+                onMove(addresses, category.id, scope)
             }
             AlertDialog(
                 onDismissRequest = { moveCategory = null },
                 title = { Text("Move to ${category.name}") },
                 text = {
                     Column {
-                        Text("A sender rule also puts future messages from these senders in this category.")
-                        TextButton(onClick = { applyMove(true) }) { Text("Create sender rule") }
+                        Text("Choose which messages from these senders to categorize.")
+                        TextButton(onClick = { applyMove(com.example.domain.CategoryScope.FUTURE) }) { Text("Future messages only") }
+                        TextButton(onClick = { applyMove(com.example.domain.CategoryScope.ALL) }) { Text("Existing and future messages") }
                     }
                 },
-                confirmButton = { TextButton(onClick = { applyMove(false) }) { Text("Move existing messages") } },
+                confirmButton = { TextButton(onClick = { applyMove(com.example.domain.CategoryScope.EXISTING) }) { Text("Move existing messages") } },
                 dismissButton = { TextButton(onClick = { moveCategory = null }) { Text("Back") } }
             )
         }

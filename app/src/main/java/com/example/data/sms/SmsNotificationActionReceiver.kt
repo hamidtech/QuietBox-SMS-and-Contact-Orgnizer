@@ -2,24 +2,16 @@ package com.example.data.sms
 
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.PersistableBundle
 import android.provider.Telephony
 import androidx.core.app.RemoteInput
-import androidx.room.withTransaction
-import androidx.work.await
-import com.example.data.local.PendingSmsDeletion
 import com.example.data.local.QuietBoxDatabase
 import com.example.domain.VerificationCode
 import com.example.util.LocalNotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 internal const val ACTION_REPLY_SMS = "com.example.quietbox.REPLY_SMS"
 internal const val ACTION_DELETE_SMS = "com.example.quietbox.DELETE_SMS"
@@ -37,8 +29,11 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
 
         val app = context.applicationContext
         if (!DeviceSms.isDefault(app)) return
+        if (action in setOf(ACTION_REPLY_SMS, ACTION_COPY_SMS_OTP, ACTION_DELETE_SMS) &&
+            com.example.ui.components.requiresQuietBoxAuthentication(app)) return
         if (action != ACTION_REPLY_SMS && app.getSystemService(KeyguardManager::class.java).isDeviceLocked) return
 
+        val actionStartedAt = System.currentTimeMillis()
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             val alerts = LocalNotificationHelper(app)
@@ -65,39 +60,41 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                         val reply = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(REPLY_TEXT)
                             ?.toString()?.trim()?.takeIf(String::isNotEmpty) ?: return@launch
                         if (dao.isPendingSmsDeletion(id)) return@launch
-                        DeviceSms.send(app, sms.address, reply, subscriptionId = sms.subscriptionId, reportFailure = true)
+                        val preference = DeviceSms.simPreference(app, sms.address)
+                        if (preference.mode == com.example.domain.SimMode.ASK) {
+                            val prefs = com.example.data.local.UserPreferencesRepository(app)
+                            val key = DeviceSms.numberKey(sms.address)
+                            val old = prefs.getDraftForChat(key, sms.address)
+                            prefs.saveDraft(key, if (old.isBlank() || old == reply) reply else "$old\n$reply")
+                            alerts.showSmsNotice("Choose a SIM to reply", "Your reply is saved as a draft. Open the conversation.")
+                            return@launch
+                        }
+                        DeviceSms.send(app, sms.address, reply,
+                            subscriptionId = sms.subscriptionId.takeIf { preference.mode == com.example.domain.SimMode.DEFAULT },
+                            reportFailure = true)
                         if (SmsSyncRepository(app).markDeviceSmsRead(id)) dao.markDeviceSmsRead(id)
                         alerts.showQueuedReply(id, sms.address)
                     }
                     ACTION_MARK_SMS_READ -> {
-                        if (SmsSyncRepository(app).markDeviceSmsRead(id)) {
-                            dao.markDeviceSmsRead(id)
-                            alerts.cancelIncomingSms(id)
-                        } else alerts.showSmsNotice("Could not mark SMS as read", "Open the conversation to try again.")
+                        val outcome = ContactNotificationRead(app).mark(sms.address, id, date, actionStartedAt)
+                        // The provider is authoritative. Reconcile only the IDs verified read.
+                        try {
+                            dao.reconcileSmsRead(outcome.readIds.toList(), emptyList())
+                        } finally {
+                            alerts.cancelIncomingSms(outcome.readIds)
+                        }
+                        if (!outcome.complete) alerts.showSmsNotice(
+                            "Could not mark all SMS as read", "Open the conversation to try again."
+                        )
                     }
                     ACTION_DELETE_SMS -> {
-                        val batch = PendingSmsDeletes.NOTIFICATION_BATCH_PREFIX + UUID.randomUUID()
-                        val deadline = System.currentTimeMillis() + PendingSmsDeletes.WINDOW_MILLIS
-                        val deletion = PendingSmsDeletion(id, batch, sms.address, date, deadline)
-                        val staged = database.withTransaction {
-                            if (dao.insertPendingSms(listOf(deletion)).single() == -1L) false
-                            else {
-                                PendingSmsDeletes.schedule(app, batch, deadline).await()
-                                true
-                            }
-                        }
-                        if (!staged) return@launch
-                        alerts.cancelIncomingSms(id)
+                        val staged = stageNotificationDeletes(app, listOf(ReadTarget(id, sms.address, date)))
+                        if (staged == 0) alerts.showSmsNotice("Could not move SMS to Trash",
+                            "Open the conversation to try again.")
                     }
                     ACTION_COPY_SMS_OTP -> {
                         val code = VerificationCode.find(sms.body) ?: return@launch
-                        val clip = ClipData.newPlainText("Verification code", code)
-                        if (Build.VERSION.SDK_INT >= 24) {
-                            clip.description.extras = PersistableBundle().apply {
-                                putBoolean("android.content.extra.IS_SENSITIVE", true)
-                            }
-                        }
-                        app.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                        com.example.util.SensitiveClipboard.copy(app, code, "Verification code")
                     }
                 }
             } catch (error: Exception) {
@@ -106,6 +103,10 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                     ACTION_REPLY_SMS -> alerts.showSmsNotice("Could not complete quick reply", "Open QuietBox to check the conversation.")
                     ACTION_UNDO_SPAM ->
                         alerts.showSmsNotice("Could not undo the change", "Open QuietBox to check the conversation.")
+                    ACTION_MARK_SMS_READ ->
+                        alerts.showSmsNotice("Could not mark all SMS as read", "Open the conversation to try again.")
+                    ACTION_DELETE_SMS ->
+                        alerts.showSmsNotice("Could not move SMS to Trash", "Open the conversation to try again.")
                 }
             } finally {
                 pending.finish()

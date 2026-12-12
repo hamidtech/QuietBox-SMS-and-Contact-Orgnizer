@@ -12,8 +12,14 @@ sequenceDiagram
     User->>UI: Set date and time
     UI->>VM: Confirm recipient, body and SIM
     VM->>Schedule: Persist and enqueue work
-    Schedule->>Send: Submit when Android runs eligible work
-    Send->>UI: Refresh message state
+    alt Eligible work runs within provisional tolerance
+        Schedule->>Send: Submit on the saved destination and line
+        Send->>Schedule: Record exact outgoing attempt
+        Schedule->>Schedule: Reconcile callback outcome or record uncertainty
+        Schedule-->>User: Show current state or remove confirmed send
+    else Schedule missed
+        Schedule-->>User: Keep Overdue entry and offer Send Now or Delete
+    end
 ```
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.

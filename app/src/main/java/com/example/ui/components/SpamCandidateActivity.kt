@@ -13,7 +13,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -46,12 +57,14 @@ class SpamCandidateActivity : ComponentActivity() {
         val categoriesFlow = UserPreferencesRepository(this).categoriesFlow
         setContent {
             QuietBoxTheme {
+                AppLockGate(this@SpamCandidateActivity) {
                 val categories by categoriesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
                 val scope = rememberCoroutineScope()
                 var loading by remember { mutableStateOf(true) }
                 var source by remember { mutableStateOf<SpamCandidateWorkflow.Source?>(null) }
                 var senderType by remember { mutableStateOf("") }
                 var usingKeywords by rememberSaveable { mutableStateOf(false) }
+                var advanced by rememberSaveable { mutableStateOf(false) }
                 var selected by rememberSaveable { mutableStateOf("") }
                 var custom by rememberSaveable { mutableStateOf("") }
                 var category by rememberSaveable { mutableStateOf("spam") }
@@ -64,8 +77,17 @@ class SpamCandidateActivity : ComponentActivity() {
                     source = try {
                         SpamCandidateWorkflow.readIncoming(this@SpamCandidateActivity, id)
                             ?.takeIf { expectedDate < 0 || it.receivedAt == expectedDate }
-                            ?.takeIf { SpamCandidateWorkflow.isEligible(this@SpamCandidateActivity, it.address) }
-                    } catch (_: SecurityException) { null }
+                            ?.takeIf {
+                                if (fromNotification) {
+                                    SpamCandidateWorkflow.isNotificationEligible(
+                                        this@SpamCandidateActivity, it.id, it.address, it.receivedAt
+                                    )
+                                } else SpamCandidateWorkflow.isEligible(this@SpamCandidateActivity, it.address)
+                            }
+                    } catch (error: Exception) {
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        null
+                    }
                     senderType = source?.let { SpamCandidateWorkflow.senderType(this@SpamCandidateActivity, it.address) }.orEmpty()
                     loading = false
                 }
@@ -79,26 +101,99 @@ class SpamCandidateActivity : ComponentActivity() {
                 val terms = selected.split('|').filter(String::isNotBlank)
                 val keywords = (terms + listOfNotNull(custom.trim().takeIf(String::isNotBlank))).distinct()
                 val valid = !usingKeywords || CandidateClassification.validKeywords(keywords, message?.body.orEmpty())
-                AlertDialog(
-                    onDismissRequest = { if (!saving) finish() },
-                    title = { Text("Review spam candidate") },
-                    text = {
-                        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (loading) CircularProgressIndicator()
-                            else if (reviewed) Text(status.orEmpty())
-                            else if (message == null) Text("This message is unavailable or its sender is already in Contacts.")
-                            else {
-                                Text(senderType, color = if (senderType == "Unknown mobile number")
-                                    MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary)
-                                Text(message.address, style = MaterialTheme.typography.bodyMedium)
-                                if (senderType != "Unknown mobile number") {
-                                    Text("Sender type alone does not indicate spam or fraud.", style = MaterialTheme.typography.bodySmall)
+                Scaffold(
+                    topBar = {
+                        Surface(color = MaterialTheme.colorScheme.surface) {
+                            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(enabled = !saving, onClick = { finish() }) { Text("Back") }
+                                Text("Review Spam", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                            }
+                        }
+                    },
+                    bottomBar = {
+                        Surface(tonalElevation = 2.dp) {
+                            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (reviewed || message == null) {
+                                    undoOperation?.let { operation ->
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                val restored = SpamCandidateWorkflow.undo(this@SpamCandidateActivity, operation)
+                                                status = if (restored) "Classification undone." else "Undo time has expired."
+                                                undoOperation = null
+                                            }
+                                        }) { Text("Undo") }
+                                    }
+                                    Button(onClick = { finish() }, modifier = Modifier.fillMaxWidth()) { Text("Done") }
+                                } else {
+                                    Button(enabled = valid && !saving, modifier = Modifier.fillMaxWidth(), onClick = {
+                                        saving = true
+                                        scope.launch {
+                                            val result = try {
+                                                SpamCandidateWorkflow.apply(this@SpamCandidateActivity, message,
+                                                    keywords.takeIf { usingKeywords }, category, fromNotification)
+                                            } catch (error: Exception) {
+                                                if (error is kotlinx.coroutines.CancellationException) throw error
+                                                null
+                                            }
+                                            saving = false
+                                            reviewed = result != null
+                                            undoOperation = result?.operationId?.takeIf { fromNotification && category != "spam" }
+                                            status = when {
+                                                result == null -> saveFailed
+                                                category == "spam" -> spamSaved
+                                                else -> categorySaved
+                                            }
+                                            // The common notification Spam action finishes in one tap;
+                                            // the existing Undo notification remains available.
+                                            if (result != null && fromNotification && category == "spam") finish()
+                                        }
+                                    }) { Text(if (saving) "Applying…" else if (category == "spam") "Spam" else "Apply rule") }
+                                    TextButton(enabled = !saving, onClick = { finish() }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("Cancel")
+                                    }
                                 }
-                                Text(message.body, style = MaterialTheme.typography.bodyMedium, maxLines = 5)
-                                CandidateChoice(stringResource(R.string.qb_spam_exact_sender), !usingKeywords) {
-                                    usingKeywords = false
-                                    category = "spam"
+                            }
+                        }
+                    }
+                ) { insets ->
+                    Column(Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (loading) CircularProgressIndicator()
+                        else if (reviewed) Text(status.orEmpty())
+                        else if (message == null) Text("This message is unavailable or no longer eligible for review.")
+                        else {
+                            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Sender", style = MaterialTheme.typography.labelLarge)
+                                    Text(message.address, style = MaterialTheme.typography.titleMedium.copy(
+                                        textDirection = TextDirection.Ltr))
+                                    Text(senderType, style = MaterialTheme.typography.bodyMedium.copy(
+                                        textDirection = reviewTextDirection(senderType)))
+                                    if (senderType != "Unknown mobile number") Text(
+                                        "Sender type alone does not indicate spam or fraud.",
+                                        style = MaterialTheme.typography.bodySmall)
                                 }
+                            }
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text("Message", style = MaterialTheme.typography.labelLarge)
+                                    Text(message.body, Modifier.fillMaxWidth(),
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            textDirection = reviewTextDirection(message.body), textAlign = TextAlign.Start))
+                                }
+                            }
+                            Text("Rule", style = MaterialTheme.typography.titleMedium)
+                            CandidateChoice(stringResource(R.string.qb_spam_exact_sender), !usingKeywords) {
+                                usingKeywords = false
+                                category = "spam"
+                            }
+                            TextButton(onClick = { advanced = !advanced }) {
+                                Text(if (advanced) "Fewer rule options" else "More rule options")
+                            }
+                            if (advanced || usingKeywords) {
                                 CandidateChoice(stringResource(R.string.qb_spam_all_terms), usingKeywords) { usingKeywords = true }
                                 if (usingKeywords) {
                                     suggestions.forEach { word ->
@@ -108,16 +203,14 @@ class SpamCandidateActivity : ComponentActivity() {
                                     }
                                     QuietBoxFormInput(custom, { custom = it.take(60) },
                                         label = "Custom phrase from this message", singleLine = true)
-                                    Text("Choose specific words or one phrase. Future messages must contain every selected term.",
+                                    Text("Future messages must contain every selected term.",
                                         style = MaterialTheme.typography.bodySmall)
                                     TextButton(onClick = { dropdown = true }) {
                                         Text(stringResource(R.string.qb_spam_match_destination, targetLabel))
                                     }
                                     DropdownMenu(dropdown, onDismissRequest = { dropdown = false }) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.qb_spam_destination)) },
-                                            onClick = { category = "spam"; dropdown = false }
-                                        )
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.qb_spam_destination)) },
+                                            onClick = { category = "spam"; dropdown = false })
                                         categories.forEach { option ->
                                             DropdownMenuItem(text = { Text(option.name) },
                                                 onClick = { category = option.id; dropdown = false })
@@ -125,51 +218,24 @@ class SpamCandidateActivity : ComponentActivity() {
                                     }
                                     if (keywords.isNotEmpty() && !valid) Text(
                                         "Use one specific phrase or up to five terms found in the message, with at least six letters total.",
-                                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                                Text(
-                                    if (categoryName != null) stringResource(R.string.qb_spam_review_category_effect, categoryName)
-                                    else stringResource(R.string.qb_spam_review_spam_effect),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                status?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        if (reviewed || message == null) TextButton(onClick = { finish() }) { Text("Done") }
-                        else TextButton(enabled = valid && !saving, onClick = {
-                            saving = true
-                            scope.launch {
-                                val result = try {
-                                    SpamCandidateWorkflow.apply(this@SpamCandidateActivity, message,
-                                        keywords.takeIf { usingKeywords }, category, fromNotification)
-                                } catch (_: SecurityException) { null }
-                                saving = false
-                                reviewed = result != null
-                                undoOperation = result?.operationId?.takeIf { fromNotification && category != "spam" }
-                                status = when {
-                                    result == null -> saveFailed
-                                    category == "spam" -> spamSaved
-                                    else -> categorySaved
+                                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
-                        }) { Text("Apply rule") }
-                    },
-                    dismissButton = {
-                        if (!reviewed && message != null) TextButton(enabled = !saving, onClick = { finish() }) { Text("Cancel") }
-                        undoOperation?.let { operation ->
-                            TextButton(onClick = {
-                                scope.launch {
-                                    val restored = SpamCandidateWorkflow.undo(this@SpamCandidateActivity, operation)
-                                    status = if (restored) "Classification undone." else "Undo time has expired."
-                                    undoOperation = null
-                                }
-                            }) { Text("Undo") }
+                            HorizontalDivider()
+                            Text("Effect preview", style = MaterialTheme.typography.titleMedium)
+                            Text("This message: $targetLabel. Other existing messages: unchanged.",
+                                style = MaterialTheme.typography.bodyMedium)
+                            Text(if (usingKeywords) "Future messages: all selected terms must match."
+                                else "Future messages: exact sender ${message.address}.",
+                                style = MaterialTheme.typography.bodySmall)
+                            Text(if (categoryName != null) stringResource(R.string.qb_spam_review_category_effect, categoryName)
+                                else stringResource(R.string.qb_spam_review_spam_effect),
+                                style = MaterialTheme.typography.bodySmall)
+                            status?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         }
                     }
-                )
+                }
+                }
             }
         }
     }
@@ -200,5 +266,23 @@ private fun CandidateChoice(label: String, selected: Boolean, onClick: () -> Uni
     ) {
         Checkbox(checked = selected, onCheckedChange = null)
         Text(label)
+    }
+}
+
+internal fun reviewTextDirection(text: String): TextDirection {
+    var rtl = 0
+    var ltr = 0
+    text.forEach {
+        if (it.isLetter()) {
+            when (Character.getDirectionality(it)) {
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> rtl++
+                Character.DIRECTIONALITY_LEFT_TO_RIGHT -> ltr++
+            }
+        }
+    }
+    return when {
+        rtl > ltr -> TextDirection.Rtl
+        ltr > rtl -> TextDirection.Ltr
+        else -> TextDirection.Content
     }
 }

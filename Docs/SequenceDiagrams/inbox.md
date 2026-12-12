@@ -17,7 +17,7 @@ sequenceDiagram
 
 During chat, the **Go to latest message** action is placed above the composer when the newest SMS is out of view. A new arrival while reading older SMS leaves the reader in place. The user story records alternative flows, platform constraints and failure behavior.
 
-Day dividers use the displayed messages' local dates. The reversed chat list places each divider visually above the first message of that date.
+Opening a normal chat loads a recent page and includes the first unread or saved reading anchor when needed. Loading older history uses the oldest displayed date and ID. Thread-wide search can load full history. Day dividers use the displayed messages' local dates. The reversed chat list places each divider visually above the first message of that date.
 
 ---
 

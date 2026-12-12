@@ -45,6 +45,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -112,34 +113,35 @@ fun WelcomeGate(content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     var sessionCompleted by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var tutorialOpen by rememberSaveable { mutableStateOf(false) }
+    fun completeWelcome() {
+        if (saving) return
+        saving = true
+        scope.launch {
+            try {
+                repository.completeWelcome()
+            } catch (_: java.io.IOException) {
+                sessionCompleted = true
+            } finally {
+                saving = false
+            }
+        }
+    }
     when {
         sessionCompleted || completed == true -> content()
         completed == null -> Surface(Modifier.fillMaxSize()) {
             Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
-        else -> WelcomeScreen(
-            finishing = saving,
-            onFinish = {
-                if (!saving) {
-                    saving = true
-                    scope.launch {
-                        try {
-                            repository.completeWelcome()
-                        } catch (_: java.io.IOException) {
-                            // Keep the application accessible even if preferences cannot be written.
-                            sessionCompleted = true
-                        } finally {
-                            saving = false
-                        }
-                    }
-                }
-            }
-        )
+        tutorialOpen -> InteractiveTutorial(onExit = {
+            tutorialOpen = false
+            completeWelcome()
+        })
+        else -> WelcomeScreen(finishing = saving, onTryTutorial = { tutorialOpen = true }, onFinish = ::completeWelcome)
     }
 }
 
 @Composable
-internal fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
+internal fun WelcomeScreen(finishing: Boolean, onTryTutorial: (() -> Unit)? = null, onFinish: () -> Unit) {
     val features = WelcomeFeature.entries
     val pager = rememberPagerState { features.size }
     val scope = rememberCoroutineScope()
@@ -198,8 +200,17 @@ internal fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
                     enabled = !finishing,
                     modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth()
                 ) {
-                    val label = if (lastPage) R.string.welcome_start else R.string.welcome_next
+                    val label = when {
+                        !lastPage -> R.string.welcome_next
+                        onTryTutorial != null -> R.string.tutorial_continue
+                        else -> R.string.welcome_start
+                    }
                     Text(stringResource(label))
+                }
+                if (lastPage && onTryTutorial != null) {
+                    TextButton(onClick = onTryTutorial, enabled = !finishing) {
+                        Text(stringResource(R.string.tutorial_try))
+                    }
                 }
                 if (pager.currentPage > 0) {
                     TextButton(onClick = { moveTo(pager.currentPage - 1) }, enabled = !finishing) {

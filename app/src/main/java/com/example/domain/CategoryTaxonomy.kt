@@ -31,6 +31,28 @@ data class CategoryClassification(
     val senderClassification: String? = null
 )
 
+enum class LocalMessageIntent(val key: String) {
+    VERIFICATION("verification"), TRANSACTION("transaction"), PROMOTION("promotion"), SERVICE("service");
+
+    companion object {
+        val keys = entries.mapTo(linkedSetOf(), LocalMessageIntent::key)
+        private val transactionMarkers = Regex("""\b(?:debited|credited|balance|transaction)\b|موجودی|برداشت از|واریز به|تراکنش""")
+        private val promotionMarkers = Regex("""\b(?:special offer|flash sale|promo code|limited time offer)\b|فروش ویژه|کد تخفیف|جشنواره تخفیف""")
+        private val serviceMarkers = Regex("""\b(?:out for delivery|appointment reminder|order shipped)\b|یادآوری نوبت|سفارش ارسال شد|بسته شما ارسال""")
+
+        fun detect(body: String): String? {
+            if (VerificationCode.find(body) != null) return VERIFICATION.key
+            val normalized = normalizedSmsWords(body)
+            return when {
+                transactionMarkers.containsMatchIn(normalized) -> TRANSACTION.key
+                promotionMarkers.containsMatchIn(normalized) -> PROMOTION.key
+                serviceMarkers.containsMatchIn(normalized) -> SERVICE.key
+                else -> null
+            }
+        }
+    }
+}
+
 class CategoryTaxonomy private constructor(
     val hierarchy: CategoryHierarchy,
     val snapshot: CategoryTaxonomySnapshot?,

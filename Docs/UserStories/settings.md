@@ -28,8 +28,7 @@ Unsupported settings values choose safe fallback; privilege denial has a visible
 1. Preferences survive restart.
 2. Changing a preference only affects its declared scope.
 3. RTL and scaled text remain readable.
-4. The QA checklist records Pass, Fail or Blocked for the active device profile and leaves other profiles' results intact. Opening and recording a check has no SMS side effects.
-5. Every top-level destination has a leading icon and a text label. Opening it from a group or search reaches the same screen.
+4. Every top-level destination has a leading icon and a text label. Opening it from a group or search reaches the same screen.
 
 ## Related components and tests
 
@@ -38,9 +37,11 @@ Unsupported settings values choose safe fallback; privilege denial has a visible
 
 ## Current behavior
 
-Settings can change Message metadata between operator name and phone number. Chat backgrounds include original offline patterns and an optional chosen photo. The former Gradient choice maps to Rings on upgrade. Settings search opens matching destinations and Welcome can be replayed. Swipe controls identify their scope: choose left and right actions for Inbox conversations or Cleanup messages, or toggle reply swiping for either direction inside a conversation. Notification settings use a compact, labeled status and link to Android settings.
+Settings can change Message metadata between operator name and phone number. Chat backgrounds include original offline patterns and an optional chosen photo. The former Gradient choice maps to Rings on upgrade. Settings search opens matching destinations and Welcome can be replayed. Swipe controls identify their scope: choose left and right actions for Inbox conversations or Cleanup messages, or toggle reply swiping for either direction inside a conversation. Notification settings link to Android channel controls and expose lock-screen sender visibility, verification-code previews and optional chat bubbles. In Inbox settings, choose Compact, Default or Comfortable density and sort by activity, name or unread count.
 
-The **QA checklist** lets a tester select a device profile and record observed outcomes for checks they perform separately. [Device matrix and recording guidance](../QA/Device-Compatibility-Matrix.md)
+Privacy settings include App lock, which uses Android authentication after leaving QuietBox, and a screen-content protection preference. Android and device behavior for Recents, screenshots and authentication still need device verification.
+
+Record Pass, Fail or Blocked against the repository device matrix. Android CI targets the shipped Settings navigation for adaptive checks and checks that the retired QA checklist is absent. [Device matrix and recording guidance](../QA/Device-Compatibility-Matrix.md)
 
 ---
 

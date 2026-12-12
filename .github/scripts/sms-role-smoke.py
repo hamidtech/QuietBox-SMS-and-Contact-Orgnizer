@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
@@ -83,8 +84,35 @@ def tap_description(value):
     tap_node(description(value))
 
 
-def install_release():
-    release = Path("app/build/outputs/apk/release/app-release-unsigned.apk")
+def tap_settings_item(label):
+    wait_for_text("Settings", exact=True)
+    for scroll_forward in (True, False):
+        last_visible = None
+        for _ in range(8):
+            root = ui_root()
+            for node in root.iter("node"):
+                if node.get("text") == label and node.get("enabled") == "true":
+                    left, top, right, bottom = bounds(node)
+                    if bottom - top >= 16 and right > left:
+                        tap_node(node)
+                        return
+            scrollable = next((node for node in root.iter("node") if node.get("scrollable") == "true"), None)
+            if scrollable is None:
+                raise AssertionError(f"No scrollable Settings content while looking for {label!r}")
+            visible = tuple((node.get("text"), node.get("bounds")) for node in scrollable.iter("node")
+                            if node.get("text"))
+            if visible == last_visible:
+                break
+            last_visible = visible
+            left, top, right, bottom = bounds(scrollable)
+            x = str((left + right) // 2)
+            near_top, near_bottom = top + (bottom - top) // 4, top + (bottom - top) * 4 // 5
+            start, end = (near_bottom, near_top) if scroll_forward else (near_top, near_bottom)
+            adb("shell", "input", "swipe", x, str(start), x, str(end), "420")
+    raise AssertionError(f"Settings item {label!r} was not reachable; visible rows: {last_visible}")
+
+
+def install_release(release=Path("app/build/outputs/apk/release/app-release-unsigned.apk")):
     sdk = Path(os.environ["ANDROID_HOME"])
     signers = sorted(sdk.glob("build-tools/*/apksigner"), key=lambda path: path.parent.name)
     keystore = Path.home() / ".android" / "debug.keystore"
@@ -95,6 +123,54 @@ def install_release():
             "--ks-pass", "pass:android", "--out", str(signed), str(release),
         ], check=True)
         adb("install", "-r", str(signed))
+
+
+def verify_stable_upgrade(baseline):
+    def package_version():
+        return adb("shell", "dumpsys", "package", PACKAGE)
+
+    address = "12025550183"
+    message = "QuietBoxUpgradeExistingSms"
+    draft = "QuietBoxUpgradeExistingDraft"
+    component = f"{PACKAGE}/com.example.MainActivity"
+
+    # The caller uses the disposable CI emulator. Install the published 2.8.1
+    # binary using the same ephemeral certificate as the 3.0 test build.
+    if adb("shell", "getprop", "ro.kernel.qemu") != "1":
+        raise RuntimeError("The upgrade smoke test requires a disposable Android emulator")
+    adb("uninstall", PACKAGE)
+    install_release(baseline)
+    assert re.search(r"versionCode=19\b", package_version()), "Expected the published 2.8.1 baseline"
+    adb("shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.SMS", PACKAGE)
+    adb("shell", "am", "start", "-W", "-n", component)
+    tap("Skip", exact=True)
+    wait_for_text("QuietBox", exact=True)
+    adb("emu", "sms", "send", address, message)
+    tap(message, exact=True)
+    tap_description("Message")
+    adb("shell", "input", "text", draft)
+    wait_for_text(draft, exact=True)
+    tap_description("Back")
+    adb("shell", "am", "force-stop", PACKAGE)
+
+    # Replace the APK with no uninstall or pm clear between versions.
+    install_release()
+    assert re.search(r"versionCode=28\b", package_version()), "Expected the 3.0 development candidate"
+    adb("shell", "am", "start", "-W", "-n", component)
+    wait_for_text("QuietBox", exact=True)
+    wait_for_text("Your SMS, in one inbox", exact=True, present=False)
+    tap("Draft · " + draft, exact=True)
+    wait_for_text(message, exact=True)
+    wait_for_text(draft, exact=True)
+    capture_visual("upgrade-stable-to-3.0-draft-and-sms")
+    print("Verified 2.8.1 to 3.0 in-place test-key upgrade kept the SMS role, Welcome state, existing SMS and draft.")
+
+
+if len(sys.argv) == 3 and sys.argv[1] == "--upgrade-from":
+    verify_stable_upgrade(Path(sys.argv[2]))
+    sys.exit(0)
+if len(sys.argv) != 1:
+    sys.exit("Usage: sms-role-smoke.py [--upgrade-from BASELINE_APK]")
 
 
 install_release()
@@ -133,7 +209,18 @@ tap("Next", exact=True)
 wait_for_text("Make the Inbox yours", exact=True)
 wait_for_text("Pinned categories", exact=True)
 capture_visual("20-welcome-smart-inbox")
-tap("Get started", exact=True)
+wait_for_text("Continue", exact=True)
+tap("Try the tutorial", exact=True)
+wait_for_text("SMS access and notifications", exact=True)
+tap("Next", exact=True)
+tap("Banking", exact=True)
+tap("Return to Inbox", exact=True)
+tap("Next", exact=True)
+tap("Review sample message", exact=True)
+tap("Spam", exact=True)
+wait_for_text("Sample moved to Spam.", exact=True)
+tap("Undo", exact=True)
+tap("Finish tutorial", exact=True)
 wait_for_text("Set as default SMS app", exact=True)
 tap("Next", exact=True)
 wait_for_text("On some devices, an app installed from an APK needs a separate approval.")
@@ -153,7 +240,7 @@ adb("shell", "input", "keyevent", "KEYCODE_HOME")
 adb("emu", "sms", "send", "15551234567", "QuietBoxSmoke")
 for _ in range(15):
     notifications = adb("shell", "dumpsys", "notification", "--noredact")
-    if all(value in notifications for value in ("incoming-sms-15551234567", "QuietBoxSmoke", "Spam candidate", "Reply", "Mark as read")):
+    if all(value in notifications for value in ("incoming-sms-15551234567", "QuietBoxSmoke", "Spam", "Reply", "Read")):
         break
     time.sleep(1)
 else:
@@ -230,6 +317,15 @@ x, y = center(wait_for_text("SecondQuietBoxSmoke", exact=True))
 # Compose ignores a second tap before its double-tap minimum interval.
 adb("shell", f"cmd input tap {x} {y}; sleep 0.10; cmd input tap {x} {y}")
 wait_for_node(("Love sent", "Love delivered"), "content-desc", exact=True)
+
+tap("15551234567", exact=True)
+wait_for_text("Copy", exact=True)
+wait_for_text("Category", exact=True)
+tap_description("More contact actions")
+wait_for_text("Call", exact=True)
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+tap("15551234567", exact=True)
+wait_for_text("Copy", present=False, exact=True)
 
 header_before = bounds(wait_for_text("15551234567", exact=True))
 send_before = bounds(description("Send SMS"))
@@ -312,17 +408,41 @@ wait_for_text("QuietBoxBankSenderSmoke", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", present=False, exact=True)
 tap("All", exact=True)
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
-# A single visible row is selected using its actual Inbox affordance.
-x, y = center(wait_for_text("QuietBoxOutboundSmoke", exact=True))
+# Give the selected sender two messages and leave the unrelated conversation
+# in the Inbox. The latest-only action must keep both of those other messages.
+adb("emu", "sms", "send", "30009417", "QuietBoxLatestBankSmoke")
+wait_for_text("QuietBoxLatestBankSmoke", exact=True)
+adb("shell", "cmd", "statusbar", "collapse")
+time.sleep(7)
+x, y = center(wait_for_text("QuietBoxLatestBankSmoke", exact=True))
 adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "700")
 tap_description("Select conversations")
 wait_for_text("1 selected", exact=True)
 wait_for_text("Export selected chats", present=False, exact=True)
 wait_for_node("Export selected chats", "content-desc", present=False, exact=True)
+tap("Actions", exact=True)
 tap("Delete", exact=True)
 wait_for_text("Move latest messages to Trash", exact=True)
 tap("Cancel", exact=True)
-tap("Done", exact=True)
+wait_for_text("QuietBoxLatestBankSmoke", exact=True)
+tap("Actions", exact=True)
+tap("Delete", exact=True)
+tap("Move latest messages to Trash", exact=True)
+wait_for_text("QuietBoxLatestBankSmoke", present=False, exact=True)
+wait_for_text("QuietBoxBankSenderSmoke", exact=True)
+wait_for_text("QuietBoxOutboundSmoke", exact=True)
+# The notice is brief by design. Check the persistent recovery action that
+# remains available from Trash for the remainder of the five-minute window.
+tap_description("Settings")
+tap_settings_item("Trash & verification codes")
+wait_for_text("30009417", exact=True)
+wait_for_text("1 SMS · ")
+tap("Restore", exact=True)
+wait_for_text("Trash is empty", exact=True)
+tap_description("Back")
+tap_description("Back")
+wait_for_text("QuietBoxLatestBankSmoke", exact=True)
+wait_for_text("QuietBoxOutboundSmoke", exact=True)
 tap_description("Settings")
 wait_for_text("Settings", exact=True)
 tap("Search settings", exact=True)
@@ -331,33 +451,6 @@ tap("Replay welcome", exact=True)
 wait_for_text("Your SMS, in one inbox", exact=True)
 tap("Skip", exact=True)
 tap("Clear", exact=True)
-
-def tap_settings_item(label):
-    wait_for_text("Settings", exact=True)
-    for scroll_forward in (True, False):
-        last_visible = None
-        for _ in range(8):
-            root = ui_root()
-            for node in root.iter("node"):
-                if node.get("text") == label and node.get("enabled") == "true":
-                    left, top, right, bottom = bounds(node)
-                    if bottom - top >= 16 and right > left:
-                        tap_node(node)
-                        return
-            scrollable = next((node for node in root.iter("node") if node.get("scrollable") == "true"), None)
-            if scrollable is None:
-                raise AssertionError(f"No scrollable Settings content while looking for {label!r}")
-            visible = tuple((node.get("text"), node.get("bounds")) for node in scrollable.iter("node")
-                            if node.get("text"))
-            if visible == last_visible:
-                break
-            last_visible = visible
-            left, top, right, bottom = bounds(scrollable)
-            x = str((left + right) // 2)
-            near_top, near_bottom = top + (bottom - top) // 4, top + (bottom - top) * 4 // 5
-            start, end = (near_bottom, near_top) if scroll_forward else (near_top, near_bottom)
-            adb("shell", "input", "swipe", x, str(start), x, str(end), "420")
-    raise AssertionError(f"Settings item {label!r} was not reachable; visible rows: {last_visible}")
 
 
 tap_settings_item("Appearance")
@@ -459,14 +552,16 @@ tap_description("Back")
 wait_for_text("QuietBox", exact=True)
 adb("shell", "am", "force-stop", PACKAGE)
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
-tap("Draft · QuietBoxOutboundSmoke", exact=True)
+tap("Draft · QuietBoxDraftSmoke", exact=True)
 wait_for_text("QuietBoxDraftSmoke", exact=True)
 tap_description("Back")
 wait_for_text("QuietBox", exact=True)
 tap_description("Settings")
 tap_settings_item("Local backup")
 tap("Create local backup", exact=True)
-wait_for_text("Backup ready.", exact=True)
+# The export actions are only available once a backup file exists. The status
+# text can be below the scroll viewport on a compact emulator.
+wait_for_text("Save to Files", exact=True)
 wait_for_text("Share backup", exact=True)
 wait_for_text("Import backup", exact=True)
 
@@ -476,15 +571,8 @@ adb("shell", "am", "force-stop", PACKAGE)
 adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
 wait_for_text("QuietBox", exact=True)
 tap_description("Settings")
-tap_settings_item("QA checklist")
-wait_for_text("Passed 0 of ")
-tap("Pass", exact=True)
-wait_for_text("Passed 1 of ")
-capture_visual("21-qa-checklist")
-tap_description("Back")
-tap_settings_item("QA checklist")
-wait_for_text("Passed 1 of ")
-tap_description("Back")
+# QA is maintained in repository tooling, not production Settings.
+wait_for_text("QA checklist", present=False)
 tap_settings_item("Focus & contacts")
 tap("Contacts", exact=True)
 wait_for_text("Contact Cleaner", exact=True)
@@ -497,8 +585,9 @@ adb("emu", "sms", "send", "15557654321", "QuietBox grouped first")
 adb("emu", "sms", "send", "15557654321", "QuietBox grouped second")
 for _ in range(15):
     notification_dump = adb("shell", "dumpsys", "notification", "--noredact")
-    if all(value in notification_dump for value in ("incoming-sms-15557654321", "QuietBox grouped first",
-                                                     "QuietBox grouped second", "android.bigText")):
+    if all(value in notification_dump for value in ("incoming-sms-15557654321", "QuietBox grouped first", "QuietBox grouped second")) and (
+        "android.messages" in notification_dump or "android.bigText" in notification_dump
+    ):
         break
     time.sleep(1)
 else:

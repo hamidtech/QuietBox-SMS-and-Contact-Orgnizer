@@ -12,9 +12,13 @@ sequenceDiagram
     Receiver->>Repo: Evaluate incoming message
     Repo->>Repo: Resolve per-field alert policy
     Repo->>Alerts: Request eligible conversation alert
-    Alerts->>Alerts: Resolve contact name or sender address
-    Alerts->>Alerts: Build chronological expanded SMS text
-    Alerts->>OS: Post stable endpoint notification
+    Alerts->>Alerts: Resolve sender identity and permitted avatar
+    Alerts->>Alerts: Apply preview, lock-screen and app-lock settings
+    alt Native conversation shortcut available
+        Alerts->>OS: Post conversation style and optional eligible bubble
+    else Shortcut unavailable
+        Alerts->>OS: Post grouped text notification
+    end
 ```
 
 Android controls how the system header appears. The private conversation notification carries the sender's identity for the expanded view, and the public lock-screen version continues to respect privacy settings. When an existing SMS channel lacks the importance or vibration setting for an alert, the user can review it from Inbox or Notifications settings.

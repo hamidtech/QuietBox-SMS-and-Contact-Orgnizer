@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tutorial_title">آموزش تعاملی</string>
+    <string name="tutorial_search_terms">آموزش تمرین راهنما</string>
+    <string name="tutorial_try">آموزش را امتحان کن</string>
+    <string name="tutorial_continue">ادامه</string>
+    <string name="tutorial_steps">مرحلهٔ %1$d از %2$d</string>
+    <string name="tutorial_access">دسترسی پیامک و اعلان‌ها</string>
+    <string name="tutorial_access_detail">برای دریافت، ارسال و مرتب‌سازی پیامک، QuietBox را برنامهٔ پیش‌فرض پیامک کن. اندروید نمایش اعلان‌ها را جداگانه کنترل می‌کند. پیام‌ها روی دستگاه می‌مانند. QuietBox از پیامک متنی پشتیبانی می‌کند. این تمرین آفلاین با پیام‌های نمونه انجام می‌شود و مجوزی درخواست نمی‌کند.</string>
+    <string name="tutorial_categories">پیدا کردن یک دسته</string>
+    <string name="tutorial_categories_detail">دستهٔ بانک‌ها را در صندوق تمرینی باز کن و بعد به صندوق برگرد.</string>
+    <string name="tutorial_banking">بانک‌ها</string>
+    <string name="tutorial_sample_inbox">صندوق پیام تمرینی</string>
+    <string name="tutorial_return_inbox">بازگشت به صندوق پیام</string>
+    <string name="tutorial_bank_sample">بانک نمونه · انتقال آزمایشی ۱۲٫۵۰ انجام شد.</string>
+    <string name="tutorial_spam">هرزنامه</string>
+    <string name="tutorial_spam_detail">پیشنهاد نمونه را بررسی و به‌عنوان هرزنامه علامت‌گذاری کن. بعد تغییر را برگردان.</string>
+    <string name="tutorial_offer_sample">پیشنهاد آزمایشی · تخفیف نمونه در example.invalid</string>
+    <string name="tutorial_review">بررسی پیام نمونه</string>
+    <string name="tutorial_marked">پیام نمونه به هرزنامه منتقل شد.</string>
+    <string name="tutorial_undo">بازگردانی</string>
+    <string name="tutorial_cancel">لغو</string>
+    <string name="tutorial_finish">پایان آموزش</string>
+    <string name="tutorial_spam_heading">بررسی هرزنامه</string>
+</resources>

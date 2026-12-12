@@ -11,13 +11,16 @@ import androidx.compose.ui.platform.LocalContext
 import java.util.Calendar
 
 @Composable
-fun ScheduleSmsDialog(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
+fun ScheduleSmsDialog(onDismiss: () -> Unit, initialTime: Long? = null, onPick: (Long) -> Unit) {
     val context = LocalContext.current
     val dismiss by rememberUpdatedState(onDismiss)
     val schedule by rememberUpdatedState(onPick)
 
     DisposableEffect(context) {
-        val chosen = Calendar.getInstance().apply { add(Calendar.MINUTE, 5) }
+        val chosen = Calendar.getInstance().apply {
+            if (initialTime != null && initialTime > System.currentTimeMillis()) timeInMillis = initialTime
+            else add(Calendar.MINUTE, 5)
+        }
         var timePicker: TimePickerDialog? = null
         val datePicker = DatePickerDialog(
             context,

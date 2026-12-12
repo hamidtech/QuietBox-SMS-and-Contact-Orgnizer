@@ -9,16 +9,30 @@ sequenceDiagram
     participant Receiver as SmsNotificationActionReceiver
     participant Provider as SMS Provider
     participant App as QuietBox action UI
+    Note over OS,App: QuietBox supplies Read and Delete first, then Copy code, eligible Spam or Reply
+    Note over OS: Android controls visual order and visible action count
     User->>OS: Tap message action
-    OS->>Receiver: Deliver action with target ID
-    Receiver->>Provider: Read and validate target
-    Receiver->>App: Send, stage deletion or open review
-    App->>OS: Update action result
+    alt Quick reply permitted
+        OS->>Receiver: Deliver reply and target ID
+        Receiver->>Provider: Read and validate target
+        Receiver->>App: Submit reply or save draft for SIM selection
+    else Copy code permitted
+        OS->>Receiver: Deliver Copy code with target identity
+        Receiver->>Provider: Verify the target SMS
+    else Grouped Delete
+        OS->>App: Open exact notification snapshot for scope selection
+        App-->>User: Choose latest, all displayed messages or Cancel
+        App->>Provider: Validate the chosen messages before staging
+    else Spam review
+        OS->>App: Open review with the target identity
+        App->>Provider: Verify the exact SMS and current eligibility
+    end
+    App->>OS: Reconcile affected notification entries
 ```
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
 
-## Mark the latest message as read
+## Mark a contact's unread messages as read
 
 ```mermaid
 sequenceDiagram
@@ -26,11 +40,12 @@ sequenceDiagram
     participant Shade as Notification shade
     participant App as QuietBox
     participant SMS as SMS Provider
-    Owner->>Shade: Mark as read or Read latest
-    Shade->>App: Send action with message identity
-    App->>SMS: Validate and mark the latest targeted SMS
-    SMS-->>App: Updated read state
-    App-->>Shade: Refresh or dismiss the affected alert
+    Owner->>Shade: Read
+    Shade->>App: Send action with triggering message identity
+    App->>SMS: Validate target and snapshot unread contact-number rows
+    App->>SMS: Mark only verified rows read and seen
+    SMS-->>App: Confirm updated read state
+    App-->>Shade: Reconcile all affected alert entries
 ```
 
 ---

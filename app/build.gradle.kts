@@ -12,7 +12,10 @@ val playDistribution = providers.gradleProperty("quietboxDistribution").orElse("
 }.get()
 
 val previewVersion = providers.gradleProperty("quietboxPreview").map { it.toBooleanStrict() }.orElse(false).get()
-require(!previewVersion || !playDistribution) { "QuietBox release candidates are available only in GitHub builds." }
+val developmentVersion = providers.gradleProperty("quietboxDevelopment").map { it.toBooleanStrict() }.orElse(false).get()
+require(!(previewVersion && developmentVersion) && (!(previewVersion || developmentVersion) || !playDistribution)) {
+  "Select one GitHub-only candidate version."
+}
 
 android {
   namespace = "com.example"
@@ -22,8 +25,8 @@ android {
     applicationId = "com.aistudio.quietbox.mvtqrw"
     minSdk = 24
     targetSdk = 36
-    versionCode = if (previewVersion) 27 else 19
-    versionName = if (previewVersion) "2.9.0-rc.8" else "2.8.1"
+    versionCode = when { developmentVersion -> 28; previewVersion -> 27; else -> 19 }
+    versionName = when { developmentVersion -> "3.0.0-alpha.1"; previewVersion -> "2.9.0-rc.8"; else -> "2.8.1" }
     buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -110,5 +113,6 @@ dependencies {
   debugImplementation("androidx.compose.ui:ui-test-manifest")
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.runner)
+  androidTestImplementation(libs.kotlinx.coroutines.test)
   "ksp"(libs.androidx.room.compiler)
 }

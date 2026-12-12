@@ -12,23 +12,23 @@
 ## Main flow
 
 1. Compose a draft. The text field keeps the reading edge of wrapped Persian or English content in either interface direction.
-2. Validate the actual destination.
-3. Write outbox state and submit via SmsManager.
-4. Apply per-part results to the message.
+2. Validate the exact destination and any selected SIM. The optional 3, 5 or 10 second send delay gives the user time to cancel and keep the draft. It defaults to off.
+3. Write the outbox row and submit through Android SmsManager.
+4. Match per-part send callbacks and delivery evidence to the exact Outbox row and its creation time. Record successful and failed parts separately so a late callback can be associated with the correct attempt. The composer shows Unknown for an Outbox row after the current 120-second threshold without a terminal send result.
 
 ## Alternative flows
 
-Schedule for later, select an available SIM, or retry a failed send. Share contacts or location links through the [composer attachment panel](../UX/Shared-Controls-and-Conversation-Actions.md#composer-attachments).
+Schedule for later, select an available SIM, or explicitly confirm a retry of a Failed or Unknown message. The earlier attempt stays in history. A retry sends the full text and may duplicate segments that reached the recipient. Share contacts or location links through the [composer attachment panel](../UX/Shared-Controls-and-Conversation-Actions.md#composer-attachments).
 
 ## Failure scenarios
 
-Unsupported endpoint disables reply; a failed part can never become a successful multipart submission; delivery may remain unavailable.
+An unsupported endpoint disables reply. When a specified SIM cannot be verified as active, the send stops so the user can choose a line. A failed component prevents an all-parts Sent result. If the platform call may already have handed off the SMS, the attempt waits for evidence rather than immediately being declared Failed. Delivery evidence can remain unavailable. Carrier behavior and process-death recovery require separate verification.
 
 ## Acceptance criteria
 
 1. Send uses the exact current address.
-2. Only all successful parts permit Sent.
-3. A delivery report is separate from Sent.
+2. Only all successful send callbacks permit Sent. Missing evidence leads to Unknown. QuietBox asks before resending.
+3. A delivery report is separate from Sent and supplies no evidence that the recipient opened the message.
 4. Long Persian lines wrap from the right edge. Reopening the thread restores the draft, and caret navigation can return to its beginning.
 
 ## Related components and tests
@@ -39,6 +39,8 @@ Unsupported endpoint disables reply; a failed part can never become a successful
 ## Current behavior
 
 Open New message from the Inbox plus button. Add a destination with the Android phone-number picker, permitted contacts, a recent SMS suggestion or direct entry. Users may select one endpoint, send separate copies into individual conversations, or view the individual sends together in a local group. See the [local SMS group story](local-sms-groups.md).
+
+The **Quick Message** launcher widget accepts a manual number or an exact number from a device favorite. A private label keeps the destination name off the widget. Opening a favorite-backed widget revalidates the saved number and favorite membership. If contacts access or membership changes, QuietBox opens setup for reselection. A valid widget opens the conversation with the composer focused and preserves its draft. The user must explicitly send. Launcher sizing, RTL, privacy and favorite-change verification remain pending.
 
 In composer attachments, **Choose on map** explains that the viewed area is requested from OpenStreetMap before opening the online map. Continue opens the picker and the chosen coordinates can be inserted as an SMS link. Cancel keeps the draft intact. **Current location** uses the Android location flow separately. [Network behavior](../Architecture/Internet-Access.md)
 

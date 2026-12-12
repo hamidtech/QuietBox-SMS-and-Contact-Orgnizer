@@ -36,7 +36,8 @@ data class ConversationPreview(
     val knownContact: Boolean = false,
     val incomingSmsId: Long? = null,
     val categoryIds: List<String> = emptyList(),
-    val isSpam: Boolean = false
+    val isSpam: Boolean = false,
+    val failed: Boolean = false
 )
 
 data class CategoryConversationCount(val conversations: Int, val unread: Int)
@@ -50,6 +51,26 @@ class ConversationIndex private constructor(
     private val latestInboxPreview = all.associateBy(ConversationPreview::key)
 
     fun containsThread(key: String): Boolean = threads.containsKey(key)
+
+    internal fun unreadTargets(filter: CategoryFilter, keys: Set<String>): List<com.example.data.sms.ReadTarget> {
+        val categoryIds = filter.compile(taxonomy.hierarchy).categoryIds
+        val matcher = MessageSearch(filter.query, filter.searchMatch)
+        return keys.flatMap { key ->
+            val displayName = latestInboxPreview[key]?.name.orEmpty()
+            val matchesSender = filter.query.isBlank() || matcher.matches(key) || matcher.matches(displayName)
+            threads[key].orEmpty().mapNotNull { entry ->
+                val id = entry.id
+                if (id == null || !entry.unread || entry.spam ||
+                    (categoryIds != null && entry.classifiedAs.none { it in categoryIds }) ||
+                    (filter.fromMillis != null && entry.time < filter.fromMillis) ||
+                    (filter.toMillis != null && entry.time > filter.toMillis) ||
+                    (filter.simId != null && entry.simId != filter.simId) ||
+                    (filter.messageIntent != null && entry.intent != filter.messageIntent) ||
+                    (!matchesSender && !matcher.matches(entry.body))) null
+                else com.example.data.sms.ReadTarget(id, entry.address, entry.time)
+            }
+        }
+    }
 
     fun previews(categoryId: String?): List<ConversationPreview> =
         if (categoryId == null) all else categories[categoryId].orEmpty()
@@ -174,7 +195,7 @@ class ConversationIndex private constructor(
                 val incomingId = restricted.asSequence().filter { it.id != null }.maxByOrNull(Entry::time)?.id
                 row.copy(
                     body = latest.body, time = latest.time, unread = unread > 0,
-                    unreadCount = unread, incomingSmsId = incomingId
+                    unreadCount = unread, incomingSmsId = incomingId, failed = latest.failed
                 )
             }
             val allowed = compiled.matches(
@@ -197,7 +218,7 @@ class ConversationIndex private constructor(
                 })
             if (!matchesText) return@mapNotNull null
             val latest = if (!filter.spam && categoryIds != null && !messageScoped) latestInboxPreview[row.key] else null
-            if (latest == null) preview else preview.copy(body = latest.body, time = latest.time)
+            if (latest == null) preview else preview.copy(body = latest.body, time = latest.time, failed = latest.failed)
         }
         return if (messageScoped || categoryIds != null) matches.sortedByDescending(ConversationPreview::time) else matches
     }
@@ -223,11 +244,13 @@ class ConversationIndex private constructor(
 
     private data class Entry(
         val address: String, val name: String, val body: String, val time: Long,
-        val unread: Boolean, val spam: Boolean, val id: Long? = null, val category: String? = null
+        val unread: Boolean, val spam: Boolean, val id: Long? = null, val category: String? = null,
+        val ruleCategory: String? = null
     ) {
         var classifiedAs: Set<String> = emptySet()
         var intent: String? = null
         var simId: Int? = null
+        var failed: Boolean = false
     }
 
     companion object {
@@ -238,7 +261,9 @@ class ConversationIndex private constructor(
             oneTimeMoves: Map<String, CategoryMove> = emptyMap(),
             rules: Map<String, String> = emptyMap(),
             taxonomy: CategoryTaxonomy = CategoryTaxonomy.resolve(categories),
-            incomingSubscriptionIds: Map<Long, Int> = emptyMap()
+            incomingSubscriptionIds: Map<Long, Int> = emptyMap(),
+            futureMoves: Map<String, List<com.example.domain.FutureCategoryMove>> = emptyMap(),
+            messageCategories: Map<Long, com.example.domain.MessageCategoryOverride> = emptyMap()
         ): ConversationIndex {
             val coroutine = currentCoroutineContext()
             val byNumber = mutableMapOf<String, DeviceContact>()
@@ -260,13 +285,17 @@ class ConversationIndex private constructor(
             incoming.forEach {
                 put(Entry(it.senderHandle, it.sender, it.body, it.receivedAtMillis, !it.isRead,
                     isConfirmedSpam(it.priority, it.filterReason), it.externalSmsId,
-                    CandidateClassification.assignedCategory(it.filterReason)).apply {
+                    messageCategories[it.externalSmsId]?.takeIf { assignment ->
+                        assignment.matches(it.senderHandle, it.receivedAtMillis)
+                    }?.category, CandidateClassification.assignedCategory(it.filterReason)).apply {
                     simId = it.externalSmsId?.let(incomingSubscriptionIds::get)
                 })
             }
             outgoing.forEach { message ->
-                put(Entry(message.address, message.address, message.body, message.dateMillis, false, false).apply {
+                put(Entry(message.address, message.address, message.body, message.dateMillis, false, false,
+                    category = messageCategories[message.id]?.takeIf { it.matches(message.address, message.dateMillis) }?.category).apply {
                     simId = message.subscriptionId
+                    failed = message.isFailed
                 })
             }
 
@@ -290,7 +319,7 @@ class ConversationIndex private constructor(
                 fun preview(entry: Entry, count: Int, categories: List<String> = emptyList()) = ConversationPreview(
                     key, entry.address, name, contact?.photoUri, entry.body, entry.time, count > 0, count,
                     knownContact = contact != null, incomingSmsId = if (entry.spam) entry.id else incomingId,
-                    categoryIds = categories, isSpam = entry.spam
+                    categoryIds = categories, isSpam = entry.spam, failed = entry.failed
                 )
                 val matches = mutableMapOf<String, Entry>()
                 val counts = mutableMapOf<String, Int>()
@@ -303,11 +332,12 @@ class ConversationIndex private constructor(
                     }
                     val move = oneTimeMoves[key]?.takeIf { entry.time <= it.beforeOrAt }?.category
                     val assigned = knownAssignment(entry.category) ?: knownAssignment(move) ?:
-                        knownAssignment(rules[key]) ?: knownAssignment(legacyMoves[key])
+                        knownAssignment(futureMoves[key]?.filter { entry.time > it.after }?.maxByOrNull { it.after }?.category) ?:
+                         knownAssignment(rules[key]) ?: knownAssignment(legacyMoves[key]) ?: knownAssignment(entry.ruleCategory)
                     val external = taxonomy.snapshot?.let {
                         taxonomy.classification(CategoryClassificationInput(entry.address, entry.body))
                     }
-                    entry.intent = external?.messageIntent
+                    entry.intent = external?.messageIntent ?: com.example.domain.LocalMessageIntent.detect(entry.body)
                     if (assigned != null) {
                         matched.add(assigned)
                     } else if (external != null && (external.categoryIds.isNotEmpty() || external.organizationId != null)) {

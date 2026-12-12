@@ -38,6 +38,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -63,6 +64,7 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -148,15 +150,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val prefs by viewModel.prefs.collectAsStateWithLifecycle()
 
-            LaunchedEffect(prefs.privacyRedactOverview) {
-                if (prefs.privacyRedactOverview) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                } else {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-            }
-
-            val dark = when (prefs.appearance.mode) {
+             val dark = when (prefs.appearance.mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
@@ -168,7 +162,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
             QuietBoxTheme(dark, prefs.appearance.accent, prefs.appearance.font) {
-                WelcomeGate { QuietBoxAppShell(viewModel = viewModel) }
+                com.example.ui.components.AppLockGate(this@MainActivity, redact = prefs.privacyRedactOverview) {
+                    WelcomeGate { QuietBoxAppShell(viewModel = viewModel) }
+                }
             }
         }
     }
@@ -182,9 +178,12 @@ class MainActivity : ComponentActivity() {
     private fun handleSendTo(intent: Intent) {
         if (intent.action != Intent.ACTION_SENDTO) return
         when (intent.data?.scheme) {
-            "sms", "smsto" -> viewModel.openSmsDraft(
-                DeviceSms.recipient(intent.data), intent.getStringExtra("sms_body").orEmpty()
-            )
+            "sms", "smsto" -> {
+                val recipient = DeviceSms.recipient(intent.data)
+                if (intent.getBooleanExtra("quietbox_quick_widget", false) && DeviceSms.canSendTo(recipient)) {
+                    viewModel.openQuickMessageDraft(recipient)
+                } else viewModel.openSmsDraft(recipient, intent.getStringExtra("sms_body").orEmpty())
+            }
             "mms", "mmsto" -> Toast.makeText(this, "QuietBox supports text SMS only.", Toast.LENGTH_LONG).show()
         }
     }
@@ -197,7 +196,13 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
         viewModel.onSmsPermissionUpdated()
         viewModel.onContactsPermissionUpdated()
     }
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val weeklyReview = remember(appContext) { com.example.data.sms.WeeklySpamReview(appContext) }
+    val weeklyState by weeklyReview.state.collectAsStateWithLifecycle(com.example.data.sms.WeeklySpamReview.State(true))
+    var showWeeklyReview by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(weeklyReview) { weeklyReview.schedule() }
     var replayWelcome by rememberSaveable { mutableStateOf(false) }
+    var replayTutorial by rememberSaveable { mutableStateOf(false) }
     var showGroups by rememberSaveable { mutableStateOf(false) }
     if (showGroups) {
         val groupTimeline by viewModel.groupTimeline.collectAsStateWithLifecycle()
@@ -220,6 +225,25 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
             com.example.ui.screens.WelcomeScreen(finishing = false, onFinish = { replayWelcome = false })
         }
     }
+    if (replayTutorial) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { replayTutorial = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            com.example.ui.screens.InteractiveTutorial(onExit = { replayTutorial = false })
+        }
+    }
+    if (showWeeklyReview) {
+        val reviewCategories by viewModel.categories.collectAsStateWithLifecycle()
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { showWeeklyReview = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            com.example.ui.screens.WeeklySpamReviewScreen(weeklyState, weeklyReview, reviewCategories) {
+                showWeeklyReview = false
+            }
+        }
+    }
     val navController = rememberNavController()
     val motionDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -240,7 +264,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val sending by viewModel.sending.collectAsStateWithLifecycle()
     val sendError by viewModel.sendError.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
-    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     LaunchedEffect(categories) { com.example.util.LocalNotificationHelper(appContext).syncCategoryChannels(categories) }
     val catalogWork = remember(appContext) {
         androidx.work.WorkManager.getInstance(appContext)
@@ -462,6 +485,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onDelete = viewModel::deleteConversations,
                                 onMove = viewModel::moveConversations,
                                 drafts = drafts,
+                                scheduled = scheduled,
+                                onScopedRead = viewModel::markInboxSelectionRead,
                                 palette = prefs.chipPalette,
                                 defaultSearch = prefs.searchMatch,
                                 iconMenus = prefs.chat.iconMenus,
@@ -471,6 +496,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onGroups = { showGroups = true },
                                 organization = organization,
                                 onFlag = viewModel::toggleConversation,
+                                onMute = viewModel::setConversationMute,
                                 onUnread = viewModel::markConversationUnread,
                                 categories = categories,
                                 canRead = smsAccess.canRead,
@@ -484,7 +510,11 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onManageCategories = { navController.navigate(SettingsDetailRoute(SettingsSection.CATEGORIES.name)) },
                                 onCategoryPolicy = { id -> navController.navigate(SettingsDetailRoute(SettingsSection.NOTIFICATIONS.name, id)) },
                                 categoryNavigation = categoryNavigation,
-                                updateNavigation = viewModel::updateCategoryNavigation
+                                updateNavigation = viewModel::updateCategoryNavigation,
+                                weeklyCandidateCount = weeklyState.newCount.takeIf { weeklyState.enabled } ?: 0,
+                                onOpenWeeklyReview = { showWeeklyReview = true },
+                                density = prefs.inboxDensity,
+                                sort = prefs.inboxSort
                             )
                         }
                         composable<ConversationRoute> {
@@ -510,7 +540,79 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             if (recipient == null || !smsAccess.isDefault || !smsAccess.canRead) {
                                 LaunchedEffect(Unit) { closeChat() }
                             } else {
+                                val widgetFocus by viewModel.quickMessageFocus.collectAsStateWithLifecycle()
+                                val historyHasOlder by viewModel.conversationHasOlder.collectAsStateWithLifecycle()
+                                var categoryMessage by remember(recipient) { mutableStateOf<com.example.data.sms.DeviceSmsMessage?>(null) }
+                                categoryMessage?.let { message ->
+                                    val hierarchy = remember(categories) { com.example.domain.CategoryHierarchy.fromLegacy(categories) }
+                                    com.example.ui.screens.CategoryPicker(
+                                        hierarchy, com.example.data.local.CategoryNavigationState(),
+                                        organization.messageCategories[message.id]?.category, emptyMap(),
+                                        onDismiss = { categoryMessage = null },
+                                        onChoose = { category ->
+                                            categoryMessage = null
+                                            viewModel.assignMessageCategory(message, category)
+                                        },
+                                        allowed = categories.map { it.id }.toSet()
+                                    )
+                                }
+                                var categorySender by rememberSaveable(recipient) { mutableStateOf<String?>(null) }
+                                var senderCategory by rememberSaveable(recipient) { mutableStateOf<String?>(null) }
+                                categorySender?.let { sender ->
+                                    val selectedId = senderCategory
+                                    if (selectedId == null) {
+                                        val hierarchy = remember(categories) { com.example.domain.CategoryHierarchy.fromLegacy(categories) }
+                                        com.example.ui.screens.CategoryPicker(
+                                            hierarchy, com.example.data.local.CategoryNavigationState(),
+                                            organization.categorySenderRules[DeviceSms.numberKey(sender)], emptyMap(),
+                                            onDismiss = { categorySender = null },
+                                            onChoose = { id ->
+                                                if (id == null) {
+                                                    viewModel.moveConversations(listOf(sender), null, com.example.domain.CategoryScope.ALL)
+                                                    categorySender = null
+                                                } else senderCategory = id
+                                            },
+                                            allowed = categories.map { it.id }.toSet()
+                                        )
+                                    } else {
+                                        fun apply(scope: com.example.domain.CategoryScope) {
+                                            viewModel.moveConversations(listOf(sender), selectedId, scope)
+                                            senderCategory = null
+                                            categorySender = null
+                                        }
+                                        androidx.compose.material3.AlertDialog(
+                                            onDismissRequest = { senderCategory = null },
+                                            title = { Text(stringResource(R.string.qb_header_category)) },
+                                            text = {
+                                                Column {
+                                                    Text(android.text.BidiFormatter.getInstance().unicodeWrap(sender))
+                                                    TextButton(onClick = { apply(com.example.domain.CategoryScope.FUTURE) }) {
+                                                        Text(stringResource(R.string.qb_header_category_future))
+                                                    }
+                                                    TextButton(onClick = { apply(com.example.domain.CategoryScope.ALL) }) {
+                                                        Text(stringResource(R.string.qb_header_category_all))
+                                                    }
+                                                }
+                                            },
+                                            confirmButton = {
+                                                TextButton(onClick = { apply(com.example.domain.CategoryScope.EXISTING) }) {
+                                                    Text(stringResource(R.string.qb_header_category_existing))
+                                                }
+                                            },
+                                            dismissButton = {
+                                                TextButton(onClick = { senderCategory = null }) {
+                                                    Text(stringResource(R.string.welcome_back))
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
                                 SmsComposer(
+                                    simPreference = organization.simPreferences[DeviceSms.numberKey(recipient.ifBlank { newDraftRecipient })]
+                                        ?: com.example.domain.SimPreference(),
+                                    onSimPreference = viewModel::setSimPreference,
+                                    focusOnOpen = widgetFocus,
+                                    onFocusConsumed = viewModel::consumeQuickMessageFocus,
                                     initialRecipient = recipient,
                                     initialBody = initialSmsBody,
                                     onBodyChange = viewModel::editSmsDraft,
@@ -525,6 +627,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     readOnly = spamHistoryOnly,
                                     onRestoreSpam = viewModel::restoreSpamMessage,
                                     historyLoading = chatLoading,
+                                    historyHasOlder = historyHasOlder,
+                                    onLoadOlderHistory = viewModel::loadOlderConversationMessages,
+                                    onLoadFullHistory = viewModel::loadFullConversationForSearch,
                                     contacts = deviceContacts,
                                     recentRecipients = recentRecipients,
                                     groupTargets = groupRecipients,
@@ -546,6 +651,14 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     },
                                     onSchedule = viewModel::scheduleSms,
                                     onCancelScheduled = viewModel::cancelScheduledSms,
+                                    onEditScheduled = viewModel::editScheduledSms,
+                                    onSendScheduledNow = viewModel::sendScheduledSmsNow,
+                                    readingPosition = viewModel.readingPosition(recipient),
+                                    onReadingPosition = viewModel::saveReadingPosition,
+                                    onDeleteSelected = viewModel::stageDeviceDeletes,
+                                    onAssignCategory = { categoryMessage = it },
+                                    onCategorizeSender = { categorySender = it },
+                                    explainClassification = viewModel::explainMessageClassification,
                                     onDismiss = ::closeChat
                                 )
                             }
@@ -554,17 +667,25 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             SettingsHome(
                                 onOpen = { navController.navigate(SettingsDetailRoute(it.name)) },
                                 onWelcome = { replayWelcome = true },
+                                onTutorial = { replayTutorial = true },
                                 onBack = { navController.popBackStack() }
                             )
                         }
                         composable<SettingsDetailRoute> { entry ->
                             val detail = entry.toRoute<SettingsDetailRoute>()
-                            val section = SettingsSection.valueOf(detail.section)
+                            val section = SettingsSection.entries.firstOrNull { it.name == detail.section }
+                            if (section == null) {
+                                LaunchedEffect(detail.section) { navController.popBackStack() }
+                                return@composable
+                            }
                             SettingsPage(stringResource(section.title), onBack = { navController.popBackStack() }) {
                                 when (section) {
                                     SettingsSection.BACKUP -> BackupSettings()
-                                    SettingsSection.QA -> com.example.ui.screens.QaChecklist()
                                     SettingsSection.INBOX -> {
+                                        SettingChoice("Inbox density", prefs.inboxDensity, com.example.data.local.InboxDensity.entries,
+                                            com.example.data.local.InboxDensity::label, onSelect = viewModel::setInboxDensity)
+                                        SettingChoice("Sort conversations", prefs.inboxSort, com.example.data.local.InboxSort.entries,
+                                            com.example.data.local.InboxSort::label, onSelect = viewModel::setInboxSort)
                                         SettingChoice("Start screen", if (prefs.home == HomePage.CALLS) HomePage.MESSAGES else prefs.home,
                                             HomePage.entries.filterNot { it == HomePage.CALLS }, HomePage::label, Icons.Outlined.Home, viewModel::setHome)
                                         SettingChoice("Search matching", prefs.searchMatch, SearchMatch.entries, SearchMatch::label, Icons.Outlined.Search, viewModel::setSearchMatch)
@@ -590,6 +711,13 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     )
                                     SettingsSection.CLEANUP -> {
                                         CleanupSettings(prefs, viewModel::setSwipeDelete, viewModel::setPersianSpamEnabled)
+                                        com.example.ui.screens.SettingToggle(
+                                            stringResource(R.string.weekly_title), stringResource(R.string.weekly_intro),
+                                            weeklyState.enabled, Icons.Outlined.Search, weeklyReview::setEnabled
+                                        )
+                                        TextButton(onClick = { showWeeklyReview = true }) {
+                                            Text(stringResource(R.string.weekly_open))
+                                        }
                                         SpamLearningSettings(filterRules, prefs.persianSpamEnabled)
                                         SettingsLink(
                                             stringResource(R.string.qb_spam_open_cleanup),
@@ -618,7 +746,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     }
                                     SettingsSection.SCHEDULED -> {
                                         val scheduledContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
-                                        ScheduledSettings(scheduled, scheduledContacts, viewModel::cancelScheduledSms)
+                                        ScheduledSettings(scheduled, scheduledContacts, viewModel::cancelScheduledSms,
+                                            viewModel::editScheduledSms, viewModel::sendScheduledSmsNow)
                                     }
                                     SettingsSection.FOCUS -> {
                                         SettingsLink("Focus Shield", "Focus rules and daily work hours", icon = R.drawable.qb_feature_focus) { navController.navigate(FocusRoute) }
@@ -762,16 +891,21 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 categoriesOnly = true,
                                 categoryNames = categories.associate { it.id to it.name },
                                 onSaveRule = viewModel::saveRule,
+                                onSimulate = viewModel::simulateRule,
                                 onToggleRule = viewModel::toggleRuleEnabled,
                                 onDeleteRule = viewModel::deleteRule,
                                 onNavigateBack = { navController.popBackStack() }
                             )
                         }
                         composable<FiltersRoute> {
+                            val ruleChanges by viewModel.ruleChanges.collectAsStateWithLifecycle()
                             FiltersScreen(
                                 rules = filterRules,
+                                ruleChanges = ruleChanges,
+                                onRollback = viewModel::rollbackRule,
                                 categoryNames = categories.associate { it.id to it.name },
                                 onSaveRule = viewModel::saveRule,
+                                onSimulate = viewModel::simulateRule,
                                 onToggleRule = viewModel::toggleRuleEnabled,
                                 onDeleteRule = viewModel::deleteRule,
                                 onNavigateBack = { navController.popBackStack() }

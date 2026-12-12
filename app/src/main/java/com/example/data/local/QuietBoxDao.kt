@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Transaction
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -45,7 +46,27 @@ interface QuietBoxDao {
     @Query("SELECT * FROM inbox_messages WHERE priority = 'NORMAL' AND filterReason = 'Passed local filter check' AND externalSmsId IS NOT NULL")
     suspend fun getUnreviewedNormalSms(): List<InboxMessageEntity>
 
-    @Query("UPDATE inbox_messages SET priority = 'SPAM', filterReason = :reason WHERE id = :id AND priority = 'NORMAL' AND filterReason = 'Passed local filter check'")
+    @Query("""
+        SELECT * FROM inbox_messages WHERE externalSmsId IS NOT NULL AND isArchived = 0
+            AND receivedAtMillis > :since AND receivedAtMillis <= :until
+            AND externalSmsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions)
+            AND (priority = 'NORMAL' OR filterReason = :modelReason)
+        ORDER BY receivedAtMillis DESC
+    """)
+    suspend fun weeklySpamScan(since: Long, until: Long, modelReason: String): List<InboxMessageEntity>
+
+    @Query("""
+        UPDATE inbox_messages SET priority = :priority, filterReason = :newReason,
+            matchedRuleId = NULL, matchedRuleName = NULL
+        WHERE id = :id AND externalSmsId = :smsId AND senderHandle = :address AND receivedAtMillis = :date
+            AND filterReason = :oldReason AND isArchived = 0
+            AND :smsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions)
+    """)
+    suspend fun finishWeeklySpamReview(
+        id: Long, smsId: Long, address: String, date: Long, oldReason: String, priority: String, newReason: String
+    ): Int
+
+    @Query("UPDATE inbox_messages SET filterReason = :reason WHERE id = :id AND priority = 'NORMAL' AND filterReason = 'Passed local filter check'")
     suspend fun markModelSpam(id: Long, reason: String)
 
     @Query("SELECT externalSmsId FROM inbox_messages WHERE externalSmsId IS NOT NULL UNION SELECT externalSmsId FROM dismissed_sms")
@@ -87,8 +108,31 @@ interface QuietBoxDao {
     @Query("SELECT * FROM inbox_messages WHERE id = :id LIMIT 1")
     suspend fun getMessageById(id: Long): InboxMessageEntity?
 
-    @Query("UPDATE inbox_messages SET priority = :priority, filterReason = :reason WHERE id = :id")
-    suspend fun updateMessagePriority(id: Long, priority: String, reason: String)
+    @Query("""
+        UPDATE inbox_messages SET priority = 'BLOCKED', filterReason = :reason,
+            matchedRuleId = :ruleId, matchedRuleName = :ruleName WHERE id = :id
+    """)
+    suspend fun markSmsBlocked(id: Long, reason: String, ruleId: Long, ruleName: String)
+
+    @Query("""
+        SELECT * FROM filter_rules WHERE target = 'EXACT_SENDER' AND pattern = :pattern
+            AND action = 'BLOCK_DROP' AND isEnabled = 1 AND isRegex = 0 AND platformScope IS NULL
+        ORDER BY id LIMIT 1
+    """)
+    suspend fun findExactSenderBlock(pattern: String): FilterRuleEntity?
+
+    @Transaction
+    suspend fun blockSmsSender(message: InboxMessageEntity, rule: FilterRuleEntity): Long? {
+        val smsId = message.externalSmsId ?: return null
+        val current = getMessageById(message.id) ?: return null
+        if (current.externalSmsId != smsId || current.senderHandle != message.senderHandle ||
+            current.receivedAtMillis != message.receivedAtMillis || isPendingDeletion(smsId)) return null
+
+        val existing = findExactSenderBlock(rule.pattern)
+        val ruleId = existing?.id ?: saveTrackedRule(rule)
+        markSmsBlocked(current.id, "Blocked sender manually", ruleId, existing?.name ?: rule.name)
+        return smsId
+    }
 
     @Query("UPDATE inbox_messages SET isRead = 1 WHERE id = :id")
     suspend fun markAsRead(id: Long)
@@ -169,6 +213,18 @@ interface QuietBoxDao {
     @Query("DELETE FROM pending_sms_deletions WHERE batchId = :batch")
     suspend fun clearPendingSms(batch: String)
 
+    @Query("DELETE FROM inbox_messages WHERE externalSmsId = :smsId AND senderHandle = :address AND receivedAtMillis = :receivedAt")
+    suspend fun deleteIndexedSmsIdentity(smsId: Long, address: String, receivedAt: Long)
+
+    @Query("DELETE FROM pending_sms_deletions WHERE externalSmsId = :smsId AND batchId = :batch")
+    suspend fun clearPendingSmsEntry(smsId: Long, batch: String)
+
+    @Transaction
+    suspend fun finishPendingSms(entry: PendingSmsDeletion) {
+        deleteIndexedSmsIdentity(entry.externalSmsId, entry.address, entry.receivedAtMillis)
+        clearPendingSmsEntry(entry.externalSmsId, entry.batchId)
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun recordSpamFeedback(feedback: SpamFeedback)
 
@@ -201,6 +257,69 @@ interface QuietBoxDao {
     @Query("SELECT * FROM filter_rules ORDER BY createdAtMillis DESC")
     suspend fun getAllFilterRulesOnce(): List<FilterRuleEntity>
 
+    @Query("SELECT * FROM filter_rule_changes ORDER BY id DESC")
+    fun observeRuleChanges(): Flow<List<FilterRuleChange>>
+
+    @Query("SELECT * FROM filter_rule_changes WHERE ruleId = :ruleId ORDER BY id DESC LIMIT 1")
+    suspend fun latestRuleChange(ruleId: Long): FilterRuleChange?
+
+    @Query("SELECT * FROM filter_rules WHERE id = :id LIMIT 1")
+    suspend fun getRule(id: Long): FilterRuleEntity?
+
+    @Insert
+    suspend fun insertRuleChange(change: FilterRuleChange)
+
+    @Query("DELETE FROM filter_rule_changes WHERE id NOT IN (SELECT id FROM filter_rule_changes ORDER BY id DESC LIMIT 100)")
+    suspend fun trimRuleChanges()
+
+    @Query("DELETE FROM filter_rule_changes")
+    suspend fun clearRuleChanges()
+
+    suspend fun recordRuleChange(previous: FilterRuleEntity?, current: FilterRuleEntity?) {
+        val ruleId = (current ?: previous)?.id ?: return
+        val json = kotlinx.serialization.json.Json
+        insertRuleChange(FilterRuleChange(ruleId = ruleId, previous = previous?.let { json.encodeToString(it) },
+            current = current?.let { json.encodeToString(it) }))
+        trimRuleChanges()
+    }
+
+    @Transaction
+    suspend fun saveTrackedRule(rule: FilterRuleEntity): Long {
+        val old = rule.id.takeIf { it > 0 }?.let { getRule(it) }
+        val id = insertRule(rule)
+        recordRuleChange(old, rule.copy(id = id))
+        return id
+    }
+
+    @Transaction
+    suspend fun setTrackedRuleEnabled(id: Long, enabled: Boolean) {
+        val old = getRule(id) ?: return
+        if (old.isEnabled == enabled) return
+        setRuleEnabled(id, enabled)
+        recordRuleChange(old, old.copy(isEnabled = enabled))
+    }
+
+    @Transaction
+    suspend fun deleteTrackedRule(id: Long) {
+        val old = getRule(id) ?: return
+        deleteRuleById(id)
+        recordRuleChange(old, null)
+    }
+
+    @Transaction
+    suspend fun rollbackRuleChange(change: FilterRuleChange): Boolean {
+        if (latestRuleChange(change.ruleId)?.id != change.id) return false
+        val current = getRule(change.ruleId)
+        if (current?.copy(hitCount = 0) != change.newRule()?.copy(hitCount = 0)) return false
+        val previous = change.oldRule()?.let {
+            it.copy(hitCount = current?.hitCount ?: it.hitCount)
+        }
+        if (previous == null) deleteRuleById(change.ruleId)
+        else insertRule(previous)
+        recordRuleChange(current, previous)
+        return true
+    }
+
     @Query("SELECT COUNT(*) FROM filter_rules")
     suspend fun countFilterRules(): Int
 
@@ -220,13 +339,33 @@ interface QuietBoxDao {
     suspend fun incrementRuleHitCount(id: Long)
 
     @Query("""
-        UPDATE inbox_messages SET priority = :priority, filterReason = :reason, matchedRuleId = :ruleId, matchedRuleName = :ruleName
-        WHERE id = :id AND filterReason NOT LIKE '%manually%' AND filterReason NOT LIKE 'Spam candidate%'
+        UPDATE inbox_messages
+        SET priority = :priority, filterReason = :reason, matchedRuleId = :ruleId, matchedRuleName = :ruleName
+        WHERE id = :id AND externalSmsId IS :providerId
+            AND priority = :previousPriority AND filterReason = :previousReason
+            AND matchedRuleId IS :previousRuleId AND matchedRuleName IS :previousRuleName
+            AND externalSmsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions)
+            AND filterReason NOT LIKE '%manually%' AND filterReason NOT LIKE 'Spam candidate%'
     """)
-    suspend fun updateCatalogClassification(id: Long, priority: String, reason: String, ruleId: Long?, ruleName: String?)
+    suspend fun updateCatalogClassification(
+        id: Long, providerId: Long?, previousPriority: String, previousReason: String, previousRuleId: Long?,
+        previousRuleName: String?, priority: String, reason: String, ruleId: Long?, ruleName: String?
+    )
 
     @Transaction
-    suspend fun installCatalogRules(incoming: List<FilterRuleEntity>, baseline: Map<String, FilterRuleEntity>, preserve: Boolean) {
+    suspend fun applyCatalogClassifications(updates: List<CatalogClassificationUpdate>) {
+        for ((sms, result) in updates) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            updateCatalogClassification(sms.id, sms.externalSmsId, sms.priority, sms.filterReason, sms.matchedRuleId,
+                sms.matchedRuleName, result.priority.name, result.reason, result.matchedRuleId, result.matchedRuleName)
+        }
+    }
+
+    @Transaction
+    suspend fun installCatalogRules(
+        incoming: List<FilterRuleEntity>, baseline: Map<String, FilterRuleEntity>, preserve: Boolean,
+        persistSettings: suspend () -> Unit
+    ) {
         val replacements = incoming.associateBy { it.name }
         val current = getAllFilterRulesOnce().groupBy { it.name }
         for ((name, original) in baseline) {
@@ -240,10 +379,11 @@ interface QuietBoxDao {
             }
         }
         insertRules(incoming.filter { !current.containsKey(it.name) && (!preserve || !baseline.containsKey(it.name)) })
+        persistSettings()
     }
 
     @Transaction
-    suspend fun mergeBackupRules(rules: List<FilterRuleEntity>) {
+    suspend fun mergeBackupRules(rules: List<FilterRuleEntity>, persistSettings: suspend () -> Unit) {
         val existing = getAllFilterRulesOnce()
             .filter { it.platformScope == null }
             .associateBy { Triple(it.name, it.target, it.pattern) }.toMutableMap()
@@ -259,6 +399,7 @@ interface QuietBoxDao {
                 existing[key] = updated
             }
         }
+        persistSettings()
     }
 
     @Query("DELETE FROM filter_rules WHERE id = :id")
@@ -277,3 +418,8 @@ interface QuietBoxDao {
     @Query("DELETE FROM focus_sessions")
     suspend fun deleteAllFocusSessions()
 }
+
+data class CatalogClassificationUpdate(
+    val message: InboxMessageEntity,
+    val result: com.example.domain.FilterEvaluationResult
+)

@@ -13,12 +13,13 @@ import com.example.domain.RuleTarget
     entities = [
         InboxMessageEntity::class,
         FilterRuleEntity::class,
+        FilterRuleChange::class,
         FocusSessionEntity::class,
         DismissedSmsEntity::class,
         PendingSmsDeletion::class,
         SpamFeedback::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class QuietBoxDatabase : RoomDatabase() {
@@ -35,7 +36,7 @@ abstract class QuietBoxDatabase : RoomDatabase() {
                     QuietBoxDatabase::class.java,
                     "quietbox_local.db"
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }
@@ -61,6 +62,12 @@ abstract class QuietBoxDatabase : RoomDatabase() {
                         arrayOf<Any>(name, pattern, System.currentTimeMillis())
                     )
                 }
+            }
+        }
+
+        internal val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE filter_rule_changes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, ruleId INTEGER NOT NULL, previous TEXT, current TEXT, changedAt INTEGER NOT NULL)")
             }
         }
 

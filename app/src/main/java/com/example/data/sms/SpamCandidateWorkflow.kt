@@ -62,6 +62,36 @@ object SpamCandidateWorkflow {
         } catch (_: SecurityException) { false }
     }
 
+    /**
+     * Notification suggestions are intentionally narrower than manual chat review.
+     * Recheck at display and apply time because contacts and category rules can change.
+     */
+    suspend fun isNotificationEligible(
+        context: Context, id: Long, address: String, receivedAt: Long
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!DeviceSms.isDefault(context) || !isEligible(context, address)) return@withContext false
+        val dao = QuietBoxDatabase.getInstance(context).quietBoxDao()
+        val indexed = dao.findIndexedMessage(id) ?: return@withContext false
+        if (indexed.receivedAtMillis != receivedAt ||
+            normalizedSmsSender(indexed.senderHandle) != normalizedSmsSender(address) ||
+            isConfirmedSpam(indexed.priority, indexed.filterReason) ||
+            indexed.priority == MessagePriority.BLOCKED.name ||
+            indexed.priority == MessagePriority.DIGEST.name ||
+            indexed.filterReason.startsWith(CandidateClassification.MANUAL_PREFIX) ||
+            dao.isPendingDeletion(id)) return@withContext false
+
+        val prefs = UserPreferencesRepository(context)
+        !isKnownNotificationSender(
+            address = address,
+            receivedAt = receivedAt,
+            organization = prefs.organization.first(),
+            categories = prefs.categoriesFlow.first(),
+            allowedSenders = prefs.filterCatalog.first()?.allowedSenders.orEmpty(),
+            rules = dao.getAllFilterRulesOnce(),
+            directoryKnown = SmsDirectory.get(context).identify(address) != null
+        )
+    }
+
     fun senderType(context: Context, address: String): String {
         val canonical = normalizedSmsSender(address)
         val source = SmsDirectory.get(context).identify(address)
@@ -96,7 +126,10 @@ object SpamCandidateWorkflow {
             val source = readIncoming(context, expected.id)?.takeIf {
                 it.address == expected.address && it.receivedAt == expected.receivedAt && it.body == expected.body
             } ?: return@withLock null
-            if (!isEligible(context, source.address)) return@withLock null
+            val eligible = if (fromNotification) {
+                isNotificationEligible(context, source.id, source.address, source.receivedAt)
+            } else isEligible(context, source.address)
+            if (!eligible) return@withLock null
             if (category != "spam" && UserPreferencesRepository(context).categoriesFlow.first().none { it.id == category }) return@withLock null
             if (keywords == null && category != "spam") return@withLock null
             if (keywords != null && !CandidateClassification.validKeywords(keywords, source.body)) return@withLock null

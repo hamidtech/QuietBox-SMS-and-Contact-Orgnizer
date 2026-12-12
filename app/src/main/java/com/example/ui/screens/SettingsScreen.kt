@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.GppBad
@@ -66,6 +65,7 @@ import com.example.data.sms.ScheduledSmsStatus
 import com.example.ui.components.scheduledSmsLabel
 import com.example.ui.components.SmsNotificationAccess
 import android.text.format.DateFormat
+import kotlinx.coroutines.flow.first
 import java.util.Date
 import com.example.data.local.SwipeDelete
 import com.example.data.updates.QuietBoxUpdates
@@ -91,12 +91,16 @@ enum class SettingsSection(val title: Int, val detail: Int, val group: SettingsG
     APPEARANCE(R.string.qb_section_appearance, R.string.qb_section_appearance_detail, SettingsGroup.APP, Icons.Outlined.DarkMode),
     PRIVACY(R.string.qb_section_privacy, R.string.qb_section_privacy_detail, SettingsGroup.APP, Icons.Outlined.Lock),
     BACKUP(R.string.qb_section_backup, R.string.qb_section_backup_detail, SettingsGroup.APP, Icons.Outlined.Backup),
-    QA(R.string.qa_title, R.string.qa_detail, SettingsGroup.APP, Icons.Outlined.Checklist),
     ABOUT(R.string.qb_section_about, R.string.qb_section_about_detail, SettingsGroup.APP, Icons.Outlined.Info)
 }
 
 @Composable
-fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcome: () -> Unit) {
+fun SettingsHome(
+    onOpen: (SettingsSection) -> Unit,
+    onBack: () -> Unit,
+    onWelcome: () -> Unit,
+    onTutorial: () -> Unit = {}
+) {
     var query by rememberSaveable { mutableStateOf("") }
     SettingsPage(
         stringResource(R.string.qb_settings), onBack,
@@ -114,6 +118,9 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
         val welcome = stringResource(R.string.qb_replay_welcome)
         val showWelcome = welcome.contains(needle, ignoreCase = true) ||
             "welcome onboarding introduction راهنما شروع".contains(needle, ignoreCase = true)
+        val tutorial = stringResource(R.string.tutorial_title)
+        val showTutorial = listOf(tutorial, stringResource(R.string.tutorial_search_terms))
+            .any { it.contains(needle, ignoreCase = true) }
         val matches = SettingsSection.entries.filterNot { it == SettingsSection.FILTER_UPDATES }.filter { section ->
             val keywords = when (section) {
                 SettingsSection.CONVERSATIONS -> "reply quote reaction chat wallpaper"
@@ -121,20 +128,21 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
                 SettingsSection.NOTIFICATIONS -> "banner heads-up vibration mark read popup"
                 SettingsSection.TRASH -> "otp verification restore undo delete"
                 SettingsSection.CATEGORIES -> "catalog update refresh filters github قواعد بروزرسانی کاتالوگ"
-                SettingsSection.CLEANUP -> "swipe search bulk filter sender spam learning feedback block هرزنامه یادگیری مسدود"
+                SettingsSection.CLEANUP -> "swipe search bulk filter sender spam learning feedback block weekly review مرور هفتگی هرزنامه یادگیری مسدود"
                 SettingsSection.INBOX -> "swipe search inbox"
                 else -> ""
             }
             listOf(stringResource(section.title), stringResource(section.detail), keywords)
                 .any { it.contains(needle, ignoreCase = true) }
         }
-        if (matches.isEmpty() && !showWelcome) {
+        if (matches.isEmpty() && !showWelcome && !showTutorial) {
             Text(stringResource(R.string.qb_settings_no_results), style = MaterialTheme.typography.bodyMedium)
         }
         SettingsGroup.entries.forEach { group ->
             val sections = matches.filter { it.group == group }
             val includeWelcome = group == SettingsGroup.APP && showWelcome
-            if (sections.isNotEmpty() || includeWelcome) {
+            val includeTutorial = group == SettingsGroup.APP && showTutorial
+            if (sections.isNotEmpty() || includeWelcome || includeTutorial) {
                 Text(
                     stringResource(group.title),
                     Modifier.padding(start = 8.dp, top = 8.dp),
@@ -151,6 +159,9 @@ fun SettingsHome(onOpen: (SettingsSection) -> Unit, onBack: () -> Unit, onWelcom
                     }
                     if (includeWelcome) {
                         SettingsLink(welcome, vector = Icons.Outlined.HelpOutline, onClick = onWelcome)
+                    }
+                    if (includeTutorial) {
+                        SettingsLink(tutorial, vector = Icons.Outlined.HelpOutline, onClick = onTutorial)
                     }
                 }
             }
@@ -271,6 +282,27 @@ fun CleanupSettings(prefs: FocusAndPrivacyPrefs, onSwipeDelete: (SwipeDelete) ->
 fun NotificationSettings(enabled: Boolean, hasPermission: Boolean, onToggle: (Boolean) -> Unit) {
     val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), onToggle)
     SmsNotificationAccess(showEnabled = true)
+    val context = LocalContext.current
+    val repo = remember(context) { com.example.data.local.UserPreferencesRepository(context.applicationContext) }
+    val policies by repo.notificationPolicies.collectAsState(initial = com.example.domain.CategoryNotificationPolicies())
+    val scope = rememberCoroutineScope()
+    fun updatePresentation(change: (com.example.domain.SmsNotificationPresentation) -> com.example.domain.SmsNotificationPresentation) {
+        scope.launch {
+            repo.updateNotificationPolicies { it.copy(presentation = change(it.presentation)) }
+            com.example.util.LocalNotificationHelper(context).refreshPresentation(repo.notificationPolicies.first().presentation)
+        }
+    }
+    SettingToggle(stringResource(R.string.qb_notification_lock_screen_sender),
+        stringResource(R.string.qb_notification_lock_screen_sender_detail), policies.presentation.senderOnLockScreen,
+        Icons.Outlined.Lock) { enabled -> updatePresentation { it.copy(senderOnLockScreen = enabled) } }
+    SettingToggle(stringResource(R.string.qb_notification_hide_codes),
+        stringResource(R.string.qb_notification_hide_codes_detail), policies.presentation.hideVerificationCodes,
+        Icons.Outlined.VisibilityOff) { enabled -> updatePresentation { it.copy(hideVerificationCodes = enabled) } }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        SettingToggle(stringResource(R.string.qb_notification_bubbles),
+            stringResource(R.string.qb_notification_bubbles_detail), policies.presentation.bubbles,
+            Icons.Outlined.NotificationsActive) { enabled -> updatePresentation { it.copy(bubbles = enabled) } }
+    }
     SettingToggle("QuietBox alerts", "Show reminders when a Focus session ends.", enabled && hasPermission, Icons.Outlined.NotificationsActive) { on ->
         if (on && !hasPermission && Build.VERSION.SDK_INT >= 33) notify.launch(Manifest.permission.POST_NOTIFICATIONS)
         else onToggle(on)
@@ -280,6 +312,7 @@ fun NotificationSettings(enabled: Boolean, hasPermission: Boolean, onToggle: (Bo
 @Composable
 fun PrivacySettings(redact: Boolean, onToggle: (Boolean) -> Unit, onWipe: () -> Unit) {
     var showWipe by rememberSaveable { mutableStateOf(false) }
+    com.example.ui.components.AppLockSettings()
     SettingToggle("Hide screen contents", "Block screenshots and previews in Recent apps.", redact, Icons.Outlined.VisibilityOff, onToggle)
     TextButton(onClick = { showWipe = true }) {
         Text("Clear QuietBox history", color = MaterialTheme.colorScheme.error)
@@ -296,7 +329,9 @@ fun PrivacySettings(redact: Boolean, onToggle: (Boolean) -> Unit, onWipe: () -> 
 }
 
 @Composable
-fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.domain.DeviceContact>, onCancel: (String) -> Unit) {
+fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.domain.DeviceContact>,
+    onCancel: (ScheduledSms) -> Unit, onEdit: (ScheduledSms, String, Long) -> Unit = { _, _, _ -> },
+    onSendNow: (ScheduledSms) -> Unit = {}) {
     val byNumber = remember(contacts) {
         buildMap {
             contacts.sortedByDescending { it.isStarred }.forEach { contact ->
@@ -326,9 +361,7 @@ fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.doma
                 Text(item.body, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(status, style = MaterialTheme.typography.bodySmall)
             }
-            if (item.status != ScheduledSmsStatus.SUBMITTING) TextButton(onClick = { onCancel(item.id) }) {
-                Text(if (item.status == ScheduledSmsStatus.PENDING) "Cancel" else "Dismiss")
-            }
+            com.example.ui.components.ScheduledMessageActions(item, onCancel, onEdit, onSendNow)
         }
         HorizontalDivider()
     }

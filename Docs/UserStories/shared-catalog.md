@@ -11,29 +11,31 @@
 
 ## Main flow
 
-1. Fetch and validate newer catalog.
-2. Preview packages and opts.
-3. Preserve local rules by default.
-4. Apply selected updates.
+1. Select **Refresh from GitHub** to fetch and validate the catalog.
+2. Review the downloaded packages and choose which ones to apply. **Keep my changes** is on by default and preserves edited rules and categories.
+3. Select **Apply catalog** to install the chosen updates.
+4. With **Reclassify existing messages** enabled, QuietBox evaluates eligible existing SMS locally after installation. It saves the resulting classifications in one transaction. It skips any row removed, moved to Trash or reclassified after evaluation began. Manual decisions stay in place.
 
 ## Alternative flows
 
-Apply to past messages only when requested; cancel after preview.
+Leave **Reclassify existing messages** off to keep stored classifications. Dismiss the preview to leave the installed catalog in place. Refresh also stages catalogs without selectable packages. **Show catalog changes** controls the detail displayed in the preview.
 
 ## Failure scenarios
 
-Network, malformed catalog or version mismatch leaves working local rules intact.
+An offline connection, malformed download or older preview prevents applying the catalog. If the optional reclassification fails before the transaction commits, the existing classifications stay in place. A successfully installed catalog remains available to classify new messages. If saving catalog settings fails during Apply, the rule changes roll back. Check **Installed catalog** before retrying.
 
 ## Acceptance criteria
 
-1. No SMS bodies are sent.
-2. Version validation and preview work.
-3. manual spam decisions are preserved.
+1. Refresh sends no SMS bodies. An existing installation can fetch and apply catalog data without reinstalling its APK.
+2. A malformed or older catalog cannot replace an installed catalog. Leaving Keep my changes enabled protects locally edited rules and categories.
+3. Reclassification requires an explicit opt-in. Applying it preserves manual spam decisions and skips rows removed, moved to Trash or reclassified since evaluation began.
+4. A failure during the reclassification transaction leaves the affected messages at their prior classifications.
 
 ## Related components and tests
 
-- **Components** FilterCatalog, SettingsScreen, QuietBoxViewModel, QuietBoxRepository.
-- **Tests and scenarios** Version, preserve and classify regression tests; offline failure scenario. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Components** FilterCatalog, CatalogUpdateWorker, FilterUpdateSettings, QuietBoxRepository and QuietBoxDao.
+- **Host regression** The [data safety fixture](../../app/src/test/java/com/example/DataSafetyTest.kt) exercises the unchanged and manually reclassified rows in the same batch.
+- **Device scenarios** Verify an installed v2-to-v3 refresh and apply, local overrides and reclassification rollback. Exercise offline, corrupt, interrupted and repeated updates on a device with an existing installation. See the [regression baseline](../QA/Regression-Baseline.md) for execution evidence.
 
 ## Sender research publication
 
@@ -41,7 +43,7 @@ Network, malformed catalog or version mismatch leaves working local rules intact
 
 ## Current behavior
 
-WorkManager runs each accepted refresh or apply operation after you leave Settings. The app stores the preview for review and reports the outcome or failure reason. Android shows it on a separate **Filter catalog updates** channel when allowed. QuietBox also displays the result in an **OK** dialog.
+WorkManager continues an accepted refresh or apply operation after you leave Settings. The app saves the preview for review and reports progress and the outcome on the **Filter catalog updates** channel when Android permits it. QuietBox also shows the result or failure reason in an **OK** dialog.
 
 ---
 

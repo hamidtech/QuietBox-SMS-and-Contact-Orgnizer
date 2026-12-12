@@ -21,7 +21,7 @@ Recover SMS deleted from the app or shade in Settings → Trash, or let work com
 
 ## Failure scenarios
 
-Expired or duplicated Undo cannot affect any other message; process death must not produce premature deletion.
+Expired or duplicated Undo must preserve unrelated messages. Permanent deletion verifies the original provider row identity. If the process stops after a provider deletion, recovery can finish that row’s index reconciliation. If deletion is interrupted, a notice directs the user to check remaining messages.
 
 ## Acceptance criteria
 

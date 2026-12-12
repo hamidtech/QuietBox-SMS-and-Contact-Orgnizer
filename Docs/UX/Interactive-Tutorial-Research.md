@@ -1,10 +1,10 @@
 # Interactive Tutorial Research
 
-**Decision status** — Research complete on November 30, 2026. Tutorial implementation requires product-owner approval. The Welcome carousel introduces QuietBox; the proposed tutorial separately demonstrates actions on its live screens.
+**Decision status** — Research complete on November 30, 2026. The owner approved the three-step offline synthetic tutorial on 2026-12-12. Issue #21 tracks implementation and acceptance. The shipped Welcome carousel introduces QuietBox separately.
 
 ## QuietBox constraints
 
-QuietBox uses Kotlin, Jetpack Compose and Material 3, a typed Navigation Compose graph in `MainActivity.kt`, and Preferences DataStore in `UserPreferencesRepository.kt`. The app supports Android API 24 and above and already declares RTL support. Inbox and chat can only demonstrate SMS-dependent controls after the user grants the relevant access and, where required, selects QuietBox as the default SMS app. The tour must respect the existing setup and work without an account or network connection.
+QuietBox uses Kotlin, Jetpack Compose and Material 3, a typed Navigation Compose graph in `MainActivity.kt`, and Preferences DataStore in `UserPreferencesRepository.kt`. The app supports Android API 24 and above and already declares RTL support. Production Inbox and chat depend on SMS access and the default SMS role where required. The synthetic pilot can demonstrate representative controls before access setup. The tour must respect the existing setup and work without an account or network connection.
 
 A spotlight draws attention to a control. A coach mark explains it. A guided walkthrough adds step order, eligibility, exit and replay. These are different capabilities; even a good renderer leaves ownership of the walkthrough state and navigation in QuietBox.
 
@@ -28,7 +28,7 @@ The compatibility and maintenance notes below come from vendor documentation, pu
 | TapTargetView | Overlay accessibility behavior inside a Compose host requires explicit validation. | RTL and mixed-direction geometry are unverified in the proposed Compose integration. | Local rendering and bundled content require no network at use time. |
 | Appcues | Validate focus, text scale and announcements for each configured flow; coverage for QuietBox is unverified. | Verify Persian text and RTL placement in its rendered flows. | Published targeting is service-connected; current evidence does not establish an offline first-run path. [Mobile flow troubleshooting](https://appcues.helpjuice.com/mobile-troubleshooting/troubleshoot-mobile-flows) |
 
-## Recommendation
+## Research recommendation before the synthetic pilot
 
 **Use an app-owned Compose walkthrough and defer a third-party renderer.** Start with a Material dialog for the opt-in and a small anchored card with a distinct focus indicator, alongside a plain accessible presentation for an unmeasured or hidden anchor. This fits the existing Compose stack and local-first UX, and lets QuietBox control whether a step is safe and meaningful for the current user. Treat Canopas as a visual reference for spotlight geometry. Evaluate Balloon only if a measured prototype shows material reduction in presentation code and passes the same compatibility, accessibility and offline gates.
 
@@ -52,7 +52,21 @@ The interaction-design guidance informed reversible progression and reduced moti
 | Persian layout, accessibility and reduced motion | Titles and actions remain legible and ordered at 200% font scaling, in RTL, in dark/light modes and with animations disabled. | Compose accessibility checks and manual TalkBack, Switch Access and hardware Back. [Compose accessibility tests](https://developer.android.com/develop/ui/compose/accessibility/testing) |
 | Feature changes and preview performance | Stable IDs let old state survive feature edits. No anchor measurement while inactive and no material startup regression on a low-range device. | Unit test for version/ID reconciliation; compare startup and frame timing with tour off and active. |
 
-Open product decisions are the pilot step order, whether replay starts a complete or feature-specific tour, and how to advertise newly introduced steps without repeating first-run onboarding. No tutorial code, dependency, migration or UI hook is included in this research phase.
+## Approved synthetic tutorial for issue #21
+
+**Entry.** Offer **Try the tutorial** and **Continue** when Welcome finishes. Continue opens ordinary QuietBox and records that this version’s invitation has been shown. A searchable **Interactive tutorial** entry in Settings replays the complete tutorial independently of Welcome replay.
+
+| Step | Skill | Practice fixture and observable result |
+| --- | --- | --- |
+| Access and privacy | Understand what the SMS role and notification permission enable. | Show explanation cards for Android access, on-device handling and the distinction between SMS and unsupported MMS. Next advances without opening an Android permission prompt. |
+| Find a category | Open Explorer and return to All. | Show a fictional bank sender at `+1 202-555-0101` with “Demo transfer of 12.50 complete.” Tap the category shortcut and choose Banking. The filtered demo shows the bank row. Back returns to the demo Inbox. |
+| Review Spam | Open full text and see the scope of a decision. | Show `+1 202-555-0102` with synthetic mixed text, “پیشنهاد آزمایشی — Demo offer at example.invalid”. Open the simulated **Spam** action. Cancel leaves both demo rows in place. Confirm changes only temporary demo state and lets the user practice Undo. |
+
+Finish or Skip returns to the entry point’s normal destination. Replay begins with fresh demo state.
+
+Use the same control labels and available touch targets as QuietBox. Each step offers Back and Skip, and the demonstration can use a focusable description and Continue when an action target is hidden or impractical. Respect system font scale, RTL/LTR and reduced motion. All fixtures are bundled and work offline. The pilot must neither read device SMS or contacts nor call provider mutations, real rule actions or permission launchers.
+
+**Verification.** Keep future tutorial revisions discoverable from Settings without repeating the initial invitation. Verify API 24 and API 36, 200% font scale, Persian and English, dark and light, rotation, offline access, Skip at every step and no production-state changes. Implementation and device results remain pending. [Issue #21](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/21)
 
 ---
 

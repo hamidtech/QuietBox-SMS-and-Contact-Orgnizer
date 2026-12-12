@@ -1,16 +1,17 @@
 # Interactive Tutorial
 
-[User story](../UserStories/interactive-tutorial.md) · **Lifecycle** Research only
+[User story](../UserStories/interactive-tutorial.md) · **Lifecycle** Approved, implementation pending
 
 ```mermaid
 sequenceDiagram
     actor User
     participant Host as QuietBox UI, planned
-    participant Tour as Tour state, planned
+    participant Tour as Synthetic practice, planned
     participant Store as Persistence, planned
     User->>Host: Accept invitation or replay
-    Host->>Tour: Resolve visible stable anchor
-    Tour->>Host: Show contextual step
+    Host->>Tour: Load bundled demonstration state
+    Tour-->>Host: Show the next step or accessible description
+    User->>Tour: Practice a task with synthetic data
     User->>Host: Skip or finish
     Host->>Store: Record tour choice
 ```

@@ -16,8 +16,8 @@ After Android grants SMS access, Inbox uses the bundled directory to group suppo
 ## Main flow
 
 1. Choose category name, color and rules.
-2. Move existing items when selected.
-3. Create future sender rule only after explicit choice.
+2. To categorize an individual SMS, open **Message category** from the message menu and choose a category for that message.
+3. To categorize a sender, choose existing messages, future messages or both. Persist the future rule only after an explicit selection.
 
 ## Alternative flows
 
@@ -32,6 +32,11 @@ Invalid or missing category cannot break All; cleanup and protected spam remain 
 1. One-time movement leaves future classification unchanged.
 2. Sender rule applies to later items.
 3. Existing personal edits survive preserve mode.
+4. The advanced intent filter narrows results by message purpose, independently of sender identity and category membership. Verify that a single-message assignment leaves sibling messages and the future sender rule unchanged.
+
+## Sender identity and message intent
+
+Sender identity comes from sender or organization evidence. Message intent can come from the external taxonomy or from local signals for verification, transactions, promotions and services. A category assignment and an inferred intent are separate values. Verify that mixed-purpose messages from one sender keep distinct intents, and that text-derived intent does not establish a trusted sender.
 
 ## Category Experience acceptance
 

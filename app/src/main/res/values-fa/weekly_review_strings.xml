@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weekly_title">مرور هفتگی هرزنامه</string>
+    <string name="weekly_intro">هرزنامه‌های احتمالی شناسایی‌شده روی گوشی را مرور کن. فقط اقدام انتخابی تو پیام‌ها را تغییر می‌دهد.</string>
+    <string name="weekly_empty">پیامی برای مرور نیست.</string>
+    <string name="weekly_selected">%1$d پیام انتخاب‌شده</string>
+    <string name="weekly_completed">%1$d پیام به‌روز شد</string>
+    <string name="weekly_skipped">برای مرور بعدی کنار گذاشته شد</string>
+    <string name="weekly_model_reason">پیشنهاد فیلتر هرزنامهٔ روی دستگاه</string>
+    <string name="weekly_preview">این اقدام روی %1$d پیام انتخاب‌شده اعمال شود؟ پیام‌های دیگر و پیام‌های آیندهٔ این فرستنده‌ها دست‌نخورده می‌مانند.</string>
+    <string name="weekly_apply">اعمال</string>
+    <string name="weekly_keep">نگه‌داری</string>
+    <string name="weekly_later">برای بعد</string>
+    <string name="weekly_open">باز کردن مرور هفتگی</string>
+    <string name="weekly_inbox_count">مرور %1$d پیام مشکوک به هرزنامه</string>
+</resources>
