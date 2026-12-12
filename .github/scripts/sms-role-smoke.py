@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
@@ -111,8 +112,7 @@ def tap_settings_item(label):
     raise AssertionError(f"Settings item {label!r} was not reachable; visible rows: {last_visible}")
 
 
-def install_release():
-    release = Path("app/build/outputs/apk/release/app-release-unsigned.apk")
+def install_release(release=Path("app/build/outputs/apk/release/app-release-unsigned.apk")):
     sdk = Path(os.environ["ANDROID_HOME"])
     signers = sorted(sdk.glob("build-tools/*/apksigner"), key=lambda path: path.parent.name)
     keystore = Path.home() / ".android" / "debug.keystore"
@@ -123,6 +123,54 @@ def install_release():
             "--ks-pass", "pass:android", "--out", str(signed), str(release),
         ], check=True)
         adb("install", "-r", str(signed))
+
+
+def verify_stable_upgrade(baseline):
+    def package_version():
+        return adb("shell", "dumpsys", "package", PACKAGE)
+
+    address = "12025550183"
+    message = "QuietBoxUpgradeExistingSms"
+    draft = "QuietBoxUpgradeExistingDraft"
+    component = f"{PACKAGE}/com.example.MainActivity"
+
+    # The caller uses the disposable CI emulator. Install the published 2.8.1
+    # binary using the same ephemeral certificate as the 3.0 test build.
+    if adb("shell", "getprop", "ro.kernel.qemu") != "1":
+        raise RuntimeError("The upgrade smoke test requires a disposable Android emulator")
+    adb("uninstall", PACKAGE)
+    install_release(baseline)
+    assert re.search(r"versionCode=19\b", package_version()), "Expected the published 2.8.1 baseline"
+    adb("shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.SMS", PACKAGE)
+    adb("shell", "am", "start", "-W", "-n", component)
+    tap("Skip", exact=True)
+    wait_for_text("QuietBox", exact=True)
+    adb("emu", "sms", "send", address, message)
+    tap(message, exact=True)
+    tap_description("Message")
+    adb("shell", "input", "text", draft)
+    wait_for_text(draft, exact=True)
+    tap_description("Back")
+    adb("shell", "am", "force-stop", PACKAGE)
+
+    # Replace the APK with no uninstall or pm clear between versions.
+    install_release()
+    assert re.search(r"versionCode=28\b", package_version()), "Expected the 3.0 development candidate"
+    adb("shell", "am", "start", "-W", "-n", component)
+    wait_for_text("QuietBox", exact=True)
+    wait_for_text("Your SMS, in one inbox", exact=True, present=False)
+    tap("Draft · " + draft, exact=True)
+    wait_for_text(message, exact=True)
+    wait_for_text(draft, exact=True)
+    capture_visual("upgrade-stable-to-3.0-draft-and-sms")
+    print("Verified 2.8.1 to 3.0 in-place test-key upgrade kept the SMS role, Welcome state, existing SMS and draft.")
+
+
+if len(sys.argv) == 3 and sys.argv[1] == "--upgrade-from":
+    verify_stable_upgrade(Path(sys.argv[2]))
+    sys.exit(0)
+if len(sys.argv) != 1:
+    sys.exit("Usage: sms-role-smoke.py [--upgrade-from BASELINE_APK]")
 
 
 install_release()

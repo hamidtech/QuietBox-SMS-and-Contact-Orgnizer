@@ -95,6 +95,21 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Pin the stable APK for development upgrade testing
+        if: steps.android_changes.outputs.needed == 'true' && env.DEVELOPMENT_CANDIDATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/upgrade-fixtures
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/download/v2.8.1/QuietBox.apk' \
+            --output build/upgrade-fixtures/QuietBox-2.8.1.apk
+          printf '%s  %s\n' fb1e91d0d15ec58240474852ffd65751ac1a01cc4c85d6139ec915540f076b45 \
+            build/upgrade-fixtures/QuietBox-2.8.1.apk | sha256sum --check
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$signer" verify --print-certs build/upgrade-fixtures/QuietBox-2.8.1.apk |
+            grep -Fx 'Signer #1 certificate SHA-256 digest: 70331d6035bfba58dbb28a284cc7ba723b658682e78f04402e4b5e6818038043'
+
       - name: Verify the Android SMS role, receive, delete, and compose
         if: steps.android_changes.outputs.needed == 'true'
         uses: reactivecircus/android-emulator-runner@v2.38.0
@@ -111,7 +126,8 @@ jobs:
             gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" -PquietboxDevelopment="$DEVELOPMENT_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
             adb shell cmd role remove-role-holder --user 0 android.app.role.SMS com.aistudio.quietbox.mvtqrw &&
             (if adb shell pm path com.aistudio.quietbox.mvtqrw | grep -q '^package:'; then adb uninstall com.aistudio.quietbox.mvtqrw; fi) &&
-            python3 .github/scripts/sms-role-smoke.py
+            python3 .github/scripts/sms-role-smoke.py &&
+            (if [ "$DEVELOPMENT_CANDIDATE" = "true" ]; then python3 .github/scripts/sms-role-smoke.py --upgrade-from build/upgrade-fixtures/QuietBox-2.8.1.apk; fi)
 
       - name: Verify GitHub APK permissions
         if: steps.android_changes.outputs.needed == 'true'
