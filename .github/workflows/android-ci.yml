@@ -2,7 +2,7 @@ name: Android CI & APK Build
 
 on:
   push:
-    branches: [main, 'preview/quietbox-2.9.0-rc.8', 'development/quietbox-3.0']
+    branches: [main, 'preview/quietbox-2.9.0-rc.8', 'development/quietbox-3.0', 'preview/quietbox-3.0.0-alpha.1']
   pull_request:
     branches: [main, 'preview/quietbox-2.9.0']
   workflow_dispatch:
@@ -16,7 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CATEGORY_RELEASE_CANDIDATE: ${{ github.ref == 'refs/heads/preview/quietbox-2.9.0-rc.8' }}
-      DEVELOPMENT_CANDIDATE: ${{ github.ref == 'refs/heads/development/quietbox-3.0' }}
+      DEVELOPMENT_CANDIDATE: ${{ github.ref == 'refs/heads/development/quietbox-3.0' || github.ref == 'refs/heads/preview/quietbox-3.0.0-alpha.1' }}
+      DEVELOPMENT_SIGNING_PREVIEW: ${{ github.ref == 'refs/heads/preview/quietbox-3.0.0-alpha.1' }}
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -34,7 +35,7 @@ jobs:
         run: python3 .github/scripts/check-research-export.py
 
       - name: Validate release candidate documentation
-        if: env.CATEGORY_RELEASE_CANDIDATE == 'true' || github.ref == 'refs/heads/development/quietbox-3.0'
+        if: env.CATEGORY_RELEASE_CANDIDATE == 'true' || env.DEVELOPMENT_CANDIDATE == 'true'
         run: python3 .github/scripts/validate-docs.py
 
       - uses: actions/setup-java@v6.3.0
@@ -157,7 +158,7 @@ jobs:
           [[ "$permissions" == *android.permission.READ_SMS* ]]
 
       - name: Upload release candidate
-        if: steps.android_changes.outputs.needed == 'true' && env.CATEGORY_RELEASE_CANDIDATE != 'true'
+        if: steps.android_changes.outputs.needed == 'true' && env.CATEGORY_RELEASE_CANDIDATE != 'true' && env.DEVELOPMENT_SIGNING_PREVIEW != 'true'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: QuietBox-release-candidate
@@ -165,7 +166,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload the tested release candidate for signing
-        if: steps.android_changes.outputs.needed == 'true' && env.CATEGORY_RELEASE_CANDIDATE == 'true'
+        if: steps.android_changes.outputs.needed == 'true' && (env.CATEGORY_RELEASE_CANDIDATE == 'true' || env.DEVELOPMENT_SIGNING_PREVIEW == 'true')
         uses: actions/upload-artifact@v7.0.2
         with:
           name: QuietBox-preview-unsigned
