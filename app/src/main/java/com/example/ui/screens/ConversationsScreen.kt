@@ -10,6 +10,7 @@ import com.example.ui.components.BackIconButton
 import com.example.ui.components.QuietBoxArtwork
 import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import android.Manifest
@@ -306,17 +307,25 @@ fun ConversationsScreen(
         }
     }
     val previews = if (index == null) null else results?.takeIf { it.filter == request }?.rows
-    var confirmRead by remember { mutableStateOf<Pair<Boolean, List<com.example.data.sms.ReadTarget>>?>(null) }
-    fun readScope(entireInbox: Boolean, keys: Set<String>) {
-        val scope = if (entireInbox) CategoryFilter() else request
-        val targets = index?.unreadTargets(scope, keys).orEmpty()
-        if (targets.isNotEmpty()) confirmRead = entireInbox to targets
+    LaunchedEffect(previews, selecting) {
+        if (selecting && previews != null) {
+            val visible = previews.filterNot { it.isSpam }.associateBy { it.key }
+            selected = visible.filterKeys { it in selected }
+        }
     }
-    confirmRead?.let { (entireInbox, targets) ->
+    var confirmRead by remember { mutableStateOf<Pair<Int, List<com.example.data.sms.ReadTarget>>?>(null) }
+    fun readScope(title: Int, scope: CategoryFilter, keys: Set<String>) {
+        val messageScope = if (scope.searchScope == CategorySearchScope.ALL_MESSAGES && scope.query.isNotBlank()) {
+            scope.copy(categoryId = null, archive = ArchiveScope.ALL)
+        } else scope
+        val targets = index?.unreadTargets(messageScope, keys).orEmpty()
+        if (targets.isNotEmpty()) confirmRead = title to targets
+    }
+    confirmRead?.let { (title, targets) ->
         AlertDialog(
             onDismissRequest = { confirmRead = null },
-            title = { Text(if (entireInbox) "Mark all Inbox messages read?" else "Mark messages in this view read?") },
-            text = { Text("${targets.size} unread messages") },
+            title = { Text(stringResource(title)) },
+            text = { Text(pluralStringResource(R.plurals.audit_read_message_count, targets.size, targets.size)) },
             confirmButton = { TextButton(onClick = {
                 confirmRead = null
                 clearSelection()
@@ -427,41 +436,62 @@ fun ConversationsScreen(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("${selected.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = { selected = selected + previews.orEmpty().filterNot { it.isSpam }.associateBy { it.key } }) { Text(stringResource(R.string.weekly_select_all)) }
+                Text(
+                    pluralStringResource(R.plurals.audit_inbox_selected_count, selected.size, selected.size),
+                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium
+                )
+                val selectable = previews.orEmpty().filterNot { it.isSpam }
+                IconButton(
+                    enabled = selectable.any { it.key !in selected },
+                    onClick = { selected = selectable.associateBy { it.key } }
+                ) {
+                    Icon(Icons.Default.Checklist, stringResource(R.string.weekly_select_all))
+                }
                 Box {
                     var bulkMenu by remember { mutableStateOf(false) }
-                    TextButton(onClick = { bulkMenu = true }, enabled = selected.isNotEmpty()) { Text(stringResource(R.string.audit_review_actions)) }
+                    IconButton(onClick = { bulkMenu = true }, enabled = selected.isNotEmpty()) {
+                        Icon(Icons.Default.MoreVert, stringResource(R.string.audit_review_actions))
+                    }
                     DropdownMenu(expanded = bulkMenu, onDismissRequest = { bulkMenu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.polish_read_selected)) }, onClick = {
                             bulkMenu = false
-                            readScope(false, selected.keys)
+                            readScope(R.string.audit_read_selected_title, request, selected.keys)
                         })
                         DropdownMenuItem(text = { Text(stringResource(R.string.polish_read_view)) }, onClick = {
                             bulkMenu = false
-                            readScope(false, previews.orEmpty().filterNot { it.isSpam }.mapTo(linkedSetOf()) { it.key })
+                            readScope(R.string.audit_read_view_title, request, selectable.mapTo(linkedSetOf()) { it.key })
                         })
                         DropdownMenuItem(text = { Text(stringResource(R.string.polish_read_inbox)) }, onClick = {
                             bulkMenu = false
                             val keys = index?.previews(null).orEmpty().filterNot { it.key in organization.archived }
                                 .mapTo(linkedSetOf()) { it.key }
-                            readScope(true, keys)
+                            readScope(R.string.audit_read_inbox_title, CategoryFilter(), keys)
                         })
                         DropdownMenuItem(text = { Text(stringResource(R.string.polish_move)) }, onClick = {
                             bulkMenu = false; moveAddresses = selected.values.map { it.address }
                         })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.polish_archive_selected)) }, onClick = {
-                            bulkMenu = false
-                            selected.values.filterNot { it.key in organization.archived }
-                                .forEach { onFlag(it.address, ConversationFlag.ARCHIVED) }
-                            clearSelection()
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_notif_delete)) }, onClick = {
+                        val activeSelection = selected.values.filterNot { it.key in organization.archived }
+                        val archivedSelection = selected.values.filter { it.key in organization.archived }
+                        if (activeSelection.isNotEmpty()) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.polish_archive_selected)) }, onClick = {
+                                activeSelection.forEach { onFlag(it.address, ConversationFlag.ARCHIVED) }
+                                clearSelection()
+                            })
+                        }
+                        if (archivedSelection.isNotEmpty()) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.audit_restore_selected)) }, onClick = {
+                                archivedSelection.forEach { onFlag(it.address, ConversationFlag.ARCHIVED) }
+                                clearSelection()
+                            })
+                        }
+                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_trash)) }, onClick = {
                             bulkMenu = false; trashAddresses = selected.values.map { it.address }
                         })
                     }
                 }
-                TextButton(onClick = ::clearSelection) { Text(stringResource(R.string.polish_done)) }
+                IconButton(onClick = ::clearSelection) {
+                    Icon(Icons.Default.Close, stringResource(R.string.audit_inbox_exit_selection))
+                }
             }
         } else TopAppBar(
             title = {

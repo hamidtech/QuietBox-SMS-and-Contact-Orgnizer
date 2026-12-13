@@ -44,6 +44,8 @@ The **Quick Message** launcher widget accepts a manual number or an exact number
 
 In composer attachments, **Choose on map** explains that the viewed area is requested from OpenStreetMap before opening the online map. Continue opens the picker and the chosen coordinates can be inserted as an SMS link. Cancel keeps the draft intact. **Current location** uses the Android location flow separately. [Network behavior](../Architecture/Internet-Access.md)
 
+[Uncertain submission and carrier follow-up](../UX/QuietBox-UI-Audit-Follow-up.md#android-and-sms-benchmark-follow-up).
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

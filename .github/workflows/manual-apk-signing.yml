@@ -4,10 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: Android CI run ID containing QuietBox-preview-unsigned
+        description: Successful Android CI run ID for the selected signing mode
         required: true
         default: '47052029178'
         type: string
+      publish_3_0_0:
+        description: Publish and mark QuietBox 3.0.0 as Latest from the verified main build
+        required: true
+        default: false
+        type: boolean
       rotate_history:
         description: Replace historical APK assets with the new signing certificate (one-time)
         required: true
@@ -31,6 +36,8 @@ jobs:
       GH_REPO: ${{ github.repository }}
       EXPECTED_CERT: 70331d6035bfba58dbb28a284cc7ba723b658682e78f04402e4b5e6818038043
       SOURCE_RUN: ${{ inputs.run_id }}
+      PUBLISH_3_0_0: ${{ inputs.publish_3_0_0 }}
+      ROTATE_HISTORY: ${{ inputs.rotate_history }}
     steps:
       - name: Validate source and download preview artifact
         shell: bash
@@ -38,8 +45,14 @@ jobs:
           set -euo pipefail
           [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
           gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" > run.json
-          jq -e '.conclusion == "success" and (.head_branch | startswith("preview/")) and .name == "Android CI & APK Build"' run.json
-          gh run download "$SOURCE_RUN" --name QuietBox-preview-unsigned --dir unsigned-preview
+          if [[ "$PUBLISH_3_0_0" == "true" ]]; then
+            [[ "$ROTATE_HISTORY" == "false" ]]
+            jq -e --arg sha "$GITHUB_SHA" '.conclusion == "success" and .event == "push" and .head_branch == "main" and .head_sha == $sha and .path == ".github/workflows/android-ci.yml"' run.json
+            gh run download "$SOURCE_RUN" --name QuietBox-release-candidate --dir unsigned-preview
+          else
+            jq -e '.conclusion == "success" and (.head_branch | startswith("preview/")) and .name == "Android CI & APK Build"' run.json
+            gh run download "$SOURCE_RUN" --name QuietBox-preview-unsigned --dir unsigned-preview
+          fi
           test -f unsigned-preview/app-release-unsigned.apk
       - name: Set up Java
         uses: actions/setup-java@v6.3.0
@@ -104,7 +117,13 @@ jobs:
             test "$cert" = "$EXPECTED_CERT"
             (cd "$(dirname "$dst")" && sha256sum "$(basename "$dst")" > "$(basename "$dst").sha256")
           }
-          sign_apk unsigned-preview/app-release-unsigned.apk signed-preview/QuietBox-2.9.0-experimental.apk
+          if [[ "$PUBLISH_3_0_0" == "true" ]]; then
+            badging="$(aapt2 dump badging unsigned-preview/app-release-unsigned.apk)"
+            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='31' versionName='3.0.0'"* ]]
+            sign_apk unsigned-preview/app-release-unsigned.apk signed-preview/QuietBox.apk
+          else
+            sign_apk unsigned-preview/app-release-unsigned.apk signed-preview/QuietBox-2.9.0-experimental.apk
+          fi
           if [[ -d original-releases ]]; then
             while IFS= read -r -d '' apk; do
               sign_apk "$apk" "signed-releases/${apk#original-releases/}"
@@ -116,6 +135,28 @@ jobs:
           name: QuietBox-signed-experimental
           path: signed-preview/
           if-no-files-found: error
+      - name: Publish the verified QuietBox 3.0.0 release
+        if: inputs.publish_3_0_0
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v3.0.0
+          if gh release view "$tag" --json isDraft --jq '.isDraft' > existing-release.txt; then
+            grep -Fxq true existing-release.txt
+            [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object.sha')" == "$GITHUB_SHA" ]]
+            gh release upload "$tag" signed-preview/QuietBox.apk signed-preview/QuietBox.apk.sha256 --clobber
+          else
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+            cat > release-notes.md <<EOF
+          QuietBox 3.0 includes the refreshed Inbox and chat, weekly spam review, safer SMS recovery, an offline tutorial, and local backups.
+
+          - Install \`QuietBox.apk\` on Android 7.0 or later. This build uses the existing permanent QuietBox certificate.
+          - The emulator upgrade from 2.8.1 preserves the SMS role, Welcome state, messages, and drafts.
+          - [Changelog](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md) · [Android CI](https://github.com/$GH_REPO/actions/runs/$SOURCE_RUN)
+          EOF
+            gh release create "$tag" signed-preview/QuietBox.apk signed-preview/QuietBox.apk.sha256 --verify-tag --draft --title "QuietBox 3.0.0" --notes-file release-notes.md
+          fi
+          gh release edit "$tag" --draft=false --prerelease=false --latest
       - name: Preserve staged re-signed assets
         if: inputs.rotate_history
         uses: actions/upload-artifact@v4

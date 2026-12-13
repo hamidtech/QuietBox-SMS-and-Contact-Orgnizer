@@ -42,6 +42,27 @@ The [lesson registry](../../app/src/main/java/com/example/ui/screens/Interactive
 | Cleanup | Move the sample message to Trash and undo. | [Cleanup](../UserStories/cleanup.md) and [Undo](../UserStories/undo.md). |
 | Privacy | Guided preview of backup scope, Focus, and privacy settings with no export or restore. | [Settings](../UserStories/settings.md), [Focus](../UserStories/focus.md), and [backup](../UserStories/backup-restore.md). |
 
+## Android and SMS benchmark follow-up
+
+The [benchmark issue #102](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/102) tracks these findings in priority order. The alpha.3 source establishes the discrepancies below. Device and carrier results require separate evidence.
+
+| Priority | Feature | Source finding | Regression acceptance |
+| --- | --- | --- | --- |
+| P1 | `send-sms`, `local-sms-groups` | A send can fail after a provider row exists and the Android handoff has begun. The group path currently puts that endpoint back into the retryable draft with definite failures. Treat a prepared but unconfirmed handoff as an uncertain attempt, retain its provider identity, and keep only known-unsent recipients in the retryable draft. | Submit a synthetic batch with one accepted handoff, one explicit pre-submit failure, and one uncertain handoff. Verify that the uncertain attempt remains visible, only the known-unsent endpoint is in the remaining draft, and a late callback reconciles the original attempt. |
+| P1 | `scheduled-sms` | A restore intentionally clears the recorded subscription ID. Alpha.3 can re-arm the item through Edit without choosing a line, leaving dispatch to resolve the then-current preference or system default. Require an active SIM choice before re-arming a restored schedule and enforce it at the scheduling boundary. #81, #82. | Restore an entry and verify Edit requires an explicit active line. Confirm that dispatch uses the chosen line and does not fall back if the line is unavailable. Include missing phone access, a changed system default, and an unchanged legacy pending schedule. |
+| P1 | `inbox`, `unread` | Select all currently extends the previous selection with rows from the current result. The retained selection can outlive the view that produced it. The bulk menu archives active conversations without offering the matching bulk restore for archived ones. Bind selection to its view, display a localized count and clear action, and scope archive and restore to the selected eligible rows. | Select from an active view and a filtered archived view. Change search, refresh rows, and verify stale or hidden selections cannot become action targets. Check that each archive or restore affects its confirmed scope, and that selected, current-view, and entire-Inbox Read remain distinct. |
+| P2 | `contacts`, `multiple-numbers` | A contact Cleanup card exposes separate click and toggle handlers for the same selection; the recipient picker's label is outside its checkbox action. Use one checkbox-role selection target per row, with distinct actions for editing or opening a thread. | With touch and TalkBack, tap the label and checkbox separately and observe one state change each time. Verify exact number selection, search retention, visible-only bulk scope, and accessible Select all and Clear selection labels. |
+
+Queued, sent, and delivered are different states. Android reports a send result through the send callback and supplies a separate delivery callback when available. Keep uncertain attempts visible for reconciliation and exclude them from the known-unsent recipients. [Android SmsManager reference](https://developer.android.com/reference/android/telephony/SmsManager)
+
+Use one Compose toggleable row with checkbox semantics and a decorative checkbox. Keep row actions separate and preserve at least 48 dp target size. On compact screens, place less-used contextual actions in overflow while keeping selection count and clear control reachable. [Compose checkbox codelab](https://developer.android.com/codelabs/jetpack-compose-accessibility) · [Compose touch targets](https://developer.android.com/develop/ui/compose/accessibility/api-defaults) · [Material toolbar guidance](https://m3.material.io/components/toolbars/guidelines)
+
+### Device and carrier follow-up
+
+- SMS requires a physical run with controlled recipients and two active lines. Verify multipart and mixed-script SMS, late callbacks, real delivery reports, role or SIM changes, and restart during submission. On Samsung One UI and another available OEM, verify inline shade behavior and notification privacy separately.
+- Verify restored schedule line selection with two SIMs. Remove the selected line after re-arming and check that it yields an actionable failure. Repeat after reboot and while Android defers jobs.
+- Record first visible conversations and the point at which input responds on the same populated installation for cold launch, warm return, and return from chat. Record Android version, device, dataset size, and separate the index trace from display timing. Report measured outcomes against the [device matrix](../QA/Device-Compatibility-Matrix.md).
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

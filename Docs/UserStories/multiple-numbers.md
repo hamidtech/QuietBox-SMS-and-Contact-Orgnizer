@@ -42,6 +42,8 @@ The header pairs the avatar with the saved name, followed by the original operat
 
 Tap the chat title for Copy, Category and eligible Spam review. Long-press copies a verified single number. A contact with more than one number opens a floating chooser anchored to the header. Tap a number to copy it. Use Call to open the dialer, SMS to open the exact thread, or Contacts to view the linked device contact. Unavailable actions are disabled. The More sheet lists exact numbers, opens Android Contacts for edits and places conversation and sender alert settings behind separate actions. Category changes apply to the displayed sender and the chosen existing or future scope. Spam opens review for the latest incoming SMS from that exact sender.
 
+[Recipient row selection and exact endpoints](../UX/QuietBox-UI-Audit-Follow-up.md#android-and-sms-benchmark-follow-up).
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

@@ -332,7 +332,7 @@ fun PrivacySettings(redact: Boolean, onToggle: (Boolean) -> Unit, onWipe: () -> 
 
 @Composable
 fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.domain.DeviceContact>,
-    onCancel: (ScheduledSms) -> Unit, onEdit: (ScheduledSms, String, Long) -> Unit = { _, _, _ -> },
+    onCancel: (ScheduledSms) -> Unit, onEdit: (ScheduledSms, String, Long, Int?) -> Unit = { _, _, _, _ -> },
     onSendNow: (ScheduledSms) -> Unit = {}) {
     val byNumber = remember(contacts) {
         buildMap {

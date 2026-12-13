@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.example.data.sms.DeviceSms
 import com.example.data.sms.SmsSchedule
 import com.example.data.sms.ScheduledSms
 import com.example.data.sms.ScheduledSmsStatus
@@ -60,6 +61,14 @@ class ScheduledSmsUpgradeTest {
             assertEquals(ScheduledSmsStatus.REVIEW, restored.status)
             assertEquals(null, restored.subscriptionId)
             assertEquals(message.body, restored.body)
+            // The CI emulator grants the SMS role before running provider-backed tests.
+            if (DeviceSms.isDefault(context)) {
+                val rejected = runCatching {
+                    SmsSchedule.edit(context, restored, restored.body, restored.sendAt)
+                }.exceptionOrNull()
+                assertTrue(rejected is IllegalArgumentException)
+                assertEquals(restored, SmsSchedule.list(context).single { it.id == id })
+            }
             val work = WorkManager.getInstance(context).getWorkInfosForUniqueWork("scheduled_sms$id")
                 .get(10, TimeUnit.SECONDS)
             assertTrue(work.isEmpty())

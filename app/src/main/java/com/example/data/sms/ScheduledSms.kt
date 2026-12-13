@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.app.KeyguardManager
+import com.example.R
 import com.example.util.LocalNotificationHelper
 import kotlinx.coroutines.CancellationException
 import androidx.work.CoroutineWorker
@@ -140,7 +141,7 @@ object SmsSchedule {
     }
 
     @Synchronized
-    fun edit(context: Context, item: ScheduledSms, body: String, sendAt: Long) {
+    fun edit(context: Context, item: ScheduledSms, body: String, sendAt: Long, reviewLine: Int? = null) {
         check(DeviceSms.isDefault(context)) { "Set QuietBox as your default SMS app first." }
         val id = item.id
         val original = checkNotNull(decode(prefs(context).getString(id, null))) { "Scheduled SMS no longer exists." }
@@ -149,8 +150,14 @@ object SmsSchedule {
             "The scheduled SMS has changed. Open it again."
         }
         require(body.isNotBlank() && sendAt > System.currentTimeMillis()) { "Enter a message and future time." }
-        val next = original.copy(sendAt = sendAt, body = body, status = ScheduledSmsStatus.PENDING,
-            revision = original.revision + 1)
+        val line = if (original.status == ScheduledSmsStatus.REVIEW) {
+            require(reviewLine != null && DeviceSms.activeLines(context).any { it.id == reviewLine }) {
+                context.getString(R.string.audit_schedule_choose_active_sim)
+            }
+            reviewLine
+        } else original.subscriptionId
+        val next = original.copy(sendAt = sendAt, body = body, subscriptionId = line,
+            status = ScheduledSmsStatus.PENDING, revision = original.revision + 1)
         save(context, next)
         try {
             arm(context, next, replace = true)

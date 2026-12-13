@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased — QuietBox 3.0 development
+## 3.0.0 (31)
+
+- Keep incomplete SMS handoffs visible in conversation history and retain only known-unsent group recipients in the retry draft.
+- Require a new active SIM choice before scheduling an SMS restored from backup.
+- Make Inbox bulk Read, Archive, Restore and Trash actions reflect the visible selection. Improve selection controls for contacts and recipients.
+- Include the Inbox, spam review, local backup, notification and tutorial improvements documented in the previews below.
+
+## QuietBox 3.0 preview history
 
 ### 3.0.0-alpha.3 (30)
 

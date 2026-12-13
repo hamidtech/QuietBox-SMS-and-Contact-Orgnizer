@@ -59,7 +59,7 @@ python3 .github/scripts/validate-docs.py
 
 Version 2.0 introduced QuietBox's public Android APK. The subsequent milestones cover default SMS handling, Persian spam detection, conversations, local backup and more precise cleanup and notification controls. [Changelog](CHANGELOG.md) · [Timeline](Docs/Product/Product-Evolution.md)
 
-The 2.8.1 work addresses search, chat navigation, input, upgrade behavior and the QuietBox visual identity. The interactive tutorial remains a research proposal. [Design system](Docs/DesignSystem/README.md) [Feature inventory](Docs/Product/Feature-Inventory.md) · [Tutorial research](Docs/UX/Interactive-Tutorial-Research.md)
+QuietBox 3.0 includes an offline tutorial with a sample Inbox and contacts. Open it from Welcome or Settings. [Changelog](CHANGELOG.md) · [Feature inventory](Docs/Product/Feature-Inventory.md) · [Tutorial](Docs/UX/Onboarding.md)
 
 QuietBox uses a [proprietary license](LICENSE). Bundled resources and libraries retain their upstream terms. [Third-party resources and licenses](Docs/Development/Third-Party.md)
 

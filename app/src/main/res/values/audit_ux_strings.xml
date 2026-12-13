@@ -72,4 +72,26 @@
     <string name="audit_restore_spam">Restore from Spam</string>
     <string name="audit_send_sms">Send SMS</string>
     <string name="audit_no_reply">This sender cannot receive replies.</string>
+    <string name="audit_send_unconfirmed">Sending could not be confirmed. Check the attempt in the conversation before sending again.</string>
+    <plurals name="audit_group_send_unconfirmed">
+        <item quantity="one">Could not confirm %d SMS attempt. Check its conversation before sending again. The draft keeps only recipients that could not be submitted.</item>
+        <item quantity="other">Could not confirm %d SMS attempts. Check their conversations before sending again. The draft keeps only recipients that could not be submitted.</item>
+    </plurals>
+    <string name="audit_read_selected_title">Mark messages in selected conversations as read?</string>
+    <string name="audit_read_view_title">Mark messages in this view as read?</string>
+    <string name="audit_read_inbox_title">Mark all Inbox messages as read?</string>
+    <plurals name="audit_read_message_count">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+    <plurals name="audit_inbox_selected_count">
+        <item quantity="one">%d conversation selected</item>
+        <item quantity="other">%d conversations selected</item>
+    </plurals>
+    <string name="audit_restore_selected">Restore selected from Archive</string>
+    <string name="audit_inbox_exit_selection">Exit selection</string>
+    <string name="audit_group_status_unknown">Send status unknown</string>
+    <string name="audit_schedule_choose_active_sim">Choose an active SIM for this restored message.</string>
+    <string name="audit_schedule_sim_access">Allow access to SIM information</string>
+    <string name="audit_schedule_no_sim">No active SIM is available.</string>
 </resources>

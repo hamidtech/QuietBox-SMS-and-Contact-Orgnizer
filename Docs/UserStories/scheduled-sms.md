@@ -18,7 +18,7 @@
 
 ## Alternative flows
 
-Edit the body or time, Cancel or use Send Now from the applicable queue. An Overdue alert offers Send Now and Delete when Android and the app permit those actions. The composer can choose a SIM when creating a schedule. An imported schedule enters the queue for review without a pending send. Editing it to a new future time can arm it.
+Edit the body or time, Cancel or use Send Now from the applicable queue. An Overdue alert offers Send Now and Delete when Android and the app permit those actions. The composer can choose a SIM when creating a schedule. An imported schedule enters the queue for review without a pending send or saved SIM. To re-arm it, choose a new future time and explicitly select an active SIM.
 
 ## Failure scenarios
 
@@ -31,6 +31,7 @@ Android may defer WorkManager jobs under battery and background restrictions. Th
 3. Actual send uses stable selected address and SIM.
 4. The Android package and scheduling flow require no exact-alarm permission or settings prompt.
 5. A pending queue entry created on an older version remains actionable after in-place upgrade and does not send twice.
+6. Re-arming an imported entry requires an active SIM. A change in the system default after re-arming cannot change the selected line.
 
 ## Related components and tests
 
@@ -40,6 +41,8 @@ Android may defer WorkManager jobs under battery and background restrictions. Th
 ## Current behavior
 
 Settings shows a global queue across all conversations. A compact row puts the saved contact name above the exact destination in smaller type when contact information is available. Unknown endpoints use the number alone. The chat scopes scheduled entries to its own destination. Verify compact sizing and text scale on a device.
+
+[Restored schedule SIM benchmark](../UX/QuietBox-UI-Audit-Follow-up.md#android-and-sms-benchmark-follow-up).
 
 ---
 

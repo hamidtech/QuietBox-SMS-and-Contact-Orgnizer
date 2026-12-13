@@ -167,7 +167,7 @@ def verify_stable_upgrade(baseline):
 
     # Replace the APK with no uninstall or pm clear between versions.
     install_release()
-    assert re.search(r"versionCode=30\b", package_version()), "Expected the 3.0 development candidate"
+    assert re.search(r"versionCode=31\b", package_version()), "Expected QuietBox 3.0.0"
     adb("shell", "am", "start", "-W", "-n", component)
     wait_for_text("QuietBox", exact=True)
     wait_for_text("Your SMS, in one inbox", exact=True, present=False)

@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CATEGORY_RELEASE_CANDIDATE: ${{ github.ref == 'refs/heads/preview/quietbox-2.9.0-rc.8' }}
-      DEVELOPMENT_CANDIDATE: ${{ github.ref == 'refs/heads/development/quietbox-3.0' }}
+      CHECK_STABLE_UPGRADE: ${{ github.base_ref == 'main' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/quietbox-3.0' }}
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -71,9 +71,6 @@ jobs:
           if [[ "$CATEGORY_RELEASE_CANDIDATE" == "true" ]]; then
             version+=("-PquietboxPreview=true")
           fi
-          if [[ "$DEVELOPMENT_CANDIDATE" == "true" ]]; then
-            version+=("-PquietboxDevelopment=true")
-          fi
           log=$(mktemp)
           trap 'rm -f "$log"' EXIT
           for attempt in 1 2 3; do
@@ -96,7 +93,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Pin the stable APK for development upgrade testing
-        if: steps.android_changes.outputs.needed == 'true' && env.DEVELOPMENT_CANDIDATE == 'true'
+        if: steps.android_changes.outputs.needed == 'true' && env.CHECK_STABLE_UPGRADE == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -120,14 +117,14 @@ jobs:
           target: google_apis
           arch: x86_64
           script: >-
-            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" -PquietboxDevelopment="$DEVELOPMENT_CANDIDATE" :app:assembleDebug :app:assembleDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
+            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" :app:assembleDebug :app:assembleDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
             adb install -r app/build/outputs/apk/debug/app-debug.apk &&
             adb shell cmd role add-role-holder --user 0 android.app.role.SMS com.aistudio.quietbox.mvtqrw &&
-            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" -PquietboxDevelopment="$DEVELOPMENT_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
+            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
             adb shell cmd role remove-role-holder --user 0 android.app.role.SMS com.aistudio.quietbox.mvtqrw &&
             (if adb shell pm path com.aistudio.quietbox.mvtqrw | grep -q '^package:'; then adb uninstall com.aistudio.quietbox.mvtqrw; fi) &&
             python3 .github/scripts/sms-role-smoke.py &&
-            (if [ "$DEVELOPMENT_CANDIDATE" = "true" ]; then python3 .github/scripts/sms-role-smoke.py --upgrade-from build/upgrade-fixtures/QuietBox-2.8.1.apk; fi)
+            (if [ "$CHECK_STABLE_UPGRADE" = "true" ]; then python3 .github/scripts/sms-role-smoke.py --upgrade-from build/upgrade-fixtures/QuietBox-2.8.1.apk; fi)
 
       - name: Verify GitHub APK permissions
         if: steps.android_changes.outputs.needed == 'true'
@@ -140,9 +137,9 @@ jobs:
             badging="$("$aapt2" dump badging "$apk")"
             [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='27' versionName='2.9.0-rc.8'"* ]]
           fi
-          if [[ "$DEVELOPMENT_CANDIDATE" == "true" ]]; then
+          if [[ "$CHECK_STABLE_UPGRADE" == "true" ]]; then
             badging="$("$aapt2" dump badging "$apk")"
-            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='30' versionName='3.0.0-alpha.3'"* ]]
+            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='31' versionName='3.0.0'"* ]]
           fi
           permissions="$("$aapt2" dump permissions "$apk")"
           if [[ "$permissions" == *android.permission.REQUEST_INSTALL_PACKAGES* ]]; then
@@ -209,7 +206,7 @@ jobs:
           target: default
           arch: x86_64
           script: |
-            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" -PquietboxDevelopment="$DEVELOPMENT_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.AppIdentityTest,com.example.AdaptiveSettingsUiTest --stacktrace
+            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.AppIdentityTest,com.example.AdaptiveSettingsUiTest --stacktrace
 
       - name: Upload minimum Android emulator test results
         if: always() && steps.minimum_android.outcome != 'skipped' && steps.minimum_android.outcome != ''

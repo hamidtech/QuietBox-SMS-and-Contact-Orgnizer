@@ -42,6 +42,8 @@ The Contacts surface opens a dedicated Duplicate Contacts page. Inspect the reas
 
 In Contact Cleaner, open **Review duplicate contacts**. Suggestions compare normalized names, numbers and emails. Review both records, the reason for the suggestion and each source account. **Link contacts** requires Contacts edit access and asks Android to aggregate the reviewed raw records while preserving both source accounts. QuietBox rechecks that the source records still exist before requesting the link.
 
+[Contact Cleanup selection and accessibility](../UX/QuietBox-UI-Audit-Follow-up.md#android-and-sms-benchmark-follow-up).
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

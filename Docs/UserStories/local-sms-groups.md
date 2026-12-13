@@ -35,6 +35,8 @@ A send to one endpoint may fail independently of others. Preserve successful SMS
 - **Components** New message recipient selection, local batch view, DeviceSms and Android SMS Provider.
 - **Test targets** Two numbers on one contact, recent suggestions, permission denial, and one failed recipient with another successful recipient. See [acceptance scenarios](../QA/Preview-Acceptance.md).
 
+[Per-recipient send outcomes and retry scope](../UX/QuietBox-UI-Audit-Follow-up.md#android-and-sms-benchmark-follow-up).
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

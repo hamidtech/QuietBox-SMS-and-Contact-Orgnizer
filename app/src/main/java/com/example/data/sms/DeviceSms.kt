@@ -29,6 +29,9 @@ import com.example.domain.SimPreference
 import com.example.domain.SimMode
 import com.example.data.local.UserPreferencesRepository
 
+internal class SmsHandoffUnconfirmed(val smsId: Long, cause: RuntimeException) :
+    IllegalStateException("SMS submission could not be confirmed. Check the conversation before retrying.", cause)
+
 object DeviceSms {
     fun isDefault(context: Context): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -202,7 +205,7 @@ object DeviceSms {
         } catch (e: RuntimeException) {
             if (submitting) {
                 // A binder failure at handoff may still leave callbacks outstanding.
-                throw IllegalStateException("SMS submission could not be confirmed. Check the conversation before retrying.", e)
+                throw SmsHandoffUnconfirmed(id, e)
             }
             SendProgress.remove(context, uri)
             resolver.update(uri, messageType(Telephony.Sms.MESSAGE_TYPE_FAILED),

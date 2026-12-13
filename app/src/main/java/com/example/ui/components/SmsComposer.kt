@@ -151,7 +151,7 @@ fun SmsComposer(
     scheduled: List<ScheduledSms>,
     onSchedule: (String, String, Long, Int?, (String) -> Unit) -> Unit,
     onCancelScheduled: (ScheduledSms) -> Unit,
-    onEditScheduled: (ScheduledSms, String, Long) -> Unit = { _, _, _ -> },
+    onEditScheduled: (ScheduledSms, String, Long, Int?) -> Unit = { _, _, _, _ -> },
     onSendScheduledNow: (ScheduledSms) -> Unit = {},
     readingPosition: ChatReadingPosition? = null,
     onReadingPosition: (String, ChatReadingPosition) -> Unit = { _, _ -> },

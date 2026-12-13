@@ -911,7 +911,7 @@ private fun ContactCleanerCard(
                 shape = RoundedCornerShape(16.dp)
             )
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onToggleSelect)
+            .toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onToggleSelect() })
             .testTag("contact_card_${contact.id}"),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -927,9 +927,7 @@ private fun ContactCleanerCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    modifier = Modifier.weight(1f).toggleable(
-                        value = isSelected, role = Role.Checkbox, onValueChange = { onToggleSelect() }
-                    ),
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

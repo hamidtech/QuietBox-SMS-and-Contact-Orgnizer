@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Telephony
 import com.example.data.sms.DeviceSms
+import com.example.data.sms.SmsHandoffUnconfirmed
 import com.example.data.sms.DeviceSmsMessage
 import com.example.data.sms.PendingSmsDeletes
 import com.example.data.local.PendingSmsDeletion
@@ -1005,10 +1006,10 @@ class QuietBoxViewModel(
         catch (_: java.io.IOException) { _snackbarMessages.emit("Could not save the draft on this phone.") }
     }
 
-    fun editScheduledSms(item: com.example.data.sms.ScheduledSms, body: String, time: Long) {
+    fun editScheduledSms(item: com.example.data.sms.ScheduledSms, body: String, time: Long, reviewLine: Int?) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                SmsSchedule.edit(getApplication<Application>(), item, body, time)
+                SmsSchedule.edit(getApplication<Application>(), item, body, time, reviewLine)
             } catch (error: RuntimeException) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 _snackbarMessages.emit(error.message ?: "Could not edit scheduled SMS.")
@@ -1075,12 +1076,16 @@ class QuietBoxViewModel(
                     _newDraftTo.value = remaining.singleOrNull().orEmpty()
                     _groupDraftRecipients.value = remaining.toList().takeIf { it.size > 1 }.orEmpty()
                 }
+                var unconfirmed = 0
                 val results = targets.map { address ->
                     remaining.remove(address)
                     // Save the pending destinations first to avoid retrying an uncertain submission after restart.
                     checkpoint()
                     val id = try {
                         DeviceSms.send(app, address, body, subscriptionId = line)
+                    } catch (error: SmsHandoffUnconfirmed) {
+                        unconfirmed++
+                        error.smsId
                     } catch (error: RuntimeException) {
                         if (error is kotlinx.coroutines.CancellationException) throw error
                         remaining.add(address)
@@ -1089,15 +1094,21 @@ class QuietBoxViewModel(
                     com.example.data.sms.GroupSmsTarget(address, id)
                 }
                 checkpoint()
-                val queued = results.filter { it.smsId != null }.mapTo(mutableSetOf()) { DeviceSms.numberKey(it.address) }
-                if (generation == draftGeneration && queued.isNotEmpty()) {
-                    if (queued.size == targets.size && body == _initialSmsBody.value) {
+                val attempted = results.filter { it.smsId != null }.mapTo(mutableSetOf()) { DeviceSms.numberKey(it.address) }
+                if (generation == draftGeneration && attempted.isNotEmpty()) {
+                    if (attempted.size == targets.size && body == _initialSmsBody.value) {
                         _initialSmsBody.value = ""
                         storeDraft(openDraftKey, "")
                     }
-                    onQueued(queued)
+                    onQueued(attempted)
                 }
-                if (queued.size != targets.size) _sendError.value = "${queued.size} of ${targets.size} SMS queued. Review unsuccessful recipients before retrying."
+                if (unconfirmed > 0) {
+                    _sendError.value = app.resources.getQuantityString(
+                        R.plurals.audit_group_send_unconfirmed, unconfirmed, unconfirmed
+                    )
+                } else if (attempted.size != targets.size) {
+                    _sendError.value = "${attempted.size} of ${targets.size} SMS queued. Review unsuccessful recipients before retrying."
+                }
                 if (keepThread) {
                     _groupTimeline.value = groupsStore.append(com.example.data.sms.LocalGroupSms(results, System.currentTimeMillis()))
                 }
@@ -1123,9 +1134,17 @@ class QuietBoxViewModel(
                     onQueued(queuedId)
                     loadConversation(recipient.trim())
                 }
+            } catch (error: SmsHandoffUnconfirmed) {
+                if (submittedGeneration == draftGeneration) {
+                    finishCompose(recipient, body)
+                    onQueued(error.smsId)
+                    loadConversation(recipient.trim())
+                    _sendError.value = getApplication<Application>().getString(R.string.audit_send_unconfirmed)
+                }
             } catch (error: IllegalArgumentException) {
                 _sendError.value = error.message
-            } catch (_: RuntimeException) {
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 _sendError.value = "SMS could not be queued. Check the default SMS app and SIM."
             } finally {
                 _sending.value = false

@@ -72,4 +72,26 @@
     <string name="audit_restore_spam">بازیابی از هرزنامه</string>
     <string name="audit_send_sms">ارسال پیامک</string>
     <string name="audit_no_reply">این فرستنده امکان دریافت پاسخ ندارد.</string>
+    <string name="audit_send_unconfirmed">ارسال تأیید نشد. قبل از ارسال دوباره، وضعیت پیام را در گفتگو بررسی کنید.</string>
+    <plurals name="audit_group_send_unconfirmed">
+        <item quantity="one">ارسال %d پیام تأیید نشد. قبل از ارسال دوباره، وضعیت پیام را در گفتگو بررسی کنید. پیش‌نویس فقط گیرندگانی را نگه می‌دارد که ارسال به آن‌ها شروع نشد.</item>
+        <item quantity="other">ارسال %d پیام تأیید نشد. قبل از ارسال دوباره، وضعیت پیام‌ها را در گفتگوها بررسی کنید. پیش‌نویس فقط گیرندگانی را نگه می‌دارد که ارسال به آن‌ها شروع نشد.</item>
+    </plurals>
+    <string name="audit_read_selected_title">پیام‌های گفتگوهای انتخاب‌شده خوانده شوند؟</string>
+    <string name="audit_read_view_title">پیام‌های این نما خوانده شوند؟</string>
+    <string name="audit_read_inbox_title">همهٔ پیام‌های صندوق ورودی خوانده شوند؟</string>
+    <plurals name="audit_read_message_count">
+        <item quantity="one">%d پیام خوانده‌نشده</item>
+        <item quantity="other">%d پیام خوانده‌نشده</item>
+    </plurals>
+    <plurals name="audit_inbox_selected_count">
+        <item quantity="one">%d گفتگو انتخاب شده</item>
+        <item quantity="other">%d گفتگو انتخاب شده</item>
+    </plurals>
+    <string name="audit_restore_selected">بازگرداندن گفتگوهای انتخاب‌شده از بایگانی</string>
+    <string name="audit_inbox_exit_selection">خروج از حالت انتخاب</string>
+    <string name="audit_group_status_unknown">وضعیت ارسال نامشخص است</string>
+    <string name="audit_schedule_choose_active_sim">برای این پیام بازیابی‌شده یک سیم‌کارت فعال انتخاب کنید.</string>
+    <string name="audit_schedule_sim_access">اجازهٔ دسترسی به اطلاعات سیم‌کارت</string>
+    <string name="audit_schedule_no_sim">هیچ سیم‌کارت فعالی در دسترس نیست.</string>
 </resources>
