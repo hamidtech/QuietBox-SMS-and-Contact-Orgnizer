@@ -39,8 +39,9 @@ fun BackupSettings(snackbarHostState: SnackbarHostState) {
     var working by remember { mutableStateOf(false) }
     var file by remember { mutableStateOf<File?>(null) }
     var preview by remember { mutableStateOf<QuietBoxBackup?>(null) }
-    var notice by remember {
-        mutableStateOf(if (storage.interruptedRestore()) context.getString(R.string.audit_backup_interrupted) else null)
+    val interruptedNotice = stringResource(R.string.audit_backup_interrupted)
+    var notice by remember(storage) {
+        mutableStateOf(if (storage.interruptedRestore()) interruptedNotice else null)
     }
     var includeSms by remember { mutableStateOf(false) }
     var encrypt by remember { mutableStateOf(false) }
