@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.content.FileProvider
 import com.example.data.local.LocalBackup
 import com.example.data.local.QuietBoxBackup
@@ -34,6 +35,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun BackupSettings(snackbarHostState: SnackbarHostState) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val storage = remember(context) { LocalBackup(context.applicationContext) }
     val scope = rememberCoroutineScope()
     var working by remember { mutableStateOf(false) }
@@ -59,7 +61,7 @@ fun BackupSettings(snackbarHostState: SnackbarHostState) {
             notice = null
             try { action() } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                notice = context.getString(R.string.audit_backup_error)
+                notice = resources.getString(R.string.audit_backup_error)
             } finally {
                 working = false
             }
@@ -80,7 +82,7 @@ fun BackupSettings(snackbarHostState: SnackbarHostState) {
                     source.inputStream().use { it.copyTo(output) }
                 }
             }
-            notice = context.getString(R.string.audit_backup_saved)
+            notice = resources.getString(R.string.audit_backup_saved)
         }
     }
     BackupSection(R.string.qb_backup_export_title, R.string.qb_backup_export_description) {
@@ -103,7 +105,7 @@ fun BackupSettings(snackbarHostState: SnackbarHostState) {
             val full = includeSms
             password = ""
             run {
-                try { file = storage.create(full, secret); fileContainsSms = full; notice = context.getString(R.string.audit_backup_ready) }
+                try { file = storage.create(full, secret); fileContainsSms = full; notice = resources.getString(R.string.audit_backup_ready) }
                 finally { secret?.fill('\u0000') }
             }
         }) { Text(stringResource(R.string.audit_backup_create)) }
@@ -151,7 +153,7 @@ fun BackupSettings(snackbarHostState: SnackbarHostState) {
                     preview = null
                     run {
                         val result = storage.restoreDetailed(backup)
-                        notice = context.getString(R.string.audit_backup_restored, result.inserted, result.matched, result.archiveOnly, result.stars)
+                        notice = resources.getString(R.string.audit_backup_restored, result.inserted, result.matched, result.archiveOnly, result.stars)
                     }
                 }) { Text(stringResource(R.string.audit_backup_restore)) }
             },
