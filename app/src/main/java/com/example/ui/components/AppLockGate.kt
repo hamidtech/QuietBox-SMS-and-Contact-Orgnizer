@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.example.util.LocalNotificationHelper
 
 private const val LOCK_KEY = "enabled"
 private fun lockPrefs(context: Context) =
@@ -29,6 +30,14 @@ private fun lockPrefs(context: Context) =
 
 internal fun requiresQuietBoxAuthentication(context: Context): Boolean =
     lockPrefs(context).getBoolean(LOCK_KEY, false)
+
+internal fun setQuietBoxAuthentication(context: Context, enabled: Boolean): Boolean {
+    val saved = lockPrefs(context).edit().putBoolean(LOCK_KEY, enabled).commit()
+    if (saved && enabled) {
+        LocalNotificationHelper(context.applicationContext).refreshPresentation()
+    }
+    return saved
+}
 
 @Composable
 private fun lockEnabled(context: Context): Boolean {
@@ -59,7 +68,7 @@ fun AppLockSettings() {
             val secure = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
             if (value && !secure) error = "Set a device PIN, pattern or password first."
             else {
-                if (lockPrefs(context).edit().putBoolean(LOCK_KEY, value).commit()) error = null
+                if (setQuietBoxAuthentication(context, value)) error = null
                 else error = "Could not save app lock setting."
             }
         })

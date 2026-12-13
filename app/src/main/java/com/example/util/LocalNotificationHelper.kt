@@ -444,14 +444,21 @@ class LocalNotificationHelper(private val context: Context) {
         }
     }
 
-    fun refreshPresentation(presentation: SmsNotificationPresentation) = synchronized(smsLock) {
+    fun refreshPresentation(presentation: SmsNotificationPresentation? = null) = synchronized(smsLock) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        val appLocked = requiresQuietBoxAuthentication(context)
         manager.activeNotifications.filter { it.tag?.startsWith(SMS_TAG_PREFIX) == true }.forEach { active ->
-            val entries = notificationEntries(active.notification)
-            val address = entries.lastOrNull()?.address ?: return@forEach
-            postConversation(active.tag, existingSmsChannel(active.notification) ?: CHANNEL_SMS,
-                entries, alert = false, policy = savedPolicy(active.notification),
-                avatar = NotificationAvatar.forSender(context, address), presentation = presentation)
+            val notification = active.notification
+            val entries = notificationEntries(notification)
+            val latest = entries.lastOrNull()
+            if (latest == null) {
+                if (appLocked) manager.cancel(active.tag, active.id)
+                return@forEach
+            }
+            postConversation(active.tag, existingSmsChannel(notification) ?: CHANNEL_SMS,
+                entries, alert = false, policy = savedPolicy(notification),
+                avatar = if (appLocked) null else NotificationAvatar.forSender(context, latest.address),
+                presentation = presentation ?: savedPresentation(notification))
         }
     }
 

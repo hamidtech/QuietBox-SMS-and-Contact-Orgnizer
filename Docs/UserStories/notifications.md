@@ -19,6 +19,8 @@
 
 A contact's different number forms a separate alert endpoint. The **Read** action can reconcile multiple verified numbers of one contact according to D18. A newly registered SMS or urgent channel requests a banner and vibration. When an existing channel is configured without either capability, the Inbox or Notifications settings can direct the user to its Android controls. [Notification settings and recovery](../UX/Notifications-and-Recovery.md)
 
+Enabling **App lock** silently refreshes incoming SMS alerts already in the shade. They keep their channel and show the generic SMS label and round QuietBox icon. The visible sender name, contact photo and message preview are hidden. QuietBox dismisses an older alert if its data cannot be rebuilt.
+
 ## Failure scenarios
 
 Permission denial, Do Not Disturb, channel muting or lock-screen privacy can restrict alert presentation while Inbox still updates. Timed sender and conversation mute options cover 1, 8 or 24 hours, or Always.
@@ -31,10 +33,12 @@ Permission denial, Do Not Disturb, channel muting or lock-screen privacy can res
 4. The settings link opens Android controls when the channel needs attention. Android controls final heads-up and vibration behavior.
 5. On an unlocked phone with previews enabled, identify each sender by the saved name or by its address in both collapsed and expanded alerts. Verify a circular portrait or the round QuietBox fallback and the Android app badge, including after an inline action rebuilds the alert.
 
+6. Post two eligible incoming SMS alerts and enable App lock while they are still active. Both alerts should become generic without an additional sound or vibration. Verify collapsed and expanded views and the public lock-screen version.
+
 ## Related components and tests
 
 - **Components** LocalNotificationHelper, SmsIncomingReceiver, QuietBoxRepository.
-- **Tests and scenarios** Host notification construction and channel defaults; emulator alerts; device heads-up, vibration and lock-screen validation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Tests and scenarios** Host checks for notification construction, channel defaults and App lock redaction of an active grouped alert. Emulator alert tests and physical-device checks for portraits, heads-up, vibration and lock-screen presentation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ## Current behavior
 

@@ -3,6 +3,7 @@
 ## 3.0.0 (31)
 
 - Show circular, center-cropped contact photos in SMS notifications and use the round QuietBox icon when a photo is unavailable.
+- Redact existing incoming SMS alerts as soon as App lock is enabled.
 - Keep incomplete SMS handoffs visible in conversation history and retain only known-unsent group recipients in the retry draft.
 - Require a new active SIM choice before scheduling an SMS restored from backup.
 - Make Inbox bulk Read, Archive, Restore and Trash actions reflect the visible selection. Improve selection controls for contacts and recipients.

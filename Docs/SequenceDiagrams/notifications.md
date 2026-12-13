@@ -12,7 +12,7 @@ sequenceDiagram
     Receiver->>Repo: Evaluate incoming message
     Repo->>Repo: Resolve per-field alert policy
     Repo->>Alerts: Request eligible conversation alert
-    Alerts->>Alerts: Resolve unique contact photo or app icon
+    Alerts->>Alerts: Crop contact photo to a circle or use round app icon
     Alerts->>Alerts: Apply preview, lock-screen and app-lock settings
     alt Native conversation shortcut available
         Alerts->>OS: Post conversation style and optional eligible bubble
@@ -21,7 +21,7 @@ sequenceDiagram
     end
 ```
 
-Android controls how the system header appears. The private conversation notification carries the sender's identity for the expanded view, and the public lock-screen version continues to respect privacy settings. When an existing SMS channel lacks the importance or vibration setting for an alert, the user can review it from Inbox or Notifications settings.
+Android controls how the system header appears. The private conversation notification carries the sender's identity for the expanded view, and the public lock-screen version continues to respect privacy settings. After **App lock** is enabled, QuietBox rebuilds active incoming SMS alerts silently using their original channel and generic content. When an existing SMS channel lacks the importance or vibration setting for an alert, the user can review it from Inbox or Notifications settings.
 
 ```mermaid
 sequenceDiagram

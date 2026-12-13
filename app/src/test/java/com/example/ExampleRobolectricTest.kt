@@ -248,6 +248,35 @@ class ExampleRobolectricTest {
     }
 
     @Test
+    fun `enabling app lock immediately redacts existing grouped SMS notifications`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val helper = LocalNotificationHelper(app)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val presentation = com.example.domain.SmsNotificationPresentation(senderOnLockScreen = true)
+        helper.showIncomingSms(61, "Example sender", "15551234567", "Earlier body", 100,
+            urgent = true, presentation = presentation)
+        helper.showIncomingSms(62, "Example sender", "15551234567", "Latest body", 110,
+            urgent = true, presentation = presentation)
+        val original = manager.activeNotifications.single()
+        assertSmsPresentation(original.notification, "Example sender", listOf("Earlier body", "Latest body"))
+        assertEquals("Example sender", original.notification.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+
+        try {
+            assertTrue(com.example.ui.components.setQuietBoxAuthentication(app, true))
+            val updated = manager.activeNotifications.single()
+            assertEquals(original.tag, updated.tag)
+            assertEquals(LocalNotificationHelper.CHANNEL_URGENT, updated.notification.channelId)
+            assertSmsPresentation(updated.notification, "New SMS", listOf("New SMS", "New SMS"))
+            assertEquals("New SMS", updated.notification.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+            assertEquals(listOf("Read", "Delete"), updated.notification.actions.map { it.title.toString() })
+        } finally {
+            com.example.ui.components.setQuietBoxAuthentication(app, false)
+            manager.cancelAll()
+        }
+    }
+
+    @Test
     fun `fresh SMS channel is high but denied notification permission posts nothing`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
