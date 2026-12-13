@@ -839,6 +839,9 @@ fun ConversationsScreen(
                                     value = menuKey == preview.key && contactsGranted && candidateId != null &&
                                         !preview.knownContact && com.example.data.sms.SpamCandidateWorkflow.isEligible(context, preview.address)
                                 }
+                                val trashLabel = stringResource(R.string.audit_trash)
+                                val readLabel = stringResource(R.string.audit_mark_read)
+                                val unreadLabel = stringResource(R.string.audit_mark_unread)
                                 val actions = buildList {
                                     fun addAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, run: () -> Unit) {
                                         add(ConversationAction(label, icon) { menuKey = null; run() })
@@ -861,9 +864,9 @@ fun ConversationsScreen(
                                     }
                                     addAction("Select conversations", Icons.Default.Checklist) { selecting = true; toggle(preview) }
                                     addAction("Move to category", Icons.Default.Label) { moveAddresses = listOf(preview.address) }
-                                    addAction(context.getString(R.string.audit_trash), Icons.Default.DeleteOutline) { trashAddresses = listOf(preview.address) }
-                                    if (preview.unread) addAction(context.getString(R.string.audit_mark_read), Icons.Default.Done) { onRead(preview.address) }
-                                    else addAction(context.getString(R.string.audit_mark_unread), Icons.Default.MarkEmailUnread) { onUnread(preview.address) }
+                                    addAction(trashLabel, Icons.Default.DeleteOutline) { trashAddresses = listOf(preview.address) }
+                                    if (preview.unread) addAction(readLabel, Icons.Default.Done) { onRead(preview.address) }
+                                    else addAction(unreadLabel, Icons.Default.MarkEmailUnread) { onUnread(preview.address) }
                                 }
                                 if (iconMenus) {
                                     Row(Modifier.widthIn(max = 288.dp).horizontalScroll(rememberScrollState())) {
