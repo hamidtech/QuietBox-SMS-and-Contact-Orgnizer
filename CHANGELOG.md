@@ -2,6 +2,13 @@
 
 ## Unreleased — QuietBox 3.0 development
 
+### 3.0.0-alpha.3 (30)
+
+- Add bulk selection to Weekly Spam Review, with a compact Actions menu and QuietBox message cards.
+- Open Local spam learning as a full settings page. Separate Backup import from export and keep restore actions reachable beside a scrollable preview.
+- Refine Inbox sorting and compact navigation, refresh notification portraits, add conversation and message menu buttons, and center the chat layout on wider screens.
+- Expand Persian UI copy for SMS, review, rules, privacy and backup. Add an hourly data alternative in Insights and label tutorial lessons by interaction type.
+
 ### 3.0.0-alpha.2 (29)
 
 - Preview SMS access and local data handling in Welcome. Practice in an offline sample Inbox and Contacts view, or choose a guided lesson. Simulated actions stay in the practice session.

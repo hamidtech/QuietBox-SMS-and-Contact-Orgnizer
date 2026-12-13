@@ -113,10 +113,10 @@ fun FiltersScreen(
     var selectedChange by remember { mutableStateOf<com.example.data.local.FilterRuleChange?>(null) }
     if (showHistory) AlertDialog(
         onDismissRequest = { showHistory = false },
-        title = { Text("Recent rule changes") },
+        title = { Text(stringResource(R.string.finish_recent_rules)) },
         text = {
             LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (ruleChanges.isEmpty()) item { Text("No recorded rule changes.") }
+                if (ruleChanges.isEmpty()) item { Text(stringResource(R.string.finish_no_rule_history)) }
                 items(ruleChanges, key = { it.id }) { change ->
                     val before = change.oldRule()
                     val after = change.newRule()
@@ -133,7 +133,7 @@ fun FiltersScreen(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { showHistory = false }) { Text("Done") } }
+        confirmButton = { TextButton(onClick = { showHistory = false }) { Text(stringResource(R.string.polish_done)) } }
     )
     selectedChange?.let { change ->
         val before = change.oldRule()
@@ -146,7 +146,7 @@ fun FiltersScreen(
                 selectedChange = null
                 onRollback?.invoke(change)
             }) { Text("Undo rule change") } },
-            dismissButton = { TextButton(onClick = { selectedChange = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { selectedChange = null }) { Text(stringResource(R.string.tutorial_cancel)) } }
         )
     }
     simulate?.let { rule ->
@@ -160,7 +160,7 @@ fun FiltersScreen(
             if (!categoriesOnly) ExtendedFloatingActionButton(
                 onClick = { showCreateSheet = true },
                 icon = { Icon(Icons.Filled.Add, contentDescription = "Add filter rule") },
-                text = { Text("New Rule") },
+                text = { Text(stringResource(R.string.finish_new_rule)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("add_filter_rule_fab")
@@ -226,13 +226,13 @@ fun FiltersScreen(
 
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text("Basic") })
-                        FilterChip(selected = advanced, onClick = { advanced = true }, label = { Text("Advanced") })
+                        FilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text(stringResource(R.string.finish_basic)) })
+                        FilterChip(selected = advanced, onClick = { advanced = true }, label = { Text(stringResource(R.string.finish_advanced)) })
                     }
                     if (advanced) Text("Dry-run rules and inspect overlapping actions without changing messages.",
                         style = MaterialTheme.typography.bodySmall)
                     if (advanced && onRollback != null) {
-                        TextButton(onClick = { showHistory = true }) { Text("Rule history") }
+                        TextButton(onClick = { showHistory = true }) { Text(stringResource(R.string.finish_history)) }
                     }
                 }
                 if (categoriesOnly && rules.isEmpty()) {
@@ -356,13 +356,13 @@ fun FiltersScreen(
                 val effectiveRegex = !exactAllow && isRegex
                 val regexSupported = !effectiveRegex || com.example.domain.FilterEngine.supportsRuleRegex(effectivePattern)
                 if (isRegex && pattern.isNotBlank() && !regexSupported) {
-                    Text("This expression is not supported.", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.finish_expression), color = MaterialTheme.colorScheme.error)
                 }
                 if (advanced) TextButton(enabled = ruleName.isNotBlank() && effectivePattern.isNotBlank() && regexSupported,
                     onClick = {
                         simulate = FilterRuleEntity(name = ruleName.trim(), target = effectiveTarget.name,
                             pattern = effectivePattern, isRegex = effectiveRegex, action = action.name)
-                    }) { Text("Preview impact") }
+                    }) { Text(stringResource(R.string.finish_preview_impact)) }
                 Button(
                     onClick = {
                         onSaveRule(
@@ -381,7 +381,7 @@ fun FiltersScreen(
                         .height(50.dp)
                         .testTag("save_rule_button")
                 ) {
-                    Text("Save Filter Rule")
+                    Text(stringResource(R.string.finish_save_filter))
                 }
             }
         }
@@ -458,7 +458,7 @@ private fun FilterRuleCard(
                     style = MaterialTheme.typography.bodySmall)
             }
             onSimulate?.let { preview ->
-                TextButton(onClick = preview) { Text("Preview impact") }
+                TextButton(onClick = preview) { Text(stringResource(R.string.finish_preview_impact)) }
                 Text("Created: " + android.text.format.DateFormat.getDateFormat(androidx.compose.ui.platform.LocalContext.current)
                     .format(java.util.Date(rule.createdAtMillis)), style = MaterialTheme.typography.bodySmall)
             }
@@ -527,7 +527,7 @@ private fun RuleSimulationDialog(rule: FilterRuleEntity,
     }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rule impact preview") },
+        title = { Text(stringResource(R.string.finish_rule_impact)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(rule.name, style = MaterialTheme.typography.titleMedium)
@@ -544,6 +544,6 @@ private fun RuleSimulationDialog(rule: FilterRuleEntity,
                 } else if (error != null) Text(error.orEmpty()) else androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.polish_done)) } }
     )
 }

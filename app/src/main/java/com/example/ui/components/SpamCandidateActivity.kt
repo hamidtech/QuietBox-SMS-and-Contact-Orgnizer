@@ -107,7 +107,7 @@ class SpamCandidateActivity : ComponentActivity() {
                             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 BackIconButton(onClick = { finish() }, enabled = !saving)
-                                Text("Review Spam", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                                Text(stringResource(R.string.finish_review_spam), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                             }
                         }
                     },
@@ -123,9 +123,9 @@ class SpamCandidateActivity : ComponentActivity() {
                                                 status = if (restored) "Classification undone." else "Undo time has expired."
                                                 undoOperation = null
                                             }
-                                        }) { Text("Undo") }
+                                        }) { Text(stringResource(R.string.polish_undo)) }
                                     }
-                                    Button(onClick = { finish() }, modifier = Modifier.fillMaxWidth()) { Text("Done") }
+                                    Button(onClick = { finish() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.polish_done)) }
                                 } else {
                                     Button(enabled = valid && !saving, modifier = Modifier.fillMaxWidth(), onClick = {
                                         saving = true
@@ -149,9 +149,9 @@ class SpamCandidateActivity : ComponentActivity() {
                                             // the existing Undo notification remains available.
                                             if (result != null && fromNotification && category == "spam") finish()
                                         }
-                                    }) { Text(if (saving) "Applying…" else if (category == "spam") "Spam" else "Apply rule") }
+                                    }) { Text(stringResource(when { saving -> R.string.finish_applying; category == "spam" -> R.string.audit_notif_spam; else -> R.string.finish_apply_rule })) }
                                     TextButton(enabled = !saving, onClick = { finish() }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Cancel")
+                                        Text(stringResource(R.string.tutorial_cancel))
                                     }
                                 }
                             }
@@ -162,12 +162,12 @@ class SpamCandidateActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (loading) CircularProgressIndicator()
                         else if (reviewed) Text(status.orEmpty())
-                        else if (message == null) Text("This message is unavailable or no longer eligible for review.")
+                        else if (message == null) Text(stringResource(R.string.finish_review_unavailable))
                         else {
                             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("Sender", style = MaterialTheme.typography.labelLarge)
+                                    Text(stringResource(R.string.finish_sender), style = MaterialTheme.typography.labelLarge)
                                     Text(message.address, style = MaterialTheme.typography.titleMedium.copy(
                                         textDirection = TextDirection.Ltr))
                                     Text(senderType, style = MaterialTheme.typography.bodyMedium.copy(
@@ -179,19 +179,19 @@ class SpamCandidateActivity : ComponentActivity() {
                             }
                             Card(Modifier.fillMaxWidth()) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("Message", style = MaterialTheme.typography.labelLarge)
+                                    Text(stringResource(R.string.polish_schedule_message), style = MaterialTheme.typography.labelLarge)
                                     Text(message.body, Modifier.fillMaxWidth(),
                                         style = MaterialTheme.typography.bodyLarge.copy(
                                             textDirection = reviewTextDirection(message.body), textAlign = TextAlign.Start))
                                 }
                             }
-                            Text("Rule", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.finish_rule), style = MaterialTheme.typography.titleMedium)
                             CandidateChoice(stringResource(R.string.qb_spam_exact_sender), !usingKeywords) {
                                 usingKeywords = false
                                 category = "spam"
                             }
                             TextButton(onClick = { advanced = !advanced }) {
-                                Text(if (advanced) "Fewer rule options" else "More rule options")
+                                Text(stringResource(if (advanced) R.string.finish_fewer_options else R.string.finish_more_options))
                             }
                             if (advanced || usingKeywords) {
                                 CandidateChoice(stringResource(R.string.qb_spam_all_terms), usingKeywords) { usingKeywords = true }
@@ -202,8 +202,8 @@ class SpamCandidateActivity : ComponentActivity() {
                                         }
                                     }
                                     QuietBoxFormInput(custom, { custom = it.take(60) },
-                                        label = "Custom phrase from this message", singleLine = true)
-                                    Text("Future messages must contain every selected term.",
+                                        label = stringResource(R.string.finish_custom_phrase), singleLine = true)
+                                    Text(stringResource(R.string.finish_future_all),
                                         style = MaterialTheme.typography.bodySmall)
                                     TextButton(onClick = { dropdown = true }) {
                                         Text(stringResource(R.string.qb_spam_match_destination, targetLabel))
@@ -222,11 +222,11 @@ class SpamCandidateActivity : ComponentActivity() {
                                 }
                             }
                             HorizontalDivider()
-                            Text("Effect preview", style = MaterialTheme.typography.titleMedium)
-                            Text("This message: $targetLabel. Other existing messages: unchanged.",
+                            Text(stringResource(R.string.finish_effect), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.finish_this_message, targetLabel),
                                 style = MaterialTheme.typography.bodyMedium)
-                            Text(if (usingKeywords) "Future messages: all selected terms must match."
-                                else "Future messages: exact sender ${message.address}.",
+                            Text(if (usingKeywords) stringResource(R.string.finish_future_terms)
+                                else stringResource(R.string.finish_future_sender, android.text.BidiFormatter.getInstance().unicodeWrap(message.address)),
                                 style = MaterialTheme.typography.bodySmall)
                             Text(if (categoryName != null) stringResource(R.string.qb_spam_review_category_effect, categoryName)
                                 else stringResource(R.string.qb_spam_review_spam_effect),

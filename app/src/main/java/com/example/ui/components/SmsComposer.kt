@@ -1361,7 +1361,10 @@ private fun MessageBubble(
                     style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
                     color = colors.onSurfaceVariant
                 )
-                if (isStarred) Text("★", Modifier.semantics { contentDescription = stringResource(R.string.polish_starred) }, color = colors.primary)
+                if (isStarred) {
+                    val starredLabel = stringResource(R.string.polish_starred)
+                    Text("★", Modifier.semantics { contentDescription = starredLabel }, color = colors.primary)
+                }
                 when (status) {
                     "Failed" -> IconButton(onClick = { showMenu = true }, modifier = Modifier.size(48.dp).focusRequester(messageMenuFocus)) {
                         Icon(Icons.Default.Close, "Failed", Modifier.size(16.dp), tint = colors.error)

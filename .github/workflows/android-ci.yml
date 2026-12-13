@@ -142,7 +142,7 @@ jobs:
           fi
           if [[ "$DEVELOPMENT_CANDIDATE" == "true" ]]; then
             badging="$("$aapt2" dump badging "$apk")"
-            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='29' versionName='3.0.0-alpha.2'"* ]]
+            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='30' versionName='3.0.0-alpha.3'"* ]]
           fi
           permissions="$("$aapt2" dump permissions "$apk")"
           if [[ "$permissions" == *android.permission.REQUEST_INSTALL_PACKAGES* ]]; then
