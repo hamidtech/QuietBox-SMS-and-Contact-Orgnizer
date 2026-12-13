@@ -13,7 +13,7 @@
 
 1. Build notification for normalized endpoint.
 2. Append eligible messages in chronological order. Replace the alert if its channel changes.
-3. When previews are permitted, post with the sender identity and chronological SMS text. Use the permitted contact photo when Android resolves the number to one contact. Repeated lookup rows for that same contact can still provide its photo. Use the QuietBox launcher icon when the photo is unavailable or the contact is ambiguous. On Android 11 or later, use native conversation presentation when a shortcut can be published. Otherwise use the expanded text notification.
+3. When previews are permitted, post with the sender identity and chronological SMS text. Use a circular, center-cropped contact photo when Android resolves the number to one contact. Repeated lookup rows for that same contact can still provide its photo. Use the round QuietBox launcher icon when the photo is unavailable or the contact is ambiguous. On Android 11 or later, use native conversation presentation when a shortcut can be published. Otherwise use the expanded text notification.
 
 ## Alternative flows
 
@@ -29,7 +29,7 @@ Permission denial, Do Not Disturb, channel muting or lock-screen privacy can res
 2. The action targets the exact latest message and correct address.
 3. New SMS and urgent channels start at high importance with vibration enabled. Existing channel choices are preserved.
 4. The settings link opens Android controls when the channel needs attention. Android controls final heads-up and vibration behavior.
-5. On an unlocked phone with previews enabled, identify each sender by the saved name or by its address in both collapsed and expanded alerts.
+5. On an unlocked phone with previews enabled, identify each sender by the saved name or by its address in both collapsed and expanded alerts. Verify a circular portrait or the round QuietBox fallback and the Android app badge, including after an inline action rebuilds the alert.
 
 ## Related components and tests
 

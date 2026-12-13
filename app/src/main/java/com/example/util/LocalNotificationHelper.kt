@@ -328,7 +328,7 @@ class LocalNotificationHelper(private val context: Context) {
         val portrait = avatar.takeUnless { appLocked } ?: NotificationAvatar.brand(context)
         portrait?.let { message.setLargeIcon(it) }
         val icon = portrait?.let(IconCompat::createWithBitmap)
-            ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher)
+            ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher_round)
         val person = Person.Builder().setName(title).setIcon(icon).build()
         val shortcut = if (appLocked) null else publishConversationShortcut(latest.address, person, icon)
         if (shortcut != null) {

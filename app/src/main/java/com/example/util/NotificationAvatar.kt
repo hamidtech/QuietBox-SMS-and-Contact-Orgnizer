@@ -6,7 +6,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.provider.ContactsContract
@@ -25,10 +29,28 @@ internal object NotificationAvatar {
     }
 
     fun brand(context: Context): Bitmap? =
-        runCatching { render(ContextCompat.getDrawable(context, R.mipmap.ic_launcher)) }.getOrNull()
+        runCatching { render(ContextCompat.getDrawable(context, R.mipmap.ic_launcher_round)) }.getOrNull()
 
     fun fromExisting(context: Context, notification: Notification): Bitmap? =
         runCatching { render(notification.getLargeIcon()?.loadDrawable(context)) }.getOrNull()
+
+    private fun circularPortrait(photo: Bitmap): Bitmap {
+        val scale = SIZE.toFloat() / minOf(photo.width, photo.height)
+        val transform = Matrix().apply {
+            setScale(scale, scale)
+            postTranslate((SIZE - photo.width * scale) / 2, (SIZE - photo.height * scale) / 2)
+        }
+        val photoShader = BitmapShader(photo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(transform)
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            shader = photoShader
+        }
+        val radius = SIZE / 2f
+        return Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888).also { portrait ->
+            Canvas(portrait).drawCircle(radius, radius, radius, paint)
+        }
+    }
 
     fun forSender(context: Context, address: String): Bitmap? {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) !=
@@ -59,7 +81,7 @@ internal object NotificationAvatar {
             val decoded = context.contentResolver.openInputStream(uri)?.use {
                 BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
             } ?: return@runCatching null
-            Bitmap.createScaledBitmap(decoded, SIZE, SIZE, true)
+            circularPortrait(decoded)
         }.getOrNull() ?: brand(context)
     }
 }
