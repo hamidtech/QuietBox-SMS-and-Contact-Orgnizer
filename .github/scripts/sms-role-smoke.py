@@ -356,9 +356,12 @@ tap_description("Send SMS")
 wait_for_text("QuietBoxOutboundSmoke", exact=True)
 # The emulator can echo an outgoing SMS into the receiving thread.
 # Open the sent bubble itself instead of the first matching body.
-sent_bubble = wait_for_node(("Sent", "Delivered"), "content-desc", exact=True)
-x, y = center(sent_bubble)
-adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "700")
+sent_status = wait_for_node(("Sent", "Delivered"), "content-desc", exact=True)
+_, status_y = center(sent_status)
+message_actions = [node for node in ui_root().iter("node") if node.get("content-desc") == "Message options"]
+same_row = [node for node in message_actions if bounds(node)[1] <= status_y <= bounds(node)[3]]
+assert len(same_row) == 1, "Expected exactly one options button beside the outgoing delivery indicator"
+tap_node(same_row[0])
 tap("Message details", exact=True)
 wait_for_text("Recipient", exact=True)
 wait_for_text("Delivery report received", exact=True)

@@ -1227,7 +1227,6 @@ private fun MessageBubble(
             swipeOffset = distance.coerceIn(-limit, limit)
         }
     }).semantics {
-        if (status == "Sent" || status == "Delivered") contentDescription = status
         customActions = buildList {
             add(CustomAccessibilityAction(if (selected) "Deselect message" else "Select message") { onSelect(); true })
             if (!selectionActive) {
@@ -1371,7 +1370,7 @@ private fun MessageBubble(
                     }
                     "Sent", "Delivered" -> Icon(
                         if (message.isDelivered) Icons.Default.DoneAll else Icons.Default.Check,
-                        null, Modifier.size(16.dp), tint = colors.primary
+                        status, Modifier.size(16.dp), tint = colors.primary
                     )
                     "" -> Unit
                     else -> Text(status, style = MaterialTheme.typography.labelSmall)
