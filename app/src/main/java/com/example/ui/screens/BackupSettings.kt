@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.content.ClipData
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,7 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun BackupSettings() {
+fun BackupSettings(snackbarHostState: SnackbarHostState) {
     val context = LocalContext.current
     val storage = remember(context) { LocalBackup(context.applicationContext) }
     val scope = rememberCoroutineScope()
@@ -38,7 +40,7 @@ fun BackupSettings() {
     var file by remember { mutableStateOf<File?>(null) }
     var preview by remember { mutableStateOf<QuietBoxBackup?>(null) }
     var notice by remember {
-        mutableStateOf(if (storage.interruptedRestore()) "Restore was interrupted. Import the same file to reconcile." else null)
+        mutableStateOf(if (storage.interruptedRestore()) context.getString(R.string.audit_backup_interrupted) else null)
     }
     var includeSms by remember { mutableStateOf(false) }
     var encrypt by remember { mutableStateOf(false) }
@@ -56,7 +58,7 @@ fun BackupSettings() {
             notice = null
             try { action() } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                notice = error.message ?: "Backup operation failed."
+                notice = context.getString(R.string.audit_backup_error)
             } finally {
                 working = false
             }
@@ -77,35 +79,35 @@ fun BackupSettings() {
                     source.inputStream().use { it.copyTo(output) }
                 }
             }
-            notice = "Backup saved."
+            notice = context.getString(R.string.audit_backup_saved)
         }
     }
     BackupSection(R.string.qb_backup_export_title, R.string.qb_backup_export_description) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(includeSms, { includeSms = it }, enabled = !working)
-            Text("Include SMS history, drafts and schedules")
+            Text(stringResource(R.string.audit_backup_include))
         }
-        if (includeSms) Text("The file contains private SMS content. Inbox, sent and failed SMS can be restored. Queued, outbox and provider draft rows are archive-only. QuietBox drafts are merged and restored schedules require review.")
+        if (includeSms) Text(stringResource(R.string.audit_backup_private))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(encrypt, { encrypt = it }, enabled = !working)
-            Text("Encrypt with password")
+            Text(stringResource(R.string.audit_backup_encrypt))
         }
         if (encrypt) {
-            OutlinedTextField(password, { password = it }, label = { Text("Backup password (8+ characters)") },
+            OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.audit_backup_password)) },
                 visualTransformation = PasswordVisualTransformation(), singleLine = true)
-            Text("Without this password the encrypted backup cannot be recovered.")
-        } else if (includeSms) Text("This SMS backup will be unencrypted. Store it privately.")
+            Text(stringResource(R.string.audit_backup_keep_password))
+        } else if (includeSms) Text(stringResource(R.string.audit_backup_unencrypted))
         Button(enabled = !working && (!encrypt || password.length >= 8), onClick = {
             val secret = if (encrypt) password.toCharArray() else null
             val full = includeSms
             password = ""
             run {
-                try { file = storage.create(full, secret); fileContainsSms = full; notice = "Backup ready." }
+                try { file = storage.create(full, secret); fileContainsSms = full; notice = context.getString(R.string.audit_backup_ready) }
                 finally { secret?.fill('\u0000') }
             }
-        }) { Text("Create local backup") }
+        }) { Text(stringResource(R.string.audit_backup_create)) }
         if (file != null) {
-            TextButton(enabled = !working, onClick = { save.launch("QuietBox-backup.${file?.extension ?: "json"}") }) { Text("Save to Files") }
+            TextButton(enabled = !working, onClick = { save.launch("QuietBox-backup.${file?.extension ?: "json"}") }) { Text(stringResource(R.string.audit_backup_save)) }
             if (!fileContainsSms) TextButton(enabled = !working, onClick = {
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", requireNotNull(file))
                 val share = Intent(Intent.ACTION_SEND).apply {
@@ -115,29 +117,32 @@ fun BackupSettings() {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 context.startActivity(Intent.createChooser(share, "Share QuietBox backup"))
-            }) { Text("Share backup") }
+            }) { Text(stringResource(R.string.audit_backup_share)) }
         }
     }
     HorizontalDivider(Modifier.fillMaxWidth())
     BackupSection(R.string.qb_backup_import_title, R.string.qb_backup_import_description) {
-        OutlinedTextField(importPassword, { importPassword = it }, label = { Text("Import password (if encrypted)") },
+        OutlinedTextField(importPassword, { importPassword = it }, label = { Text(stringResource(R.string.audit_backup_import_password)) },
             visualTransformation = PasswordVisualTransformation(), singleLine = true)
         OutlinedButton(enabled = !working, onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
-            Text("Import backup")
+            Text(stringResource(R.string.audit_backup_import))
         }
     }
     if (working) LinearProgressIndicator()
-    notice?.let { Text(it) }
+    LaunchedEffect(notice) { notice?.let { snackbarHostState.showSnackbar(it) } }
     preview?.let { backup ->
         AlertDialog(
             onDismissRequest = { preview = null },
-            title = { Text("Restore QuietBox backup?") },
-            text = { Column {
-                Text("Replace settings and categories, merge ${backup.rules.size} rules, and match message stars. Fixed SIM preferences require reselection after restoring.")
+            title = { Text(stringResource(R.string.audit_backup_restore_title)) },
+            text = { Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(stringResource(R.string.audit_backup_scope, backup.rules.size))
                 backup.sms?.let { rows ->
-                    Text("${rows.count { it.restorable }} restorable SMS; ${rows.count { !it.restorable }} archive-only. Existing matching messages are retained. Nothing is sent.")
-                    Text("Restore is incremental. Import the same file after an interruption to keep the messages already restored.")
-                    Text("${backup.drafts?.messages?.size ?: 0} drafts and ${backup.schedules?.size ?: 0} schedules. Existing drafts and schedules are retained. Restored schedules require review before sending.")
+                    Text(stringResource(R.string.audit_backup_messages, rows.count { it.restorable }, rows.count { !it.restorable }))
+                    Text(stringResource(R.string.audit_backup_restore_retry))
+                    Text(stringResource(R.string.audit_backup_drafts, backup.drafts?.messages?.size ?: 0, backup.schedules?.size ?: 0))
                 }
             } },
             confirmButton = {
@@ -145,11 +150,11 @@ fun BackupSettings() {
                     preview = null
                     run {
                         val result = storage.restoreDetailed(backup)
-                        notice = "Backup restored. ${result.inserted} SMS inserted; ${result.matched} matched; ${result.archiveOnly} archive-only; ${result.stars} stars."
+                        notice = context.getString(R.string.audit_backup_restored, result.inserted, result.matched, result.archiveOnly, result.stars)
                     }
-                }) { Text("Restore") }
+                }) { Text(stringResource(R.string.audit_backup_restore)) }
             },
-            dismissButton = { TextButton(onClick = { preview = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { preview = null }) { Text(stringResource(R.string.tutorial_cancel)) } }
         )
     }
 }

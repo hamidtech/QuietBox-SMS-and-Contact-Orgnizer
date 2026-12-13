@@ -158,6 +158,14 @@ class ConversationIndex private constructor(
     ): List<ConversationPreview> {
         val search = MessageSearch(filter.query, filter.searchMatch)
         if (!search.valid) return emptyList()
+        if (filter == CategoryFilter(searchMatch = filter.searchMatch)) {
+            val coroutine = currentCoroutineContext()
+            if (organization.archived.isEmpty() && organization.pinned.isEmpty()) return all
+            return prioritizePinned(all.filter { row ->
+                coroutine.ensureActive()
+                row.key !in organization.archived
+            }, organization.pinned)
+        }
         val allMessages = filter.searchScope == CategorySearchScope.ALL_MESSAGES && filter.query.isNotBlank()
         if (allMessages) {
             val anywhere = filter.copy(categoryId = null, archive = ArchiveScope.ALL)

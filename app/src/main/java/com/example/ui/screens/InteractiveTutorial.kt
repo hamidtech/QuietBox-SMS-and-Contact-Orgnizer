@@ -65,7 +65,12 @@ internal enum class PracticeTopic(
     CLEANUP(R.string.practice_cleanup, R.string.practice_cleanup_hint, R.string.practice_cleanup_action,
         R.string.practice_cleanup_result, "cleanup", "undo"),
     PRIVACY(R.string.practice_privacy, R.string.practice_privacy_hint, R.string.practice_privacy_action,
-        R.string.practice_privacy_result, "focus", "settings", "backup-restore", "app-update")
+        R.string.practice_privacy_result, "focus", "settings", "backup-restore", "app-update");
+
+    val guidanceLabel: Int get() = when (this) {
+        ACCESS, RULES, PRIVACY -> R.string.audit_practice_preview
+        else -> R.string.audit_practice_hands_on
+    }
 }
 
 /** The sandbox has no repository, platform launcher, permission, or messaging-service dependencies. */
@@ -155,11 +160,22 @@ internal fun InteractiveTutorial(onExit: () -> Unit) {
         ) {
             if (activeTopic != null) {
                 item {
+                    Text(stringResource(activeTopic.guidanceLabel), style = MaterialTheme.typography.labelMedium)
                     PracticeHint(activeTopic.title, activeTopic.hint)
                     Button(onClick = {
                         if (activeTopic.name !in completed) completed = ArrayList(completed + activeTopic.name)
                         when (activeTopic) {
                             PracticeTopic.INBOX -> pinned = true
+                            PracticeTopic.CONTACTS -> {
+                                tab = PracticeTab.CONTACTS
+                                openSample(PracticeSample.FRIEND)
+                                topic = null
+                            }
+                            PracticeTopic.COMMUNICATION -> {
+                                tab = PracticeTab.INBOX
+                                openSample(PracticeSample.FRIEND)
+                                topic = null
+                            }
                             PracticeTopic.CATEGORIES -> bankOnly = true
                             PracticeTopic.SPAM -> spam = true
                             PracticeTopic.CLEANUP -> trashed = true
@@ -228,9 +244,9 @@ internal fun InteractiveTutorial(onExit: () -> Unit) {
                 items(PracticeTopic.entries, key = { it.name }) { item ->
                     ListItem(
                         headlineContent = { Text(stringResource(item.title)) },
-                        supportingContent = if (item.name in completed) {
-                            { Text(stringResource(R.string.practice_completed)) }
-                        } else null,
+                        supportingContent = {
+                            Text(stringResource(if (item.name in completed) R.string.practice_completed else item.guidanceLabel))
+                        },
                         modifier = Modifier.clickable { topic = item }
                     )
                 }

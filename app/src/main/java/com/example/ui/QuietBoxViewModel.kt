@@ -883,11 +883,18 @@ class QuietBoxViewModel(
         }
         .mapLatest { (inputs, assignments, subscriptions) ->
             val (incoming, sent, contacts, filters) = inputs
-            ConversationIndex.build(
-                incoming, sent, contacts, filters, assignments.legacy, assignments.oneTime,
-                assignments.rules, incomingSubscriptionIds = subscriptions, futureMoves = assignments.future,
-                messageCategories = assignments.messages
-            )
+            val trace = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+            val cookie = System.identityHashCode(inputs)
+            if (trace) android.os.Trace.beginAsyncSection("QuietBox Inbox index", cookie)
+            try {
+                ConversationIndex.build(
+                    incoming, sent, contacts, filters, assignments.legacy, assignments.oneTime,
+                    assignments.rules, incomingSubscriptionIds = subscriptions, futureMoves = assignments.future,
+                    messageCategories = assignments.messages
+                )
+            } finally {
+                if (trace) android.os.Trace.endAsyncSection("QuietBox Inbox index", cookie)
+            }
         }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
 

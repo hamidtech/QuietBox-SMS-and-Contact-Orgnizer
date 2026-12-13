@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.platform.LocalConfiguration
 import com.example.ui.components.QuietBoxArtwork
 import com.example.ui.components.ContactAvatar
 import com.example.ui.components.QuietBoxSearch
@@ -727,7 +728,7 @@ fun ContactsScreen(
                             Text(stringResource(R.string.qb_include_hidden))
                         }
                     }
-                    LazyColumn(Modifier.heightIn(max = 240.dp)) {
+                    LazyColumn(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.35f).dp)) {
                         items(confirmed, key = { it.id }) { contact ->
                             Column(Modifier.padding(vertical = 6.dp)) {
                                 Text(contact.displayName)

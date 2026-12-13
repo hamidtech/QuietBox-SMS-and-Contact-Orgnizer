@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.ui.components.rememberQuietBoxMotionEnabled
 import com.example.ui.components.BackIconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Insights
@@ -241,6 +242,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val snackbarHostState = remember { SnackbarHostState() }
+    val systemMotion = rememberQuietBoxMotionEnabled()
 
     val pendingDeletes by viewModel.pendingDeletes.collectAsStateWithLifecycle()
     val deleteNotice by viewModel.deleteNotice.collectAsStateWithLifecycle()
@@ -446,17 +448,17 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                         navController = navController,
                         startDestination = InboxRoute,
                         enterTransition = {
-                            if (prefs.chat.pageMotion) fadeIn(tween(160)) + slideInHorizontally(tween(220)) { motionDirection * it / 16 }
+                            if (prefs.chat.pageMotion && systemMotion) fadeIn(tween(160)) + slideInHorizontally(tween(220)) { motionDirection * it / 16 }
                             else EnterTransition.None
                         },
                         exitTransition = {
-                            if (prefs.chat.pageMotion) fadeOut(tween(130)) else ExitTransition.None
+                            if (prefs.chat.pageMotion && systemMotion) fadeOut(tween(130)) else ExitTransition.None
                         },
                         popEnterTransition = {
-                            if (prefs.chat.pageMotion) fadeIn(tween(160)) else EnterTransition.None
+                            if (prefs.chat.pageMotion && systemMotion) fadeIn(tween(160)) else EnterTransition.None
                         },
                         popExitTransition = {
-                            if (prefs.chat.pageMotion) fadeOut(tween(130)) + slideOutHorizontally(tween(180)) { motionDirection * it / 16 }
+                            if (prefs.chat.pageMotion && systemMotion) fadeOut(tween(130)) + slideOutHorizontally(tween(180)) { motionDirection * it / 16 }
                             else ExitTransition.None
                         }
                     ) {
@@ -633,7 +635,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     onPickGroupRecipients = viewModel::editGroupDraftRecipients,
                                     onSendGroup = viewModel::sendGroup,
                                     sending = sending, error = sendError,
-                                    options = prefs.chat,
+                                    requestedOptions = prefs.chat,
                                     defaultSearch = prefs.searchMatch,
                                     starred = organization.starred,
                                     onVisibleMessages = viewModel::markVisibleSmsRead,
@@ -677,7 +679,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                             }
                             SettingsPage(stringResource(section.title), onBack = { navController.popBackStack() }) {
                                 when (section) {
-                                    SettingsSection.BACKUP -> BackupSettings()
+                                    SettingsSection.BACKUP -> BackupSettings(snackbarHostState)
                                     SettingsSection.INBOX -> {
                                         SettingChoice("Inbox density", prefs.inboxDensity, com.example.data.local.InboxDensity.entries,
                                             com.example.data.local.InboxDensity::label, onSelect = viewModel::setInboxDensity)

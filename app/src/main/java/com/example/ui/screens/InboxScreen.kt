@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import com.example.ui.components.QuietBoxSearch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -280,7 +282,7 @@ fun InboxScreen(
                 TextButton(onClick = {
                     activeMessageId = null
                     deleteIds = listOf(activeMessage.id)
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.audit_trash)) }
             },
             dismissButton = { TextButton(onClick = { activeMessageId = null }) { Text("Close") } }
         )
@@ -289,14 +291,14 @@ fun InboxScreen(
     if (deleteIds.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { deleteIds = emptyList() },
-            title = { Text("Delete ${deleteIds.size} SMS from your phone?") },
-            text = { Text("These SMS will be removed from your phone after 5 minutes. You can restore them in Cleanup before then.") },
+            title = { Text(stringResource(R.string.audit_trash_title, deleteIds.size)) },
+            text = { Text(stringResource(R.string.audit_trash_recover)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDeleteMessages(deleteIds)
                     deleteIds = emptyList()
                     closeSelection()
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.audit_trash)) }
             },
             dismissButton = { TextButton(onClick = { deleteIds = emptyList() }) { Text("Cancel") } }
         )

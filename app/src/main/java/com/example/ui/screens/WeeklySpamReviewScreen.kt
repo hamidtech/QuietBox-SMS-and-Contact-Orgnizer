@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
@@ -66,6 +71,7 @@ internal fun WeeklySpamReviewScreen(
     var action by remember { mutableStateOf<WeeklySpamReview.Action?>(null) }
     var category by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var actionsOpen by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
@@ -97,16 +103,29 @@ internal fun WeeklySpamReviewScreen(
                         }) {
                             Text(stringResource(if (allSelected) R.string.weekly_clear_selection else R.string.weekly_select_all))
                         }
-                    }
-                    if (targets.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        WeeklySpamReview.Action.entries.forEach { option ->
-                            TextButton(onClick = { action = option; category = null }, enabled = !busy) {
-                                Text(stringResource(option.label()))
+                        if (targets.isNotEmpty()) Box {
+                            TextButton(enabled = !busy, onClick = { actionsOpen = true }) {
+                                Text(stringResource(R.string.audit_review_actions))
+                            }
+                            DropdownMenu(expanded = actionsOpen, onDismissRequest = { actionsOpen = false }) {
+                                WeeklySpamReview.Action.entries.forEach { option ->
+                                    DropdownMenuItem(text = { Text(stringResource(option.label())) }, onClick = {
+                                        actionsOpen = false
+                                        action = option
+                                        category = null
+                                    })
+                                }
                             }
                         }
                     }
+
                 }
             }
+        }
+        result?.let { count ->
+            Text(if (count < 0) stringResource(R.string.audit_review_error) else stringResource(R.string.weekly_completed, count),
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodySmall)
         }
         HorizontalDivider()
         LazyColumn(
@@ -114,7 +133,6 @@ internal fun WeeklySpamReviewScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            result?.let { count -> item(key = "result") { Text(stringResource(R.string.weekly_completed, count)) } }
             if (groups.isEmpty()) item(key = "empty") { Text(stringResource(R.string.weekly_empty)) }
             groups.forEach { (key, messages) ->
                 item(key = "sender:$key") {
@@ -184,7 +202,7 @@ internal fun WeeklySpamReviewScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.weekly_preview, targets.size))
                     if (selectedAction == WeeklySpamReview.Action.CATEGORIZE) {
-                        LazyColumn(Modifier.heightIn(max = 220.dp)) {
+                        LazyColumn(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.35f).dp)) {
                             items(categories, key = { it.id }) { item ->
                                 TextButton(onClick = { category = item.id }) {
                                     Text(if (category == item.id) "✓ " + item.name else item.name)
@@ -199,6 +217,7 @@ internal fun WeeklySpamReviewScreen(
                     enabled = targets.isNotEmpty() && (selectedAction != WeeklySpamReview.Action.CATEGORIZE || category != null),
                     onClick = {
                         action = null
+                        result = null
                         busy = true
                         val chosenCategory = category
                         scope.launch {
@@ -208,7 +227,7 @@ internal fun WeeklySpamReviewScreen(
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (_: Exception) {
-                                result = 0
+                                result = -1
                             } finally {
                                 busy = false
                             }

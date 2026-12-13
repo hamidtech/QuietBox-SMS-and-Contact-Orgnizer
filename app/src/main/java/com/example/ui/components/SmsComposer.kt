@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import androidx.compose.foundation.horizontalScroll
@@ -137,7 +138,7 @@ fun SmsComposer(
     onSendGroup: (List<String>, String, Int?, Boolean, (Set<String>) -> Unit) -> Unit,
     sending: Boolean,
     error: String?,
-    options: ChatOptions,
+    requestedOptions: ChatOptions,
     defaultSearch: SearchMatch,
     starred: Set<Long>,
     onVisibleMessages: (Set<Long>) -> Unit,
@@ -164,6 +165,8 @@ fun SmsComposer(
     onFocusConsumed: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    val motionEnabled = rememberQuietBoxMotionEnabled()
+    val options = if (motionEnabled) requestedOptions else requestedOptions.copy(messageMotion = false, reactionMotion = false)
     val recipient = initialRecipient.ifBlank { newDraftRecipient }
     var keepGroup by rememberSaveable { mutableStateOf(false) }
     var pickRecipients by rememberSaveable { mutableStateOf(false) }
@@ -568,7 +571,7 @@ fun SmsComposer(
     Surface(Modifier.fillMaxSize(), color = colors.surface) {
         Box {
         ChatWallpaperBackground(options, Modifier.matchParentSize())
-        Column {
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth().fillMaxHeight()) {
             if (selecting) {
                 MessageSelectionToolbar(selectedRows.size, selectedRows.isNotEmpty() &&
                     selectedRows.all { it.id in starred },
@@ -1059,7 +1062,7 @@ fun SmsComposer(
                                 contentColor = if (canSend) colors.onPrimary else colors.onSurfaceVariant
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send SMS")
+                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.audit_send_sms))
                                 }
                             }
                             PopupScheduleButton(showSchedule, colors, onDismiss = { showSchedule = false }) {
@@ -1072,7 +1075,7 @@ fun SmsComposer(
                 if (body.isNotBlank() && (smsLength[0] > 1 || smsLength[2] <= 20)) Text("${smsLength[1]} units · ${smsLength[2]} remaining · ${smsLength[0]} SMS",
                     Modifier.padding(start = 68.dp, bottom = 4.dp), style = MaterialTheme.typography.labelSmall)
             } else if (!searchOpen) {
-                Text("This sender cannot receive replies.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.audit_no_reply), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
         }
@@ -1147,12 +1150,13 @@ private fun MessageBubble(
         !incoming -> "Sending"
         else -> ""
     }
+    val messageMenuFocus = remember { FocusRequester() }
     var showMenu by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
     var showSelectableText by remember { mutableStateOf(false) }
     if (showSelectableText) AlertDialog(
         onDismissRequest = { showSelectableText = false },
-        title = { Text("Select text") },
+        title = { Text(stringResource(R.string.audit_select_text)) },
         text = {
             val clipboard = LocalClipboard.current
             val smsClipboard = remember(clipboard) {
@@ -1278,7 +1282,11 @@ private fun MessageBubble(
                     else SmsBodyText(reply?.message ?: message.body, highlights)
                 }
             }
-                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false; showLines = false }) {
+                DropdownMenu(expanded = showMenu, onDismissRequest = {
+                    showMenu = false
+                    showLines = false
+                    if (!selectionActive) messageMenuFocus.requestFocus()
+                }) {
                     if (onRetry != null && (message.isFailed || sendUnknown)) {
                         DropdownMenuItem(text = { Text("Retry", color = colors.error) }, onClick = {
                             showMenu = false; retryLine = null; confirmRetry = true
@@ -1290,35 +1298,35 @@ private fun MessageBubble(
                             })
                         }
                     }
-                    DropdownMenuItem(text = { Text("Select messages") }, onClick = { showMenu = false; onSelect() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.audit_select_messages)) }, onClick = { showMenu = false; onSelect() })
                     onAssignCategory?.let { assign ->
                         DropdownMenuItem(text = { Text(stringResource(R.string.qb_message_category)) },
                             onClick = { showMenu = false; assign() })
                     }
-                    DropdownMenuItem(text = { Text("Copy text") }, onClick = { showMenu = false; onCopy(message.body) })
-                    DropdownMenuItem(text = { Text("Select text") }, onClick = { showMenu = false; showSelectableText = true })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.audit_copy_text)) }, onClick = { showMenu = false; onCopy(message.body) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.audit_select_text)) }, onClick = { showMenu = false; showSelectableText = true })
                     val otp = VerificationCode.find(message.body)
                     if (otp != null) {
-                        DropdownMenuItem(text = { Text("Copy code") }, onClick = { showMenu = false; onCopy(otp) })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_notif_copy)) }, onClick = { showMenu = false; onCopy(otp) })
                     }
-                    if (onQuote != null && DeviceSms.canSendTo(message.address)) DropdownMenuItem(text = { Text("Reply with quote") }, onClick = { showMenu = false; onQuote() })
-                    DropdownMenuItem(text = { Text("Forward") }, onClick = { showMenu = false; onForward() })
-                    DropdownMenuItem(text = { Text(if (isStarred) "Unstar" else "Star") }, onClick = { showMenu = false; onStar() })
+                    if (onQuote != null && DeviceSms.canSendTo(message.address)) DropdownMenuItem(text = { Text(stringResource(R.string.audit_reply_quote)) }, onClick = { showMenu = false; onQuote() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.audit_forward)) }, onClick = { showMenu = false; onForward() })
+                    DropdownMenuItem(text = { Text(stringResource(if (isStarred) R.string.audit_unstar else R.string.audit_star)) }, onClick = { showMenu = false; onStar() })
                     if (showMenu && onSpamCandidate != null) {
                         val context = LocalContext.current
                         val eligible by produceState(false, message.address) {
                             value = com.example.data.sms.SpamCandidateWorkflow.isEligible(context, message.address)
                         }
                         if (eligible) DropdownMenuItem(
-                            text = { Text("Spam candidate") }, onClick = { showMenu = false; onSpamCandidate() }
+                            text = { Text(stringResource(R.string.audit_spam_candidate)) }, onClick = { showMenu = false; onSpamCandidate() }
                         )
                     }
                     if (onRestore != null) DropdownMenuItem(
-                        text = { Text("Restore from Spam") }, onClick = { showMenu = false; onRestore() }
+                        text = { Text(stringResource(R.string.audit_restore_spam)) }, onClick = { showMenu = false; onRestore() }
                     )
-                    DropdownMenuItem(text = { Text("Move to trash", color = colors.error) }, onClick = { showMenu = false; onDelete() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.audit_trash), color = colors.error) }, onClick = { showMenu = false; onDelete() })
                     HorizontalDivider()
-                    DropdownMenuItem(text = { Text("Message details") }, onClick = { showMenu = false; showDetails = true })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.audit_message_details)) }, onClick = { showMenu = false; showDetails = true })
                     }
                 }
                 if (incoming && !selectionActive) MessageQuickActions(onReact)
@@ -1350,11 +1358,12 @@ private fun MessageBubble(
             ) {
                 Text(
                     if (message.address.isNotBlank()) "${android.text.BidiFormatter.getInstance().unicodeWrap(options.messageMetadata.displayAddress(message.address))} · $time" else time,
-                    style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant
+                    style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
+                    color = colors.onSurfaceVariant
                 )
                 if (isStarred) Text("★", Modifier.semantics { contentDescription = "Starred" }, color = colors.primary)
                 when (status) {
-                    "Failed" -> IconButton(onClick = { showMenu = true }, modifier = Modifier.size(40.dp)) {
+                    "Failed" -> IconButton(onClick = { showMenu = true }, modifier = Modifier.size(48.dp).focusRequester(messageMenuFocus)) {
                         Icon(Icons.Default.Close, "Failed", Modifier.size(16.dp), tint = colors.error)
                     }
                     "Sent", "Delivered" -> Icon(
@@ -1363,6 +1372,11 @@ private fun MessageBubble(
                     )
                     "" -> Unit
                     else -> Text(status, style = MaterialTheme.typography.labelSmall)
+                }
+                if (!selectionActive && status != "Failed") IconButton(
+                    onClick = { showMenu = true }, modifier = Modifier.focusRequester(messageMenuFocus)
+                ) {
+                    Icon(Icons.Default.MoreVert, stringResource(R.string.audit_message_options), Modifier.size(16.dp))
                 }
             }
         }
@@ -1464,7 +1478,7 @@ private fun SmsMessageDetails(
             "Delivery report received" to format(message.deliveredAtMillis.takeIf { message.isDelivered }),
             "Status" to status, "SIM" to (sim ?: unavailable))
     }
-    AlertDialog(onDismissRequest = onClose, title = { Text("Message details") }, text = {
+    AlertDialog(onDismissRequest = onClose, title = { Text(stringResource(R.string.audit_message_details)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val emoji = reaction?.let { SmsReaction.preview(it.body)?.first }
             val reactionTime = if (reaction?.isIncoming == true) reaction.dateMillis else reaction?.sentAtMillis
@@ -1513,7 +1527,7 @@ private fun MessageSelectionToolbar(count: Int, allStarred: Boolean, onClose: ()
         Box {
             TextButton(onClick = { more = true }) { Text("More") }
             DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
-                DropdownMenuItem(text = { Text("Forward") }, onClick = { more = false; onForward() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.audit_forward)) }, onClick = { more = false; onForward() })
                 DropdownMenuItem(text = { Text("Share") }, onClick = { more = false; onShare() })
                 DropdownMenuItem(text = { Text("Move to Trash", color = MaterialTheme.colorScheme.error) },
                     onClick = { more = false; onDelete() })

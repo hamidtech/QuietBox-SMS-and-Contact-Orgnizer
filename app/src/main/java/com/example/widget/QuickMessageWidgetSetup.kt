@@ -76,17 +76,17 @@ class QuickMessageWidgetSetup : ComponentActivity() {
                     Surface(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Quick Message widget", style = MaterialTheme.typography.headlineSmall)
-                            Text("Pick an exact recipient. The widget opens the conversation; it never sends a message.")
+                            Text(stringResource(R.string.audit_widget_title), style = MaterialTheme.typography.headlineSmall)
+                            Text(stringResource(R.string.audit_widget_explanation))
                             if (changed) Text(stringResource(R.string.qb_widget_contact_changed))
-                            OutlinedTextField(number, { number = it; contactId = null }, label = { Text("Phone number") }, singleLine = true,
+                            OutlinedTextField(number, { number = it; contactId = null }, label = { Text(stringResource(R.string.audit_widget_number)) }, singleLine = true,
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone))
-                            OutlinedTextField(name, { name = it.take(80) }, label = { Text("Widget name (optional)") }, singleLine = true)
+                            OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.audit_widget_name)) }, singleLine = true)
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Checkbox(privateLabel, { privateLabel = it })
                                 Text(stringResource(R.string.qb_widget_hide_recipient))
                             }
-                            TextButton(onClick = { permission.launch(Manifest.permission.READ_CONTACTS) }) { Text("Load favorite contacts") }
+                            TextButton(onClick = { permission.launch(Manifest.permission.READ_CONTACTS) }) { Text(stringResource(R.string.audit_widget_favorites)) }
                             LazyColumn(Modifier.weight(1f)) {
                                 items(favorites) { contact ->
                                     contact.phones.distinct().filter(DeviceSms::canSendTo).forEach { phone ->
@@ -113,12 +113,12 @@ class QuickMessageWidgetSetup : ComponentActivity() {
                                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                         throw cancelled
                                     } catch (_: RuntimeException) {
-                                        error = "Could not configure this widget."
+                                        error = getString(R.string.audit_widget_error)
                                         saving = false
                                     }
                                 }
-                            }) { Text("Add widget") }
-                            TextButton(onClick = { finish() }) { Text("Cancel") }
+                            }) { Text(stringResource(R.string.audit_widget_add)) }
+                            TextButton(onClick = { finish() }) { Text(stringResource(R.string.tutorial_cancel)) }
                         }
                     }
                 }

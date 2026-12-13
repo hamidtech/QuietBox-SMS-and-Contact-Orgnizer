@@ -1,5 +1,10 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
@@ -47,29 +52,29 @@ class NotificationDeleteActivity : ComponentActivity() {
                             val count = stageNotificationDeletes(this@NotificationDeleteActivity,
                                 if (all) snapshot else listOf(snapshot.last()))
                             if (count > 0) finish()
-                            else error = "No matching messages remain."
+                            else error = getString(R.string.audit_trash_no_matches)
                         } catch (e: Exception) {
                             if (e is CancellationException) throw e
-                            error = "Could not move messages to Trash."
+                            error = getString(R.string.audit_trash_error)
                         } finally { busy = false }
                     }
                 }
                 AlertDialog(
                     onDismissRequest = { if (!busy) finish() },
-                    title = { Text("Move messages to Trash") },
-                    text = { Column {
-                        Text(if (snapshot.size == 1) "Move this SMS to Trash? You can restore it within five minutes."
-                            else "Delete the latest SMS or all ${snapshot.size} messages shown in this notification? You can restore them within five minutes.")
+                    title = { Text(stringResource(R.string.audit_trash)) },
+                    text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Text(if (snapshot.size == 1) stringResource(R.string.audit_trash_recover)
+                            else stringResource(R.string.audit_trash_scope, snapshot.size))
                         error?.let { Text(it) }
                     } },
                     confirmButton = { Button(enabled = !busy, onClick = { stage(true) }) {
-                        Text(if (snapshot.size == 1) "Delete" else "Delete all ${snapshot.size}")
+                        Text(if (snapshot.size == 1) stringResource(R.string.audit_trash) else stringResource(R.string.audit_trash_all, snapshot.size))
                     } },
                     dismissButton = { Column {
                         if (snapshot.size > 1) {
-                            TextButton(enabled = !busy, onClick = { stage(false) }) { Text("Delete latest") }
+                            TextButton(enabled = !busy, onClick = { stage(false) }) { Text(stringResource(R.string.audit_trash_latest)) }
                         }
-                        TextButton(enabled = !busy, onClick = { finish() }) { Text("Cancel") }
+                        TextButton(enabled = !busy, onClick = { finish() }) { Text(stringResource(R.string.tutorial_cancel)) }
                     } }
                 )
                 }

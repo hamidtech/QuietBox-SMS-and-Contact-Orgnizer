@@ -162,6 +162,12 @@ internal fun chatOutgoingColor(options: ChatOptions): Color {
 }
 
 @Composable
-internal fun chatOutgoingInk(options: ChatOptions): Color =
-    if (options.bubbleTone == ChatBubbleTone.THEME) MaterialTheme.colorScheme.onPrimaryContainer
-    else if (chatOutgoingColor(options).luminance() > .45f) Color(0xff192028) else Color(0xfff1f4f8)
+internal fun chatOutgoingInk(options: ChatOptions): Color {
+    val background = chatOutgoingColor(options).luminance()
+    val preferred = if (options.bubbleTone == ChatBubbleTone.THEME) MaterialTheme.colorScheme.onPrimaryContainer
+        else if (background > .45f) Color(0xff192028) else Color(0xfff1f4f8)
+    val foreground = preferred.luminance()
+    val ratio = (maxOf(background, foreground) + .05f) / (minOf(background, foreground) + .05f)
+    if (ratio >= 4.5f) return preferred
+    return if ((background + .05f) / .05f >= 1.05f / (background + .05f)) Color.Black else Color.White
+}

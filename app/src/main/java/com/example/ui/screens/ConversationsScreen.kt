@@ -1,5 +1,11 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.platform.LocalDensity
+import com.example.ui.components.rememberQuietBoxMotionEnabled
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextAlign
 import com.example.ui.components.BackIconButton
 import com.example.ui.components.QuietBoxArtwork
 import com.example.ui.components.QuietBoxSearch
@@ -166,7 +172,11 @@ fun ConversationsScreen(
         filter = filter.copy(query = "")
     }
     BackHandler(searchOpen) { closeSearch() }
+    val widthDp = LocalConfiguration.current.screenWidthDp
+    val compactToolbar = widthDp < 400 || (LocalDensity.current.fontScale > 1.3f && widthDp < 540)
+    var toolbarMenu by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val motionEnabled = rememberQuietBoxMotionEnabled()
     var scrollRequest by remember { mutableIntStateOf(0) }
     var animateScrollToTop by remember { mutableStateOf(false) }
     var explorerOpen by rememberSaveable { mutableStateOf(false) }
@@ -322,7 +332,7 @@ fun ConversationsScreen(
     }
     LaunchedEffect(scrollRequest, previews != null) {
         if (scrollRequest > 0 && previews != null) {
-            if (animateScrollToTop) listState.animateScrollToItem(0) else listState.scrollToItem(0)
+            if (animateScrollToTop && motionEnabled) listState.animateScrollToItem(0) else listState.scrollToItem(0)
             animateScrollToTop = false
             scrollRequest = 0
         }
@@ -348,7 +358,10 @@ fun ConversationsScreen(
         val ranked = results ?: return@LaunchedEffect
         if (ranked.filter != request || pinnedKey !in ranked.pinned) return@LaunchedEffect
         val position = ranked.rows.indexOfFirst { it.key == pinnedKey }
-        if (position >= 0) listState.animateScrollToItem(unmatchedDrafts.size + position)
+        if (position >= 0) {
+            val itemIndex = unmatchedDrafts.size + position
+            if (motionEnabled) listState.animateScrollToItem(itemIndex) else listState.scrollToItem(itemIndex)
+        }
         pendingPinnedConversation = null
     }
     val smartCounts by produceState(emptyMap<String, CategoryCount>(), smartOpen, index, hierarchy, organization,
@@ -491,16 +504,38 @@ fun ConversationsScreen(
                                 ))
                             }
                         }
-                        IconButton(onClick = onCleanup) {
-                            Icon(painterResource(R.drawable.qb_feature_cleanup), contentDescription = stringResource(R.string.qb_cleanup))
-                        }
-                        IconButton(onClick = { onOpenChat("", false) }) {
-                            Icon(Icons.Default.Add, contentDescription = "New message")
+                        if (!compactToolbar) {
+                            IconButton(onClick = onCleanup) {
+                                Icon(painterResource(R.drawable.qb_feature_cleanup), contentDescription = stringResource(R.string.qb_cleanup))
+                            }
+                            IconButton(onClick = { onOpenChat("", false) }) {
+                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.audit_new_message))
+                            }
                         }
                     }
                 }
                 if (categoryInbox == null) {
-                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
+                    if (!compactToolbar || !canRead || !isDefault) {
+                        IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, stringResource(R.string.qb_settings)) }
+                    } else Box {
+                        IconButton(onClick = { toolbarMenu = true }) {
+                            Icon(Icons.Default.MoreVert, stringResource(R.string.audit_inbox_more))
+                        }
+                        DropdownMenu(expanded = toolbarMenu, onDismissRequest = { toolbarMenu = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.audit_new_message)) }, onClick = {
+                                toolbarMenu = false
+                                onOpenChat("", false)
+                            })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.qb_cleanup)) }, onClick = {
+                                toolbarMenu = false
+                                onCleanup()
+                            })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.qb_settings)) }, onClick = {
+                                toolbarMenu = false
+                                onSettings()
+                            })
+                        }
+                    }
                 }
             }
         )
@@ -658,9 +693,9 @@ fun ConversationsScreen(
             LazyColumn(Modifier.fillMaxWidth(), state = listState) {
                 items(unmatchedDrafts.entries.toList(), key = { "draft:" + it.key }) { (address, draft) ->
                     ListItem(
-                        headlineContent = { Text(address) },
+                        headlineContent = { Text(androidx.core.text.BidiFormatter.getInstance().unicodeWrap(address) ?: address) },
                         supportingContent = {
-                            Text("Draft · $draft", color = MaterialTheme.colorScheme.primary,
+                            Text(stringResource(R.string.audit_draft_line, draft), color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         },
                         modifier = Modifier.combinedClickable(enabled = !selecting, onClick = { onOpenChat(address, false) })
@@ -681,6 +716,7 @@ fun ConversationsScreen(
                         false
                     })
                     var touch by remember(preview.key) { mutableStateOf(Offset.Zero) }
+                    val menuFocus = remember(preview.key) { FocusRequester() }
                     Box {
                     SwipeToDismissBox(
                         state = state,
@@ -709,7 +745,7 @@ fun ConversationsScreen(
                         }
                     ) {
                     Row(
-                        Modifier.animateItem().fillMaxWidth().background(MaterialTheme.colorScheme.surface).then(
+                        Modifier.then(if (motionEnabled) Modifier.animateItem() else Modifier).fillMaxWidth().background(MaterialTheme.colorScheme.surface).then(
                             if (selecting && !spamView) Modifier.toggleable(
                                 value = preview.key in selected, role = Role.Checkbox, onValueChange = { toggle(preview) }
                             ) else Modifier.pointerInput(preview.key) {
@@ -718,7 +754,7 @@ fun ConversationsScreen(
                                 enabled = previews != null,
                                 onClick = { if (!selecting) onOpenChat(preview.address, spamView) },
                                 onLongClick = { if (!selecting) menuKey = preview.key },
-                                onLongClickLabel = "Conversation options"
+                                onLongClickLabel = stringResource(R.string.audit_conversation_options)
                             )
                         )
                             .heightIn(min = 48.dp)
@@ -734,7 +770,7 @@ fun ConversationsScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(preview.name, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.titleSmall.copy(textDirection = com.example.ui.components.contactTextDirection(preview.name),
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Left),
+                                        textAlign = TextAlign.Start),
                                     fontWeight = if (preview.unread) FontWeight.Bold else FontWeight.Medium)
                                 if (preview.key in organization.pinned) Icon(Icons.Default.PushPin, "Pinned",
                                     Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
@@ -760,25 +796,35 @@ fun ConversationsScreen(
                                 else -> preview.body
                             }
                             Text(snippet.lineSequence().joinToString(" "), maxLines = 1,
-                                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+                                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                                 color = if (draft.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
                         }
+                        val unreadLabel = stringResource(R.string.audit_unread_count, preview.unreadCount)
                         Column(Modifier.align(Alignment.Bottom), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (preview.unread) Badge(
                                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.semantics { contentDescription = "${preview.unreadCount} unread messages" }
+                                modifier = Modifier.semantics { contentDescription = unreadLabel }
                             ) { Text(preview.unreadCount.toString()) }
                             Text(android.text.format.DateUtils.getRelativeTimeSpanString(
                                 preview.time, maxOf(minute * 60_000, System.currentTimeMillis()), android.text.format.DateUtils.MINUTE_IN_MILLIS
                             ).toString(), style = MaterialTheme.typography.labelSmall)
+                        }
+                        if (!selecting) IconButton(
+                            modifier = Modifier.focusRequester(menuFocus),
+                            onClick = { touch = Offset.Zero; menuKey = preview.key }
+                        ) {
+                            Icon(Icons.Default.MoreVert, stringResource(R.string.audit_conversation_options))
                         }
                     }
                     }
                     if (menuKey == preview.key) {
                         val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.roundToPx() }
                         val position = remember(touch, margin) { ConversationPopupPosition(touch, margin) }
-                        Popup(position, onDismissRequest = { menuKey = null }, properties = PopupProperties(focusable = true)) {
+                        Popup(position, onDismissRequest = {
+                            menuKey = null
+                            menuFocus.requestFocus()
+                        }, properties = PopupProperties(focusable = true)) {
                             Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 4.dp, shadowElevation = 6.dp) {
                                 Column(Modifier.widthIn(min = 160.dp, max = 320.dp).heightIn(max = 440.dp)
                                     .verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
@@ -815,9 +861,9 @@ fun ConversationsScreen(
                                     }
                                     addAction("Select conversations", Icons.Default.Checklist) { selecting = true; toggle(preview) }
                                     addAction("Move to category", Icons.Default.Label) { moveAddresses = listOf(preview.address) }
-                                    addAction("Delete…", Icons.Default.DeleteOutline) { trashAddresses = listOf(preview.address) }
-                                    if (preview.unread) addAction("Mark read", Icons.Default.Done) { onRead(preview.address) }
-                                    else addAction("Mark unread", Icons.Default.MarkEmailUnread) { onUnread(preview.address) }
+                                    addAction(context.getString(R.string.audit_trash), Icons.Default.DeleteOutline) { trashAddresses = listOf(preview.address) }
+                                    if (preview.unread) addAction(context.getString(R.string.audit_mark_read), Icons.Default.Done) { onRead(preview.address) }
+                                    else addAction(context.getString(R.string.audit_mark_unread), Icons.Default.MarkEmailUnread) { onUnread(preview.address) }
                                 }
                                 if (iconMenus) {
                                     Row(Modifier.widthIn(max = 288.dp).horizontalScroll(rememberScrollState())) {
@@ -842,16 +888,16 @@ fun ConversationsScreen(
     }
     trashAddresses?.let { addresses ->
         var wholeHistory by remember(addresses) { mutableStateOf(false) }
-        AlertDialog(onDismissRequest = { trashAddresses = null }, title = { Text("Move to Trash") },
+        AlertDialog(onDismissRequest = { trashAddresses = null }, title = { Text(stringResource(R.string.audit_trash)) },
             text = {
                 Column {
-                    Text("${addresses.size} conversations selected. Undo is available for five minutes.")
+                    Text(stringResource(R.string.audit_selected_trash, addresses.size))
                     Row(
                         Modifier.toggleable(value = wholeHistory, role = Role.Checkbox, onValueChange = { wholeHistory = it }),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(wholeHistory, onCheckedChange = null)
-                        Text("Include the whole conversation history")
+                        Text(stringResource(R.string.audit_trash_history_option))
                     }
                 }
             },
@@ -859,7 +905,7 @@ fun ConversationsScreen(
                 trashAddresses = null
                 clearSelection()
                 onDelete(addresses, wholeHistory)
-            }) { Text(if (wholeHistory) "Move entire history to Trash" else "Move latest messages to Trash") } },
+            }) { Text(stringResource(if (wholeHistory) R.string.audit_trash_history else R.string.audit_trash_latest_messages)) } },
             dismissButton = { TextButton(onClick = { trashAddresses = null }) { Text("Cancel") } }
         )
     }

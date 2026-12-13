@@ -118,7 +118,7 @@ fun CategoryNotificationSettings(taxonomy: CategoryTaxonomy, initialCategoryId: 
                     if (matches.isEmpty()) {
                         Text(stringResource(R.string.qb_sms_policy_no_results))
                     }
-                    LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                    LazyColumn(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.35f).dp)) {
                         items(matches, key = { (node, _) -> node.id }) { (node, path) ->
                             SettingsLink(node.localizedName(), path.ifEmpty { null }, categoryFeatureIcon(node.id)) {
                                 editingId = node.id
@@ -152,7 +152,7 @@ fun CategoryNotificationSettings(taxonomy: CategoryTaxonomy, initialCategoryId: 
             onDismissRequest = { choosingIntent = false },
             title = { Text(stringResource(R.string.qb_sms_policy_intents)) },
             text = {
-                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                LazyColumn(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.35f).dp)) {
                     items(taxonomy.supportedIntents.sorted(), key = { it }) { intent ->
                         SettingsLink(intent, vector = Icons.Outlined.Label) {
                             choosingIntent = false

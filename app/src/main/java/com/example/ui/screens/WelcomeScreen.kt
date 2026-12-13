@@ -1,12 +1,9 @@
 package com.example.ui.screens
 
 import com.example.ui.components.BackIconButton
+import com.example.ui.components.rememberQuietBoxMotionEnabled
 import com.example.ui.components.QuietBoxArtwork
 import com.example.ui.components.categoryFeatureIcon
-import android.animation.ValueAnimator
-import android.content.Context
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.RawRes
@@ -66,8 +63,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
@@ -147,9 +142,7 @@ internal fun WelcomeScreen(finishing: Boolean, onTryTutorial: (() -> Unit)? = nu
     val features = WelcomeFeature.entries
     val pager = rememberPagerState { features.size }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var allowsMotion by remember { mutableStateOf(systemAllowsMotion(context)) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { allowsMotion = systemAllowsMotion(context) }
+    val allowsMotion = rememberQuietBoxMotionEnabled()
     val lastPage = pager.currentPage == features.lastIndex
     fun moveTo(index: Int) {
         if (finishing || pager.isScrollInProgress || index !in features.indices) return
@@ -339,7 +332,3 @@ private fun WelcomeIllustration(feature: WelcomeFeature, playing: Boolean) {
         )
     }
 }
-
-private fun systemAllowsMotion(context: Context): Boolean =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ValueAnimator.areAnimatorsEnabled()
-    else Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f

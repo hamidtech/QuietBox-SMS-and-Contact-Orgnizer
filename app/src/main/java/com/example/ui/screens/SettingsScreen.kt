@@ -288,7 +288,10 @@ fun NotificationSettings(enabled: Boolean, hasPermission: Boolean, onToggle: (Bo
     fun updatePresentation(change: (com.example.domain.SmsNotificationPresentation) -> com.example.domain.SmsNotificationPresentation) {
         scope.launch {
             repo.updateNotificationPolicies { it.copy(presentation = change(it.presentation)) }
-            com.example.util.LocalNotificationHelper(context).refreshPresentation(repo.notificationPolicies.first().presentation)
+            val presentation = repo.notificationPolicies.first().presentation
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.example.util.LocalNotificationHelper(context.applicationContext).refreshPresentation(presentation)
+            }
         }
     }
     SettingToggle(stringResource(R.string.qb_notification_lock_screen_sender),

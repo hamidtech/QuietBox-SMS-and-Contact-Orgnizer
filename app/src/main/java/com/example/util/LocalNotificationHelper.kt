@@ -353,7 +353,7 @@ class LocalNotificationHelper(private val context: Context) {
 
         val deviceLocked = context.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked
         message.addAction(NotificationCompat.Action.Builder(
-            0, "Read",
+            0, context.getString(R.string.audit_notif_read),
             smsAction(latest.id, latest.date, ACTION_MARK_SMS_READ)
         ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
             .setAuthenticationRequired(deviceLocked).setShowsUserInterface(false).build())
@@ -364,14 +364,14 @@ class LocalNotificationHelper(private val context: Context) {
                 entries.map { com.example.data.sms.ReadTarget(it.id, it.address, it.date) }),
             PendingIntent.FLAG_IMMUTABLE)
         else smsAction(latest.id, latest.date, ACTION_DELETE_SMS)
-        message.addAction(NotificationCompat.Action.Builder(0, "Delete", deleteIntent)
+        message.addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.audit_notif_delete), deleteIntent)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_DELETE)
             .setAuthenticationRequired(groupedDelete || deviceLocked).setShowsUserInterface(groupedDelete).build())
 
         val canCopyCode = latest.verificationCode && !appLocked && policy.preview != false
         if (canCopyCode) {
             message.addAction(NotificationCompat.Action.Builder(
-                0, "Copy code", smsAction(latest.id, latest.date, ACTION_COPY_SMS_OTP)
+                0, context.getString(R.string.audit_notif_copy), smsAction(latest.id, latest.date, ACTION_COPY_SMS_OTP)
             ).setAuthenticationRequired(deviceLocked).setShowsUserInterface(false).build())
         }
 
@@ -379,14 +379,14 @@ class LocalNotificationHelper(private val context: Context) {
             val candidate = PendingIntent.getActivity(
                 context, 0, SpamCandidateActivity.intent(context, latest.id, receivedAt = latest.date), PendingIntent.FLAG_IMMUTABLE
             )
-            message.addAction(NotificationCompat.Action.Builder(0, "Spam", candidate)
+            message.addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.audit_notif_spam), candidate)
                 .setAuthenticationRequired(true).setShowsUserInterface(true).build())
         }
 
         if (!canCopyCode && !appLocked && DeviceSms.canSendTo(latest.address)) {
-            val input = RemoteInput.Builder(REPLY_TEXT).setLabel("Reply by SMS").build()
+            val input = RemoteInput.Builder(REPLY_TEXT).setLabel(context.getString(R.string.audit_notif_reply_prompt)).build()
             message.addAction(NotificationCompat.Action.Builder(
-                0, "Reply", smsAction(latest.id, latest.date, ACTION_REPLY_SMS, reply = true)
+                0, context.getString(R.string.audit_notif_reply), smsAction(latest.id, latest.date, ACTION_REPLY_SMS, reply = true)
             ).addRemoteInput(input)
                 .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
                 .setShowsUserInterface(false)
@@ -447,9 +447,11 @@ class LocalNotificationHelper(private val context: Context) {
     fun refreshPresentation(presentation: SmsNotificationPresentation) = synchronized(smsLock) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.activeNotifications.filter { it.tag?.startsWith(SMS_TAG_PREFIX) == true }.forEach { active ->
+            val entries = notificationEntries(active.notification)
+            val address = entries.lastOrNull()?.address ?: return@forEach
             postConversation(active.tag, existingSmsChannel(active.notification) ?: CHANNEL_SMS,
-                notificationEntries(active.notification), alert = false, policy = savedPolicy(active.notification),
-                avatar = NotificationAvatar.fromExisting(context, active.notification), presentation = presentation)
+                entries, alert = false, policy = savedPolicy(active.notification),
+                avatar = NotificationAvatar.forSender(context, address), presentation = presentation)
         }
     }
 
@@ -565,7 +567,7 @@ class LocalNotificationHelper(private val context: Context) {
         if (!appLocked) {
             notice.addAction(NotificationCompat.Action.Builder(0, "Send Now",
                 action(com.example.data.sms.SmsSchedule.SEND_NOW)).setAuthenticationRequired(true).build())
-            notice.addAction(NotificationCompat.Action.Builder(0, "Delete",
+            notice.addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.audit_notif_delete),
                 action(com.example.data.sms.SmsSchedule.DELETE_OVERDUE)).setAuthenticationRequired(true).build())
         }
         try {
