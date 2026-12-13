@@ -2,6 +2,17 @@
 
 ## Unreleased — QuietBox 3.0 development
 
+### 3.0.0-alpha.2 (29)
+
+- Preview SMS access and local data handling in Welcome. Practice in an offline sample Inbox and Contacts view, or choose a guided lesson. Simulated actions stay in the practice session.
+- Use the saved contact photo when the number resolves to one contact, with the QuietBox app icon as fallback. Avoid an unnecessary authentication prompt for eligible inline notification actions while the device is unlocked. Grouped Delete still offers scope confirmation.
+- Open a floating chooser for contacts with multiple numbers. Each row offers Call, SMS and Contacts actions, and tapping the number copies it.
+- Open weekly Spam review from an Inbox toolbar badge. Keep actions visible while scrolling through selected messages. Find local SMS groups under Settings → Conversations.
+- Calculate the main Inbox badges from indexed previews and defer detailed category counts until Explorer or the move picker needs them.
+- Use a localized Back arrow without a visible label across the updated navigation controls.
+
+### Earlier 3.0 development
+
 - Keep Read and Delete first in incoming SMS notifications. The next action matches the message type and sender.
 - Apply explicit Spam and Block before urgent alerts. Add exact sender Allow and surface conflicts in rules.
 - Add on-device weekly Spam review with a 30-day first scan and explicit, scoped actions.

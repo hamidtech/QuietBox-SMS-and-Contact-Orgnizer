@@ -170,6 +170,6 @@ internal fun LocalGroupsDialog(
             if (thread.isNotEmpty()) TextButton(onClick = { onReuse(thread.first().recipients.map { it.address }) }) { Text("New SMS to group") }
             else TextButton(onClick = onClose) { Text("Done") }
         },
-        dismissButton = { if (key != null) TextButton(onClick = { key = null }) { Text("Back") } }
+        dismissButton = { if (key != null) BackIconButton(onClick = { key = null }) }
     )
 }

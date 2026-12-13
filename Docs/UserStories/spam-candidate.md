@@ -36,11 +36,11 @@ Known contacts are not candidate actions; malformed input or unavailable SMS fai
 
 ## Weekly review
 
-The weekly scan runs on the device on an approximate WorkManager schedule. It checks up to 30 days of indexed SMS initially and new eligible items since the last successful scan thereafter. The Inbox shows the count when new candidates exist. In **Settings → Spam & blocking**, the weekly review switch controls scheduled scans and **Open weekly review** also reaches items set aside with **For later**.
+The weekly scan runs on the device on an approximate WorkManager schedule. It checks up to 30 days of indexed SMS initially and new eligible items since the last successful scan thereafter. The Inbox toolbar opens the weekly review. Its compact badge shows the new-candidate count when it is above zero. In **Settings → Spam & blocking**, the weekly review switch controls scheduled scans and **Open weekly review** also reaches items set aside with **For later**.
 
-The dedicated review groups candidates by sender and shows the full text and reason. Select one or more messages, choose **Keep**, **Spam**, **Category** or **For later**, then review the count and confirm. Keep removes the item from the queue. For later retains it for deliberate review without adding it to the new-candidate count. A category assignment targets only the selected SMS. The background scan prepares suggestions without moving messages, writing to Android SMS storage or creating sender rules. Confirmed weekly actions do not create a future sender rule.
+The dedicated review groups candidates by sender and shows the full text and reason. Selection actions stay above the scrolling list. Select one or more messages, choose **Keep**, **Spam**, **Category** or **For later**, then review the count and confirm. Keep removes the item from the queue. For later retains it for deliberate review without adding it to the new-candidate count. A category assignment targets only the selected SMS. The background scan prepares suggestions without moving messages, writing to Android SMS storage or creating sender rules. Confirmed weekly actions do not create a future sender rule.
 
-Verify first and subsequent scan boundaries, empty and populated notices, skipped-item access, stale targets and Settings opt-out on Android. Physical and integrated device acceptance remains pending.
+Verify first and subsequent scan boundaries, the toolbar entry with zero and multiple candidates, selection across a long list, skipped-item access, stale targets and Settings opt-out on Android. Physical and integrated device acceptance remains pending.
 
 ## Notification eligibility (3.0, N02)
 

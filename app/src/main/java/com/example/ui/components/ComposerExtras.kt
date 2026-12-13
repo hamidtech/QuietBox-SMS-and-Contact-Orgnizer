@@ -53,6 +53,15 @@ fun openContactEditor(context: Context, contact: DeviceContact?, phone: String) 
     }
 }
 
+internal fun viewDeviceContact(context: Context, contact: DeviceContact) {
+    val uri = android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contact.id)
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+    } catch (_: android.content.ActivityNotFoundException) {
+        android.widget.Toast.makeText(context, R.string.qb_contact_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComposerExtras(

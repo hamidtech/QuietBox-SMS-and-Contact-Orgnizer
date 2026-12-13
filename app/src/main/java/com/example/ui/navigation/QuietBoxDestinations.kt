@@ -16,6 +16,9 @@ data class SettingsDetailRoute(val section: String, val categoryId: String? = nu
 data object ConversationRoute
 
 @Serializable
+data object WeeklySpamReviewRoute
+
+@Serializable
 data object SmsCleanupRoute
 
 @Serializable

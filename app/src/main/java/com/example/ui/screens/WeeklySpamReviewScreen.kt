@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,8 +17,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.example.ui.components.BackIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +42,7 @@ import com.example.domain.SmsCategory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun WeeklySpamReviewScreen(
     state: WeeklySpamReview.State,
@@ -49,39 +56,56 @@ internal fun WeeklySpamReviewScreen(
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
-    val targets = state.candidates.filter { it.message.id in selected }
-    val groups = state.candidates.groupBy { DeviceSms.numberKey(it.message.senderHandle) }
-    SettingsPage(stringResource(R.string.weekly_title), onBack = onExit) {
-        Text(stringResource(R.string.weekly_intro))
-        if (state.candidates.isEmpty()) Text(stringResource(R.string.weekly_empty))
+    val targets = remember(state.candidates, selected) { state.candidates.filter { it.message.id in selected } }
+    val groups = remember(state.candidates) { state.candidates.groupBy { DeviceSms.numberKey(it.message.senderHandle) } }
+    Column(Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text(stringResource(R.string.weekly_title)) },
+            navigationIcon = { BackIconButton(onClick = onExit) }
+        )
         if (targets.isNotEmpty()) {
-            Text(stringResource(R.string.weekly_selected, targets.size), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                WeeklySpamReview.Action.entries.forEach { option ->
-                    TextButton(onClick = { action = option; category = null }, enabled = !busy) {
-                        Text(stringResource(option.label()))
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    Text(stringResource(R.string.weekly_selected, targets.size), style = MaterialTheme.typography.titleMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        WeeklySpamReview.Action.entries.forEach { option ->
+                            TextButton(onClick = { action = option; category = null }, enabled = !busy) {
+                                Text(stringResource(option.label()))
+                            }
+                        }
                     }
                 }
             }
         }
-        result?.let { Text(stringResource(R.string.weekly_completed, it)) }
-        groups.values.forEach { items ->
-            val address = items.first().message.senderHandle
-            Text(android.text.BidiFormatter.getInstance().unicodeWrap(address), style = MaterialTheme.typography.titleMedium)
-            items.forEach { item ->
-                Card(Modifier.fillMaxWidth()) {
-                    val checked = item.message.id in selected
-                    Row(
-                        Modifier.fillMaxWidth().toggleable(checked, enabled = !busy, role = Role.Checkbox) {
-                            selected = if (it) selected + item.message.id else selected - item.message.id
-                        }.padding(12.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Checkbox(checked = checked, onCheckedChange = null, enabled = !busy)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(item.message.body)
-                            Text(stringResource(if (item.skipped) R.string.weekly_skipped else R.string.weekly_model_reason),
-                                style = MaterialTheme.typography.bodySmall)
+        HorizontalDivider()
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            result?.let { count -> item(key = "result") { Text(stringResource(R.string.weekly_completed, count)) } }
+            if (groups.isEmpty()) item(key = "empty") { Text(stringResource(R.string.weekly_empty)) }
+            groups.forEach { (key, messages) ->
+                item(key = "sender:$key") {
+                    val address = messages.first().message.senderHandle
+                    Text(android.text.BidiFormatter.getInstance().unicodeWrap(address),
+                        style = MaterialTheme.typography.titleMedium)
+                }
+                items(messages, key = { it.message.id }) { item ->
+                    Card(Modifier.fillMaxWidth()) {
+                        val checked = item.message.id in selected
+                        Row(
+                            Modifier.fillMaxWidth().toggleable(checked, enabled = !busy, role = Role.Checkbox) {
+                                selected = if (it) selected + item.message.id else selected - item.message.id
+                            }.padding(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Checkbox(checked = checked, onCheckedChange = null, enabled = !busy)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(item.message.body)
+                                Text(stringResource(if (item.skipped) R.string.weekly_skipped else R.string.weekly_model_reason),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }

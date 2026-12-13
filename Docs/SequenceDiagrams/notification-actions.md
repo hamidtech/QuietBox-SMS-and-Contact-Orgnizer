@@ -10,7 +10,7 @@ sequenceDiagram
     participant Provider as SMS Provider
     participant App as QuietBox action UI
     Note over OS,App: QuietBox supplies Read and Delete first, then Copy code, eligible Spam or Reply
-    Note over OS: Android controls visual order and visible action count
+    Note over OS: Android controls visual order and shade behavior
     User->>OS: Tap message action
     alt Quick reply permitted
         OS->>Receiver: Deliver reply and target ID
@@ -19,6 +19,9 @@ sequenceDiagram
     else Copy code permitted
         OS->>Receiver: Deliver Copy code with target identity
         Receiver->>Provider: Verify the target SMS
+    else Single-message Delete allowed inline
+        OS->>Receiver: Deliver exact message identity
+        Receiver->>Provider: Validate the message before staging
     else Grouped Delete
         OS->>App: Open exact notification snapshot for scope selection
         App-->>User: Choose latest, all displayed messages or Cancel
@@ -41,7 +44,7 @@ sequenceDiagram
     participant App as QuietBox
     participant SMS as SMS Provider
     Owner->>Shade: Read
-    Shade->>App: Send action with triggering message identity
+    Shade->>App: Deliver inline Read with exact message identity
     App->>SMS: Validate target and snapshot unread contact-number rows
     App->>SMS: Mark only verified rows read and seen
     SMS-->>App: Confirm updated read state

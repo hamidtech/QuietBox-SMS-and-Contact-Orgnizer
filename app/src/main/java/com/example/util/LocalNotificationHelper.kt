@@ -327,8 +327,8 @@ class LocalNotificationHelper(private val context: Context) {
             })
         val portrait = avatar.takeUnless { appLocked } ?: NotificationAvatar.brand(context)
         portrait?.let { message.setLargeIcon(it) }
-        val icon = portrait?.let(IconCompat::createWithAdaptiveBitmap)
-            ?: IconCompat.createWithResource(context, R.drawable.ic_quietbox_brand)
+        val icon = portrait?.let(IconCompat::createWithBitmap)
+            ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher)
         val person = Person.Builder().setName(title).setIcon(icon).build()
         val shortcut = if (appLocked) null else publishConversationShortcut(latest.address, person, icon)
         if (shortcut != null) {
@@ -351,11 +351,12 @@ class LocalNotificationHelper(private val context: Context) {
             message.setDefaults(sound or vibration)
         }
 
+        val deviceLocked = context.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked
         message.addAction(NotificationCompat.Action.Builder(
             0, "Read",
             smsAction(latest.id, latest.date, ACTION_MARK_SMS_READ)
         ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
-            .setAuthenticationRequired(true).setShowsUserInterface(false).build())
+            .setAuthenticationRequired(deviceLocked).setShowsUserInterface(false).build())
 
         val groupedDelete = entries.size > 1 || appLocked
         val deleteIntent = if (groupedDelete) PendingIntent.getActivity(context, 0,
@@ -365,13 +366,13 @@ class LocalNotificationHelper(private val context: Context) {
         else smsAction(latest.id, latest.date, ACTION_DELETE_SMS)
         message.addAction(NotificationCompat.Action.Builder(0, "Delete", deleteIntent)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_DELETE)
-            .setAuthenticationRequired(true).setShowsUserInterface(groupedDelete).build())
+            .setAuthenticationRequired(groupedDelete || deviceLocked).setShowsUserInterface(groupedDelete).build())
 
         val canCopyCode = latest.verificationCode && !appLocked && policy.preview != false
         if (canCopyCode) {
             message.addAction(NotificationCompat.Action.Builder(
                 0, "Copy code", smsAction(latest.id, latest.date, ACTION_COPY_SMS_OTP)
-            ).setAuthenticationRequired(true).setShowsUserInterface(false).build())
+            ).setAuthenticationRequired(deviceLocked).setShowsUserInterface(false).build())
         }
 
         if (latest.candidate) {

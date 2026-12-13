@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.BackIconButton
 import com.example.ui.components.QuietBoxArtwork
 import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.painterResource
@@ -69,7 +70,6 @@ import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Group
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -119,7 +119,6 @@ fun ConversationsScreen(
     contactsGranted: Boolean,
     onContactsPermission: () -> Unit,
     onCleanup: () -> Unit,
-    onGroups: () -> Unit,
     organization: ConversationOrganization,
     onFlag: (String, ConversationFlag) -> Unit,
     onMute: (String, Int?) -> Unit,
@@ -268,10 +267,12 @@ fun ConversationsScreen(
     val direction = LocalLayoutDirection.current
     val startToEnd = if (direction == LayoutDirection.Ltr) rightSwipe else leftSwipe
     val endToStart = if (direction == LayoutDirection.Ltr) leftSwipe else rightSwipe
-    val counts by produceState(emptyMap<String?, CategoryCount>(), index, hierarchy, organization.archived) {
+    val detailedCounts = explorerOpen || moveAddresses != null
+    val counts by produceState(emptyMap<String?, CategoryCount>(), index, hierarchy, organization.archived, detailedCounts) {
         value = withContext(Dispatchers.Default) {
-            index?.categoryCounts(hierarchy, organization, ArchiveScope.ACTIVE)
-                ?.mapValues { (_, count) -> CategoryCount(count.conversations, count.unread) }.orEmpty()
+            val computed = if (detailedCounts) index?.categoryCounts(hierarchy, organization, ArchiveScope.ACTIVE)
+                else index?.inboxBadgeCounts(organization.archived)
+            computed?.mapValues { (_, count) -> CategoryCount(count.conversations, count.unread) }.orEmpty()
         }
     }
     var menuKey by remember { mutableStateOf<String?>(null) }
@@ -476,8 +477,19 @@ fun ConversationsScreen(
                             Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.qbc_smart_views))
                         }
                     } else {
-                        IconButton(onClick = onGroups) {
-                            Icon(Icons.Default.Group, contentDescription = "Local SMS groups")
+                        IconButton(onClick = onOpenWeeklyReview) {
+                            BadgedBox(badge = {
+                                if (weeklyCandidateCount > 0) {
+                                    Badge {
+                                        Text(if (weeklyCandidateCount > 99) "99+" else weeklyCandidateCount.toString())
+                                    }
+                                }
+                            }) {
+                                Icon(Icons.Default.Warning, contentDescription = stringResource(
+                                    if (weeklyCandidateCount > 0) R.string.weekly_inbox_count else R.string.weekly_title,
+                                    weeklyCandidateCount
+                                ))
+                            }
                         }
                         IconButton(onClick = onCleanup) {
                             Icon(painterResource(R.drawable.qb_feature_cleanup), contentDescription = stringResource(R.string.qb_cleanup))
@@ -492,11 +504,6 @@ fun ConversationsScreen(
                 }
             }
         )
-        if (weeklyCandidateCount > 0 && categoryInbox == null && !selecting && canRead && isDefault) {
-            TextButton(onClick = onOpenWeeklyReview, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.weekly_inbox_count, weeklyCandidateCount))
-            }
-        }
         if (!canRead || !isDefault) {
             SmsAccessGuide(isDefault, { role.launch(it) }, {
                 permissions.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.SEND_SMS))
@@ -885,7 +892,7 @@ fun ConversationsScreen(
                     }
                 },
                 confirmButton = { TextButton(onClick = { applyMove(com.example.domain.CategoryScope.EXISTING) }) { Text("Move existing messages") } },
-                dismissButton = { TextButton(onClick = { moveCategory = null }) { Text("Back") } }
+                dismissButton = { BackIconButton(onClick = { moveCategory = null }) }
             )
         }
     }

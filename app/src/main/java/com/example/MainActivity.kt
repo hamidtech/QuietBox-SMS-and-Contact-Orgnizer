@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.ui.components.BackIconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwipeRight
 import androidx.compose.material.icons.outlined.SwipeLeft
@@ -120,6 +121,7 @@ import com.example.ui.navigation.FiltersRoute
 import com.example.ui.navigation.CategoryRulesRoute
 import com.example.ui.navigation.FocusRoute
 import com.example.ui.navigation.InboxRoute
+import com.example.ui.navigation.WeeklySpamReviewRoute
 import com.example.ui.navigation.InsightsRoute
 import com.example.ui.navigation.QuietBoxTopDestination
 import com.example.ui.screens.BlocklistScreen
@@ -199,7 +201,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val weeklyReview = remember(appContext) { com.example.data.sms.WeeklySpamReview(appContext) }
     val weeklyState by weeklyReview.state.collectAsStateWithLifecycle(com.example.data.sms.WeeklySpamReview.State(true))
-    var showWeeklyReview by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(weeklyReview) { weeklyReview.schedule() }
     var replayWelcome by rememberSaveable { mutableStateOf(false) }
     var replayTutorial by rememberSaveable { mutableStateOf(false) }
@@ -231,17 +232,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
             com.example.ui.screens.InteractiveTutorial(onExit = { replayTutorial = false })
-        }
-    }
-    if (showWeeklyReview) {
-        val reviewCategories by viewModel.categories.collectAsStateWithLifecycle()
-        androidx.compose.ui.window.Dialog(
-            onDismissRequest = { showWeeklyReview = false },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            com.example.ui.screens.WeeklySpamReviewScreen(weeklyState, weeklyReview, reviewCategories) {
-                showWeeklyReview = false
-            }
         }
     }
     val navController = rememberNavController()
@@ -316,7 +306,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val topLevelVisible = currentDestination?.let {
         !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>() &&
             !it.hasRoute<SettingsDetailRoute>() && !it.hasRoute<DuplicateContactsRoute>() &&
-            !it.hasRoute<CategoryRulesRoute>()
+            !it.hasRoute<CategoryRulesRoute>() && !it.hasRoute<WeeklySpamReviewRoute>()
     } ?: true
     LaunchedEffect(draftRecipient != null, smsAccess.isDefault, smsAccess.canRead) {
         if (draftRecipient != null && smsAccess.isDefault && smsAccess.canRead &&
@@ -493,7 +483,6 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 contactsGranted = contactsGranted,
                                 onContactsPermission = viewModel::onContactsPermissionUpdated,
                                 onCleanup = { navController.navigate(BlocklistRoute) },
-                                onGroups = { showGroups = true },
                                 organization = organization,
                                 onFlag = viewModel::toggleConversation,
                                 onMute = viewModel::setConversationMute,
@@ -512,10 +501,15 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 categoryNavigation = categoryNavigation,
                                 updateNavigation = viewModel::updateCategoryNavigation,
                                 weeklyCandidateCount = weeklyState.newCount.takeIf { weeklyState.enabled } ?: 0,
-                                onOpenWeeklyReview = { showWeeklyReview = true },
+                                onOpenWeeklyReview = { navController.navigate(WeeklySpamReviewRoute) { launchSingleTop = true } },
                                 density = prefs.inboxDensity,
                                 sort = prefs.inboxSort
                             )
+                        }
+                        composable<WeeklySpamReviewRoute> {
+                            com.example.ui.screens.WeeklySpamReviewScreen(weeklyState, weeklyReview, categories) {
+                                navController.popBackStack()
+                            }
                         }
                         composable<ConversationRoute> {
                             val deviceContacts by viewModel.deviceContacts.collectAsStateWithLifecycle()
@@ -600,9 +594,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                                 }
                                             },
                                             dismissButton = {
-                                                TextButton(onClick = { senderCategory = null }) {
-                                                    Text(stringResource(R.string.welcome_back))
-                                                }
+                                                BackIconButton(onClick = { senderCategory = null })
                                             }
                                         )
                                     }
@@ -696,7 +688,13 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                         SettingChoice("Inbox swipe left", prefs.inboxLeft, InboxSwipe.entries, InboxSwipe::label, Icons.Outlined.SwipeLeft) { viewModel.setInboxSwipe(true, it) }
                                         SettingChoice("Inbox swipe right", prefs.inboxRight, InboxSwipe.entries, InboxSwipe::label, Icons.Outlined.SwipeRight) { viewModel.setInboxSwipe(false, it) }
                                     }
-                                    SettingsSection.CONVERSATIONS -> ChatSettings(prefs.chat, viewModel::setChatOptions)
+                                    SettingsSection.CONVERSATIONS -> {
+                                        ChatSettings(prefs.chat, viewModel::setChatOptions)
+                                        if (smsAccess.canRead && smsAccess.isDefault) {
+                                            SettingsLink(stringResource(R.string.qb_local_groups),
+                                                icon = R.drawable.qb_feature_conversations) { showGroups = true }
+                                        }
+                                    }
                                     SettingsSection.FILTER_UPDATES -> {
                                         val installed by viewModel.installedCatalog.collectAsStateWithLifecycle()
                                         FilterUpdateSettings(installed, catalogBusy, catalogResult?.id?.toString())
@@ -715,7 +713,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                             stringResource(R.string.weekly_title), stringResource(R.string.weekly_intro),
                                             weeklyState.enabled, Icons.Outlined.Search, weeklyReview::setEnabled
                                         )
-                                        TextButton(onClick = { showWeeklyReview = true }) {
+                                        TextButton(onClick = { navController.navigate(WeeklySpamReviewRoute) { launchSingleTop = true } }) {
                                             Text(stringResource(R.string.weekly_open))
                                         }
                                         SpamLearningSettings(filterRules, prefs.persianSpamEnabled)

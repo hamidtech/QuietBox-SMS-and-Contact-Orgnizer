@@ -30,9 +30,9 @@ sequenceDiagram
     participant UI as Inbox and weekly review
     Worker->>Store: Scan the initial or incremental review window
     Worker->>Store: Store candidate references only
-    Store-->>UI: Publish new candidate count
-    User->>UI: Open grouped review and select messages
-    UI-->>User: Show full text, reason and action scope
+    Store-->>UI: Update the Inbox toolbar badge
+    User->>UI: Open the review screen and select messages
+    UI-->>User: Show full text and keep selection actions above the list
     User->>UI: Confirm Keep, Spam, Category or For later
     UI->>Store: Validate and apply to the selected messages
 ```

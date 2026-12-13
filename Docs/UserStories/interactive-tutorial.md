@@ -1,29 +1,30 @@
 # Interactive Tutorial
 
-**Feature ID** `interactive-tutorial` · **Lifecycle** Pilot implemented; [sandbox expansion pending](../Product/QuietBox-3.0-Master-Backlog.md#9-privacy-backup-and-onboarding-p) · [Sequence diagram](../SequenceDiagrams/interactive-tutorial.md)
+**Feature ID** `interactive-tutorial` · **Lifecycle** Sandbox implemented; [full scenario and device acceptance pending](../Product/QuietBox-3.0-Master-Backlog.md#9-privacy-backup-and-onboarding-p) · [Sequence diagram](../SequenceDiagrams/interactive-tutorial.md)
 
 | Field | Value |
 | --- | --- |
 | Actor | Android device owner using QuietBox |
 | User goal | Practice QuietBox controls on synthetic examples at my own pace. |
-| Preconditions | D30 and #21 approve the three-step offline tutorial and optional participation. |
+| Preconditions | Practice is optional and can open before the SMS role or any permission is granted. |
 | Trigger | Accept the invitation or replay from Settings. |
 
-The flow below describes the three-step development alpha pilot. See P07 for the current expansion and its acceptance criteria.
+The flow below describes the alpha.2 sandbox. See P07 for its complete feature and device acceptance criteria.
 
 ## Main flow
 
-1. Offer the tutorial once after Welcome. Continue to ordinary setup or Inbox when the user skips.
-2. Explain SMS role, notification permission, local handling and SMS-only support. Practice opening a bank category, then try Spam review and Undo using the bundled examples.
-3. Save that the invitation has been shown. A separate Settings entry replays the complete tutorial.
+1. Open practice from Welcome or replay from Settings. Continue to ordinary setup or Inbox when exiting.
+2. Explore the sample Inbox and Contacts. Read or search sample messages, filter bank messages, switch numbers and send a practice draft.
+3. Choose a guided lesson. Pin a sample conversation, mark a practice alert read, or move a sample to Spam or Trash and undo. Other topics offer guided previews, such as Android access, exact sender rules and backup scope.
+4. Reset the examples or exit at any point. Only practice state changes.
 
 ## Alternative flows
 
-Skip before or during the tour, replay manually, or use the plain presentation when a practice target is unavailable. Practice is available offline before permission is granted.
+Skip before starting, exit from any practice view, or replay manually. Practice is available offline before permission is granted.
 
 ## Failure scenarios
 
-A missing, offscreen or disabled target can be bypassed with a focusable explanation and Next, Back and Skip. Rotation or process recreation must leave the user able to exit.
+Practice keeps progress in the session. Rotation or process recreation must leave the user able to exit or reset. External Android and carrier actions are described or simulated inside practice.
 
 ## Acceptance criteria
 
@@ -34,8 +35,8 @@ A missing, offscreen or disabled target can be bypassed with a focusable explana
 
 ## Related components and tests
 
-- **Components** App-owned Compose pilot with Welcome and Settings entry points. [Pilot steps and synthetic fixtures](../UX/Interactive-Tutorial-Research.md#approved-synthetic-tutorial-for-issue-21)
-- **Tests and scenarios** Offline, no-mutation, skip, replay, missing target, rotation and restart checks remain in acceptance coverage for API 24 and API 36. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Components** Compose practice screen with bundled localized samples, a lesson registry and Welcome and Settings entry points.
+- **Tests and scenarios** The emulator smoke script covers Welcome entry, sample contact number switching, the pin lesson and exit. Verify all lessons and isolation, offline replay, reset, rotation, restart and accessibility separately. See the [regression baseline](../QA/Regression-Baseline.md) for execution evidence.
 
 ---
 

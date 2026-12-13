@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.BackIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
@@ -200,7 +201,7 @@ internal fun CategoryExplorer(
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(parent?.let { hierarchy.categoryPath(it, locale) } ?: stringResource(R.string.qbc_categories), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = { TextButton(onClick = ::back) { Text(stringResource(R.string.qbc_back)) } },
+            navigationIcon = { BackIconButton(onClick = ::back) },
             actions = { TextButton(onClick = onManage) { Text(stringResource(R.string.qbc_manage)) } },
             windowInsets = WindowInsets(0, 0, 0, 0)
         )

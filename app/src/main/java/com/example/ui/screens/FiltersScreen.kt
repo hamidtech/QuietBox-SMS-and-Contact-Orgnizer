@@ -202,7 +202,7 @@ fun FiltersScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = "Back"
+                                        contentDescription = stringResource(R.string.qbc_back)
                                     )
                                 }
                             }

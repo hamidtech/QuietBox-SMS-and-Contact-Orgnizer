@@ -114,4 +114,9 @@
     <string name="qb_header_cancel">Cancel</string>
     <string name="qb_header_spam">Spam</string>
     <string name="qb_rule_allow_conflict">Allow conflicts with %1$s. The block or Spam rule takes effect.</string>
+    <string name="qb_number_call">Call %1$s</string>
+    <string name="qb_number_sms">Message %1$s</string>
+    <string name="qb_number_contact">Open contact for %1$s</string>
+    <string name="qb_contact_unavailable">No contacts app available.</string>
+    <string name="qb_local_groups">Local SMS groups</string>
 </resources>

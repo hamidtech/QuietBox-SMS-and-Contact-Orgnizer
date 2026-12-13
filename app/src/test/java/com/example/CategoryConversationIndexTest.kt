@@ -55,6 +55,11 @@ class CategoryConversationIndexTest {
             CategoryConversationCount(2, 2),
             index.categoryCounts(taxonomy.hierarchy, organization, ArchiveScope.ALL)["root"]
         )
+        assertEquals(
+            index.categoryCounts(taxonomy.hierarchy, organization, ArchiveScope.ACTIVE)
+                .filterKeys { it == null || it == "spam" },
+            index.inboxBadgeCounts(organization.archived)
+        )
         val direct = filter.copy(includeDescendants = false)
         assertTrue(index.filterPreviews(direct, taxonomy.hierarchy, organization).isEmpty())
         val simScoped = filter.copy(simId = 1, messageIntent = "invoice", fromMillis = 1, toMillis = 1)

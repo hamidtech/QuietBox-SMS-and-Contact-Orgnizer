@@ -18,7 +18,7 @@ Initial preview commit `7ad88fd` passed build, host tests and lint. Its emulator
 | Room, staged delete, draft isolation, retry metadata, feedback and local backup | [Data safety tests](../../app/src/test/java/com/example/DataSafetyTest.kt) and [Robolectric integration](../../app/src/test/java/com/example/ExampleRobolectricTest.kt) |
 | Synthetic 25,000 SMS and 2,000 contact benchmark | [Inbox scale test](../../app/src/test/java/com/example/InboxScaleTest.kt) |
 
-Older CI host snapshots recorded p95 samples of 194 ms and 72 ms for scale scenarios. These were separate CI runs and do not measure responsiveness on a particular phone. Repeat known synthetic fixtures when investigating a regression.
+Older CI host snapshots recorded p95 samples of 194 ms and 72 ms for scale scenarios. These were separate CI runs and do not measure responsiveness on a particular phone. Repeat known synthetic fixtures when investigating a regression. The alpha.2 badge calculation defers detailed category counts. Measure time to first visible conversations and responsive input on the same populated fixture before attributing a latency improvement to that change.
 
 An in-place update with the public signed APK, real SIM delivery and retry, DND and lock-screen presentation, reboot scheduling, TalkBack and OEM permission behavior require device verification. Maintain that list separately from the build pass.
 

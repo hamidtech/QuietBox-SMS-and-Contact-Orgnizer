@@ -14,7 +14,7 @@
 1. View the first carousel page.
 2. Browse Conversations, Cleanup, Contacts and automatic categories. The categories page introduces sender-based grouping for matching SMS and shows how to review an eligible spam candidate by sender or keyword.
 3. Preview how to browse and pin categories and reopen saved filter combinations with Smart Views.
-4. Use Get Started to continue to permission setup.
+4. Review local data handling, SMS-only support and what Android access enables. Choose optional practice or continue to access setup.
 
 ## Alternative flows
 
@@ -35,7 +35,7 @@ Missing animation or reduced motion leaves the matching static illustration visi
 ## Related components and tests
 
 - **Components** WelcomeScreen, MainActivity, persisted onboarding state.
-- **Tests and scenarios** Fresh install, category examples, skip, completion, restart and update scenarios. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Tests and scenarios** Stable Welcome page IDs, plus smoke coverage for the privacy page, practice entry, a sample number change and a guided pin action. Fresh install, replay, skip, restart and update remain acceptance scenarios. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ## Current behavior
 

@@ -106,7 +106,7 @@ class SpamCandidateActivity : ComponentActivity() {
                         Surface(color = MaterialTheme.colorScheme.surface) {
                             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(enabled = !saving, onClick = { finish() }) { Text("Back") }
+                                BackIconButton(onClick = { finish() }, enabled = !saving)
                                 Text("Review Spam", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                             }
                         }

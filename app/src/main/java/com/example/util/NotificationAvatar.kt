@@ -25,7 +25,7 @@ internal object NotificationAvatar {
     }
 
     fun brand(context: Context): Bitmap? =
-        runCatching { render(ContextCompat.getDrawable(context, R.drawable.ic_quietbox_brand)) }.getOrNull()
+        runCatching { render(ContextCompat.getDrawable(context, R.mipmap.ic_launcher)) }.getOrNull()
 
     fun fromExisting(context: Context, notification: Notification): Bitmap? =
         runCatching { render(notification.getLargeIcon()?.loadDrawable(context)) }.getOrNull()
@@ -35,9 +35,20 @@ internal object NotificationAvatar {
             PackageManager.PERMISSION_GRANTED) return brand(context)
         return runCatching {
             val lookup = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(address))
-            val photo = context.contentResolver.query(lookup,
-                arrayOf(ContactsContract.PhoneLookup.PHOTO_THUMBNAIL_URI), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { !cursor.moveToNext() } else null
+            val photo = context.contentResolver.query(
+                lookup,
+                arrayOf(ContactsContract.PhoneLookup._ID, ContactsContract.PhoneLookup.PHOTO_THUMBNAIL_URI,
+                    ContactsContract.PhoneLookup.PHOTO_URI),
+                null, null, null
+            )?.use { cursor ->
+                if (!cursor.moveToFirst()) return@use null
+                val contactId = cursor.getLong(0)
+                var uri: String? = null
+                do {
+                    if (cursor.getLong(0) != contactId) return@use null
+                    uri = uri ?: cursor.getString(1) ?: cursor.getString(2)
+                } while (cursor.moveToNext())
+                uri
             }
             val uri = photo?.let(Uri::parse) ?: return@runCatching null
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

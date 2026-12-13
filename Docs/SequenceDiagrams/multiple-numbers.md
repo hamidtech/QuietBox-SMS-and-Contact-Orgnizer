@@ -19,7 +19,7 @@ sequenceDiagram
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
 
 
-From a chat, Copy resolves the verified number or asks the owner to select a number. Category targets only the current sender and waits for a scope. Spam opens review for the exact latest incoming row. More presents phone and alert actions. Copy uses the private clipboard path.
+From a chat, Copy resolves a single verified number or opens the floating chooser. Each listed number supports Copy, Call, SMS and Android Contacts when applicable. Category targets only the current sender and waits for a scope. Spam opens review for the exact latest incoming row. More presents phone and alert actions. Copy uses the private clipboard path.
 
 ---
 

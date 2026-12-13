@@ -96,6 +96,23 @@ class ConversationIndex private constructor(
         }.sortedByDescending { it.time }
     }
 
+    suspend fun inboxBadgeCounts(archived: Set<String>): Map<String?, CategoryConversationCount> {
+        val coroutine = currentCoroutineContext()
+        var active = 0
+        var unread = 0
+        for (row in all) {
+            coroutine.ensureActive()
+            if (row.key in archived) continue
+            active++
+            unread += row.unreadCount
+        }
+        val spam = previews("spam")
+        return mapOf(
+            null to CategoryConversationCount(active, unread),
+            "spam" to CategoryConversationCount(spam.size, spam.sumOf(ConversationPreview::unreadCount))
+        )
+    }
+
     suspend fun categoryCounts(
         hierarchy: CategoryHierarchy,
         organization: ConversationOrganization,

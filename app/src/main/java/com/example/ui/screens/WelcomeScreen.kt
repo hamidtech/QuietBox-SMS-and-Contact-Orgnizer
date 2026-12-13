@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.BackIconButton
 import com.example.ui.components.QuietBoxArtwork
 import com.example.ui.components.categoryFeatureIcon
 import android.animation.ValueAnimator
@@ -93,7 +94,8 @@ internal enum class WelcomeFeature(
     CONTACTS("contacts", R.string.welcome_contacts_title, R.string.welcome_contacts_description,
         R.raw.welcome_contacts, R.drawable.ic_welcome_contacts, R.drawable.ic_welcome_contacts_dark),
     CATEGORIES("categories", R.string.welcome_categories_title, R.string.welcome_categories_description),
-    SMART_INBOX("smart-inbox", R.string.welcome_smart_inbox_title, R.string.welcome_smart_inbox_description)
+    SMART_INBOX("smart-inbox", R.string.welcome_smart_inbox_title, R.string.welcome_smart_inbox_description),
+    PRIVACY("privacy", R.string.welcome_privacy_title, R.string.welcome_privacy_description)
 }
 
 private enum class WelcomeCategory(val id: String, @StringRes val label: Int, val color: CategoryColor) {
@@ -213,9 +215,7 @@ internal fun WelcomeScreen(finishing: Boolean, onTryTutorial: (() -> Unit)? = nu
                     }
                 }
                 if (pager.currentPage > 0) {
-                    TextButton(onClick = { moveTo(pager.currentPage - 1) }, enabled = !finishing) {
-                        Text(stringResource(R.string.welcome_back))
-                    }
+                    BackIconButton(onClick = { moveTo(pager.currentPage - 1) }, enabled = !finishing)
                 }
             }
         }

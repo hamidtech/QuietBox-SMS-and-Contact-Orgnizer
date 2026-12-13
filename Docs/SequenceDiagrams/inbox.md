@@ -11,7 +11,10 @@ sequenceDiagram
     User->>UI: Open Inbox or choose filter
     UI->>VM: Read indexed previews
     VM->>Index: Project eligible conversations
-    Index->>UI: Return previews and counts
+    Index->>UI: Return previews and main Inbox badge counts
+    opt Explorer or category move picker opens
+        UI->>Index: Request detailed category counts
+    end
     User->>UI: Open selected thread
 ```
 

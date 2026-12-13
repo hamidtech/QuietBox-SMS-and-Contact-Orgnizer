@@ -120,4 +120,9 @@
     <string name="qb_header_cancel">لغو</string>
     <string name="qb_header_spam">هرزنامه</string>
     <string name="qb_rule_allow_conflict">اجازه با قاعدهٔ %1$s تعارض دارد. مسدودسازی یا هرزنامه اعمال می‌شود.</string>
+    <string name="qb_number_call">تماس با %1$s</string>
+    <string name="qb_number_sms">پیامک به %1$s</string>
+    <string name="qb_number_contact">باز کردن مخاطب %1$s</string>
+    <string name="qb_contact_unavailable">برنامه‌ای برای نمایش مخاطب در دسترس نیست.</string>
+    <string name="qb_local_groups">گروه‌های پیامک محلی</string>
 </resources>

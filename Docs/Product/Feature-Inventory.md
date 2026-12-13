@@ -4,8 +4,8 @@ Each ID names a stable product flow. “Implemented” describes the current app
 
 | ID | Feature | Lifecycle | User need | Journey |
 | --- | --- | --- | --- | --- |
-| `first-launch` | First launch and Welcome | Implemented | Understand QuietBox and preview automatic categories and Inbox personalization before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) · [Artwork](../DesignSystem/Illustration-Guidelines.md) |
-| `interactive-tutorial` | Interactive Tutorial | Pilot implemented; [sandbox expansion pending](QuietBox-3.0-Master-Backlog.md#9-privacy-backup-and-onboarding-p) | Practice QuietBox controls on synthetic examples at my own pace | [Story](../UserStories/interactive-tutorial.md) · [Diagram](../SequenceDiagrams/interactive-tutorial.md) |
+| `first-launch` | First launch and Welcome | Implemented | Understand QuietBox, automatic categories, Inbox personalization and local data handling before granting access | [Story](../UserStories/first-launch.md) · [Diagram](../SequenceDiagrams/first-launch.md) · [Artwork](../DesignSystem/Illustration-Guidelines.md) |
+| `interactive-tutorial` | Interactive Tutorial | Sandbox implemented; [full scenario and device acceptance pending](QuietBox-3.0-Master-Backlog.md#9-privacy-backup-and-onboarding-p) | Practice QuietBox controls on synthetic examples at my own pace | [Story](../UserStories/interactive-tutorial.md) · [Diagram](../SequenceDiagrams/interactive-tutorial.md) |
 | `permissions` | Permission management | Implemented | Review SMS data use before consent and recover required or optional Android access | [Story](../UserStories/permissions.md) · [Diagram](../SequenceDiagrams/permissions.md) |
 | `default-sms` | Default SMS app setup | Implemented | Read and manage actual device SMS in QuietBox | [Story](../UserStories/default-sms.md) · [Diagram](../SequenceDiagrams/default-sms.md) |
 | `inbox` | Inbox and conversation management | Implemented | Scan my inbox, control bulk read scope and open older SMS when needed | [Story](../UserStories/inbox.md) · [Diagram](../SequenceDiagrams/inbox.md) |
@@ -17,7 +17,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `search` | Inbox and chat search | Implemented | Find messages without cluttering my inbox | [Story](../UserStories/search.md) · [Diagram](../SequenceDiagrams/search.md) |
 | `cleanup` | Message Cleanup | Implemented | Review and organize messages with a safe deletion preview | [Story](../UserStories/cleanup.md) · [Diagram](../SequenceDiagrams/cleanup.md) |
 | `spam-detection` | Spam detection and alert suppression | Implemented | Apply explicit Spam and Blocked decisions while preserving the original SMS | [Story](../UserStories/spam-detection.md) · [Diagram](../SequenceDiagrams/spam-detection.md) |
-| `spam-candidate` | Spam Candidate review | Implemented | Review an individual SMS or weekly candidate batch and confirm which messages change | [Story](../UserStories/spam-candidate.md) · [Diagram](../SequenceDiagrams/spam-candidate.md) |
+| `spam-candidate` | Spam Candidate review | Implemented | Review an individual SMS or open the counted weekly review from Inbox and confirm which messages change | [Story](../UserStories/spam-candidate.md) · [Diagram](../SequenceDiagrams/spam-candidate.md) |
 | `keyword-classification` | Keyword-based classification | Implemented | Organize messages by local rules, inspect sender conflicts and reverse tracked changes | [Story](../UserStories/keyword-classification.md) · [Diagram](../SequenceDiagrams/keyword-classification.md) |
 | `sender-classification` | Sender-based classification | Implemented | Organize or block SMS from the exact selected sender | [Story](../UserStories/sender-classification.md) · [Diagram](../SequenceDiagrams/sender-classification.md) |
 | `persian-model` | Persian promotional SMS model | Implemented | Review likely Persian promotional messages without uploading inbox data | [Story](../UserStories/persian-model.md) · [Diagram](../SequenceDiagrams/persian-model.md) |
@@ -41,7 +41,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `message-details` | Message details and delivery information | Implemented | Inspect exact sender or recipient, time, SIM and verified send or delivery result | [Story](../UserStories/message-details.md) · [Diagram](../SequenceDiagrams/message-details.md) |
 | `shared-catalog` | Shared filter catalog | Implemented | Review and apply updated categories and filtering rules | [Story](../UserStories/shared-catalog.md) · [Diagram](../SequenceDiagrams/shared-catalog.md) |
 | `message-reply` | Reply to a specific SMS | Implemented | Answer a message with a readable quote and a link when unambiguous | [Story](../UserStories/message-reply.md) · [Diagram](../SequenceDiagrams/message-reply.md) |
-| `local-sms-groups` | Local SMS batch view | Implemented | Review separately sent SMS in one local group | [Story](../UserStories/local-sms-groups.md) · [Diagram](../SequenceDiagrams/local-sms-groups.md) |
+| `local-sms-groups` | Local SMS batch view | Implemented | Review separately sent SMS in local groups from Conversations settings | [Story](../UserStories/local-sms-groups.md) · [Diagram](../SequenceDiagrams/local-sms-groups.md) |
 
 ## 2.9.0 preview review scope
 

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.BackIconButton
 import com.example.ui.components.QuietBoxSearch
 import androidx.compose.ui.res.stringResource
 import com.example.BuildConfig
@@ -178,9 +179,7 @@ fun SettingsPage(
 ) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(end = 12.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-            }
+            BackIconButton(onClick = onBack)
             Text(title, style = MaterialTheme.typography.headlineSmall)
         }
         HorizontalDivider()

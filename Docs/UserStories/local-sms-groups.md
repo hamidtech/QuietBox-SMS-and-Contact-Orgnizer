@@ -18,7 +18,7 @@
 
 ## Alternative flows
 
-Send a single SMS, or choose separate conversations instead of viewing the batch in a local group. Replies continue in each sender’s individual conversation.
+Send a single SMS, or choose separate conversations instead of viewing the batch in a local group. Replies continue in each sender’s individual conversation. Open existing groups from **Settings → Conversations → Local SMS groups** when SMS access is active.
 
 ## Failure scenarios
 

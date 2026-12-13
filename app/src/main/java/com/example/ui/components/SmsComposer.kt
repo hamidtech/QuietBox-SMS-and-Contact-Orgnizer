@@ -38,12 +38,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.StarBorder
 import com.example.ui.screens.dialNumber
 import com.example.ui.screens.ChatNotificationScope
@@ -500,20 +502,6 @@ fun SmsComposer(
         contactNumbers.singleOrNull()?.let { SensitiveClipboard.copy(context, it) }
             ?: run { chooseCopyNumber = contactNumbers.isNotEmpty() }
     }
-    if (chooseCopyNumber) AlertDialog(
-        onDismissRequest = { chooseCopyNumber = false },
-        title = { Text(stringResource(R.string.qb_number)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                contactNumbers.forEach { number ->
-                    TextButton(onClick = { SensitiveClipboard.copy(context, number); chooseCopyNumber = false }) {
-                        Text(android.text.BidiFormatter.getInstance().unicodeWrap(number))
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { chooseCopyNumber = false }) { Text(stringResource(R.string.qb_header_cancel)) } }
-    )
     var alertScope by rememberSaveable(initialRecipient) { mutableStateOf<ChatNotificationScope?>(null) }
     alertScope?.let { scope ->
         ChatNotificationSettings(initialRecipient, scope, onDismiss = { alertScope = null })
@@ -607,11 +595,9 @@ fun SmsComposer(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onDismiss, enabled = !sending) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                }
+                BackIconButton(onClick = onDismiss, enabled = !sending)
                 ContactAvatar(contact?.displayName, contact?.photoUri, Modifier.size(36.dp))
-                Column(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f)) {
                     Text(
                         contact?.let {
                             if (operator == null) it.displayName else "${it.displayName} (${operator.badge})"
@@ -622,10 +608,52 @@ fun SmsComposer(
                         modifier = if (initialRecipient.isNotBlank()) Modifier.fillMaxWidth()
                             .heightIn(min = 48.dp).wrapContentHeight().combinedClickable(
                                 onClick = { headerActions = !headerActions },
-                                onLongClickLabel = stringResource(R.string.qb_header_copy),
+                                onLongClickLabel = stringResource(if (contactNumbers.size > 1) R.string.qb_number else R.string.qb_header_copy),
                                 onLongClick = ::copyHeaderNumber
                             ) else Modifier
                     )
+                    DropdownMenu(
+                        expanded = chooseCopyNumber,
+                        onDismissRequest = { chooseCopyNumber = false },
+                        modifier = Modifier.widthIn(min = 248.dp, max = 360.dp)
+                    ) {
+                        contactNumbers.forEach { number ->
+                            val display = androidx.core.text.BidiFormatter.getInstance().unicodeWrap(number) ?: number
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(display, Modifier.weight(1f).combinedClickable(
+                                    onClickLabel = stringResource(R.string.qb_header_copy),
+                                    onClick = {
+                                        SensitiveClipboard.copy(context, number)
+                                        chooseCopyNumber = false
+                                    }
+                                ).heightIn(min = 48.dp).wrapContentHeight(),
+                                    style = MaterialTheme.typography.bodyMedium)
+                                IconButton(onClick = { chooseCopyNumber = false; dialNumber(context, number) },
+                                    enabled = DeviceSms.canSendTo(number)) {
+                                    Icon(Icons.Outlined.Call, stringResource(R.string.qb_number_call, display))
+                                }
+                                IconButton(onClick = {
+                                    chooseCopyNumber = false
+                                    if (number != recipient) onSwitchRecipient(number)
+                                }, enabled = DeviceSms.canSendTo(number)) {
+                                    Icon(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.qb_number_sms, display))
+                                }
+                                val linked = contact?.takeIf { saved ->
+                                    saved.phones.any { DeviceSms.numberKey(it) == DeviceSms.numberKey(number) }
+                                }
+                                IconButton(onClick = {
+                                    val saved = linked ?: return@IconButton
+                                    chooseCopyNumber = false
+                                    viewDeviceContact(context, saved)
+                                }, enabled = linked != null) {
+                                    Icon(Icons.Outlined.Contacts, stringResource(R.string.qb_number_contact, display))
+                                }
+                            }
+                        }
+                    }
                 }
                 if (initialRecipient.isNotBlank()) {
                     IconButton(onClick = { addressDetails = true }) {

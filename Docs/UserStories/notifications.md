@@ -13,7 +13,7 @@
 
 1. Build notification for normalized endpoint.
 2. Append eligible messages in chronological order. Replace the alert if its channel changes.
-3. When previews are permitted, post with the sender identity and chronological SMS text. Use the permitted contact photo when available and QuietBox branding as the avatar fallback. On Android 11 or later, use native conversation presentation when a shortcut can be published. Otherwise use the expanded text notification.
+3. When previews are permitted, post with the sender identity and chronological SMS text. Use the permitted contact photo when Android resolves the number to one contact. Repeated lookup rows for that same contact can still provide its photo. Use the QuietBox launcher icon when the photo is unavailable or the contact is ambiguous. On Android 11 or later, use native conversation presentation when a shortcut can be published. Otherwise use the expanded text notification.
 
 ## Alternative flows
 

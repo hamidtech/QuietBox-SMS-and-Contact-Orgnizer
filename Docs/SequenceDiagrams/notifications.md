@@ -12,7 +12,7 @@ sequenceDiagram
     Receiver->>Repo: Evaluate incoming message
     Repo->>Repo: Resolve per-field alert policy
     Repo->>Alerts: Request eligible conversation alert
-    Alerts->>Alerts: Resolve sender identity and permitted avatar
+    Alerts->>Alerts: Resolve unique contact photo or app icon
     Alerts->>Alerts: Apply preview, lock-screen and app-lock settings
     alt Native conversation shortcut available
         Alerts->>OS: Post conversation style and optional eligible bubble

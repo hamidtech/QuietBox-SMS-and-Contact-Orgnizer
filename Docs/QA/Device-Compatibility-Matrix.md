@@ -15,7 +15,7 @@ Use the [regression test suite](Regression-Test-Suite.md) and [3.0 acceptance ma
 | Environment | What to verify |
 | --- | --- |
 | CI emulator matrix | Exercise synthetic SMS role, send and receive, navigation, search and category filtering on each API configured in [Android CI](../../.github/workflows/android-ci.yml). Preserve the API and workflow result as evidence. |
-| Samsung physical | Verify expanded notification sender, available action order, heads-up, vibration, Do Not Disturb, lock-screen redaction and AOD. |
+| Samsung physical | Verify the expanded sender and contact or app photo, action order, heads-up, vibration, Do Not Disturb, lock-screen redaction and AOD. Post two sender alerts and use Read on each without reopening the shade. Repeat with a grouped Delete to confirm that scope selection still opens. |
 | Other physical OEM | Repeat the notification and accessibility cases and record manufacturer and Android version with the results. |
 | Carrier or dual-SIM device | Verify actual carrier delivery reports, outgoing SIM choice and operator-specific behavior. |
 | Device with an earlier signed install | Verify an in-place upgrade with the production signing certificate and check persisted data. |
