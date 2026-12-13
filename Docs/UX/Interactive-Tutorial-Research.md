@@ -1,6 +1,6 @@
 # Interactive Tutorial Research
 
-**Decision status** — Research complete on November 30, 2026. The owner approved the three-step offline synthetic tutorial on 2026-12-12. Issue #21 tracks implementation and acceptance. The shipped Welcome carousel introduces QuietBox separately.
+**Decision status** — Research complete on November 30, 2026. The owner approved the three-step offline synthetic tutorial on 2026-12-12. The pilot is implemented in the development alpha. The research and pilot specification below describe that checkpoint. For the expanded scope tracked in #21, see [P07 in the Master Backlog](../Product/QuietBox-3.0-Master-Backlog.md#9-privacy-backup-and-onboarding-p).
 
 ## QuietBox constraints
 

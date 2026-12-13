@@ -1,13 +1,13 @@
 # Interactive Tutorial
 
-[User story](../UserStories/interactive-tutorial.md) · **Lifecycle** Approved, implementation pending
+[User story](../UserStories/interactive-tutorial.md) · **Lifecycle** Pilot implemented; [sandbox expansion pending](../Product/QuietBox-3.0-Master-Backlog.md#9-privacy-backup-and-onboarding-p)
 
 ```mermaid
 sequenceDiagram
     actor User
-    participant Host as QuietBox UI, planned
-    participant Tour as Synthetic practice, planned
-    participant Store as Persistence, planned
+    participant Host as QuietBox UI
+    participant Tour as Synthetic practice
+    participant Store as Persistence
     User->>Host: Accept invitation or replay
     Host->>Tour: Load bundled demonstration state
     Tour-->>Host: Show the next step or accessible description
@@ -16,7 +16,7 @@ sequenceDiagram
     Host->>Store: Record tour choice
 ```
 
-The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.
+The diagram follows the three-step pilot's main path. The user story records alternative flows, platform constraints and failure behavior.
 
 ---
 

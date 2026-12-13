@@ -1,6 +1,6 @@
 # Interactive Tutorial
 
-**Feature ID** `interactive-tutorial` · **Lifecycle** Approved, implementation pending · [Sequence diagram](../SequenceDiagrams/interactive-tutorial.md)
+**Feature ID** `interactive-tutorial` · **Lifecycle** Pilot implemented; [sandbox expansion pending](../Product/QuietBox-3.0-Master-Backlog.md#9-privacy-backup-and-onboarding-p) · [Sequence diagram](../SequenceDiagrams/interactive-tutorial.md)
 
 | Field | Value |
 | --- | --- |
@@ -8,6 +8,8 @@
 | User goal | Practice QuietBox controls on synthetic examples at my own pace. |
 | Preconditions | D30 and #21 approve the three-step offline tutorial and optional participation. |
 | Trigger | Accept the invitation or replay from Settings. |
+
+The flow below describes the three-step development alpha pilot. See P07 for the current expansion and its acceptance criteria.
 
 ## Main flow
 
@@ -32,8 +34,8 @@ A missing, offscreen or disabled target can be bypassed with a focusable explana
 
 ## Related components and tests
 
-- **Components** Planned app-owned Compose tutorial with Welcome and Settings entry points. [Pilot steps and synthetic fixtures](../UX/Interactive-Tutorial-Research.md#approved-synthetic-tutorial-for-issue-21)
-- **Tests and scenarios** Proposed offline, no-mutation, skip, replay, missing target, rotation and restart checks on API 24 and API 36. Tests await implementation. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Components** App-owned Compose pilot with Welcome and Settings entry points. [Pilot steps and synthetic fixtures](../UX/Interactive-Tutorial-Research.md#approved-synthetic-tutorial-for-issue-21)
+- **Tests and scenarios** Offline, no-mutation, skip, replay, missing target, rotation and restart checks remain in acceptance coverage for API 24 and API 36. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---
 

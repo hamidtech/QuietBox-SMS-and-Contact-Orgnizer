@@ -38,7 +38,7 @@ Scan on-device once a week. Scan the last 30 days first, then new unreviewed SMS
 
 ## D30 — interactive tutorial
 
-Offer one optional invitation after Welcome. Settings replays the complete three-step offline tutorial. Explain permissions, practice opening a bank category, then practice Spam review and Undo. Allow exit at any step. Use synthetic data with no Android access requests or actual messaging actions. [Issue #21](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/21)
+The December 12 decision approved the three-step pilot, optional entry after Welcome, Settings replay and practice isolation. The December 13 follow-up expands the scope. See [P07 in the Master Backlog](../Product/QuietBox-3.0-Master-Backlog.md#9-privacy-backup-and-onboarding-p) for the current Welcome and practice sandbox requirements. [Issue #21](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/21)
 
 ---
 
