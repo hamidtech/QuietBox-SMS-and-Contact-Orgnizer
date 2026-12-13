@@ -295,12 +295,12 @@ class LocalNotificationHelper(private val context: Context) {
             else entry
         }
         val latest = visibleEntries.last()
-        val senderName = latest.sender.ifBlank { latest.address }.ifBlank { "Unknown sender" }
-        val title = if (appLocked) "New SMS" else senderName
+        val senderName = latest.sender.ifBlank { latest.address }.ifBlank { context.getString(R.string.polish_unknown_sender) }
+        val title = if (appLocked) context.getString(R.string.polish_new_sms) else senderName
         fun preview(entry: SmsEntry) = when {
             entry.preview -> entry.body
-            entry.verificationCode && !appLocked && policy.preview != false -> "Verification code"
-            else -> "New SMS"
+            entry.verificationCode && !appLocked && policy.preview != false -> context.getString(R.string.polish_verification_code)
+            else -> context.getString(R.string.polish_new_sms)
         }
         val message = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_quietbox)
@@ -332,7 +332,7 @@ class LocalNotificationHelper(private val context: Context) {
         val person = Person.Builder().setName(title).setIcon(icon).build()
         val shortcut = if (appLocked) null else publishConversationShortcut(latest.address, person, icon)
         if (shortcut != null) {
-            val self = Person.Builder().setName("You").setKey("quietbox-self").build()
+            val self = Person.Builder().setName(context.getString(R.string.polish_you)).setKey("quietbox-self").build()
             val style = NotificationCompat.MessagingStyle(self).setGroupConversation(false)
             visibleEntries.forEach { style.addMessage(preview(it), it.date, person) }
             message.setStyle(style).setShortcutId(shortcut)
@@ -401,7 +401,7 @@ class LocalNotificationHelper(private val context: Context) {
 
     private fun publicSmsNotification(channel: String, sender: String? = null) = NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_stat_quietbox)
-        .setContentTitle(sender ?: "New SMS")
+        .setContentTitle(sender ?: context.getString(R.string.polish_new_sms))
         .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .build()
@@ -469,7 +469,7 @@ class LocalNotificationHelper(private val context: Context) {
             .setSilent(true)
             .setTimeoutAfter(timeout)
             .setAutoCancel(true)
-        if (undo != null) notice.addAction(NotificationCompat.Action.Builder(0, "Undo", undo)
+        if (undo != null) notice.addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.polish_undo), undo)
             .setAuthenticationRequired(true).setShowsUserInterface(false).build())
         try {
             val manager = NotificationManagerCompat.from(context)

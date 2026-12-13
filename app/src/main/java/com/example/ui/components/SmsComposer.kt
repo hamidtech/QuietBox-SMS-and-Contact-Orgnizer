@@ -335,14 +335,14 @@ fun SmsComposer(
     var confirmDeleteSelection by remember { mutableStateOf(false) }
     if (confirmDeleteSelection) AlertDialog(
         onDismissRequest = { confirmDeleteSelection = false },
-        title = { Text("Move ${selectedRows.size} messages to Trash?") },
-        text = { Text("Only the selected messages will be affected. Undo is available for five minutes.") },
+        title = { Text(stringResource(R.string.polish_trash_selected, selectedRows.size)) },
+        text = { Text(stringResource(R.string.polish_trash_selected_detail)) },
         confirmButton = { TextButton(onClick = {
             confirmDeleteSelection = false
             onDeleteSelected(selectedRows)
             selectedIds = emptySet()
-        }) { Text("Move to Trash") } },
-        dismissButton = { TextButton(onClick = { confirmDeleteSelection = false }) { Text("Cancel") } }
+        }) { Text(stringResource(R.string.audit_trash)) } },
+        dismissButton = { TextButton(onClick = { confirmDeleteSelection = false }) { Text(stringResource(R.string.tutorial_cancel)) } }
     )
     fun selectedText(): String = if (selectedRows.size == 1) selectedRows.single().body else
         selectedRows.joinToString("\n\n") { row ->
@@ -468,7 +468,7 @@ fun SmsComposer(
         (isGroup || DeviceSms.canSendTo(recipient.trim())) && draftText.isNotBlank()
     if (confirmGroup && isGroup) AlertDialog(
         onDismissRequest = { confirmGroup = false },
-        title = { Text("Send ${groupTargets.size} individual SMS?") },
+        title = { Text(stringResource(R.string.polish_send_group, groupTargets.size)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (keepGroup) "Each recipient gets a separate SMS. Review the sends in Group history."
@@ -486,9 +486,9 @@ fun SmsComposer(
             TextButton(onClick = {
                 confirmGroup = false
                 queueSend(PendingComposerSend(groupTargets.toList(), body, line, keepGroup))
-            }) { Text("Send SMS") }
+            }) { Text(stringResource(R.string.audit_send_sms)) }
         },
-        dismissButton = { TextButton(onClick = { confirmGroup = false }) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { confirmGroup = false }) { Text(stringResource(R.string.tutorial_cancel)) } }
     )
     var addressDetails by rememberSaveable(recipient) { mutableStateOf(false) }
     var headerActions by rememberSaveable(recipient) { mutableStateOf(false) }
@@ -736,11 +736,11 @@ fun SmsComposer(
                         enabled = !sending,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                     ) else Text("${groupTargets.size} recipients", Modifier.weight(1f))
-                    TextButton(enabled = !sending, onClick = { pickRecipients = true }) { Text("Choose recipients") }
+                    TextButton(enabled = !sending, onClick = { pickRecipients = true }) { Text(stringResource(R.string.polish_choose_recipients)) }
                 }
                 if (isGroup) Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = keepGroup, onCheckedChange = { keepGroup = it }, enabled = !sending)
-                    Text("Keep a local group", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.polish_keep_group), style = MaterialTheme.typography.labelLarge)
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -802,7 +802,7 @@ fun SmsComposer(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 HorizontalDivider(Modifier.weight(1f), color = colors.primary)
-                                Text("Unread messages", style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                                Text(stringResource(R.string.polish_unread), style = MaterialTheme.typography.labelMedium, color = colors.primary)
                                 HorizontalDivider(Modifier.weight(1f), color = colors.primary)
                             }
                         }
@@ -904,8 +904,8 @@ fun SmsComposer(
             ) {
                 Text(if (displayed.isEmpty()) "0 results" else "${searchResultIndex.coerceAtMost(displayed.lastIndex) + 1} of ${displayed.size} results",
                     Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-                TextButton(enabled = searchResultIndex > 0, onClick = { goToSearchResult(searchResultIndex - 1) }) { Text("Previous") }
-                TextButton(enabled = searchResultIndex < displayed.lastIndex, onClick = { goToSearchResult(searchResultIndex + 1) }) { Text("Next") }
+                TextButton(enabled = searchResultIndex > 0, onClick = { goToSearchResult(searchResultIndex - 1) }) { Text(stringResource(R.string.polish_previous)) }
+                TextButton(enabled = searchResultIndex < displayed.lastIndex, onClick = { goToSearchResult(searchResultIndex + 1) }) { Text(stringResource(R.string.polish_next)) }
             }
             if (searchOpen && !selecting) Row(
                 Modifier.fillMaxWidth().padding(horizontal = QuietBoxControls.inset, vertical = QuietBoxControls.gap),
@@ -918,7 +918,7 @@ fun SmsComposer(
                     focusRequester = searchFocus)
                 SearchModeMenu(searchMode) { searchMode = it }
                 Box {
-                    TextButton(onClick = { filterMenu = true }) { Text("Filters") }
+                    TextButton(onClick = { filterMenu = true }) { Text(stringResource(R.string.polish_filters)) }
                     DropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
                         ChatContentFilter.entries.forEach { choice ->
                             DropdownMenuItem(text = { Text(if (choice == contentFilter) "✓ ${choice.label}" else choice.label) },
@@ -935,7 +935,7 @@ fun SmsComposer(
                                 untilDay = end
                                 if (fromDay?.let { it >= end } == true) fromDay = null
                             } })
-                        DropdownMenuItem(text = { Text("Jump to date") }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.polish_jump_date)) }, onClick = {
                             filterMenu = false
                             chooseDay(null) { start, end ->
                                 val target = messages.filter { it.dateMillis in start until end }.minByOrNull { it.dateMillis }
@@ -947,7 +947,7 @@ fun SmsComposer(
                                 jumpTarget = target?.id
                             }
                         })
-                        DropdownMenuItem(text = { Text("Clear filters") }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.polish_clear_filters)) }, onClick = {
                             clearSearchFilters(); starredOnly = false; filterMenu = false
                         })
                     }
@@ -961,17 +961,17 @@ fun SmsComposer(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Sending in $remainingDelay s", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = { delayedSend = null }) { Text("Cancel") }
+                Text(stringResource(R.string.polish_sending_delay, remainingDelay), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = { delayedSend = null }) { Text(stringResource(R.string.tutorial_cancel)) }
             }
             if (error != null) {
                 Text(error, Modifier.padding(horizontal = 16.dp), color = colors.error, style = MaterialTheme.typography.bodySmall)
             }
             if (selecting) {
-                Text("Tap messages to add or remove them from the selection.", Modifier.padding(12.dp),
+                Text(stringResource(R.string.polish_selection_hint), Modifier.padding(12.dp),
                     style = MaterialTheme.typography.labelSmall)
             } else if (!searchOpen && readOnly) {
-                Text("Spam messages", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.polish_spam_messages), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
             } else if (!searchOpen && canReply) {
                 Box(Modifier.padding(horizontal = 12.dp)) {
                     AssistChip(
@@ -988,29 +988,29 @@ fun SmsComposer(
                     )
                     DropdownMenu(lineMenu, onDismissRequest = { lineMenu = false }) {
                         if (!simPreference.requiresExplicitLine() || isGroup) {
-                            DropdownMenuItem(text = { Text("Default SIM") }, onClick = { line = null; lineMenu = false })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.polish_default_sim)) }, onClick = { line = null; lineMenu = false })
                         }
                         lines.forEach { choice ->
                             DropdownMenuItem(text = { Text(choice.label) }, onClick = { line = choice.id; lineMenu = false })
                         }
                         if (!isGroup && DeviceSms.canSendTo(recipient)) {
                             HorizontalDivider()
-                            Text("SIM preference", Modifier.padding(12.dp), style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.polish_sim_preference), Modifier.padding(12.dp), style = MaterialTheme.typography.labelMedium)
                             fun savePreference(preference: com.example.domain.SimPreference) {
                                 onSimPreference(recipient, preference)
                                 lineMenu = false
                             }
-                            DropdownMenuItem(text = { Text("Use system default") }, onClick = {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.polish_system_default)) }, onClick = {
                                 savePreference(com.example.domain.SimPreference())
                             })
-                            DropdownMenuItem(text = { Text("Always ask") }, onClick = {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.polish_always_ask)) }, onClick = {
                                 savePreference(com.example.domain.SimPreference(com.example.domain.SimMode.ASK))
                             })
-                            DropdownMenuItem(text = { Text("Last used SIM") }, onClick = {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.polish_last_sim)) }, onClick = {
                                 savePreference(com.example.domain.SimPreference(com.example.domain.SimMode.LAST_USED))
                             })
                             lines.forEach { choice ->
-                                DropdownMenuItem(text = { Text("Always use ${choice.label}") }, onClick = {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.polish_always_use_sim, choice.label)) }, onClick = {
                                     savePreference(com.example.domain.SimPreference(com.example.domain.SimMode.FIXED, choice.id))
                                 })
                             }
@@ -1174,16 +1174,16 @@ private fun MessageBubble(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { showSelectableText = false }) { Text("Done") } }
+        confirmButton = { TextButton(onClick = { showSelectableText = false }) { Text(stringResource(R.string.polish_done)) } }
     )
     var confirmRetry by remember(message.id) { mutableStateOf(false) }
     var retryLine by remember(message.id) { mutableStateOf<Int?>(null) }
     if (confirmRetry && onRetry != null) AlertDialog(
         onDismissRequest = { confirmRetry = false },
-        title = { Text("Send again?") },
-        text = { Text("The previous SMS or some of its parts may already have reached the recipient. Sending again can create duplicates.") },
-        confirmButton = { TextButton(onClick = { confirmRetry = false; onRetry(retryLine) }) { Text("Send again") } },
-        dismissButton = { TextButton(onClick = { confirmRetry = false }) { Text("Cancel") } }
+        title = { Text(stringResource(R.string.polish_send_again_title)) },
+        text = { Text(stringResource(R.string.polish_duplicate_sms)) },
+        confirmButton = { TextButton(onClick = { confirmRetry = false; onRetry(retryLine) }) { Text(stringResource(R.string.polish_send_again)) } },
+        dismissButton = { TextButton(onClick = { confirmRetry = false }) { Text(stringResource(R.string.tutorial_cancel)) } }
     )
     if (showDetails) SmsMessageDetails(message, like, lines, status, explainClassification) { showDetails = false }
     var showLines by remember { mutableStateOf(false) }
@@ -1288,10 +1288,10 @@ private fun MessageBubble(
                     if (!selectionActive) messageMenuFocus.requestFocus()
                 }) {
                     if (onRetry != null && (message.isFailed || sendUnknown)) {
-                        DropdownMenuItem(text = { Text("Retry", color = colors.error) }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.polish_retry), color = colors.error) }, onClick = {
                             showMenu = false; retryLine = null; confirmRetry = true
                         })
-                        if (lines.isNotEmpty()) DropdownMenuItem(text = { Text("Retry with another SIM") }, onClick = { showLines = true })
+                        if (lines.isNotEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.polish_retry_other_sim)) }, onClick = { showLines = true })
                         if (showLines) lines.forEach { line ->
                             DropdownMenuItem(text = { Text(line.label) }, onClick = {
                                 showMenu = false; showLines = false; retryLine = line.id; confirmRetry = true
@@ -1361,7 +1361,7 @@ private fun MessageBubble(
                     style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
                     color = colors.onSurfaceVariant
                 )
-                if (isStarred) Text("★", Modifier.semantics { contentDescription = "Starred" }, color = colors.primary)
+                if (isStarred) Text("★", Modifier.semantics { contentDescription = stringResource(R.string.polish_starred) }, color = colors.primary)
                 when (status) {
                     "Failed" -> IconButton(onClick = { showMenu = true }, modifier = Modifier.size(48.dp).focusRequester(messageMenuFocus)) {
                         Icon(Icons.Default.Close, "Failed", Modifier.size(16.dp), tint = colors.error)
@@ -1433,7 +1433,7 @@ private fun PopupScheduleButton(
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = colors.primary, contentColor = colors.onPrimary
             )
-        ) { Icon(Icons.Default.Schedule, contentDescription = "Schedule SMS") }
+        ) { Icon(Icons.Default.Schedule, contentDescription = stringResource(R.string.polish_schedule_sms)) }
     }
 }
 
@@ -1510,7 +1510,7 @@ private fun SmsMessageDetails(
                 }
             }
         }
-    }, confirmButton = { TextButton(onClick = onClose) { Text("Close") } })
+    }, confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.polish_close)) } })
 }
 
 @Composable
@@ -1520,16 +1520,16 @@ private fun MessageSelectionToolbar(count: Int, allStarred: Boolean, onClose: ()
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Exit selection") }
         Text("$count selected", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1)
-        TextButton(onClick = onCopy) { Text("Copy") }
+        TextButton(onClick = onCopy) { Text(stringResource(R.string.qb_header_copy)) }
         IconButton(onClick = onStar) {
             Icon(if (allStarred) Icons.Default.Star else Icons.Outlined.StarBorder, if (allStarred) "Unstar" else "Star")
         }
         Box {
-            TextButton(onClick = { more = true }) { Text("More") }
+            TextButton(onClick = { more = true }) { Text(stringResource(R.string.polish_more)) }
             DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.audit_forward)) }, onClick = { more = false; onForward() })
-                DropdownMenuItem(text = { Text("Share") }, onClick = { more = false; onShare() })
-                DropdownMenuItem(text = { Text("Move to Trash", color = MaterialTheme.colorScheme.error) },
+                DropdownMenuItem(text = { Text(stringResource(R.string.polish_share)) }, onClick = { more = false; onShare() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.audit_trash), color = MaterialTheme.colorScheme.error) },
                     onClick = { more = false; onDelete() })
             }
         }

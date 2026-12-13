@@ -21,6 +21,10 @@ This ledger records source changes for UX-01 through UX-16 on `development/quiet
 | UX-15 | Compact Inbox puts New message, Cleanup, and Settings in overflow while keeping Search and Weekly review available. `ConversationsScreen.kt`, #96. | Check the title, horizontal category chips, and all toolbar actions at 320 dp, 200% text, and with TalkBack. |
 | UX-16 | Chat messages and composer share a centered content column up to 720 dp. Wallpaper remains full-screen. `SmsComposer.kt`, #96. | Verify readable width, control reach, keyboard insets, and scrolling on tablets and split screen. |
 
+## Persian localization follow-up
+
+The next source batch moves user-facing labels and selected formatted messages into English and Persian resources for Inbox selection and message management, chat filters and retry, SIM preference, scheduled actions, notification headers, privacy settings, and Trash. The mixed-language appearance sample remains intentional. This work does not establish complete locale coverage or runtime layout acceptance.
+
 ## Tutorial lesson evidence
 
 The [lesson registry](../../app/src/main/java/com/example/ui/screens/InteractiveTutorial.kt) maps the 38 [feature IDs](../Product/Feature-Inventory.md) to ten lessons. A lesson labeled **Interactive practice** changes sample state or lets the user operate a sample control. It can also explain live features that have no equivalent in the sandbox. **Guided preview** presents a local explanation and result. Practice uses bundled fixtures and session state without access to platform launchers, permissions, or message and contact stores.

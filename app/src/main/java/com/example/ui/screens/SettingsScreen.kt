@@ -235,7 +235,7 @@ fun AppearanceSettings(
     var previewUnread by rememberSaveable { mutableStateOf(false) }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Appearance preview", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.polish_appearance_preview), style = MaterialTheme.typography.titleMedium)
             Text("سلام! فردا می‌بینمت. See you tomorrow!", style = MaterialTheme.typography.bodyLarge)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InboxChip("All", !previewUnread, prefs.chipPalette, CategoryColor.BLUE, { previewUnread = false })
@@ -317,15 +317,15 @@ fun PrivacySettings(redact: Boolean, onToggle: (Boolean) -> Unit, onWipe: () -> 
     com.example.ui.components.AppLockSettings()
     SettingToggle("Hide screen contents", "Block screenshots and previews in Recent apps.", redact, Icons.Outlined.VisibilityOff, onToggle)
     TextButton(onClick = { showWipe = true }) {
-        Text("Clear QuietBox history", color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.polish_wipe), color = MaterialTheme.colorScheme.error)
     }
     if (showWipe) {
         AlertDialog(
             onDismissRequest = { showWipe = false },
-            title = { Text("Clear QuietBox history?") },
-            text = { Text("This clears local labels, model feedback, and Focus logs. Android keeps your SMS.") },
-            confirmButton = { TextButton(onClick = { showWipe = false; onWipe() }) { Text("Clear") } },
-            dismissButton = { TextButton(onClick = { showWipe = false }) { Text("Cancel") } }
+            title = { Text(stringResource(R.string.polish_wipe_title)) },
+            text = { Text(stringResource(R.string.polish_wipe_scope)) },
+            confirmButton = { TextButton(onClick = { showWipe = false; onWipe() }) { Text(stringResource(R.string.polish_clear)) } },
+            dismissButton = { TextButton(onClick = { showWipe = false }) { Text(stringResource(R.string.tutorial_cancel)) } }
         )
     }
 }
@@ -343,7 +343,7 @@ fun ScheduledSettings(items: List<ScheduledSms>, contacts: List<com.example.doma
     }
     val context = LocalContext.current
     Text(stringResource(R.string.qb_scheduled_timing_note), style = MaterialTheme.typography.bodySmall)
-    if (items.isEmpty()) Text("No scheduled messages", style = MaterialTheme.typography.bodyMedium)
+    if (items.isEmpty()) Text(stringResource(R.string.polish_empty_scheduled), style = MaterialTheme.typography.bodyMedium)
     items.forEach { item ->
         val date = Date(item.sendAt)
         val status = scheduledSmsLabel(item, DateFormat.getDateFormat(context).format(date), DateFormat.getTimeFormat(context).format(date))
@@ -427,7 +427,7 @@ fun UpdateSection() {
         style = MaterialTheme.typography.bodySmall)
     TextButton(onClick = {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(QuietBoxUpdates.REPOSITORY)))
-    }) { Text("View source on GitHub") }
+    }) { Text(stringResource(R.string.polish_github_source)) }
     Button(enabled = !busy, onClick = {
         scope.launch {
             busy = true
@@ -447,6 +447,6 @@ fun UpdateSection() {
                 busy = false
             }
         }
-    }) { Text("Check for updates") }
+    }) { Text(stringResource(R.string.polish_updates)) }
     status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 }

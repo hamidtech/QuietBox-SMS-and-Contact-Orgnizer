@@ -253,13 +253,13 @@ fun ConversationsScreen(
     }
     var muteAddress by remember { mutableStateOf<String?>(null) }
     muteAddress?.let { address ->
-        AlertDialog(onDismissRequest = { muteAddress = null }, title = { Text("Mute notifications") },
+        AlertDialog(onDismissRequest = { muteAddress = null }, title = { Text(stringResource(R.string.polish_mute)) },
             text = { Column {
                 listOf("1 hour" to 1, "8 hours" to 8, "24 hours" to 24, "Always" to null).forEach { (label, hours) ->
                     TextButton(onClick = { onMute(address, hours); muteAddress = null }) { Text(label) }
                 }
             } },
-            confirmButton = {}, dismissButton = { TextButton(onClick = { muteAddress = null }) { Text("Cancel") } })
+            confirmButton = {}, dismissButton = { TextButton(onClick = { muteAddress = null }) { Text(stringResource(R.string.tutorial_cancel)) } })
     }
     var trashAddresses by remember { mutableStateOf<List<String>?>(null) }
     var moveAddresses by remember { mutableStateOf<List<String>?>(null) }
@@ -321,8 +321,8 @@ fun ConversationsScreen(
                 confirmRead = null
                 clearSelection()
                 onScopedRead(targets)
-            }) { Text("Read") } },
-            dismissButton = { TextButton(onClick = { confirmRead = null }) { Text("Cancel") } }
+            }) { Text(stringResource(R.string.audit_notif_read)) } },
+            dismissButton = { TextButton(onClick = { confirmRead = null }) { Text(stringResource(R.string.tutorial_cancel)) } }
         )
     }
     val scheduledBySender = remember(scheduled) {
@@ -428,40 +428,40 @@ fun ConversationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("${selected.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = { selected = selected + previews.orEmpty().filterNot { it.isSpam }.associateBy { it.key } }) { Text("Select all") }
+                TextButton(onClick = { selected = selected + previews.orEmpty().filterNot { it.isSpam }.associateBy { it.key } }) { Text(stringResource(R.string.weekly_select_all)) }
                 Box {
                     var bulkMenu by remember { mutableStateOf(false) }
-                    TextButton(onClick = { bulkMenu = true }, enabled = selected.isNotEmpty()) { Text("Actions") }
+                    TextButton(onClick = { bulkMenu = true }, enabled = selected.isNotEmpty()) { Text(stringResource(R.string.audit_review_actions)) }
                     DropdownMenu(expanded = bulkMenu, onDismissRequest = { bulkMenu = false }) {
-                        DropdownMenuItem(text = { Text("Read selected") }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.polish_read_selected)) }, onClick = {
                             bulkMenu = false
                             readScope(false, selected.keys)
                         })
-                        DropdownMenuItem(text = { Text("Read this view") }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.polish_read_view)) }, onClick = {
                             bulkMenu = false
                             readScope(false, previews.orEmpty().filterNot { it.isSpam }.mapTo(linkedSetOf()) { it.key })
                         })
-                        DropdownMenuItem(text = { Text("Read entire Inbox") }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.polish_read_inbox)) }, onClick = {
                             bulkMenu = false
                             val keys = index?.previews(null).orEmpty().filterNot { it.key in organization.archived }
                                 .mapTo(linkedSetOf()) { it.key }
                             readScope(true, keys)
                         })
-                        DropdownMenuItem(text = { Text("Move") }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.polish_move)) }, onClick = {
                             bulkMenu = false; moveAddresses = selected.values.map { it.address }
                         })
-                        DropdownMenuItem(text = { Text("Archive selected") }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.polish_archive_selected)) }, onClick = {
                             bulkMenu = false
                             selected.values.filterNot { it.key in organization.archived }
                                 .forEach { onFlag(it.address, ConversationFlag.ARCHIVED) }
                             clearSelection()
                         })
-                        DropdownMenuItem(text = { Text("Delete") }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.audit_notif_delete)) }, onClick = {
                             bulkMenu = false; trashAddresses = selected.values.map { it.address }
                         })
                     }
                 }
-                TextButton(onClick = ::clearSelection) { Text("Done") }
+                TextButton(onClick = ::clearSelection) { Text(stringResource(R.string.polish_done)) }
             }
         } else TopAppBar(
             title = {
@@ -830,7 +830,7 @@ fun ConversationsScreen(
                                     .verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
                             val candidateId = preview.incomingSmsId
                             if (spamView) {
-                                if (candidateId != null) DropdownMenuItem(text = { Text("Restore latest spam message") }, onClick = {
+                                if (candidateId != null) DropdownMenuItem(text = { Text(stringResource(R.string.polish_restore_latest_spam)) }, onClick = {
                                     menuKey = null
                                     onRestoreSpam(candidateId)
                                 })
@@ -906,7 +906,7 @@ fun ConversationsScreen(
                 clearSelection()
                 onDelete(addresses, wholeHistory)
             }) { Text(stringResource(if (wholeHistory) R.string.audit_trash_history else R.string.audit_trash_latest_messages)) } },
-            dismissButton = { TextButton(onClick = { trashAddresses = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { trashAddresses = null }) { Text(stringResource(R.string.tutorial_cancel)) } }
         )
     }
     moveAddresses?.let { addresses ->
@@ -929,15 +929,15 @@ fun ConversationsScreen(
             }
             AlertDialog(
                 onDismissRequest = { moveCategory = null },
-                title = { Text("Move to ${category.name}") },
+                title = { Text(stringResource(R.string.polish_move_category, category.name)) },
                 text = {
                     Column {
-                        Text("Choose which messages from these senders to categorize.")
-                        TextButton(onClick = { applyMove(com.example.domain.CategoryScope.FUTURE) }) { Text("Future messages only") }
-                        TextButton(onClick = { applyMove(com.example.domain.CategoryScope.ALL) }) { Text("Existing and future messages") }
+                        Text(stringResource(R.string.polish_choose_scope))
+                        TextButton(onClick = { applyMove(com.example.domain.CategoryScope.FUTURE) }) { Text(stringResource(R.string.polish_future_only)) }
+                        TextButton(onClick = { applyMove(com.example.domain.CategoryScope.ALL) }) { Text(stringResource(R.string.polish_existing_future)) }
                     }
                 },
-                confirmButton = { TextButton(onClick = { applyMove(com.example.domain.CategoryScope.EXISTING) }) { Text("Move existing messages") } },
+                confirmButton = { TextButton(onClick = { applyMove(com.example.domain.CategoryScope.EXISTING) }) { Text(stringResource(R.string.polish_move_existing)) } },
                 dismissButton = { BackIconButton(onClick = { moveCategory = null }) }
             )
         }
