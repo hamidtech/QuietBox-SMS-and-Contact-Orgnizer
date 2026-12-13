@@ -18,7 +18,7 @@ The concepts use the existing Forest/Mint color roles, rounded surfaces and synt
 
 In every option, a single verified number can be copied directly. Multiple numbers require a clearly selected number; each row supports copy, call and message. Category chips and Save apply to the selected scope; Spam opens fast review. Contact edit opens Android Contacts; alert settings stay behind More. Unknown senders offer Add Contact; known categorized senders retain manual category/spam actions without unsolicited Spam suggestions. Never copy or mutate an ambiguous number silently.
 
-Review the five options in a light/dark palette, Persian RTL and English LTR, saved single/multi-number and unknown senders, small/large screens, font scaling and TalkBack. The illustrated concepts do not establish device QA. **Approved:** Option D. Tap opens the quick actions toolbar. More opens the compact details sheet. Long-press copies the single verified number. Multiple numbers require an explicit choice.
+Review the five options in a light/dark palette, Persian RTL and English LTR, saved single/multi-number and unknown senders, small/large screens, font scaling and TalkBack. The illustrated concepts do not establish device QA. **Approved:** Option D. Tap opens the quick actions toolbar. More opens the compact details sheet. Long-press copies the single verified number. Multiple numbers require an explicit choice. The installed-alpha follow-up for the number picker is tracked in [C01 in the Master Backlog](../Product/QuietBox-3.0-Master-Backlog.md#5-conversation-ux-20-c).
 
 ## D10 — overdue schedules
 
