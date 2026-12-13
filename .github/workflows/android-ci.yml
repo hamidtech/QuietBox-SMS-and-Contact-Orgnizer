@@ -99,7 +99,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/upgrade-fixtures
           curl --fail --silent --show-error --location --retry 3 \
-            'https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/download/v2.8.1/QuietBox.apk' \
+            'https://raw.githubusercontent.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/3b653f1e57613846aa053e87039e4c12a77aa248/QuietBox-2.8.1-upgrade-fixture.apk' \
             --output build/upgrade-fixtures/QuietBox-2.8.1.apk
           printf '%s  %s\n' fb1e91d0d15ec58240474852ffd65751ac1a01cc4c85d6139ec915540f076b45 \
             build/upgrade-fixtures/QuietBox-2.8.1.apk | sha256sum --check
