@@ -17,7 +17,7 @@
 
 ## Alternative flows
 
-Mark the item clean, disable the optional model, or preserve intentional catalog edits. Open **Settings → Spam & blocking → Local Spam Learning** to review model status, feedback totals and saved review rules. Return with Back.
+Mark the item clean, disable the optional model, or preserve intentional catalog edits. Open **Settings → Spam & blocking → Local spam learning** to review model status, feedback totals and saved review rules. Return with Back.
 
 ## Failure scenarios
 
@@ -28,7 +28,7 @@ Avoid replacing a prior deliberate manual decision during optional rescan; no da
 1. Feedback changes local behavior only.
 2. Manually corrected messages remain discoverable.
 3. Training assets contain synthetic SMS.
-4. Local Spam Learning scrolls from model status through the final saved rule. Verify empty and long lists, large fonts, portrait and landscape, and Back navigation.
+4. Local spam learning scrolls from model status through the final saved rule. Verify empty and long lists, large fonts, portrait and landscape, and Back navigation.
 
 ## Related components and tests
 
