@@ -1,6 +1,10 @@
 # QuietBox release and backlog handoff
 
-## CURRENT — QuietBox 3.0 development, 2026-12-12
+## Current backlog
+
+The [Master Backlog](../Product/QuietBox-3.0-Master-Backlog.md) is the source for live implementation status, owner device feedback and remaining acceptance.
+
+## Build and implementation evidence — 2026-12-12 snapshot
 
 The December 12 owner decisions and notification action ordering are recorded in the [decision brief](../UX/QuietBox-3.0-Decision-Review.md). Android source `c2e5d425fa84449e4d9d7921708876f38a3485cf` passed 99 local host tests, Lint, release and test APK assembly, and APK identity and Research Export inspection. The unsigned alpha embeds the source SHA and has SHA-256 `28586b5486055717737beced861f96a9715670ce127de98a8087f378aebefb26`. [Android CI](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48873613621) passed API 36 instrumentation and end-to-end release smoke, API 24 instrumentation, and APK permission and exclusion checks.
 
@@ -12,7 +16,7 @@ Continue on `development/quietbox-3.0` under [draft PR #78](https://github.com/h
 
 Run [158](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48740896164) passed host tests, lint and build, then hit the stale Inbox Delete selector on API 36. Run [159](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48742359012) stopped at Maven Central HTTP 429. Run [160](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48750484104) passed documentation/asset/source checks and skipped Android build and emulator steps. Run [48755634235](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48755634235) ran 92 host tests on `18067da`. Three assertions still expected BigText notification fields or an OTP in the action label. Updated the regressions to verify the native sender and ordered messages, the fallback fields, exact action targets, and a generic OTP action. The new smoke flow uses Actions → Delete and checks Cancel, scope and Undo. The minimum-version test exercises production Settings. The build workflow retries only observed transient Maven HTTP failures, with bounded backoff. Run [48757438180](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48757438180) passed the host tests and stopped on lint. Commit `c0af312` guards bubbles on API 30 and uses configuration-aware message-detail resources.
 
-Run [48804327083](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48804327083) passed host verification and the API 24 test. The API 36 Contacts Provider rejected a fixture insert with null values. Releasing the SMS role inside instrumentation then terminated the test process. The fixture now inserts a local contact with explicit values and the CI shell owns SMS role setup and cleanup. Full API 36 rerun remains required. On `366ae16` local verification passed 94 host tests, release lint and release/instrumentation APK assembly.
+Run [48804327083](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48804327083) passed host verification and the API 24 test. The API 36 Contacts Provider rejected a fixture insert with null values. Releasing the SMS role inside instrumentation then terminated the test process. The fixture now inserts a local contact with explicit values and the CI shell owns SMS role setup and cleanup. The subsequent successful reruns are recorded below. On `366ae16` local verification passed 94 host tests, release lint and release/instrumentation APK assembly.
 
 Android source commit `bda2d0036d51bff6867cfa22487ed51380b26038` passed 95 local host tests, release lint, APK assembly and documentation, asset and Research Export checks. Its unsigned APK SHA-256 is `72a4364d34a64601c4bec3a4a3411e0a1ea0d4bd03b2d26a2cc63a27e569c68b`. The APK embeds that commit, retains `com.aistudio.quietbox.mvtqrw` and identifies `3.0.0-alpha.1` (28), minimum API 24. It declares `READ_SMS` and omits install-package and exact-alarm permissions. [Hosted Android verification](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48807773410)
 
@@ -26,9 +30,9 @@ Android revision `279cf564570cfffa98c495cc00d36fe3f5abac85` passed 98 host tests
 
 The published [Stable 2.8.1 APK](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/tag/v2.8.1) matched its published SHA-256 `fb1e91d0d15ec58240474852ffd65751ac1a01cc4c85d6139ec915540f076b45`. `apksigner` verified the certificate SHA-256 `70331d6035bfba58dbb28a284cc7ba723b658682e78f04402e4b5e6818038043`, which matches the pinned certificate in the trusted signing workflow. The baseline uses the same application ID at versionCode 19. Development CI now includes an emulator upgrade fixture using the pinned published 2.8.1 APK and the 3.0 development build with the same temporary test key. The permanent-key 3.0 build and physical upgrade acceptance remain separate.
 
-### Implementation and outstanding acceptance
+### Implementation evidence at the December 12 checkpoint
 
-Source evidence below describes 3.0 changes on the development branch. Keep these issues open until their issue and device acceptance is recorded. Physical and carrier checks require representative devices. An unsigned build cannot establish a permanent-key upgrade.
+The table records implementation evidence and acceptance gaps as of December 12. See the Master Backlog for current status and feedback.
 
 | IDs | Issues | Branch evidence and remaining acceptance |
 | --- | --- | --- |

@@ -34,7 +34,7 @@ An explicit Block or Spam rule wins over a simultaneous Allow. Show the conflict
 
 ## D23 — weekly review
 
-Scan on-device once a week. Scan the last 30 days first, then new unreviewed SMS. Show a counted Inbox notice only when new candidates exist. A dedicated screen groups by sender and shows full text and reason. Offer Keep, Spam, Categorize and Skip. Keep excludes that item from future suggestions. Skip leaves manual review available. Bulk actions require explicit selection and scope preview. Provide a Settings switch. The scan does not automatically move or delete messages.
+Scan on-device once a week. Scan the last 30 days first, then new unreviewed SMS. The Inbox entry, new-candidate count and dedicated review screen follow [S03 in the Master Backlog](../Product/QuietBox-3.0-Master-Backlog.md#7-spam-rule-intelligence--review-s). Offer Keep, Spam, Categorize and Skip. Keep excludes that item from future suggestions. Skip leaves manual review available. Bulk actions require explicit selection and scope preview. Provide a Settings switch. The scan does not automatically move or delete messages.
 
 ## D30 — interactive tutorial
 
