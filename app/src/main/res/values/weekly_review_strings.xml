@@ -13,4 +13,7 @@
     <string name="weekly_later">For later</string>
     <string name="weekly_open">Open weekly review</string>
     <string name="weekly_inbox_count">Review %1$d possible Spam messages</string>
+    <string name="weekly_select_all">Select all</string>
+    <string name="weekly_clear_selection">Clear selection</string>
+    <string name="weekly_candidate_count">%1$d messages to review</string>
 </resources>

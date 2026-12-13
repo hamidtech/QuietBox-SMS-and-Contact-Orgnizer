@@ -125,4 +125,8 @@
     <string name="qb_number_contact">باز کردن مخاطب %1$s</string>
     <string name="qb_contact_unavailable">برنامه‌ای برای نمایش مخاطب در دسترس نیست.</string>
     <string name="qb_local_groups">گروه‌های پیامک محلی</string>
+    <string name="qb_backup_export_title">خروجی گرفتن</string>
+    <string name="qb_backup_export_description">یک نسخهٔ محلی از تنظیمات، قوانین، دسته‌ها، سنجاق‌ها، ستاره‌ها و ترجیحات اعلان ذخیره کنید. افزودن تاریخچهٔ پیامک اختیاری است. مخاطبین روی دستگاه می‌مانند.</string>
+    <string name="qb_backup_import_title">وارد کردن</string>
+    <string name="qb_backup_import_description">یک پشتیبان QuietBox را از Files انتخاب کنید و قبل از تأیید، موارد قابل بازیابی را ببینید. اگر فایل رمزگذاری شده است، رمز پشتیبان را وارد کنید.</string>
 </resources>

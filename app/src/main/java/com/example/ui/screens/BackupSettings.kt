@@ -6,6 +6,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.*
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.annotation.StringRes
+import com.example.R
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -71,47 +80,51 @@ fun BackupSettings() {
             notice = "Backup saved."
         }
     }
-    Text("Configuration backup includes settings, rules, categories, pins, stars and notification policies. Contacts stay on the device.")
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(includeSms, { includeSms = it }, enabled = !working)
-        Text("Include SMS history, drafts and schedules")
-    }
-    if (includeSms) Text("The file contains private SMS content. Inbox, sent and failed SMS can be restored. Queued, outbox and provider draft rows are archive-only. QuietBox drafts are merged and restored schedules require review.")
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(encrypt, { encrypt = it }, enabled = !working)
-        Text("Encrypt with password")
-    }
-    if (encrypt) {
-        OutlinedTextField(password, { password = it }, label = { Text("Backup password (8+ characters)") },
-            visualTransformation = PasswordVisualTransformation(), singleLine = true)
-        Text("Without this password the encrypted backup cannot be recovered.")
-    } else if (includeSms) Text("This SMS backup will be unencrypted. Store it privately.")
-    Button(enabled = !working && (!encrypt || password.length >= 8), onClick = {
-        val secret = if (encrypt) password.toCharArray() else null
-        val full = includeSms
-        password = ""
-        run {
-            try { file = storage.create(full, secret); fileContainsSms = full; notice = "Backup ready." }
-            finally { secret?.fill('\u0000') }
+    BackupSection(R.string.qb_backup_export_title, R.string.qb_backup_export_description) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(includeSms, { includeSms = it }, enabled = !working)
+            Text("Include SMS history, drafts and schedules")
         }
-    }) { Text("Create local backup") }
-    if (file != null) {
-        TextButton(enabled = !working, onClick = { save.launch("QuietBox-backup.${file?.extension ?: "json"}") }) { Text("Save to Files") }
-        if (!fileContainsSms) TextButton(enabled = !working, onClick = {
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", requireNotNull(file))
-            val share = Intent(Intent.ACTION_SEND).apply {
-                type = if (file?.extension == "qbe") "application/octet-stream" else "application/json"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newUri(context.contentResolver, "QuietBox backup", uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (includeSms) Text("The file contains private SMS content. Inbox, sent and failed SMS can be restored. Queued, outbox and provider draft rows are archive-only. QuietBox drafts are merged and restored schedules require review.")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(encrypt, { encrypt = it }, enabled = !working)
+            Text("Encrypt with password")
+        }
+        if (encrypt) {
+            OutlinedTextField(password, { password = it }, label = { Text("Backup password (8+ characters)") },
+                visualTransformation = PasswordVisualTransformation(), singleLine = true)
+            Text("Without this password the encrypted backup cannot be recovered.")
+        } else if (includeSms) Text("This SMS backup will be unencrypted. Store it privately.")
+        Button(enabled = !working && (!encrypt || password.length >= 8), onClick = {
+            val secret = if (encrypt) password.toCharArray() else null
+            val full = includeSms
+            password = ""
+            run {
+                try { file = storage.create(full, secret); fileContainsSms = full; notice = "Backup ready." }
+                finally { secret?.fill('\u0000') }
             }
-            context.startActivity(Intent.createChooser(share, "Share QuietBox backup"))
-        }) { Text("Share backup") }
+        }) { Text("Create local backup") }
+        if (file != null) {
+            TextButton(enabled = !working, onClick = { save.launch("QuietBox-backup.${file?.extension ?: "json"}") }) { Text("Save to Files") }
+            if (!fileContainsSms) TextButton(enabled = !working, onClick = {
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", requireNotNull(file))
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = if (file?.extension == "qbe") "application/octet-stream" else "application/json"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    clipData = ClipData.newUri(context.contentResolver, "QuietBox backup", uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(share, "Share QuietBox backup"))
+            }) { Text("Share backup") }
+        }
     }
-    OutlinedTextField(importPassword, { importPassword = it }, label = { Text("Import password (if encrypted)") },
-        visualTransformation = PasswordVisualTransformation(), singleLine = true)
-    OutlinedButton(enabled = !working, onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
-        Text("Import backup")
+    HorizontalDivider(Modifier.fillMaxWidth())
+    BackupSection(R.string.qb_backup_import_title, R.string.qb_backup_import_description) {
+        OutlinedTextField(importPassword, { importPassword = it }, label = { Text("Import password (if encrypted)") },
+            visualTransformation = PasswordVisualTransformation(), singleLine = true)
+        OutlinedButton(enabled = !working, onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
+            Text("Import backup")
+        }
     }
     if (working) LinearProgressIndicator()
     notice?.let { Text(it) }
@@ -138,5 +151,16 @@ fun BackupSettings() {
             },
             dismissButton = { TextButton(onClick = { preview = null }) { Text("Cancel") } }
         )
+    }
+}
+
+
+@Composable
+private fun BackupSection(@StringRes title: Int, @StringRes description: Int, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(description), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium)
+        content()
     }
 }

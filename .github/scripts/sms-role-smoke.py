@@ -84,8 +84,7 @@ def tap_description(value):
     tap_node(description(value))
 
 
-def tap_settings_item(label):
-    wait_for_text("Settings", exact=True)
+def scroll_to_text(label):
     for scroll_forward in (True, False):
         last_visible = None
         for _ in range(8):
@@ -94,8 +93,7 @@ def tap_settings_item(label):
                 if node.get("text") == label and node.get("enabled") == "true":
                     left, top, right, bottom = bounds(node)
                     if bottom - top >= 16 and right > left:
-                        tap_node(node)
-                        return
+                        return node
             scrollable = next((node for node in root.iter("node") if node.get("scrollable") == "true"), None)
             if scrollable is None:
                 raise AssertionError(f"No scrollable Settings content while looking for {label!r}")
@@ -110,6 +108,11 @@ def tap_settings_item(label):
             start, end = (near_bottom, near_top) if scroll_forward else (near_top, near_bottom)
             adb("shell", "input", "swipe", x, str(start), x, str(end), "420")
     raise AssertionError(f"Settings item {label!r} was not reachable; visible rows: {last_visible}")
+
+
+def tap_settings_item(label):
+    wait_for_text("Settings", exact=True)
+    tap_node(scroll_to_text(label))
 
 
 def install_release(release=Path("app/build/outputs/apk/release/app-release-unsigned.apk")):
@@ -476,7 +479,7 @@ tap("Local spam learning", exact=True)
 wait_for_text("Model feedback", exact=True)
 wait_for_text("0 Spam examples · 0 Clean examples", exact=True)
 wait_for_text("You have no saved Spam rules from message reviews.", exact=True)
-tap("Done", exact=True)
+tap_description("Back")
 tap("Open Cleanup", exact=True)
 tap("All filter rules", exact=True)
 tap_description("Back")
@@ -562,12 +565,15 @@ tap_description("Back")
 wait_for_text("QuietBox", exact=True)
 tap_description("Settings")
 tap_settings_item("Local backup")
+wait_for_text("Export", exact=True)
+scroll_to_text("Import")
+scroll_to_text("Export")
 tap("Create local backup", exact=True)
 # The export actions are only available once a backup file exists. The status
 # text can be below the scroll viewport on a compact emulator.
 wait_for_text("Save to Files", exact=True)
 wait_for_text("Share backup", exact=True)
-wait_for_text("Import backup", exact=True)
+scroll_to_text("Import backup")
 
 # Reopening the app after the OS grants Contacts should not show permission onboarding.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.READ_CONTACTS")

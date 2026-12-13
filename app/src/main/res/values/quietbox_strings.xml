@@ -119,4 +119,8 @@
     <string name="qb_number_contact">Open contact for %1$s</string>
     <string name="qb_contact_unavailable">No contacts app available.</string>
     <string name="qb_local_groups">Local SMS groups</string>
+    <string name="qb_backup_export_title">Export</string>
+    <string name="qb_backup_export_description">Save a local copy of your settings, rules, categories, pins, stars and notification preferences. SMS history is optional. Contacts stay on your device.</string>
+    <string name="qb_backup_import_title">Import</string>
+    <string name="qb_backup_import_description">Choose a QuietBox backup from Files and review what it will restore before applying it. Enter the backup password if the file was encrypted.</string>
 </resources>

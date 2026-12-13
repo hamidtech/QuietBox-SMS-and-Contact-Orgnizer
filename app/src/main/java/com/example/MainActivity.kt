@@ -2,6 +2,7 @@ package com.example
 
 import com.example.ui.components.BackIconButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.SwipeRight
 import androidx.compose.material.icons.outlined.SwipeLeft
 import androidx.compose.material.icons.outlined.Label
@@ -122,6 +123,7 @@ import com.example.ui.navigation.CategoryRulesRoute
 import com.example.ui.navigation.FocusRoute
 import com.example.ui.navigation.InboxRoute
 import com.example.ui.navigation.WeeklySpamReviewRoute
+import com.example.ui.navigation.SpamLearningRoute
 import com.example.ui.navigation.InsightsRoute
 import com.example.ui.navigation.QuietBoxTopDestination
 import com.example.ui.screens.BlocklistScreen
@@ -306,7 +308,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val topLevelVisible = currentDestination?.let {
         !it.hasRoute<ConversationRoute>() && !it.hasRoute<SettingsRoute>() &&
             !it.hasRoute<SettingsDetailRoute>() && !it.hasRoute<DuplicateContactsRoute>() &&
-            !it.hasRoute<CategoryRulesRoute>() && !it.hasRoute<WeeklySpamReviewRoute>()
+            !it.hasRoute<CategoryRulesRoute>() && !it.hasRoute<WeeklySpamReviewRoute>() && !it.hasRoute<SpamLearningRoute>()
     } ?: true
     LaunchedEffect(draftRecipient != null, smsAccess.isDefault, smsAccess.canRead) {
         if (draftRecipient != null && smsAccess.isDefault && smsAccess.canRead &&
@@ -505,6 +507,9 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 density = prefs.inboxDensity,
                                 sort = prefs.inboxSort
                             )
+                        }
+                        composable<SpamLearningRoute> {
+                            SpamLearningSettings(filterRules, prefs.persianSpamEnabled) { navController.popBackStack() }
                         }
                         composable<WeeklySpamReviewRoute> {
                             com.example.ui.screens.WeeklySpamReviewScreen(weeklyState, weeklyReview, categories) {
@@ -716,7 +721,11 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                         TextButton(onClick = { navController.navigate(WeeklySpamReviewRoute) { launchSingleTop = true } }) {
                                             Text(stringResource(R.string.weekly_open))
                                         }
-                                        SpamLearningSettings(filterRules, prefs.persianSpamEnabled)
+                                        SettingsLink(
+                                            stringResource(R.string.qb_spam_learning),
+                                            stringResource(R.string.qb_spam_learning_detail),
+                                            vector = Icons.Outlined.Insights
+                                        ) { navController.navigate(SpamLearningRoute) { launchSingleTop = true } }
                                         SettingsLink(
                                             stringResource(R.string.qb_spam_open_cleanup),
                                             stringResource(R.string.qb_spam_open_cleanup_detail),

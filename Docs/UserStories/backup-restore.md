@@ -7,12 +7,12 @@
 | Actor | Android device owner using QuietBox |
 | User goal | Back up configuration separately or explicitly include my SMS history. |
 | Preconditions | Android document access. SMS history requires SMS access and the default SMS role. |
-| Trigger | Tap local backup or restore in Settings. |
+| Trigger | Open **Local backup** in Settings and choose the Export or Import section. |
 
 ## Main flow
 
-1. Choose whether to include SMS history, drafts and schedules and whether to protect the file with a password. Save it through Android Files.
-2. For restore, open a supported file, supply the password if encrypted and review the scope and counts. Current backups include an integrity checksum. Legacy backup versions remain readable.
+1. In **Export**, choose whether to include SMS history, drafts and schedules and whether to protect the file with a password. Create the backup and save it through Android Files. Configuration backups can also be shared explicitly.
+2. In **Import**, supply the password for an encrypted file and open a supported file. Review the restore scope and counts before applying it. Current backups include an integrity checksum. Legacy backup versions remain readable.
 3. Confirm replacement of backed-up preferences and categories. QuietBox merges matching rules, restores eligible historical messages with exact-content deduplication, and keeps any already existing draft or schedule. Restored schedules enter the queue for review without being armed.
 
 ## Alternative flows
@@ -33,6 +33,7 @@ If writing preferences fails after merging rules, QuietBox attempts to reverse t
 4. Imported drafts keep their recorded destinations and cannot overwrite existing drafts. Restored schedules require review and a new future time before being armed. Confirm that restore never transmits SMS.
 5. Verify reimport into a destination with unrelated history exceeding the archive limits. Count only eligible matching rows and preserve duplicate multiplicity. Verify that a preference-write failure reverses only the imported rule changes.
 6. Record recovery evidence for interrupted restores and role loss.
+7. Verify the separate Export and Import groups on a small display with large fonts and the keyboard visible. Saving and sharing stay with Export. Restore preview and confirmation stay with Import. Configuration sharing remains available after creation; SMS archives can be saved to Files.
 
 ## Related components and tests
 

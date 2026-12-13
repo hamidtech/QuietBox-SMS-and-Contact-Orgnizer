@@ -19,6 +19,9 @@ data object ConversationRoute
 data object WeeklySpamReviewRoute
 
 @Serializable
+data object SpamLearningRoute
+
+@Serializable
 data object SmsCleanupRoute
 
 @Serializable
