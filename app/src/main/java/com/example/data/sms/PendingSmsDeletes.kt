@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 object PendingSmsDeletes {
     const val WINDOW_MILLIS = 5 * 60_000L
-    const val NOTIFICATION_WINDOW_MILLIS = 5_000L
+    const val NOTIFICATION_BATCH_PREFIX = "notification-"
     private const val BATCH = "batch"
 
     fun schedule(context: Context, batch: String, deadline: Long): Operation {
@@ -46,23 +46,28 @@ object PendingSmsDeletes {
 
             try {
                 check(DeviceSms.isDefault(context))
-                val removed = rows.filter { entry ->
-                    context.contentResolver.delete(
-                        Telephony.Sms.CONTENT_URI,
-                        "${Telephony.Sms._ID} = ? AND ${Telephony.Sms.ADDRESS} = ? AND ${Telephony.Sms.DATE} = ?",
-                        arrayOf(entry.externalSmsId.toString(), entry.address, entry.receivedAtMillis.toString())
-                    ) > 0
+                val resolver = context.contentResolver
+                for (entry in rows) {
+                    check(DeviceSms.isDefault(context))
+                    val selection = "${Telephony.Sms.ADDRESS} = ? AND ${Telephony.Sms.DATE} = ?"
+                    val identity = arrayOf(entry.address, entry.receivedAtMillis.toString())
+                    val uri = DeviceSms.uri(entry.externalSmsId)
+                    if (resolver.delete(uri, selection, identity) == 0) {
+                        val originalStillExists = resolver.query(
+                            uri, arrayOf(Telephony.Sms._ID), selection, identity, null
+                        )?.use { it.moveToFirst() } ?: error("Could not verify the SMS provider row.")
+                        check(!originalStillExists) { "The provider did not delete the SMS." }
+                    }
+                    // If the process died after deleting the provider row, the same
+                    // identity check completes the index cleanup without touching a reused ID.
+                    dao.finishPendingSms(entry)
                 }
-                removed.map(PendingSmsDeletion::externalSmsId).chunked(400)
-                    .forEach { dao.deleteIndexedSms(it) }
-                dao.clearPendingSms(batch)
-                LocalNotificationHelper(context).clearNotificationDeleteFeedback(batch)
                 Result.success()
             } catch (exception: RuntimeException) {
                 if (exception is kotlinx.coroutines.CancellationException) throw exception
                 dao.clearPendingSms(batch)
                 LocalNotificationHelper(context).showSmsNotice(
-                    "SMS deletion interrupted", "Remaining messages are available in your inbox."
+                    "SMS deletion interrupted", "Open QuietBox to check the remaining messages."
                 )
                 Result.failure()
             }

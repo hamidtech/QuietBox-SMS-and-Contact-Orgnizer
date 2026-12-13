@@ -1,5 +1,20 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Preview
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Animation
+import androidx.compose.material.icons.outlined.ViewCarousel
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.SentimentSatisfied
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Reply
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -23,26 +38,30 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
     com.example.ui.components.ChatWallpaperSettings(options, update)
+    SettingChoice("Send delay", options.sendDelay, com.example.domain.SendDelay.entries,
+        com.example.domain.SendDelay::label) { update(options.copy(sendDelay = it)) }
+    Text("Cancel before the countdown ends. Leaving the conversation or changing the draft cancels the delayed send.",
+        style = MaterialTheme.typography.bodySmall)
     SettingToggle("Swipe to reply in chat", "Swipe a message bubble to quote it in your reply.",
-        options.swipeReply) { update(options.copy(swipeReply = it)) }
+        options.swipeReply, Icons.Outlined.Reply) { update(options.copy(swipeReply = it)) }
     SettingChoice("Message metadata", options.messageMetadata, com.example.domain.MessageMetadata.entries,
-        com.example.domain.MessageMetadata::label) { update(options.copy(messageMetadata = it)) }
+        com.example.domain.MessageMetadata::label, Icons.Outlined.Badge) { update(options.copy(messageMetadata = it)) }
     Text("Operator names use the original number prefix. Ported numbers may use a different network.",
         style = MaterialTheme.typography.bodySmall)
     SettingToggle("Conversation menu icons", "Show common actions in an icon row when you hold a conversation.",
-        options.iconMenus) { update(options.copy(iconMenus = it)) }
-    SettingChoice("Quick reaction", options.reaction, SmsReaction.compatible, { "${it.emoji} ${it.label}" }) {
+        options.iconMenus, Icons.Outlined.MoreHoriz) { update(options.copy(iconMenus = it)) }
+    SettingChoice("Quick reaction", options.reaction, SmsReaction.compatible, { "${it.emoji} ${it.label}" }, Icons.Outlined.SentimentSatisfied) {
         update(options.copy(reaction = it))
     }
-    SettingChoice("Reaction gesture", options.gesture, ReactionGesture.entries.filterNot { it == ReactionGesture.LONG_PRESS }, ReactionGesture::label) {
+    SettingChoice("Reaction gesture", options.gesture, ReactionGesture.entries.filterNot { it == ReactionGesture.LONG_PRESS }, ReactionGesture::label, Icons.Outlined.TouchApp) {
         update(options.copy(gesture = it))
     }
     Text("QuietBox attaches supported quoted SMS reactions to the original message when it can identify it.",
         style = MaterialTheme.typography.bodySmall)
     HorizontalDivider()
-    SettingToggle("Page transitions", "Animate navigation between screens.", options.pageMotion) { update(options.copy(pageMotion = it)) }
-    SettingToggle("Message motion", "Animate new messages and status changes.", options.messageMotion) { update(options.copy(messageMotion = it)) }
-    SettingToggle("Reaction motion", "Animate reaction badges.", options.reactionMotion) { update(options.copy(reactionMotion = it)) }
+    SettingToggle("Page transitions", "Animate navigation between screens.", options.pageMotion, Icons.Outlined.ViewCarousel) { update(options.copy(pageMotion = it)) }
+    SettingToggle("Message motion", "Animate new messages and status changes.", options.messageMotion, Icons.Outlined.Animation) { update(options.copy(messageMotion = it)) }
+    SettingToggle("Reaction motion", "Animate reaction badges.", options.reactionMotion, Icons.Outlined.AutoAwesome) { update(options.copy(reactionMotion = it)) }
     var showPreview by remember { mutableStateOf(true) }
     var showReaction by remember { mutableStateOf(true) }
     var showMessage by remember { mutableStateOf(true) }
@@ -52,7 +71,7 @@ fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Chat preview", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.polish_chat_preview), style = MaterialTheme.typography.titleSmall)
             AnimatedVisibility(visible = showPreview,
                 enter = if (options.pageMotion) fadeIn() else EnterTransition.None,
                 exit = if (options.pageMotion) fadeOut() else ExitTransition.None) {
@@ -72,10 +91,10 @@ fun ChatSettings(options: ChatOptions, update: (ChatOptions) -> Unit) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { showPreview = !showPreview }) { Text("Preview transition") }
-                TextButton(onClick = { showReaction = !showReaction }, enabled = showPreview) { Text("Preview reaction") }
+                TextButton(onClick = { showPreview = !showPreview }) { Text(stringResource(R.string.polish_preview_transition)) }
+                TextButton(onClick = { showReaction = !showReaction }, enabled = showPreview) { Text(stringResource(R.string.polish_preview_reaction)) }
             }
-            TextButton(onClick = { showMessage = !showMessage }, enabled = showPreview) { Text("Preview message motion") }
+            TextButton(onClick = { showMessage = !showMessage }, enabled = showPreview) { Text(stringResource(R.string.polish_preview_message_motion)) }
         }
     }
 }
@@ -86,7 +105,7 @@ fun FilterUpdateSettings(installed: FilterCatalog?, working: Boolean, workRevisi
     var downloaded by remember { mutableStateOf<FilterCatalog?>(null) }
     var preserve by remember { mutableStateOf(true) }
     var reapply by remember { mutableStateOf(false) }
-    var preview by remember { mutableStateOf(true) }
+    var showChanges by remember { mutableStateOf(true) }
     var packages by remember { mutableStateOf(emptySet<String>()) }
     val worker = com.example.data.updates.CatalogUpdateWorker
     LaunchedEffect(workRevision, working) {
@@ -99,11 +118,11 @@ fun FilterUpdateSettings(installed: FilterCatalog?, working: Boolean, workRevisi
         }
     }
     Text("Installed catalog: ${installed?.version ?: "Bundled defaults"}", style = MaterialTheme.typography.bodySmall)
-    SettingToggle("Keep my changes", "Preserve your edited rules and categories.", preserve) { preserve = it }
-    SettingToggle("Preview before applying", "Review the downloaded rules and sender lists.", preview) { preview = it }
-    SettingToggle("Reclassify existing messages", "Apply the new filters to old SMS and keep your manual spam labels.", reapply) { reapply = it }
-    Button(enabled = !working, onClick = { worker.enqueue(context, false, preview, emptySet(), preserve, reapply) }) {
-        Text("Refresh from GitHub")
+    SettingToggle("Keep my changes", "Preserve your edited rules and categories.", preserve, Icons.Outlined.Save) { preserve = it }
+    SettingToggle("Show catalog changes", "Show the downloaded rule and sender-list changes.", showChanges, Icons.Outlined.Preview) { showChanges = it }
+    SettingToggle("Reclassify existing messages", "Apply the new filters to old SMS and keep your manual spam labels.", reapply, Icons.Outlined.Sync) { reapply = it }
+    Button(enabled = !working, onClick = { worker.enqueue(context, false, emptySet(), preserve, reapply) }) {
+        Text(stringResource(R.string.polish_refresh_catalog))
     }
     if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
 
@@ -118,19 +137,19 @@ fun FilterUpdateSettings(installed: FilterCatalog?, working: Boolean, workRevisi
         }
         val ruleChanges = catalogDiff(installed?.rules?.associateBy { it.name }, catalog.rules.associateBy { it.name })
         val categoryChanges = catalogDiff(installed?.categories?.associateBy { it.id }, catalog.categories.associateBy { it.id })
-        if (preview) ruleChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
-        if (preview) categoryChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (showChanges) ruleChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (showChanges) categoryChanges.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
         val before = installed?.allowedSenders.orEmpty().toSet()
         val after = catalog.allowedSenders.toSet()
         if (before != after) Text("Allowed senders: +${(after - before).size} / −${(before - after).size}", style = MaterialTheme.typography.bodySmall)
-        if (ruleChanges.isEmpty() && categoryChanges.isEmpty() && before == after) Text("No changes to the installed catalog.")
+        if (ruleChanges.isEmpty() && categoryChanges.isEmpty() && before == after) Text(stringResource(R.string.polish_catalog_no_change))
         Button(enabled = !working && (catalog.packages.isEmpty() || packages.isNotEmpty()), onClick = {
-            worker.enqueue(context, true, preview, packages, preserve, reapply)
-        }) { Text("Apply catalog") }
+            worker.enqueue(context, true, packages, preserve, reapply)
+        }) { Text(stringResource(R.string.polish_catalog_apply)) }
         TextButton(enabled = !working, onClick = {
             worker.clearPreview(context)
             downloaded = null
-        }) { Text("Dismiss preview") }
+        }) { Text(stringResource(R.string.polish_dismiss_preview)) }
     }
 }
 
@@ -160,9 +179,9 @@ fun TrashSettings(
     var selected by remember { mutableStateOf(emptySet<Long>()) }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
-    Text("Deleted messages", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.polish_trash_messages), style = MaterialTheme.typography.titleMedium)
     val batches = pending.filter { it.undoUntilMillis > now }.groupBy { it.batchId }
-    if (batches.isEmpty()) Text("Trash is empty", style = MaterialTheme.typography.bodyMedium)
+    if (batches.isEmpty()) Text(stringResource(R.string.polish_empty_trash), style = MaterialTheme.typography.bodyMedium)
     batches.forEach { (batch, items) ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
@@ -170,12 +189,12 @@ fun TrashSettings(
                 Text("${items.size} SMS · ${android.text.format.DateUtils.getRelativeTimeSpanString(items.first().undoUntilMillis)}",
                     style = MaterialTheme.typography.bodySmall)
             }
-            TextButton(onClick = { restore(batch) }) { Text("Restore") }
+            TextButton(onClick = { restore(batch) }) { Text(stringResource(R.string.audit_backup_restore)) }
         }
     }
     HorizontalDivider()
-    Text("Verification codes", style = MaterialTheme.typography.titleMedium)
-    Text("Find read verification-code messages older than seven days. Starred messages are kept.")
+    Text(stringResource(R.string.polish_codes), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.polish_old_codes_explain))
     Button(enabled = !busy, onClick = {
         scope.launch {
             busy = true
@@ -187,14 +206,14 @@ fun TrashSettings(
                 result = error.message ?: "Could not scan messages."
             } finally { busy = false }
         }
-    }) { Text("Scan old codes") }
+    }) { Text(stringResource(R.string.polish_scan_old_codes)) }
     val rows = candidates
     if (rows != null) AlertDialog(
         onDismissRequest = { candidates = null },
         title = { Text("${rows.size} old verification messages") },
         text = {
             Column {
-                SettingToggle("Group by sender", "Select matching codes by sender.", grouped) { grouped = it }
+                SettingToggle("Group by sender", "Select matching codes by sender.", grouped, Icons.Outlined.Groups) { grouped = it }
                 TextButton(onClick = { selected = if (selected.size == rows.size) emptySet() else rows.map { it.id }.toSet() }) {
                     Text(if (selected.size == rows.size) "Clear selection" else "Select all")
                 }
@@ -220,7 +239,7 @@ fun TrashSettings(
                         }
                     }
                 }
-                if (rows.isNotEmpty()) Text("Selected messages can be restored from Trash for five minutes.")
+                if (rows.isNotEmpty()) Text(stringResource(R.string.polish_selected_recover))
             }
         },
         confirmButton = {
@@ -236,9 +255,9 @@ fun TrashSettings(
                         result = error.message ?: "Could not move messages."
                     } finally { busy = false }
                 }
-            }) { Text("Move to trash") }
+            }) { Text(stringResource(R.string.audit_trash)) }
         },
-        dismissButton = { TextButton(onClick = { candidates = null }) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { candidates = null }) { Text(stringResource(R.string.tutorial_cancel)) } }
     )
     result?.let { Text(it) }
 }

@@ -98,9 +98,7 @@ fun SmsAccessGuide(isDefault: Boolean, onSetDefault: (Intent) -> Unit, onAllowSm
                     Text("${pager.currentPage + 1} / ${steps.size}", style = MaterialTheme.typography.labelMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (pager.currentPage > 0) {
-                            OutlinedButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }) {
-                                Text("Back")
-                            }
+                            BackIconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } })
                         }
                         if (pager.currentPage < steps.lastIndex) {
                             OutlinedButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }) {

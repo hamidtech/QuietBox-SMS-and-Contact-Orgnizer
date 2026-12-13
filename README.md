@@ -21,12 +21,12 @@ If Android shows a Play Protect warning during installation, check the exact mes
 
 | Area | What QuietBox supports |
 | --- | --- |
-| SMS management | Conversations, local search, automatic sender categories for matching SMS, Unread, pinning, per-number drafts, quoted replies, SIM choice, scheduled sending and available carrier delivery reports. [Inbox](Docs/UserStories/inbox.md) · [Send SMS](Docs/UserStories/send-sms.md) · [Scheduled SMS](Docs/UserStories/scheduled-sms.md) |
+| SMS management | Conversations, local search, automatic sender categories for matching SMS, Unread, pinning, per-number drafts, quoted replies, SIM choice, scheduled sending and available carrier delivery reports. [Inbox](Docs/UserStories/inbox.md) · [Categories](Docs/UserStories/categories.md) · [Send SMS](Docs/UserStories/send-sms.md) · [Scheduled SMS](Docs/UserStories/scheduled-sms.md) |
 | Contact management | Find and edit device contacts, choose a recipient number, review duplicate links and export or remove selected contact records. [Contacts](Docs/UserStories/contacts.md) · [Multiple numbers](Docs/UserStories/multiple-numbers.md) |
 | Cleanup | Review selected messages, stage deletions with Undo, scan verification codes and manage incoming sender or keyword rules. [Message Cleanup](Docs/UserStories/cleanup.md) · [Verification codes](Docs/UserStories/otp.md) |
 | Persian spam detection | Bundled offline classifier with local feedback, candidate review and explicit rules. [Persian model](Docs/UserStories/persian-model.md) · [Model feedback](Docs/UserStories/model-feedback.md) |
 | Focus and Insights | Use a timed Focus session and review local filtering and messaging counts. [Focus and Insights](Docs/UserStories/focus.md) |
-| Notifications | See conversation alerts and use eligible actions such as Reply, Delete, Mark as read and Spam candidate for eligible messages. Configure per-category channels through Android. [Notifications and recovery](Docs/UX/Notifications-and-Recovery.md) · [Spam Candidate](Docs/UserStories/spam-candidate.md) |
+| Notifications | See conversation alerts and use eligible actions such as Reply, Delete, Read and Spam for eligible messages. Configure per-category channels through Android. [Notifications and recovery](Docs/UX/Notifications-and-Recovery.md) · [Spam Candidate](Docs/UserStories/spam-candidate.md) |
 | Customization | Adjust theme, chat appearance, gesture options, layout and startup destination. [Settings and privacy](Docs/UserStories/settings.md) · [Shared controls](Docs/UX/Shared-Controls-and-Conversation-Actions.md) |
 
 ## Privacy, permissions and offline use
@@ -59,7 +59,7 @@ python3 .github/scripts/validate-docs.py
 
 Version 2.0 introduced QuietBox's public Android APK. The subsequent milestones cover default SMS handling, Persian spam detection, conversations, local backup and more precise cleanup and notification controls. [Changelog](CHANGELOG.md) · [Timeline](Docs/Product/Product-Evolution.md)
 
-The 2.8.1 work addresses search, chat navigation, input, upgrade behavior and the QuietBox visual identity. The interactive tutorial remains a research proposal. [Design system](Docs/DesignSystem/README.md) [Feature inventory](Docs/Product/Feature-Inventory.md) · [Tutorial research](Docs/UX/Interactive-Tutorial-Research.md)
+QuietBox 3.0 includes an offline tutorial with a sample Inbox and contacts. Open it from Welcome or Settings. [Changelog](CHANGELOG.md) · [Feature inventory](Docs/Product/Feature-Inventory.md) · [Tutorial](Docs/UX/Onboarding.md)
 
 QuietBox uses a [proprietary license](LICENSE). Bundled resources and libraries retain their upstream terms. [Third-party resources and licenses](Docs/Development/Third-Party.md)
 

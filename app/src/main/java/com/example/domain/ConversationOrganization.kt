@@ -10,8 +10,56 @@ data class ConversationOrganization(
     val starred: Set<Long> = emptySet(),
     val categoryOverrides: Map<String, String> = emptyMap(),
     val categoryMoves: Map<String, CategoryMove> = emptyMap(),
-    val categorySenderRules: Map<String, String> = emptyMap()
-)
+    val categorySenderRules: Map<String, String> = emptyMap(),
+    val muteUntil: Map<String, Long> = emptyMap(),
+    val futureCategoryMoves: Map<String, List<FutureCategoryMove>> = emptyMap(),
+    val simPreferences: Map<String, SimPreference> = emptyMap(),
+    val messageCategories: Map<Long, MessageCategoryOverride> = emptyMap()
+) {
+    fun isMuted(key: String, now: Long = System.currentTimeMillis()): Boolean =
+        key in muted || (muteUntil[key] ?: 0L) > now
+
+    fun withMute(key: String, durationHours: Int?, now: Long): ConversationOrganization {
+        require(durationHours == null || durationHours in setOf(0, 1, 8, 24))
+        return when (durationHours) {
+            null -> copy(muted = muted + key, muteUntil = muteUntil - key)
+            0 -> copy(muted = muted - key, muteUntil = muteUntil - key)
+            else -> copy(muted = muted - key, muteUntil = muteUntil + (key to (now + durationHours * 3_600_000L)))
+        }
+    }
+
+    fun moveCategory(keys: Set<String>, category: String?, scope: CategoryScope, now: Long): ConversationOrganization {
+        if (category == null) return copy(categoryOverrides = categoryOverrides - keys,
+            categoryMoves = categoryMoves - keys, categorySenderRules = categorySenderRules - keys,
+            futureCategoryMoves = futureCategoryMoves - keys)
+        return when (scope) {
+            CategoryScope.EXISTING -> copy(categoryMoves = categoryMoves + keys.associateWith { CategoryMove(category, now) })
+            CategoryScope.FUTURE -> copy(futureCategoryMoves = futureCategoryMoves + keys.associateWith { key ->
+                (futureCategoryMoves[key].orEmpty().filter { it.after < now } + FutureCategoryMove(category, now))
+            })
+            CategoryScope.ALL -> copy(categoryOverrides = categoryOverrides - keys, categoryMoves = categoryMoves - keys,
+                futureCategoryMoves = futureCategoryMoves - keys, categorySenderRules = categorySenderRules + keys.associateWith { category })
+        }
+    }
+}
+
+@Serializable
+enum class SimMode { DEFAULT, FIXED, LAST_USED, ASK }
+
+@Serializable
+data class SimPreference(val mode: SimMode = SimMode.DEFAULT, val fixedLine: Int? = null) {
+    fun chosenLine(lastUsed: Int?): Int? = when (mode) {
+        SimMode.FIXED -> fixedLine
+        SimMode.LAST_USED -> lastUsed
+        else -> null
+    }
+    fun requiresExplicitLine() = mode != SimMode.DEFAULT
+}
+
+enum class CategoryScope { EXISTING, FUTURE, ALL }
+
+@Serializable
+data class FutureCategoryMove(val category: String, val after: Long)
 
 enum class ConversationFlag { PINNED, MUTED, ARCHIVED }
 
@@ -50,6 +98,12 @@ object VerificationCode {
         }.map { digits -> digits.value.map { it.digitToInt().digitToChar() }.joinToString("") }
         return codes.distinct().toList().singleOrNull()
     }
+}
+
+@Serializable
+data class MessageCategoryOverride(val category: String, val address: String, val receivedAt: Long) {
+    fun matches(address: String, receivedAt: Long): Boolean =
+        this.address == address && this.receivedAt == receivedAt
 }
 
 @Serializable

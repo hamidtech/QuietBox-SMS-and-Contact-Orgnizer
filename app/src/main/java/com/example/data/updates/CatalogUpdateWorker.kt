@@ -25,18 +25,27 @@ class CatalogUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
         val notifier = LocalNotificationHelper(context)
         try {
             val apply = inputData.getBoolean("apply", false)
-            val preview = inputData.getBoolean("preview", true)
+            notifier.showCatalogProgress(if (apply) "Preparing catalog" else "Downloading catalog")
             val catalog = if (apply) readPreview(context) ?: error("Refresh the catalog before applying it.")
-                else FilterCatalog.download()
-            val status = if (apply || (!preview && catalog.packages.isEmpty())) {
+                else FilterCatalog.download { received, total ->
+                    notifier.showCatalogProgress("Downloading catalog", received, total)
+                }
+            val status = if (apply) {
                 val prefs = UserPreferencesRepository(context)
                 val repo = QuietBoxRepository(QuietBoxDatabase.getInstance(context).quietBoxDao(), prefs, notifier, context)
+                val installed = prefs.filterCatalog.first()
+                require(installed == null || catalog.version >= installed.version) {
+                    "This catalog is older than the installed version. Refresh before applying."
+                }
                 val selected = catalog.selecting(inputData.getStringArray("packages").orEmpty().toSet(),
-                    prefs.filterCatalog.first(), prefs.starterCategories)
-                repo.installCatalog(selected, inputData.getBoolean("preserve", true), inputData.getBoolean("reapply", false))
+                    installed, prefs.starterCategories).validate()
+                repo.installCatalog(selected, inputData.getBoolean("preserve", true), inputData.getBoolean("reapply", false)) { stage, current, total ->
+                    notifier.showCatalogProgress(stage, current.toLong(), total.toLong())
+                }
                 clearPreview(context)
                 "Catalog ${catalog.version} applied."
             } else {
+                notifier.showCatalogProgress("Validating and saving preview")
                 val bytes = Json.encodeToString(FilterCatalog.serializer(), catalog).encodeToByteArray()
                 val file = previewFile(context)
                 val stream = file.startWrite()
@@ -56,6 +65,8 @@ class CatalogUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
             val reason = error.message.orEmpty().take(320).ifBlank { "Try refreshing the catalog again." }
             notifier.showSmsNotice("Filter catalog update failed", reason, LocalNotificationHelper.CHANNEL_CATALOG)
             Result.failure(workDataOf(MESSAGE to reason))
+        } finally {
+            notifier.clearCatalogProgress()
         }
     }
 
@@ -63,9 +74,9 @@ class CatalogUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
         const val WORK = "filter-catalog-update"
         const val MESSAGE = "message"
 
-        fun enqueue(context: Context, apply: Boolean, preview: Boolean, packages: Set<String>, preserve: Boolean, reapply: Boolean) {
+        fun enqueue(context: Context, apply: Boolean, packages: Set<String>, preserve: Boolean, reapply: Boolean) {
             val request = OneTimeWorkRequestBuilder<CatalogUpdateWorker>().setInputData(workDataOf(
-                "apply" to apply, "preview" to preview, "packages" to packages.toTypedArray(),
+                "apply" to apply, "packages" to packages.toTypedArray(),
                 "preserve" to preserve, "reapply" to reapply
             )).build()
             WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.KEEP, request)
@@ -76,7 +87,7 @@ class CatalogUpdateWorker(context: Context, params: WorkerParameters) : Coroutin
         fun clearPreview(context: Context) = previewFile(context).delete()
 
         fun readPreview(context: Context): FilterCatalog? = runCatching {
-            Json.decodeFromString(FilterCatalog.serializer(), previewFile(context).readFully().decodeToString())
+            Json.decodeFromString(FilterCatalog.serializer(), previewFile(context).readFully().decodeToString()).validate()
         }.getOrNull()
     }
 }

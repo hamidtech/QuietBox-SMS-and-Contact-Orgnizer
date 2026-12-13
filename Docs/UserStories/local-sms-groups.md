@@ -18,7 +18,7 @@
 
 ## Alternative flows
 
-Send a single SMS, or choose separate conversations instead of viewing the batch in a local group. Replies continue in each sender’s individual conversation.
+Send a single SMS, or choose separate conversations instead of viewing the batch in a local group. Replies continue in each sender’s individual conversation. Open existing groups from **Settings → Conversations → Local SMS groups** when SMS access is active.
 
 ## Failure scenarios
 
@@ -34,6 +34,8 @@ A send to one endpoint may fail independently of others. Preserve successful SMS
 
 - **Components** New message recipient selection, local batch view, DeviceSms and Android SMS Provider.
 - **Test targets** Two numbers on one contact, recent suggestions, permission denial, and one failed recipient with another successful recipient. See [acceptance scenarios](../QA/Preview-Acceptance.md).
+
+[Per-recipient send outcomes and retry scope](../UX/QuietBox-UI-Audit-Follow-up.md#android-and-sms-benchmark-follow-up).
 
 ---
 

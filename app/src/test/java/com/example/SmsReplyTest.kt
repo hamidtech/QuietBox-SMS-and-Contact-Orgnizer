@@ -9,9 +9,19 @@ class SmsReplyTest {
     @Test
     fun `single matching excerpt links to the original`() {
         val quote = requireNotNull(SmsReply.parse(SmsReply.prefix("آدرس  را\nمی‌فرستی؟") + "بله"))
-        assertEquals("آدرس را می‌فرستی؟", quote.excerpt)
+        assertEquals("آدرس را", quote.excerpt)
         assertEquals("بله", quote.message)
         assertEquals("آدرس  را\nمی‌فرستی؟", SmsReply.target(quote, listOf("سلام", "آدرس  را\nمی‌فرستی؟")) { it })
+    }
+
+    @Test
+    fun `multiline quote sends the first line and recognizes older flattened excerpts`() {
+        val original = "First line\r\nSecond line"
+        assertEquals("> First line\n", SmsReply.prefix(original))
+
+        val legacy = requireNotNull(SmsReply.parse("> First line Second line\nReply"))
+        assertEquals(original, SmsReply.target(legacy, listOf(original, "Some other message")) { it })
+        assertNull(SmsReply.target(legacy, listOf(original, "First line Second line")) { it })
     }
 
     @Test

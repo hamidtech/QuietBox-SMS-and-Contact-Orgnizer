@@ -16,6 +16,9 @@ class QuietBoxUpdatesTest {
     @Test
     fun updateComparisonHandlesNumericVersionsAndRejectsPrereleases() {
         assertTrue(QuietBoxUpdates.isNewer("v2.10", "2.2"))
+        assertTrue(QuietBoxUpdates.isNewer("v2.9.0", "2.9.0-rc.1"))
+        assertFalse(QuietBoxUpdates.isNewer("v2.8.1", "2.9.0-rc.1"))
+        assertFalse(QuietBoxUpdates.isNewer("v2.9.0-rc.2", "2.9.0-rc.1"))
         assertTrue(QuietBoxUpdates.isNewer("v2.2.1", "2.2"))
         assertFalse(QuietBoxUpdates.isNewer("v2.2.0", "2.2"))
         assertFalse(QuietBoxUpdates.isNewer("v2.1", "2.2"))

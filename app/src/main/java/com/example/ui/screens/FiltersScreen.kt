@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -52,6 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.example.R
+import com.example.domain.CandidateClassification
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.local.FilterRuleEntity
@@ -66,6 +71,8 @@ import com.example.ui.theme.LocalQuietBoxColors
 @Composable
 fun FiltersScreen(
     rules: List<FilterRuleEntity>,
+    categoryNames: Map<String, String> = emptyMap(),
+    categoriesOnly: Boolean = false,
     onSaveRule: (
         name: String,
         target: RuleTarget,
@@ -76,19 +83,84 @@ fun FiltersScreen(
     ) -> Unit,
     onToggleRule: (FilterRuleEntity, Boolean) -> Unit,
     onDeleteRule: (FilterRuleEntity) -> Unit,
+    onSimulate: suspend (FilterRuleEntity) -> com.example.domain.RuleSimulation,
     onNavigateBack: (() -> Unit)? = null,
+    ruleChanges: List<com.example.data.local.FilterRuleChange> = emptyList(),
+    onRollback: ((com.example.data.local.FilterRuleChange) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var showCreateSheet by rememberSaveable { mutableStateOf(false) }
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    val ruleConflicts = remember(rules) {
+        val restrictive = rules.filter {
+            it.isEnabled && it.action in setOf(RuleAction.BLOCK_DROP.name, RuleAction.MARK_SPAM.name)
+        }
+        buildMap<Long, String> {
+            rules.filter { it.isEnabled && it.action == RuleAction.ALLOW_SENDER.name }.forEach { allow ->
+                val blocking = restrictive.firstOrNull {
+                    com.example.domain.FilterEngine.matchesRule(it, allow.pattern, allow.pattern, "",
+                        com.example.domain.MessagePlatform.GOOGLE_MESSAGES)
+                }
+                if (blocking != null) {
+                    put(allow.id, blocking.name)
+                    put(blocking.id, blocking.name)
+                }
+            }
+        }
+    }
+    var simulate by remember { mutableStateOf<FilterRuleEntity?>(null) }
+    var showHistory by rememberSaveable { mutableStateOf(false) }
+    var selectedChange by remember { mutableStateOf<com.example.data.local.FilterRuleChange?>(null) }
+    if (showHistory) AlertDialog(
+        onDismissRequest = { showHistory = false },
+        title = { Text(stringResource(R.string.finish_recent_rules)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (ruleChanges.isEmpty()) item { Text(stringResource(R.string.finish_no_rule_history)) }
+                items(ruleChanges, key = { it.id }) { change ->
+                    val before = change.oldRule()
+                    val after = change.newRule()
+                    val action = when {
+                        before == null -> "Added"
+                        after == null -> "Removed"
+                        after.isEnabled -> "Enabled"
+                        else -> "Paused"
+                    }
+                    val latest = ruleChanges.firstOrNull { it.ruleId == change.ruleId }?.id == change.id
+                    TextButton(onClick = { selectedChange = change; showHistory = false }, enabled = latest) {
+                        Text("$action · ${(after ?: before)?.name.orEmpty()}")
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { showHistory = false }) { Text(stringResource(R.string.polish_done)) } }
+    )
+    selectedChange?.let { change ->
+        val before = change.oldRule()
+        AlertDialog(
+            onDismissRequest = { selectedChange = null },
+            title = { Text("Undo this rule change?") },
+            text = { Text(if (before == null) "Remove the newly added rule. Existing messages keep their current classification."
+                else "Restore ${before.name} (${if (before.isEnabled) "enabled" else "paused"}). Existing messages keep their current classification.") },
+            confirmButton = { TextButton(onClick = {
+                selectedChange = null
+                onRollback?.invoke(change)
+            }) { Text("Undo rule change") } },
+            dismissButton = { TextButton(onClick = { selectedChange = null }) { Text(stringResource(R.string.tutorial_cancel)) } }
+        )
+    }
+    simulate?.let { rule ->
+        RuleSimulationDialog(rule, onSimulate, onDismiss = { simulate = null })
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (!categoriesOnly) ExtendedFloatingActionButton(
                 onClick = { showCreateSheet = true },
                 icon = { Icon(Icons.Filled.Add, contentDescription = "Add filter rule") },
-                text = { Text("New Rule") },
+                text = { Text(stringResource(R.string.finish_new_rule)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("add_filter_rule_fab")
@@ -130,17 +202,20 @@ fun FiltersScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = "Back"
+                                        contentDescription = stringResource(R.string.qbc_back)
                                     )
                                 }
                             }
                             Column {
                                 Text(
-                                    text = "Smart Filters",
+                                    text = if (!categoriesOnly) "Smart Filters"
+                                        else stringResource(R.string.qb_category_assignment_rules),
                                     style = MaterialTheme.typography.headlineMedium
                                 )
                                 Text(
-                                    text = "${rules.count { it.isEnabled }} active local rules • Evaluated on-device",
+                                    text = if (!categoriesOnly)
+                                        "${rules.count { it.isEnabled }} active local rules • Evaluated on-device"
+                                    else stringResource(R.string.qb_category_assignment_rules_detail),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -149,11 +224,28 @@ fun FiltersScreen(
                     }
                 }
 
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text(stringResource(R.string.finish_basic)) })
+                        FilterChip(selected = advanced, onClick = { advanced = true }, label = { Text(stringResource(R.string.finish_advanced)) })
+                    }
+                    if (advanced) Text("Dry-run rules and inspect overlapping actions without changing messages.",
+                        style = MaterialTheme.typography.bodySmall)
+                    if (advanced && onRollback != null) {
+                        TextButton(onClick = { showHistory = true }) { Text(stringResource(R.string.finish_history)) }
+                    }
+                }
+                if (categoriesOnly && rules.isEmpty()) {
+                    item { Text(stringResource(R.string.qb_category_assignment_rules_empty)) }
+                }
                 items(items = rules, key = { it.id }) { rule ->
                     FilterRuleCard(
+                        conflictWinner = ruleConflicts[rule.id],
                         rule = rule,
+                        categoryName = CandidateClassification.savedRule(rule)?.categoryId?.let { categoryNames[it] },
                         onToggle = { enabled -> onToggleRule(rule, enabled) },
-                        onDelete = { onDeleteRule(rule) }
+                        onDelete = { onDeleteRule(rule) },
+                        onSimulate = if (advanced) ({ simulate = rule }) else null
                     )
                 }
             }
@@ -213,7 +305,8 @@ fun FiltersScreen(
                 }
 
                 Text("Match By", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (action == RuleAction.ALLOW_SENDER) Text("Exact sender")
+                else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(RuleTarget.KEYWORD, RuleTarget.SENDER).forEach { item ->
                         FilterChip(
                             selected = target == item,
@@ -228,15 +321,15 @@ fun FiltersScreen(
                     QuietBoxFormInput(
                         value = pattern,
                         onValueChange = { pattern = it },
-                        label = if (target == RuleTarget.KEYWORD) "Keywords (comma-separated)" else "Sender name or number",
-                        hint = if (target == RuleTarget.KEYWORD) "e.g., invoice, deadline, urgent" else "e.g., +1555 or PromoBot",
+                        label = if (action != RuleAction.ALLOW_SENDER && target == RuleTarget.KEYWORD) "Keywords (comma-separated)" else "Sender name or number",
+                        hint = if (action != RuleAction.ALLOW_SENDER && target == RuleTarget.KEYWORD) "e.g., invoice, deadline, urgent" else "e.g., +1555 or PromoBot",
                         singleLine = false,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("rule_pattern_input")
                     )
 
-                    Row(
+                    if (action != RuleAction.ALLOW_SENDER) Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -257,29 +350,38 @@ fun FiltersScreen(
                     }
                 }
 
-                val regexSupported = !isRegex || com.example.domain.FilterEngine.supportsRuleRegex(pattern)
+                val exactAllow = action == RuleAction.ALLOW_SENDER
+                val effectiveTarget = if (exactAllow) RuleTarget.EXACT_SENDER else target
+                val effectivePattern = if (exactAllow) com.example.domain.normalizedSmsSender(pattern) else pattern.trim()
+                val effectiveRegex = !exactAllow && isRegex
+                val regexSupported = !effectiveRegex || com.example.domain.FilterEngine.supportsRuleRegex(effectivePattern)
                 if (isRegex && pattern.isNotBlank() && !regexSupported) {
-                    Text("This expression is not supported.", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.finish_expression), color = MaterialTheme.colorScheme.error)
                 }
+                if (advanced) TextButton(enabled = ruleName.isNotBlank() && effectivePattern.isNotBlank() && regexSupported,
+                    onClick = {
+                        simulate = FilterRuleEntity(name = ruleName.trim(), target = effectiveTarget.name,
+                            pattern = effectivePattern, isRegex = effectiveRegex, action = action.name)
+                    }) { Text(stringResource(R.string.finish_preview_impact)) }
                 Button(
                     onClick = {
                         onSaveRule(
                             ruleName,
-                            target,
-                            pattern,
-                            isRegex,
+                            effectiveTarget,
+                            effectivePattern,
+                            effectiveRegex,
                             null,
                             action
                         )
                         showCreateSheet = false
                     },
-                    enabled = ruleName.isNotBlank() && pattern.isNotBlank() && regexSupported,
+                    enabled = ruleName.isNotBlank() && effectivePattern.isNotBlank() && regexSupported,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
                         .testTag("save_rule_button")
                 ) {
-                    Text("Save Filter Rule")
+                    Text(stringResource(R.string.finish_save_filter))
                 }
             }
         }
@@ -288,20 +390,24 @@ fun FiltersScreen(
 
 @Composable
 private fun FilterRuleCard(
+    conflictWinner: String?,
     rule: FilterRuleEntity,
+    categoryName: String?,
     onToggle: (Boolean) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onSimulate: (() -> Unit)? = null
 ) {
     val ext = LocalQuietBoxColors.current
     val action = RuleAction.fromNameOrDefault(rule.action)
     val target = RuleTarget.fromNameOrDefault(rule.target)
+    val review = CandidateClassification.savedRule(rule)
 
     val actionPriority = when (action) {
         RuleAction.PRIORITIZE_URGENT -> MessagePriority.URGENT
         RuleAction.BLOCK_DROP -> MessagePriority.BLOCKED
         RuleAction.MARK_SPAM -> MessagePriority.SPAM
         RuleAction.MUTE_DIGEST -> MessagePriority.DIGEST
-        RuleAction.ASSIGN_CATEGORY -> MessagePriority.NORMAL
+        RuleAction.ASSIGN_CATEGORY, RuleAction.ALLOW_SENDER -> MessagePriority.NORMAL
     }
 
     Card(
@@ -324,11 +430,18 @@ private fun FilterRuleCard(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                     Text(
-                        text = rule.name,
+                        text = when {
+                            review == null -> rule.name
+                            review.categoryId != null -> categoryName
+                                ?: stringResource(R.string.qb_category_assignment_target_unknown, review.categoryId)
+                            target == RuleTarget.EXACT_SENDER -> stringResource(R.string.qb_spam_exact_sender)
+                            else -> stringResource(R.string.qb_spam_all_terms)
+                        },
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        text = "${target.label} • ${action.label}",
+                        text = if (review != null) stringResource(R.string.qb_spam_rule_origin)
+                            else "${target.label} • ${action.label}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -340,6 +453,15 @@ private fun FilterRuleCard(
                 )
             }
 
+            conflictWinner?.let {
+                Text(stringResource(R.string.qb_rule_allow_conflict, it), color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            onSimulate?.let { preview ->
+                TextButton(onClick = preview) { Text(stringResource(R.string.finish_preview_impact)) }
+                Text("Created: " + android.text.format.DateFormat.getDateFormat(androidx.compose.ui.platform.LocalContext.current)
+                    .format(java.util.Date(rule.createdAtMillis)), style = MaterialTheme.typography.bodySmall)
+            }
             if (rule.pattern.isNotBlank()) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant,
@@ -347,6 +469,7 @@ private fun FilterRuleCard(
                 ) {
                     Text(
                         text = when {
+                            review != null -> review.terms.joinToString(" · ")
                             !rule.isRegex -> rule.pattern
                             com.example.domain.FilterEngine.supportsRuleRegex(rule.pattern) -> "REGEX: ${rule.pattern}"
                             else -> "REGEX · inactive (unsupported): ${rule.pattern}"
@@ -388,4 +511,39 @@ private fun FilterRuleCard(
             }
         }
     }
+}
+
+@Composable
+private fun RuleSimulationDialog(rule: FilterRuleEntity,
+    simulate: suspend (FilterRuleEntity) -> com.example.domain.RuleSimulation, onDismiss: () -> Unit) {
+    var result by remember(rule) { mutableStateOf<com.example.domain.RuleSimulation?>(null) }
+    var error by remember(rule) { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(rule) {
+        try { result = simulate(rule) }
+        catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            error = "Could not complete local preview."
+        }
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.finish_rule_impact)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(rule.name, style = MaterialTheme.typography.titleMedium)
+                val report = result
+                if (report != null) {
+                    Text("${report.matched} of ${report.scanned} messages match.")
+                    if (report.truncated) Text("Preview covers the latest 10,000 indexed messages.")
+                    if (report.conflicts.isEmpty()) Text("No different-action overlaps in this sample.")
+                    else {
+                        Text("Potential overlaps with other active rules:")
+                        report.conflicts.forEach { conflict -> Text("${conflict.name} · ${conflict.action} · ${conflict.count} messages") }
+                    }
+                    Text("Matching evidence only. Final category and notification outcome also depend on sender identity, catalog, allowlist, Focus and other policies. No rule or SMS was changed.", style = MaterialTheme.typography.bodySmall)
+                } else if (error != null) Text(error.orEmpty()) else androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.polish_done)) } }
+    )
 }

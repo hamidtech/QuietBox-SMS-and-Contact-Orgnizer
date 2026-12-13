@@ -9,8 +9,10 @@ sequenceDiagram
     participant VM as QuietBoxViewModel
     participant Provider as SMS Provider
     participant Index as ConversationIndex
-    User->>UI: Open thread or swipe to change read state
-    UI->>VM: Apply read or unread to scoped incoming SMS
+    User->>UI: Choose scoped Read from Inbox selection
+    UI-->>User: Show scope and unread count
+    User->>UI: Confirm the read action
+    UI->>VM: Apply Read to the confirmed provider row identities
     VM->>Provider: Update authorized read flags
     Provider->>Index: Reconcile provider changes
     Index->>UI: Publish new unread count

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Palette
 import com.example.ui.components.categoryFeatureIcon
 import com.example.ui.components.QuietBoxFormInput
 import androidx.compose.foundation.layout.*
@@ -82,7 +84,7 @@ private fun CategoryEditor(
                     else "Separate entries by comma or new line. Sender numbers and IDs are matched as a whole.",
                     style = MaterialTheme.typography.bodySmall)
                 Box {
-                    SettingsLink("Color", color.label) { colors = true }
+                    SettingsLink("Color", color.label, vector = Icons.Outlined.Palette) { colors = true }
                     DropdownMenu(colors, onDismissRequest = { colors = false }) {
                         CategoryColor.entries.forEach { option ->
                             DropdownMenuItem(text = { Text(option.label) }, onClick = { color = option; colors = false })

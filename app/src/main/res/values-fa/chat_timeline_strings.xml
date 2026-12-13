@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qb_chat_starred">پیام‌های ستاره‌دار</string>
+    <string name="qb_latest_message">رفتن به آخرین پیام</string>
+    <string name="qb_sms_no_link_handler">برنامه‌ای برای باز کردن این پیوند پیدا نشد.</string>
+    <plurals name="qb_latest_message_unread">
+        <item quantity="one">رفتن به آخرین پیام، %d خوانده‌نشده</item>
+        <item quantity="other">رفتن به آخرین پیام، %d خوانده‌نشده</item>
+    </plurals>
+</resources>

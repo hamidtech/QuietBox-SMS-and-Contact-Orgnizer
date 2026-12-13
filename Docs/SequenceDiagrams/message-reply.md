@@ -14,7 +14,7 @@ sequenceDiagram
     end
     Chat->>Owner: Show short quote in composer
     Owner->>Chat: Send reply
-    Chat->>SMS: Submit one SMS with quote
+    Chat->>SMS: Submit one SMS with first-line quote
     SMS->>Receiver: Deliver text and quote
     alt QuietBox finds a unique matching earlier excerpt
         Receiver->>Receiver: Open and highlight the original on tap

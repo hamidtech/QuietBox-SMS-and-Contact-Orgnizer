@@ -9,6 +9,11 @@ import com.example.util.LocalNotificationHelper
 import org.robolectric.Shadows.shadowOf
 import androidx.room.Room
 import com.example.data.local.InboxMessageEntity
+import com.example.data.local.CategoryNavigationState
+import com.example.domain.CategoryDisplayPreset
+import com.example.domain.CategoryFilter
+import com.example.domain.CategoryPreferences
+import com.example.domain.SmartView
 import com.example.data.local.PendingSmsDeletion
 import com.example.domain.SearchMatch
 import com.example.domain.PersianSpamModel
@@ -53,6 +58,11 @@ class ExampleRobolectricTest {
         val backupStore = com.example.data.local.LocalBackup(context)
         preferences.setThemeMode(com.example.data.local.ThemeMode.DARK)
         preferences.saveDraft("12345", "Draft text should stay on this phone")
+        val navigation = CategoryNavigationState(
+            preferences = CategoryPreferences(preset = CategoryDisplayPreset.BALANCED, pinned = listOf("bank")),
+            smartViews = listOf(SmartView("saved", "Unread banking", CategoryFilter(categoryId = "bank", unread = true)))
+        )
+        preferences.updateCategoryNavigation { navigation }
         val file = backupStore.create()
         try {
             assertTrue(!file.readText().contains("Draft text should stay on this phone"))
@@ -65,12 +75,18 @@ class ExampleRobolectricTest {
             val dao = QuietBoxDatabase.getInstance(context).quietBoxDao()
             dao.insertRule(localRule)
             preferences.setThemeMode(com.example.data.local.ThemeMode.LIGHT)
+            preferences.updateCategoryNavigation { CategoryNavigationState() }
             backupStore.restore(backup)
+            assertEquals(navigation, preferences.categoryNavigation.first())
+            // Pre-Category Experience backups leave the user's newer navigation settings intact.
+            backupStore.restore(backup.copy(categoryNavigation = null))
+            assertEquals(navigation, preferences.categoryNavigation.first())
             assertEquals(com.example.data.local.ThemeMode.DARK, preferences.prefsFlow.first().appearance.mode)
             assertEquals("Draft text should stay on this phone", preferences.getDraftForChat("12345", "12345"))
             assertTrue(dao.getAllFilterRulesOnce().any { it.name == localRule.name })
         } finally {
             file.delete()
+            preferences.saveDraft("12345", "")
         }
     }
 
@@ -140,6 +156,20 @@ class ExampleRobolectricTest {
         assertEquals(null, com.example.domain.VerificationCode.find("شناسه واریز ۱۲۳۴۵۶"))
     }
 
+    private fun assertSmsPresentation(notification: Notification, sender: String, bodies: List<String>) {
+        val style = androidx.core.app.NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
+        if (style != null) {
+            assertEquals(bodies, style.messages.map { it.text.toString() })
+            assertEquals(List(bodies.size) { sender }, style.messages.map { it.person?.name?.toString() })
+            assertEquals(false, style.isGroupConversation)
+        } else {
+            assertEquals(bodies.joinToString("\n"), notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString())
+            assertEquals(sender, notification.extras.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString())
+        }
+        assertEquals(sender, notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+        assertEquals(bodies.last(), notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+    }
+
     @Test
     fun `incoming SMS keeps one conversation and targets only the latest message`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
@@ -150,19 +180,24 @@ class ExampleRobolectricTest {
         notifications.showIncomingSms(43, "Hamid", "15551234567", "Checking in", 1236)
         notifications.showIncomingSms(40, "Hamid", "15551234567", "Earlier", 1233)
         val first = manager.activeNotifications.single().notification
-        val messages = androidx.core.app.NotificationCompat.MessagingStyle
-            .extractMessagingStyleFromNotification(first)?.messages.orEmpty()
-        assertEquals(listOf("Earlier", "Meet at five", "Checking in"), messages.map { it.text.toString() })
-        assertEquals(listOf("Reply", "Delete latest", "Read latest"), first.actions.map { it.title.toString() })
-        assertEquals("sms_reply", first.actions.first().remoteInputs.single().resultKey)
+        assertSmsPresentation(first, "Hamid", listOf("Earlier", "Meet at five", "Checking in"))
+        assertEquals(listOf("Read", "Delete", "Reply"), first.actions.map { it.title.toString() })
+        assertEquals("sms_reply", first.actions[2].remoteInputs.single().resultKey)
+        assertEquals("43", shadowOf(first.actions[0].actionIntent).savedIntent.data?.lastPathSegment)
+        assertEquals(listOf(40L, 41L, 43L),
+            shadowOf(first.actions[1].actionIntent).savedIntent.getLongArrayExtra("ids")?.toList())
 
         notifications.showIncomingSms(42, "MCI", "MCI", "Service message", 1235, spamCandidateEligible = true)
         val shortCode = manager.activeNotifications.single { it.tag == "incoming-sms-mci" }.notification
-        assertEquals(listOf("Delete", "Mark as read", "Spam candidate"), shortCode.actions.map { it.title.toString() })
+        assertEquals(listOf("Read", "Delete", "Spam"), shortCode.actions.map { it.title.toString() })
+        notifications.showIncomingSms(44, "", "15551230000", "Unknown contact", 1237, spamCandidateEligible = true)
+        val unknownContact = manager.activeNotifications.single { it.tag == "incoming-sms-15551230000" }.notification
+        assertSmsPresentation(unknownContact, "15551230000", listOf("Unknown contact"))
+        assertEquals(listOf("Read", "Delete", "Spam", "Reply"), unknownContact.actions.map { it.title.toString() })
         notifications.cancelIncomingSms(43)
         val remaining = manager.activeNotifications.single { it.tag == "incoming-sms-15551234567" }.notification
-        assertEquals(listOf("Earlier", "Meet at five"), androidx.core.app.NotificationCompat.MessagingStyle
-            .extractMessagingStyleFromNotification(remaining)?.messages.orEmpty().map { it.text.toString() })
+        assertSmsPresentation(remaining, "Hamid", listOf("Earlier", "Meet at five"))
+        assertEquals(listOf("Read", "Delete", "Reply"), remaining.actions.map { it.title.toString() })
     }
 
     @Test
@@ -180,7 +215,8 @@ class ExampleRobolectricTest {
         assertEquals(LocalNotificationHelper.SmsAlertSettings(true, false, false), helper.smsAlertSettings())
         helper.showIncomingSms(51, "BANK", "BANK", "رمز پویا: ١٢٣٤٥٦", 1234)
         val notice = manager.activeNotifications.single().notification
-        assertEquals(listOf("Copy code 123456", "Delete", "Mark as read"), notice.actions.map { it.title.toString() })
+        assertEquals(listOf("Read", "Delete", "Copy code"), notice.actions.map { it.title.toString() })
+        assertSmsPresentation(notice, "BANK", listOf("Verification code"))
         assertEquals(Notification.VISIBILITY_PRIVATE, notice.visibility)
         assertEquals("New SMS", notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
         assertEquals(null, notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT))
@@ -190,6 +226,54 @@ class ExampleRobolectricTest {
         assertEquals(null, com.example.domain.VerificationCode.find("OTP: 12000 تومان"))
         assertEquals(null, com.example.domain.VerificationCode.find("رمز پویا 1234-5678"))
         assertEquals(null, com.example.domain.VerificationCode.find("OTP: 1234. OTP: 5678"))
+    }
+
+    @Test
+    fun `hidden preview never exposes the message text or OTP action`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val helper = LocalNotificationHelper(app)
+        val address = "15551234567"
+        helper.showIncomingSms(51, "Example sender", address, "Earlier body", 100)
+        helper.showIncomingSms(52, "Example sender", address, "Verification code: 123456", 110,
+            policy = com.example.domain.CategoryNotificationPolicy(preview = false))
+        val notice = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
+        assertSmsPresentation(notice, "Example sender", listOf("New SMS", "New SMS"))
+        assertEquals(listOf("Read", "Delete", "Reply"), notice.actions.map { it.title.toString() })
+        assertEquals("New SMS", notice.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+        assertEquals("New SMS", notice.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+        helper.cancelIncomingSms(52)
+        val remaining = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
+        assertEquals("New SMS", remaining.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+    }
+
+    @Test
+    fun `enabling app lock immediately redacts existing grouped SMS notifications`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val helper = LocalNotificationHelper(app)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val presentation = com.example.domain.SmsNotificationPresentation(senderOnLockScreen = true)
+        helper.showIncomingSms(61, "Example sender", "15551234567", "Earlier body", 100,
+            urgent = true, presentation = presentation)
+        helper.showIncomingSms(62, "Example sender", "15551234567", "Latest body", 110,
+            urgent = true, presentation = presentation)
+        val original = manager.activeNotifications.single()
+        assertSmsPresentation(original.notification, "Example sender", listOf("Earlier body", "Latest body"))
+        assertEquals("Example sender", original.notification.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+
+        try {
+            assertTrue(com.example.ui.components.setQuietBoxAuthentication(app, true))
+            val updated = manager.activeNotifications.single()
+            assertEquals(original.tag, updated.tag)
+            assertEquals(LocalNotificationHelper.CHANNEL_URGENT, updated.notification.channelId)
+            assertSmsPresentation(updated.notification, "New SMS", listOf("New SMS", "New SMS"))
+            assertEquals("New SMS", updated.notification.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+            assertEquals(listOf("Read", "Delete"), updated.notification.actions.map { it.title.toString() })
+        } finally {
+            com.example.ui.components.setQuietBoxAuthentication(app, false)
+            manager.cancelAll()
+        }
     }
 
     @Test
@@ -208,26 +292,25 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `quick notification delete has a separate five second deadline and exact target`() = runBlocking {
+    fun `notification delete keeps one pending target with in-app undo`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val database = Room.inMemoryDatabaseBuilder(app, QuietBoxDatabase::class.java).build()
         try {
             val dao = database.quietBoxDao()
-            val window = com.example.data.sms.PendingSmsDeletes.NOTIFICATION_WINDOW_MILLIS
-            assertEquals(5_000L, window)
-            val target = PendingSmsDeletion(51, "notice", "15551234567", 1, 1234 + window)
+            val window = com.example.data.sms.PendingSmsDeletes.WINDOW_MILLIS
+            val batch = com.example.data.sms.PendingSmsDeletes.NOTIFICATION_BATCH_PREFIX + "notice"
+            val target = PendingSmsDeletion(51, batch, "15551234567", 1, 1234 + window)
             val other = PendingSmsDeletion(52, "other", "15551234567", 2, 1234 + 300_000)
             dao.insertPendingSms(listOf(target, other))
             assertEquals(listOf(-1L), dao.insertPendingSms(listOf(target.copy(batchId = "duplicate"))))
-            assertEquals(0, dao.undoPendingSms("notice", 1234 + window))
-            assertEquals(1, dao.undoPendingSms("notice", 1234 + window - 1))
+            assertEquals(0, dao.undoPendingSms(batch, 1234 + window))
+            assertEquals(1, dao.undoPendingSms(batch, 1234 + window - 1))
             assertEquals(listOf(other), dao.getAllPendingSms())
-            LocalNotificationHelper(app).showNotificationDeleteUndo("notice", target.address, System.currentTimeMillis() + window)
-            val result = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
-            assertEquals("Message deleted", result.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
-            assertEquals(listOf("Undo"), result.actions.map { it.title.toString() })
-            assertTrue(result.timeoutAfter in 1L..window)
+            val notifications = LocalNotificationHelper(app)
+            notifications.showIncomingSms(51, "Example sender", target.address, "Synthetic SMS", 1234)
+            notifications.cancelIncomingSms(51)
+            assertTrue(app.getSystemService(NotificationManager::class.java).activeNotifications.isEmpty())
         } finally {
             database.close()
         }
@@ -414,7 +497,8 @@ class ExampleRobolectricTest {
             focusAllowUrgentVip = true,
             focusDistractionKeywords = setOf("sale", "promo")
         )
-        assertEquals(MessagePriority.URGENT, result.priority)
+        assertEquals(MessagePriority.NORMAL, result.priority)
+        assertTrue(result.urgentAlert)
     }
 
     @Test

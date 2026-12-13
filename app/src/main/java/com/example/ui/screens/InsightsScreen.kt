@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.res.stringResource
 import com.example.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Canvas
@@ -236,6 +239,24 @@ fun InsightsScreen(
                             onSelectBucket = { selectedHour = it }
                         )
 
+                        var hourMenu by remember { mutableStateOf(false) }
+                        Box {
+                            TextButton(onClick = { hourMenu = true }) {
+                                Text(stringResource(R.string.audit_hour_data))
+                            }
+                            DropdownMenu(expanded = hourMenu, onDismissRequest = { hourMenu = false }) {
+                                analytics.hourlyBuckets.forEach { bucket ->
+                                    DropdownMenuItem(text = {
+                                        Text(stringResource(R.string.audit_hour_item, bucket.hour, bucket.cleanCount,
+                                            bucket.urgentCount, bucket.filteredCount))
+                                    }, onClick = {
+                                        selectedHour = bucket
+                                        hourMenu = false
+                                    })
+                                }
+                            }
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -402,7 +423,7 @@ private fun HourlyBottleneckChart(
                 detectTapGestures { offset ->
                     val slotWidth = size.width / 24f
                     val idx = (offset.x / slotWidth).toInt().coerceIn(0, 23)
-                    onSelectBucket(buckets[idx])
+                    buckets.getOrNull(idx)?.let(onSelectBucket)
                 }
             }
             .testTag("hourly_bottleneck_chart")

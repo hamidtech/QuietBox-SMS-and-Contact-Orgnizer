@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
+import android.provider.ContactsContract.AggregationExceptions
 import androidx.core.content.ContextCompat
 import com.example.domain.ContactDashboardSummary
 import com.example.domain.ContactSourceBreakdown
@@ -14,6 +15,10 @@ import com.example.domain.ContactSourceCategory
 import com.example.domain.DeviceContact
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+data class ContactLinkChange(val firstRawId: Long, val secondRawId: Long, val previousType: Int?) {
+    internal fun selectionArgs() = arrayOf(firstRawId.toString(), secondRawId.toString())
+}
 
 class ContactRepository(private val context: Context) {
 
@@ -31,27 +36,74 @@ class ContactRepository(private val context: Context) {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    suspend fun linkContacts(first: DeviceContact, second: DeviceContact) = withContext(Dispatchers.IO) {
-        check(hasReadContactsPermission() && hasWriteContactsPermission()) { "Allow contact editing to link contacts." }
-        val firstRaw = requireNotNull(first.primaryRawContactId)
-        val secondRaw = requireNotNull(second.primaryRawContactId)
-        require(firstRaw != secondRaw && first.id != second.id)
-        val resolver = context.contentResolver
-        fun belongs(raw: Long, contact: Long) = resolver.query(
-            ContentUris.withAppendedId(ContactsContract.RawContacts.CONTENT_URI, raw),
-            arrayOf(ContactsContract.RawContacts.CONTACT_ID, ContactsContract.RawContacts.DELETED),
-            null, null, null
-        )?.use { it.moveToFirst() && it.getLong(0) == contact && it.getInt(1) == 0 } == true
-        check(belongs(firstRaw, first.id) && belongs(secondRaw, second.id)) { "Contacts changed. Review the suggestion again." }
-        val values = android.content.ContentValues().apply {
-            put(ContactsContract.AggregationExceptions.TYPE, ContactsContract.AggregationExceptions.TYPE_KEEP_TOGETHER)
-            put(ContactsContract.AggregationExceptions.RAW_CONTACT_ID1, firstRaw)
-            put(ContactsContract.AggregationExceptions.RAW_CONTACT_ID2, secondRaw)
+    suspend fun linkContacts(pairs: List<Pair<DeviceContact, DeviceContact>>): List<ContactLinkChange> =
+        withContext(Dispatchers.IO) {
+            requireContactEditing()
+            require(pairs.size in 1..50 && pairs.flatMap { listOf(it.first.id, it.second.id) }.distinct().size == pairs.size * 2)
+            val operations = arrayListOf<ContentProviderOperation>()
+            val changes = pairs.map { (first, second) ->
+                val firstRaw = requireNotNull(first.primaryRawContactId)
+                val secondRaw = requireNotNull(second.primaryRawContactId)
+                require(firstRaw != secondRaw)
+                operations += assertRawContact(firstRaw, first.id)
+                operations += assertRawContact(secondRaw, second.id)
+                val change = ContactLinkChange(minOf(firstRaw, secondRaw), maxOf(firstRaw, secondRaw), null)
+                change.copy(previousType = currentAggregationType(change))
+            }
+            changes.forEach { operations += assertAggregation(it, it.previousType) }
+            changes.forEach { operations += setAggregation(it, AggregationExceptions.TYPE_KEEP_TOGETHER) }
+            context.contentResolver.applyBatch(ContactsContract.AUTHORITY, operations)
+            changes
         }
-        check(resolver.update(ContactsContract.AggregationExceptions.CONTENT_URI, values, null, null) > 0) {
-            "Android could not link these contact records."
+
+    suspend fun undoContactLinks(changes: List<ContactLinkChange>) = withContext(Dispatchers.IO) {
+        requireContactEditing()
+        val operations = arrayListOf<ContentProviderOperation>()
+        changes.forEach {
+            operations += assertRawContact(it.firstRawId)
+            operations += assertRawContact(it.secondRawId)
+            operations += assertAggregation(it, AggregationExceptions.TYPE_KEEP_TOGETHER)
         }
+        changes.forEach {
+            operations += setAggregation(it, it.previousType ?: AggregationExceptions.TYPE_AUTOMATIC)
+        }
+        context.contentResolver.applyBatch(ContactsContract.AUTHORITY, operations)
     }
+
+    private fun requireContactEditing() {
+        check(hasReadContactsPermission() && hasWriteContactsPermission()) { "Allow contact editing to link contacts." }
+    }
+
+    private fun assertRawContact(rawId: Long, contactId: Long? = null): ContentProviderOperation =
+        ContentProviderOperation.newAssertQuery(ContentUris.withAppendedId(ContactsContract.RawContacts.CONTENT_URI, rawId))
+            .withValue(ContactsContract.RawContacts.DELETED, 0)
+            .withExpectedCount(1)
+            .apply { if (contactId != null) withValue(ContactsContract.RawContacts.CONTACT_ID, contactId) }
+            .build()
+
+    private fun currentAggregationType(change: ContactLinkChange): Int? =
+        checkNotNull(context.contentResolver.query(
+            AggregationExceptions.CONTENT_URI, arrayOf(AggregationExceptions.TYPE),
+            aggregationSelection, change.selectionArgs(), null
+        )).use { if (it.moveToFirst()) it.getInt(0) else null }
+
+    private fun assertAggregation(change: ContactLinkChange, type: Int?): ContentProviderOperation =
+        ContentProviderOperation.newAssertQuery(AggregationExceptions.CONTENT_URI)
+            .withSelection(aggregationSelection, change.selectionArgs())
+            .withExpectedCount(if (type == null) 0 else 1)
+            .apply { if (type != null) withValue(AggregationExceptions.TYPE, type) }
+            .build()
+
+    private fun setAggregation(change: ContactLinkChange, type: Int): ContentProviderOperation =
+        ContentProviderOperation.newUpdate(AggregationExceptions.CONTENT_URI)
+            .withValue(AggregationExceptions.RAW_CONTACT_ID1, change.firstRawId)
+            .withValue(AggregationExceptions.RAW_CONTACT_ID2, change.secondRawId)
+            .withValue(AggregationExceptions.TYPE, type)
+            .withExpectedCount(1)
+            .build()
+
+    private val aggregationSelection =
+        "${AggregationExceptions.RAW_CONTACT_ID1} = ? AND ${AggregationExceptions.RAW_CONTACT_ID2} = ?"
 
     suspend fun loadAllContacts(): List<DeviceContact> = withContext(Dispatchers.IO) {
         if (!hasReadContactsPermission()) return@withContext emptyList()

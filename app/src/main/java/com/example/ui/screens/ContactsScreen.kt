@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.platform.LocalConfiguration
 import com.example.ui.components.QuietBoxArtwork
 import com.example.ui.components.ContactAvatar
 import com.example.ui.components.QuietBoxSearch
@@ -75,6 +76,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import com.example.ui.components.QuietBoxFormInput
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -127,7 +130,7 @@ fun ContactsScreen(
     onBulkDeleteSelected: (Set<Long>) -> Unit,
     onBlockContactSender: (DeviceContact) -> Unit,
     onOpenSms: (String) -> Unit,
-    onLinkContacts: (DeviceContact, DeviceContact) -> Unit,
+    onOpenDuplicates: () -> Unit,
     onBuildExportJson: suspend () -> String,
     onExportJsonToUri: (Uri, String, String) -> Unit,
     onSelectStaleThreshold: (StaleInactivityThreshold) -> Unit,
@@ -204,12 +207,12 @@ fun ContactsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
-                        ContactMergeSuggestions(uiState.allContacts, uiState.hasWritePermission,
-                            onRequestWrite = {
-                                requestOrOpenPermissionSettings(context, Manifest.permission.WRITE_CONTACTS) {
-                                    permissionLauncher.launch(arrayOf(Manifest.permission.WRITE_CONTACTS))
-                                }
-                            }, onLink = onLinkContacts)
+                        SettingsLink(
+                            stringResource(com.example.R.string.qb_duplicate_title),
+                            stringResource(com.example.R.string.qb_duplicate_description),
+                            icon = com.example.R.drawable.qb_feature_contacts,
+                            onClick = onOpenDuplicates
+                        )
                     }
                     // Header
                     item {
@@ -725,7 +728,7 @@ fun ContactsScreen(
                             Text(stringResource(R.string.qb_include_hidden))
                         }
                     }
-                    LazyColumn(Modifier.heightIn(max = 240.dp)) {
+                    LazyColumn(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.35f).dp)) {
                         items(confirmed, key = { it.id }) { contact ->
                             Column(Modifier.padding(vertical = 6.dp)) {
                                 Text(contact.displayName)
@@ -908,7 +911,7 @@ private fun ContactCleanerCard(
                 shape = RoundedCornerShape(16.dp)
             )
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onToggleSelect)
+            .toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onToggleSelect() })
             .testTag("contact_card_${contact.id}"),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -924,9 +927,7 @@ private fun ContactCleanerCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    modifier = Modifier.weight(1f).toggleable(
-                        value = isSelected, role = Role.Checkbox, onValueChange = { onToggleSelect() }
-                    ),
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -1082,6 +1083,7 @@ private fun BulkEditContactsSheet(
                 onValueChange = { phonePrefix = it },
                 label = "Prepend Country Code (if missing +)",
                 hint = "e.g., +1",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1102,6 +1104,7 @@ private fun BulkEditContactsSheet(
                 onValueChange = { emailDomain = it },
                 label = "Fill Missing Emails With Domain",
                 hint = "e.g., company.com",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()

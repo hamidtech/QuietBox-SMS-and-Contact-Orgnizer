@@ -11,7 +11,7 @@ sequenceDiagram
     Repo->>ML: Score local normalized SMS
     ML->>DB: Use available learning feedback
     ML->>Repo: Return advisory evidence
-    Repo->>Repo: Apply safeguards and explicit rules
+    Repo->>Repo: Preserve rule outcome and record recommendation only
 ```
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.

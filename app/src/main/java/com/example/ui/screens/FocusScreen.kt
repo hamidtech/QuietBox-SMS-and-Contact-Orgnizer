@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.rememberQuietBoxMotionEnabled
 import com.example.ui.components.QuietBoxArtwork
 import android.text.format.DateFormat
 import androidx.compose.animation.core.animateFloatAsState
@@ -94,9 +95,10 @@ fun FocusScreen(
     } else {
         1f
     }
+    val motionEnabled = rememberQuietBoxMotionEnabled()
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 500),
+        animationSpec = tween(durationMillis = if (motionEnabled) 500 else 0),
         label = "focus_ring_progress"
     )
 

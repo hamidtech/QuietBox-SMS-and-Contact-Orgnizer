@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qb_chat_starred">Starred messages</string>
+    <string name="qb_latest_message">Go to latest message</string>
+    <string name="qb_sms_no_link_handler">No app can open this link.</string>
+    <plurals name="qb_latest_message_unread">
+        <item quantity="one">Go to latest message, %d unread</item>
+        <item quantity="other">Go to latest message, %d unread</item>
+    </plurals>
+</resources>

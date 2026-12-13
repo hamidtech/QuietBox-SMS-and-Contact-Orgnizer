@@ -50,6 +50,7 @@ enum class RuleAction(val label: String) {
     PRIORITIZE_URGENT("Prioritize Urgent"),
     BLOCK_DROP("Block & Hide"),
     MARK_SPAM("Mark as Spam"),
+    ALLOW_SENDER("Always allow sender"),
     ASSIGN_CATEGORY("Assign category"),
     MUTE_DIGEST("Hold in Digest");
 
@@ -73,7 +74,8 @@ data class FilterEvaluationResult(
     val matchedRuleId: Long?,
     val matchedRuleName: String?,
     val reason: String,
-    val blockedDuringFocus: Boolean
+    val blockedDuringFocus: Boolean,
+    val urgentAlert: Boolean = false
 )
 
 data class HourlyBucket(

@@ -11,7 +11,7 @@ sequenceDiagram
     Repo->>Alerts: Pass eligible SMS and verification context
     Alerts->>OS: Post code action with privacy
     User->>OS: Tap Copy code
-    OS->>OS: Copy detected code
+    OS->>OS: Copy detected code with sensitive Clipboard flag
 ```
 
 The diagram follows the main path. The user story records alternative flows, platform constraints and failure behavior.

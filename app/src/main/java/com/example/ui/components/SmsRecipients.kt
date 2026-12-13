@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -15,6 +17,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -99,10 +103,16 @@ internal fun RecipientPicker(
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
                     items(visible, key = { DeviceSms.numberKey(it.first) }) { (address, name) ->
                         val key = DeviceSms.numberKey(address)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(key in selected, onCheckedChange = { checked ->
-                                selected = if (checked) selected + (key to address) else selected - key
-                            })
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                                value = key in selected, role = Role.Checkbox,
+                                onValueChange = { checked ->
+                                    selected = if (checked) selected + (key to address) else selected - key
+                                }
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(checked = key in selected, onCheckedChange = null)
                             Column {
                                 Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (name != address) Text(address, style = MaterialTheme.typography.labelSmall)
@@ -158,6 +168,7 @@ internal fun LocalGroupsDialog(
                             sms?.isDelivered == true -> "Delivered"
                             sms?.type == android.provider.Telephony.Sms.MESSAGE_TYPE_SENT -> "Sent"
                             sms == null -> "Unavailable"
+                            sms.isSendUnknown() -> stringResource(R.string.audit_group_status_unknown)
                             else -> "Queued"
                         }
                         TextButton(onClick = { onOpen(target.address) }) { Text("${label(target.address)} · $status") }
@@ -170,6 +181,6 @@ internal fun LocalGroupsDialog(
             if (thread.isNotEmpty()) TextButton(onClick = { onReuse(thread.first().recipients.map { it.address }) }) { Text("New SMS to group") }
             else TextButton(onClick = onClose) { Text("Done") }
         },
-        dismissButton = { if (key != null) TextButton(onClick = { key = null }) { Text("Back") } }
+        dismissButton = { if (key != null) BackIconButton(onClick = { key = null }) }
     )
 }

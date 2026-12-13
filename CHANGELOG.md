@@ -1,5 +1,90 @@
 # Changelog
 
+## 3.0.0 (31)
+
+- Show circular, center-cropped contact photos in SMS notifications and use the round QuietBox icon when a photo is unavailable.
+- Redact existing incoming SMS alerts as soon as App lock is enabled.
+- Keep incomplete SMS handoffs visible in conversation history and retain only known-unsent group recipients in the retry draft.
+- Require a new active SIM choice before scheduling an SMS restored from backup.
+- Make Inbox bulk Read, Archive, Restore and Trash actions reflect the visible selection. Improve selection controls for contacts and recipients.
+- Include the Inbox, spam review, local backup, notification and tutorial improvements documented in the previews below.
+
+## QuietBox 3.0 preview history
+
+### 3.0.0-alpha.3 (30)
+
+- Add bulk selection to Weekly Spam Review, with a compact Actions menu and QuietBox message cards.
+- Open Local spam learning as a full settings page. Separate Backup import from export and keep restore actions reachable beside a scrollable preview.
+- Refine Inbox sorting and compact navigation, refresh notification portraits, add conversation and message menu buttons, and center the chat layout on wider screens.
+- Expand Persian UI copy for SMS, review, rules, privacy and backup. Add an hourly data alternative in Insights and label tutorial lessons by interaction type.
+
+### 3.0.0-alpha.2 (29)
+
+- Preview SMS access and local data handling in Welcome. Practice in an offline sample Inbox and Contacts view, or choose a guided lesson. Simulated actions stay in the practice session.
+- Use the saved contact photo when the number resolves to one contact, with the QuietBox app icon as fallback. Avoid an unnecessary authentication prompt for eligible inline notification actions while the device is unlocked. Grouped Delete still offers scope confirmation.
+- Open a floating chooser for contacts with multiple numbers. Each row offers Call, SMS and Contacts actions, and tapping the number copies it.
+- Open weekly Spam review from an Inbox toolbar badge. Keep actions visible while scrolling through selected messages. Find local SMS groups under Settings → Conversations.
+- Calculate the main Inbox badges from indexed previews and defer detailed category counts until Explorer or the move picker needs them.
+- Use a localized Back arrow without a visible label across the updated navigation controls.
+
+### Earlier 3.0 development
+
+- Keep Read and Delete first in incoming SMS notifications. The next action matches the message type and sender.
+- Apply explicit Spam and Block before urgent alerts. Add exact sender Allow and surface conflicts in rules.
+- Add on-device weekly Spam review with a 30-day first scan and explicit, scoped actions.
+- Add the approved conversation header with exact-number copying, scoped sender categories, Spam review and a compact details sheet.
+- Offer an optional offline tutorial in Welcome and a full replay from Settings.
+- Apply the approved two-minute scheduled dispatch tolerance to pending messages during normal execution and boot recovery.
+
+- Attempt an eligible notification even if incoming SMS classification fails; keep a notification-only fallback separate from actual indexed classification (#75, initial increment).
+- Suppress the generic incoming alert when an existing block, digest, or confirmed spam decision requires silence, even if notification setup fails (#75).
+- Use **Read** for all unread messages across verified numbers of the same contact (D18, #76). Preserve unrelated senders and post-action arrivals.
+- Shorten the notification review action to **Spam** and exclude known sender identities. Recheck eligibility at review entry and Apply (#77).
+- Preserve incoming SMS before optional classification; retain original send attempts on retry; expose Unknown when no send callback confirms success.
+- Add explicit scheduled Edit, Send Now and Overdue actions; never silently send a missed message outside the provisional grace interval.
+- Add configurable Inbox density/sorting, unread-first chat navigation, cancellable send delay, multi-message selection, search highlighting and bulk Inbox actions.
+- Add contact avatars to SMS notifications, catalog progress, grouped notification deletion confirmation and a dedicated spam-review page.
+- Keep QA controls out of production Settings; mark sensitive clipboard content.
+- The 3.0.0-alpha.1 (28) test APK uses the same permanent signing certificate as Stable 2.8.1. [Signing evidence](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/48931534770)
+- Add persistent timed mute and dated future-only category assignments.
+- Add optional encrypted local backup, opt-in SMS archive and non-transmitting historical restore.
+- Add device-authenticated app lock, Basic/Advanced rule matching previews and lighter SMS synchronization.
+- Add Quick Message home-screen widget, contact SIM preferences, and in-chat date/content search filters. Prepare five contact-header design alternatives for review.
+- Recover incoming provider receipts through durable background work. Match send callbacks to the provider row and retain per-part failure state for manual retry.
+- Protect scheduled actions with a revision and reconcile each dispatch with its exact provider row. A restored schedule starts in review and requires rescheduling.
+- Reconcile Trash batches one provider row at a time against the recorded address and date. Mark messages read from Inbox selection within the requested filter or with an explicit entire-Inbox confirmation.
+- Use Android conversation notifications when a shortcut is available. Add opt-in bubbles, sender-only lock-screen previews, and verification-code redaction with a generic **Copy code** action.
+- Revalidate widget favorites before opening chat and add the option to hide their name on the home screen.
+- Assign a category to one message and filter by local message intent independently of sender identity. Restore portable category assignments only when they match one SMS.
+- Page older conversation history, load full history on search, and use precise provider events for incremental synchronization when available.
+- Add a recent local rule-change history with guarded Undo. Back up QuietBox drafts and reviewable schedules with an opt-in SMS archive, a checksum and a restore progress marker.
+- Match archived SMS against large destination inboxes without imposing the export cap on existing history. Roll back imported rule changes if saving restored settings fails (#97).
+- Block a single exact sender from a message and retain both the message and the recorded rule for review (#94).
+- Show the recorded classification and matched rule in Message details, alongside current sender categories, inferred intent, and available multipart callback results.
+- Reject stale or corrupt staged catalogs. Commit optional SMS reclassification in one transaction while preserving newer decisions. Mask scheduled notifications when QuietBox authentication is enabled.
+- Add an emulator provider fixture for contact-wide Read above the notification history cap. Exercise production Settings on the minimum Android version and verify Inbox Trash scope and Undo in the smoke script.
+- See [handoff](Docs/Development/Handoff.md) for test evidence and remaining checks.
+
+## 2.9.0-rc.3 · Release candidate
+
+### Added
+
+- Browse and search the Inbox category hierarchy, pin shortcuts, and choose how branches appear.
+- Combine category, contact, unread, date, sender and conversation controls. Save a reusable Smart View and pin it for quick access.
+- Set an alert policy for a category and its descendants. Conversation settings can override inherited defaults. Android still controls channel-level behavior.
+
+### Changed
+
+- Group related Settings destinations and give each destination a distinctive leading icon.
+- Keep quick filters independent when switching Inbox categories. Selecting the active scope again returns to the newest conversation.
+
+### Fixed
+
+- Carry the contact name or sender address in the expanded conversation notification.
+- Update a conversation with incoming SMS while it stays open and reveal newly sent SMS above the composer.
+- Place chat day dividers above the first message for their displayed local date.
+- Limit outbound SMS reply quotes to the first line while retaining the original-message link in QuietBox.
+
 ## 2.8.1
 
 ### Added

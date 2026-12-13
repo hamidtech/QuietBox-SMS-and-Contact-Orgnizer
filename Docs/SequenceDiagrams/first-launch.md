@@ -12,6 +12,11 @@ sequenceDiagram
     App->>Store: Read saved or upgrade state
     App->>UI: Show Welcome if first launch
     UI-->>User: Introduce sender categories and Spam candidate review
+    UI-->>User: Preview category shortcuts and Smart Views
+    UI-->>User: Explain local handling, SMS access and practice
+    opt Try practice
+        User->>UI: Open and exit the offline sandbox
+    end
     User->>UI: Skip or get started
     UI->>Store: Record completion
     UI->>App: Continue to SMS access

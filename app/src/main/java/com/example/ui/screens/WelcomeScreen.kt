@@ -1,11 +1,9 @@
 package com.example.ui.screens
 
+import com.example.ui.components.BackIconButton
+import com.example.ui.components.rememberQuietBoxMotionEnabled
 import com.example.ui.components.QuietBoxArtwork
 import com.example.ui.components.categoryFeatureIcon
-import android.animation.ValueAnimator
-import android.content.Context
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.RawRes
@@ -33,6 +31,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -41,6 +43,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,8 +63,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
@@ -87,7 +88,9 @@ internal enum class WelcomeFeature(
         R.raw.welcome_cleanup, R.drawable.ic_welcome_cleanup, R.drawable.ic_welcome_cleanup_dark),
     CONTACTS("contacts", R.string.welcome_contacts_title, R.string.welcome_contacts_description,
         R.raw.welcome_contacts, R.drawable.ic_welcome_contacts, R.drawable.ic_welcome_contacts_dark),
-    CATEGORIES("categories", R.string.welcome_categories_title, R.string.welcome_categories_description)
+    CATEGORIES("categories", R.string.welcome_categories_title, R.string.welcome_categories_description),
+    SMART_INBOX("smart-inbox", R.string.welcome_smart_inbox_title, R.string.welcome_smart_inbox_description),
+    PRIVACY("privacy", R.string.welcome_privacy_title, R.string.welcome_privacy_description)
 }
 
 private enum class WelcomeCategory(val id: String, @StringRes val label: Int, val color: CategoryColor) {
@@ -107,40 +110,39 @@ fun WelcomeGate(content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     var sessionCompleted by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var tutorialOpen by rememberSaveable { mutableStateOf(false) }
+    fun completeWelcome() {
+        if (saving) return
+        saving = true
+        scope.launch {
+            try {
+                repository.completeWelcome()
+            } catch (_: java.io.IOException) {
+                sessionCompleted = true
+            } finally {
+                saving = false
+            }
+        }
+    }
     when {
         sessionCompleted || completed == true -> content()
         completed == null -> Surface(Modifier.fillMaxSize()) {
             Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
-        else -> WelcomeScreen(
-            finishing = saving,
-            onFinish = {
-                if (!saving) {
-                    saving = true
-                    scope.launch {
-                        try {
-                            repository.completeWelcome()
-                        } catch (_: java.io.IOException) {
-                            // Keep the application accessible even if preferences cannot be written.
-                            sessionCompleted = true
-                        } finally {
-                            saving = false
-                        }
-                    }
-                }
-            }
-        )
+        tutorialOpen -> InteractiveTutorial(onExit = {
+            tutorialOpen = false
+            completeWelcome()
+        })
+        else -> WelcomeScreen(finishing = saving, onTryTutorial = { tutorialOpen = true }, onFinish = ::completeWelcome)
     }
 }
 
 @Composable
-internal fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
+internal fun WelcomeScreen(finishing: Boolean, onTryTutorial: (() -> Unit)? = null, onFinish: () -> Unit) {
     val features = WelcomeFeature.entries
     val pager = rememberPagerState { features.size }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var allowsMotion by remember { mutableStateOf(systemAllowsMotion(context)) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { allowsMotion = systemAllowsMotion(context) }
+    val allowsMotion = rememberQuietBoxMotionEnabled()
     val lastPage = pager.currentPage == features.lastIndex
     fun moveTo(index: Int) {
         if (finishing || pager.isScrollInProgress || index !in features.indices) return
@@ -193,13 +195,20 @@ internal fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
                     enabled = !finishing,
                     modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth()
                 ) {
-                    val label = if (lastPage) R.string.welcome_start else R.string.welcome_next
+                    val label = when {
+                        !lastPage -> R.string.welcome_next
+                        onTryTutorial != null -> R.string.tutorial_continue
+                        else -> R.string.welcome_start
+                    }
                     Text(stringResource(label))
                 }
-                if (pager.currentPage > 0) {
-                    TextButton(onClick = { moveTo(pager.currentPage - 1) }, enabled = !finishing) {
-                        Text(stringResource(R.string.welcome_back))
+                if (lastPage && onTryTutorial != null) {
+                    TextButton(onClick = onTryTutorial, enabled = !finishing) {
+                        Text(stringResource(R.string.tutorial_try))
                     }
+                }
+                if (pager.currentPage > 0) {
+                    BackIconButton(onClick = { moveTo(pager.currentPage - 1) }, enabled = !finishing)
                 }
             }
         }
@@ -218,10 +227,10 @@ internal fun WelcomeScreen(finishing: Boolean, onFinish: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (feature == WelcomeFeature.CATEGORIES) {
-                        WelcomeCategoryCloud()
-                    } else {
-                        WelcomeIllustration(feature, allowsMotion && pager.settledPage == index)
+                    when (feature) {
+                        WelcomeFeature.CATEGORIES -> WelcomeCategoryCloud()
+                        WelcomeFeature.SMART_INBOX -> WelcomeSmartInbox()
+                        else -> WelcomeIllustration(feature, allowsMotion && pager.settledPage == index)
                     }
                     Text(
                         stringResource(feature.title), Modifier.semantics { heading() },
@@ -274,6 +283,37 @@ private fun WelcomeCategoryCloud() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WelcomeSmartInbox() {
+    val colors = MaterialTheme.colorScheme
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        listOf(
+            Icons.Default.PushPin to R.string.welcome_pinned_categories,
+            Icons.Default.FilterList to R.string.qbc_filters,
+            Icons.Default.AutoAwesome to R.string.qbc_smart_views
+        ).forEach { (icon, label) ->
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun WelcomeIllustration(feature: WelcomeFeature, playing: Boolean) {
     val animation = feature.animation ?: return
@@ -292,7 +332,3 @@ private fun WelcomeIllustration(feature: WelcomeFeature, playing: Boolean) {
         )
     }
 }
-
-private fun systemAllowsMotion(context: Context): Boolean =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ValueAnimator.areAnimatorsEnabled()
-    else Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f

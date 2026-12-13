@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FormatPaint
+import androidx.compose.material.icons.outlined.Wallpaper
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -14,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -42,10 +46,10 @@ internal fun ChatWallpaperSettings(options: ChatOptions, update: (ChatOptions) -
         }
     }
     SettingChoice("Chat background", options.wallpaper, ChatWallpaper.entries.filter { it != ChatWallpaper.PHOTO || options.wallpaperUri != null },
-        ChatWallpaper::label) { update(options.copy(wallpaper = it)) }
+        ChatWallpaper::label, Icons.Outlined.Wallpaper) { update(options.copy(wallpaper = it)) }
     TextButton(onClick = { photo.launch(arrayOf("image/*")) }) { Text("Choose wallpaper photo") }
     if (error) Text("QuietBox could not keep access to this photo.", color = MaterialTheme.colorScheme.error)
-    SettingChoice("Outgoing bubble color", options.bubbleTone, ChatBubbleTone.entries, ChatBubbleTone::label) {
+    SettingChoice("Outgoing bubble color", options.bubbleTone, ChatBubbleTone.entries, ChatBubbleTone::label, Icons.Outlined.FormatPaint) {
         update(options.copy(bubbleTone = it))
     }
     Box(Modifier.fillMaxWidth().height(96.dp)) {
@@ -117,6 +121,25 @@ internal fun ChatWallpaperBackground(options: ChatOptions, modifier: Modifier) {
                 }
             }
         }
+        ChatWallpaper.HEART_DOODLES -> Canvas(modifier.background(colors.surfaceContainerLow)) {
+            val step = 52.dp.toPx()
+            val unit = 8.dp.toPx()
+            val ink = colors.onSurface.copy(alpha = .10f)
+            val stroke = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round)
+            for (row in 0..(size.height / step).toInt()) {
+                for (column in 0..(size.width / step).toInt()) {
+                    val x = (column + if (row % 2 == 0) .28f else .72f) * step
+                    val y = (row + .5f) * step
+                    val heart = Path().apply {
+                        moveTo(x, y + unit)
+                        cubicTo(x - unit * 2, y - unit * .35f, x - unit * .65f, y - unit * 1.65f, x, y - unit * .55f)
+                        cubicTo(x + unit * .65f, y - unit * 1.65f, x + unit * 2, y - unit * .35f, x, y + unit)
+                        close()
+                    }
+                    drawPath(heart, ink, style = stroke)
+                }
+            }
+        }
         ChatWallpaper.PHOTO -> bitmap?.let {
             Box(modifier) {
                 Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
@@ -139,6 +162,12 @@ internal fun chatOutgoingColor(options: ChatOptions): Color {
 }
 
 @Composable
-internal fun chatOutgoingInk(options: ChatOptions): Color =
-    if (options.bubbleTone == ChatBubbleTone.THEME) MaterialTheme.colorScheme.onPrimaryContainer
-    else if (chatOutgoingColor(options).luminance() > .45f) Color(0xff192028) else Color(0xfff1f4f8)
+internal fun chatOutgoingInk(options: ChatOptions): Color {
+    val background = chatOutgoingColor(options).luminance()
+    val preferred = if (options.bubbleTone == ChatBubbleTone.THEME) MaterialTheme.colorScheme.onPrimaryContainer
+        else if (background > .45f) Color(0xff192028) else Color(0xfff1f4f8)
+    val foreground = preferred.luminance()
+    val ratio = (maxOf(background, foreground) + .05f) / (minOf(background, foreground) + .05f)
+    if (ratio >= 4.5f) return preferred
+    return if ((background + .05f) / .05f >= 1.05f / (background + .05f)) Color.Black else Color.White
+}

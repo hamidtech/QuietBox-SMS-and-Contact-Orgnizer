@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qb_spam_learning">Local spam learning</string>
+    <string name="qb_spam_learning_detail">View saved review rules and feedback retained on this device.</string>
+    <string name="qb_spam_feedback">Model feedback</string>
+    <string name="qb_spam_model_unavailable">The offline model is unavailable.</string>
+    <string name="qb_spam_model_loading">Checking the offline model…</string>
+    <string name="qb_spam_model_paused">Persian spam detection is paused. Saved feedback is kept.</string>
+    <string name="qb_spam_model_active">Persian spam detection is enabled.</string>
+    <string name="qb_spam_feedback_counts">%1$d Spam examples · %2$d Clean examples</string>
+    <string name="qb_spam_feedback_explanation">Up to 200 retained examples adjust scores for eligible Persian messages when recognized words overlap. Feedback comes from Spam and Clean labels in SMS Cleanup.</string>
+    <string name="qb_spam_review_rules">Spam rules from your reviews</string>
+    <string name="qb_spam_no_review_rules">You have no saved Spam rules from message reviews.</string>
+    <string name="qb_spam_review_rule_explanation">Each rule uses the sender or terms you selected in message review. Matching messages go to Spam. Manage these rules in All filter rules under Cleanup.</string>
+    <string name="qb_spam_rule_origin">Saved from your message review</string>
+    <string name="qb_spam_exact_sender">Exact sender</string>
+    <string name="qb_spam_all_terms">All selected terms</string>
+    <string name="qb_spam_rule_enabled">Enabled</string>
+    <string name="qb_spam_rule_disabled">Disabled</string>
+    <string name="qb_spam_done">Done</string>
+    <string name="qb_spam_detection">Persian spam detection</string>
+    <string name="qb_spam_detection_detail">Suggests possible spam using the offline model and local feedback.</string>
+    <string name="qb_spam_open_cleanup">Open Cleanup</string>
+    <string name="qb_spam_open_cleanup_detail">Search or delete messages, manage blocks, and open all filter rules.</string>
+    <string name="qb_spam_destination">Spam</string>
+    <string name="qb_spam_match_destination">Send matches to %1$s</string>
+    <string name="qb_spam_review_spam_effect">This message and future matches go to Spam.</string>
+    <string name="qb_spam_review_category_effect">This message and future matches are grouped under %1$s and stay in Inbox.</string>
+    <string name="qb_spam_review_save_failed">Could not save the rule. The message may have changed.</string>
+    <string name="qb_spam_review_spam_saved">Moved to Spam and saved the local rule.</string>
+    <string name="qb_spam_review_category_saved">Grouped under %1$s, marked read, and saved the local rule.</string>
+    <string name="qb_category_assignment_rules">Category assignment rules</string>
+    <string name="qb_category_assignment_rules_detail">Group matching messages in Inbox.</string>
+    <string name="qb_category_assignment_rules_empty">No local category assignment rules yet.</string>
+    <string name="qb_category_assignment_target_unknown">Unavailable category (%1$s)</string>
+</resources>

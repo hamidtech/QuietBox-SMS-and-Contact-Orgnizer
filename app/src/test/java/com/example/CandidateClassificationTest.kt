@@ -2,6 +2,7 @@ package com.example
 
 import com.example.data.local.FilterRuleEntity
 import com.example.data.local.InboxMessageEntity
+import com.example.data.local.SpamFeedback
 import com.example.domain.CandidateClassification
 import com.example.domain.CategoryColor
 import com.example.domain.FilterEngine
@@ -12,6 +13,7 @@ import com.example.domain.RuleAction
 import com.example.domain.RuleTarget
 import com.example.domain.SmsCategory
 import com.example.ui.ConversationIndex
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -65,6 +67,48 @@ class CandidateClassificationTest {
         assertTrue(index.search(null, "advertising").isEmpty())
         assertEquals(setOf("300123", "500456"), index.previews("spam").map { it.address }.toSet())
         assertTrue(index.previews("spam").none { it.unread })
+    }
+
+    @Test
+    fun savedReviewRulesDistinguishSpamFromInboxCategories() {
+        val sender = FilterRuleEntity(
+            name = CandidateClassification.categoryRule("spam", "review"), target = RuleTarget.EXACT_SENDER.name,
+            pattern = "300123", action = RuleAction.MARK_SPAM.name
+        )
+        assertEquals(listOf("300123"), CandidateClassification.savedRule(sender)?.terms)
+        assertNull(CandidateClassification.savedRule(sender)?.categoryId)
+        val category = sender.copy(
+            name = CandidateClassification.categoryRule("service", "review"), target = RuleTarget.KEYWORDS_ALL.name,
+            pattern = "appointment|reminder", action = RuleAction.ASSIGN_CATEGORY.name
+        )
+        assertEquals("service", CandidateClassification.savedRule(category)?.categoryId)
+        assertEquals(listOf("appointment", "reminder"), CandidateClassification.savedRule(category)?.terms)
+        assertNull(CandidateClassification.savedRule(sender.copy(name = "Custom sender rule")))
+        assertNull(CandidateClassification.savedRule(category.copy(action = RuleAction.MARK_SPAM.name)))
+    }
+
+    @Test
+    fun recordedFeedbackCountsAndCanChangeAnEligibleModelDecision() = runBlocking {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val database = androidx.room.Room.inMemoryDatabaseBuilder(context, com.example.data.local.QuietBoxDatabase::class.java).build()
+        try {
+            val dao = database.quietBoxDao()
+            val body = "مهلت استفاده از جشنواره تنها تا امشب؛ برای خرید به لینک برو"
+            val model = requireNotNull(PersianSpamModel.load(context))
+            val features = model.feedbackFeatures(body)
+            assertTrue(features.isNotBlank())
+            assertTrue(model.isSpam(body, dao.getSpamFeedback()))
+            repeat(20) { id -> dao.updateSpamFeedback(SpamFeedback(id.toLong(), features, false, id.toLong())) }
+            val feedback = dao.getSpamFeedback()
+            assertFalse(model.isSpam(body, feedback))
+            assertEquals(20, dao.observeSpamFeedbackCounts().first().clean)
+            dao.updateSpamFeedback(SpamFeedback(0L, features, true, 21L))
+            val counts = dao.observeSpamFeedbackCounts().first()
+            assertEquals(19, counts.clean)
+            assertEquals(1, counts.spam)
+        } finally {
+            database.close()
+        }
     }
 
     @Test

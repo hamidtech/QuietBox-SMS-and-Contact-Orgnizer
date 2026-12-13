@@ -19,6 +19,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.contentDescription
@@ -28,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 internal object QuietBoxControls {
@@ -35,6 +39,17 @@ internal object QuietBoxControls {
     val inset = 16.dp
     val gap = 8.dp
 }
+
+/** Natural text follows the first strong character of each paragraph. */
+@Composable
+internal fun TextStyle.quietBoxInputDirection(fixedLtr: Boolean = false) = copy(
+    textAlign = TextAlign.Start,
+    textDirection = when {
+        fixedLtr -> TextDirection.Ltr
+        LocalLayoutDirection.current == LayoutDirection.Rtl -> TextDirection.ContentOrRtl
+        else -> TextDirection.ContentOrLtr
+    }
+)
 
 @Composable
 internal fun QuietBoxSearch(
@@ -46,6 +61,7 @@ internal fun QuietBoxSearch(
     focusRequester: FocusRequester? = null
 ) {
     val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography.bodyMedium.quietBoxInputDirection()
     Column(modifier) {
         BasicTextField(
             value = query,
@@ -53,15 +69,15 @@ internal fun QuietBoxSearch(
             modifier = Modifier.fillMaxWidth().then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier).semantics { contentDescription = label },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface, textDirection = TextDirection.Content),
+            textStyle = typography.copy(color = colors.onSurface),
             cursorBrush = SolidColor(colors.primary),
             decorationBox = { field ->
                 QuietBoxInputSurface(hasError = error != null) {
                     Row(Modifier.fillMaxWidth().heightIn(min = QuietBoxControls.touch).padding(start = QuietBoxControls.inset),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(QuietBoxControls.gap)) {
                         Icon(Icons.Default.Search, null, Modifier.size(20.dp))
-                        Box(Modifier.weight(1f).padding(vertical = QuietBoxControls.gap)) {
-                            if (query.isEmpty()) Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                        Box(Modifier.weight(1f).padding(vertical = QuietBoxControls.gap), propagateMinConstraints = true) {
+                            if (query.isEmpty()) Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = typography)
                             field()
                         }
                         if (query.isNotEmpty()) TextButton(onClick = { onQuery("") }) { Text("Clear") }
@@ -101,9 +117,11 @@ internal fun QuietBoxFormInput(
     val colors = MaterialTheme.colorScheme
     val relocation = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
-    val textStyle = MaterialTheme.typography.bodyMedium.copy(
-        color = colors.onSurface, textDirection = TextDirection.Content
-    )
+    val fixedLtr = when (keyboardOptions.keyboardType) {
+        KeyboardType.Phone, KeyboardType.Number, KeyboardType.Decimal, KeyboardType.Uri, KeyboardType.Email -> true
+        else -> false
+    }
+    val textStyle = MaterialTheme.typography.bodyMedium.quietBoxInputDirection(fixedLtr).copy(color = colors.onSurface)
     Column(modifier.bringIntoViewRequester(relocation), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         BasicTextField(
@@ -121,8 +139,8 @@ internal fun QuietBoxFormInput(
                             .padding(horizontal = QuietBoxControls.inset, vertical = QuietBoxControls.gap),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        if (value.isEmpty() && hint != label) Text(hint, style = textStyle.copy(color = colors.onSurfaceVariant))
-                        field()
+                        if (value.isEmpty() && hint != label) Text(hint, Modifier.fillMaxWidth(), style = textStyle.copy(color = colors.onSurfaceVariant))
+                        Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { field() }
                     }
                 }
             }
@@ -139,10 +157,7 @@ internal fun QuietBoxMessageInput(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography.bodyLarge.copy(
-        textAlign = TextAlign.Start,
-        textDirection = TextDirection.Content
-    )
+    val typography = MaterialTheme.typography.bodyLarge.quietBoxInputDirection()
     BasicTextField(
         value = body,
         onValueChange = onBodyChange,

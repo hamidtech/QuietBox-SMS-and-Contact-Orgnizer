@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qb_spam_learning">یادگیری محلی هرزنامه</string>
+    <string name="qb_spam_learning_detail">قواعد ذخیره‌شده و بازخوردهای نگه‌داری‌شده در این دستگاه را ببینید.</string>
+    <string name="qb_spam_feedback">بازخورد مدل</string>
+    <string name="qb_spam_model_unavailable">مدل آفلاین در دسترس نیست.</string>
+    <string name="qb_spam_model_loading">در حال بررسی مدل آفلاین…</string>
+    <string name="qb_spam_model_paused">تشخیص هرزنامه فارسی متوقف است. بازخوردها حفظ می‌شوند.</string>
+    <string name="qb_spam_model_active">تشخیص هرزنامه فارسی روشن است.</string>
+    <string name="qb_spam_feedback_counts">%1$d نمونه هرزنامه · %2$d نمونه سالم</string>
+    <string name="qb_spam_feedback_explanation">حداکثر ۲۰۰ نمونه نگه‌داری می‌شود. اگر کلمات شناخته‌شده مشترک باشند، این نمونه‌ها در امتیاز پیامک‌های فارسی واجد شرایط اثر می‌گذارند. منبع بازخورد، برچسب‌های هرزنامه و سالم در پاک‌سازی پیامک است.</string>
+    <string name="qb_spam_review_rules">قواعد هرزنامه از بررسی‌های شما</string>
+    <string name="qb_spam_no_review_rules">هنوز قاعده هرزنامه‌ای از بررسی پیام‌ها ذخیره نکرده‌اید.</string>
+    <string name="qb_spam_review_rule_explanation">هر قاعده از فرستنده یا عباراتی استفاده می‌کند که در بررسی پیام انتخاب کرده‌اید. پیام‌های منطبق به هرزنامه می‌روند. قواعد را در بخش همه قواعد فیلتر در پاک‌سازی مدیریت کنید.</string>
+    <string name="qb_spam_rule_origin">ذخیره‌شده از بررسی پیام توسط شما</string>
+    <string name="qb_spam_exact_sender">فرستنده مشخص</string>
+    <string name="qb_spam_all_terms">همه عبارت‌های انتخابی</string>
+    <string name="qb_spam_rule_enabled">فعال</string>
+    <string name="qb_spam_rule_disabled">غیرفعال</string>
+    <string name="qb_spam_done">انجام شد</string>
+    <string name="qb_spam_detection">تشخیص هرزنامه فارسی</string>
+    <string name="qb_spam_detection_detail">با مدل آفلاین و بازخورد محلی، پیامک‌های مشکوک به هرزنامه را پیشنهاد می‌دهد.</string>
+    <string name="qb_spam_open_cleanup">باز کردن پاک‌سازی</string>
+    <string name="qb_spam_open_cleanup_detail">جست‌وجو یا حذف پیام‌ها، مدیریت مسدودسازی و مشاهده همه قواعد فیلتر.</string>
+    <string name="qb_spam_destination">هرزنامه</string>
+    <string name="qb_spam_match_destination">انتقال موارد منطبق به %1$s</string>
+    <string name="qb_spam_review_spam_effect">این پیام و پیام‌های منطبق بعدی به هرزنامه می‌روند.</string>
+    <string name="qb_spam_review_category_effect">این پیام و پیام‌های منطبق بعدی در دسته %1$s قرار می‌گیرند و در صندوق ورودی می‌مانند.</string>
+    <string name="qb_spam_review_save_failed">قاعده ذخیره نشد. ممکن است پیام تغییر کرده باشد.</string>
+    <string name="qb_spam_review_spam_saved">پیام به هرزنامه منتقل شد و قاعده محلی ذخیره شد.</string>
+    <string name="qb_spam_review_category_saved">پیام در دسته %1$s قرار گرفت، خوانده علامت خورد و قاعده محلی ذخیره شد.</string>
+    <string name="qb_category_assignment_rules">قواعد انتساب دسته</string>
+    <string name="qb_category_assignment_rules_detail">گروه‌بندی پیام‌های منطبق در صندوق ورودی.</string>
+    <string name="qb_category_assignment_rules_empty">هنوز قاعده محلی برای انتساب دسته ندارید.</string>
+    <string name="qb_category_assignment_target_unknown">دسته ناموجود (%1$s)</string>
+</resources>

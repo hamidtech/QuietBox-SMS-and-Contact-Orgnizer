@@ -11,11 +11,16 @@ sequenceDiagram
     User->>UI: Open Inbox or choose filter
     UI->>VM: Read indexed previews
     VM->>Index: Project eligible conversations
-    Index->>UI: Return previews and counts
+    Index->>UI: Return previews and main Inbox badge counts
+    opt Explorer or category move picker opens
+        UI->>Index: Request detailed category counts
+    end
     User->>UI: Open selected thread
 ```
 
 During chat, the **Go to latest message** action is placed above the composer when the newest SMS is out of view. A new arrival while reading older SMS leaves the reader in place. The user story records alternative flows, platform constraints and failure behavior.
+
+Opening a normal chat loads a recent page and includes the first unread or saved reading anchor when needed. Loading older history uses the oldest displayed date and ID. Thread-wide search can load full history. Day dividers use the displayed messages' local dates. The reversed chat list places each divider visually above the first message of that date.
 
 ---
 

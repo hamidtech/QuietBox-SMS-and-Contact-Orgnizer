@@ -10,10 +10,16 @@ import kotlinx.serialization.Serializable
 data object SettingsRoute
 
 @Serializable
-data class SettingsDetailRoute(val section: String)
+data class SettingsDetailRoute(val section: String, val categoryId: String? = null)
 
 @Serializable
 data object ConversationRoute
+
+@Serializable
+data object WeeklySpamReviewRoute
+
+@Serializable
+data object SpamLearningRoute
 
 @Serializable
 data object SmsCleanupRoute
@@ -28,7 +34,13 @@ data object BlocklistRoute
 data object ContactsRoute
 
 @Serializable
+data object DuplicateContactsRoute
+
+@Serializable
 data object FiltersRoute
+
+@Serializable
+data object CategoryRulesRoute
 
 @Serializable
 data object FocusRoute

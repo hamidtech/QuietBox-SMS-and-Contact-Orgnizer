@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.ui.components.QuietBoxSearch
 import android.net.Uri
@@ -122,25 +123,25 @@ fun BlocklistScreen(
                     modifier = Modifier.size(QuietBoxControls.touch)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
                 }
-                Text("Cleanup", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.qb_cleanup), style = MaterialTheme.typography.headlineSmall)
             }
         }
         if (pending.isNotEmpty()) {
-            item { Text("Pending deletions", style = MaterialTheme.typography.titleMedium) }
+            item { Text(stringResource(R.string.finish_pending_delete), style = MaterialTheme.typography.titleMedium) }
             items(pending.groupBy { it.batchId }.values.toList(), key = { "pending-${it.first().batchId}" }) { batch ->
                 PendingDeletionRow(batch, now, onUndo)
             }
         }
         item {
-            Text("Review messages", Modifier.padding(top = 8.dp, bottom = 4.dp),
+            Text(stringResource(R.string.finish_review_messages), Modifier.padding(top = 8.dp, bottom = 4.dp),
                 style = MaterialTheme.typography.titleMedium)
             Card(shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                CleanupDestination("Spam inbox", "Read or restore messages already marked as spam.", R.drawable.qb_feature_spam, onShowSpam)
+                CleanupDestination(stringResource(R.string.finish_spam_inbox), stringResource(R.string.finish_spam_inbox_detail), R.drawable.qb_feature_spam, onShowSpam)
                 HorizontalDivider(Modifier.padding(horizontal = QuietBoxControls.inset))
-                CleanupDestination("Scan for Persian spam", "Find likely promotional SMS for review.", R.drawable.qb_feature_review, onReviewSpam)
+                CleanupDestination(stringResource(R.string.finish_scan_spam), stringResource(R.string.finish_scan_detail), R.drawable.qb_feature_review, onReviewSpam)
                 HorizontalDivider(Modifier.padding(horizontal = QuietBoxControls.inset))
-                CleanupDestination("Manage individual SMS", "Filter by sender or text and choose what to change.", R.drawable.qb_feature_cleanup, onManageSms)
+                CleanupDestination(stringResource(R.string.finish_manage_sms), stringResource(R.string.finish_manage_sms_detail), R.drawable.qb_feature_cleanup, onManageSms)
             }
         }
         item {
@@ -149,11 +150,11 @@ fun BlocklistScreen(
                 Icon(painterResource(R.drawable.qb_feature_blocklist), null, Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.weight(1f)) {
-                    Text("Blocklist", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.finish_blocklist), style = MaterialTheme.typography.titleMedium)
                     Text("Rules for incoming SMS", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Button(onClick = { showAdd = true }) { Text("Add rule") }
+                Button(onClick = { showAdd = true }) { Text(stringResource(R.string.finish_add_rule)) }
                 IconButton(onClick = { export.launch("quietbox_blocklist.json") },
                     modifier = Modifier.size(QuietBoxControls.touch)) {
                     Icon(Icons.Filled.FileDownload, contentDescription = "Export blocklist")
@@ -163,9 +164,9 @@ fun BlocklistScreen(
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onOpenSmartRules) {
                     Icon(painterResource(R.drawable.qb_feature_smart_filters), null, Modifier.size(18.dp))
-                    Text("All filter rules", Modifier.padding(start = QuietBoxControls.gap))
+                    Text(stringResource(R.string.finish_all_rules), Modifier.padding(start = QuietBoxControls.gap))
                 }
-                if (!selecting && blockRules.isNotEmpty()) TextButton(onClick = { selecting = true }) { Text("Select rules") }
+                if (!selecting && blockRules.isNotEmpty()) TextButton(onClick = { selecting = true }) { Text(stringResource(R.string.finish_select_rules)) }
             }
         }
         if (blockRules.isNotEmpty() || query.isNotBlank()) item {
@@ -241,7 +242,7 @@ fun BlocklistScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            confirmButton = { TextButton(onClick = { detailRuleId = null }) { Text("Done") } }
+            confirmButton = { TextButton(onClick = { detailRuleId = null }) { Text(stringResource(R.string.polish_done)) } }
         )
     }
 
@@ -257,9 +258,9 @@ fun BlocklistScreen(
                     else onBulkDelete(ids)
                     pendingRuleDelete = emptySet()
                     clearSelection()
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.audit_notif_delete)) }
             },
-            dismissButton = { TextButton(onClick = { pendingRuleDelete = emptySet() }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingRuleDelete = emptySet() }) { Text(stringResource(R.string.tutorial_cancel)) } }
         )
     }
 
@@ -301,7 +302,7 @@ fun BlocklistScreen(
                         showAdd = false
                     },
                     enabled = valid, modifier = Modifier.fillMaxWidth()
-                ) { Text("Save rule") }
+                ) { Text(stringResource(R.string.finish_save_rule)) }
             }
         }
     }

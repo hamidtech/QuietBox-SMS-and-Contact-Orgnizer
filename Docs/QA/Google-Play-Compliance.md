@@ -12,7 +12,7 @@ bash tools/play-compliance.sh scan
 gradle -PquietboxDistribution=play :app:bundleRelease
 ```
 
-The installer pins the exact upstream revision and keeps it in local Git metadata. The repository Codex hook uses that copy. In Codex CLI, use `/hooks` to review and approve the repository hook. That user trust step is required before Codex invokes it automatically. With no local install, run the standalone scanner before attempting submission. The scanner may block release-style commands even for valid SMS apps because it sees the permission declaration and cannot read the Play Console decision. Keep the raw finding and record the actual declaration status. GitHub CI builds the default APK and a separate Play AAB. Inspect the generated manifests for absence of the package installer permission and presence of the core SMS read permission. The unsigned AAB is for verification.
+The installer pins the exact upstream revision and keeps it in local Git metadata. The repository Codex hook uses that copy. In Codex CLI, use `/hooks` to review and approve the repository hook. With no local install, run the standalone scanner before attempting submission. The scanner can flag the SMS permission declaration independently of the Play Console decision. Keep the raw finding and record the declaration status. Routine GitHub CI builds only the release APK and verifies its permissions. The bundle command above is for an eventual Play submission audit. Inspect the bundle's final manifest and record the Console decision separately.
 
 ## Code and scanner findings
 

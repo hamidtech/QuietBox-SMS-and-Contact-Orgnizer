@@ -22,7 +22,7 @@ sequenceDiagram
     end
 ```
 
-Carrier replies are received in individual conversations. The local view records the batch on this device.
+Carrier replies are received in individual conversations. The local view records the batch on this device. Existing batches are available from **Settings → Conversations → Local SMS groups**.
 
 ---
 

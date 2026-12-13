@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qb_sms_policy_global">Default SMS policy</string>
+    <string name="qb_sms_policy_categories">Category alerts</string>
+    <string name="qb_sms_policy_categories_detail">Inherit or override the policy for each category.</string>
+    <string name="qb_sms_policy_search">Search categories</string>
+    <string name="qb_sms_policy_no_results">No matching categories</string>
+    <string name="qb_sms_policy_conversation">Conversation alerts</string>
+    <string name="qb_sms_policy_sender">Sender alerts</string>
+    <string name="qb_sms_policy_enabled">Notifications</string>
+    <string name="qb_sms_policy_preview">Message preview</string>
+    <string name="qb_sms_policy_mute">Mute alerts</string>
+    <string name="qb_sms_policy_mute_detail">Muted messages still arrive. QuietBox skips the notification.</string>
+    <string name="qb_sms_policy_system_controls">Manage sound, vibration, and importance in Android notification settings.</string>
+    <string name="qb_sms_policy_sound">Sound</string>
+    <string name="qb_sms_policy_vibration">Vibration</string>
+    <string name="qb_sms_policy_importance">Importance</string>
+    <string name="qb_sms_policy_inherit">Inherit</string>
+    <string name="qb_sms_policy_inherit_with_value">Inherit (%1$s)</string>
+    <string name="qb_sms_policy_on">On</string>
+    <string name="qb_sms_policy_off">Off</string>
+    <string name="qb_sms_policy_low">Low</string>
+    <string name="qb_sms_policy_default">Default</string>
+    <string name="qb_sms_policy_high">High</string>
+    <string name="qb_sms_policy_save">Save</string>
+    <string name="qb_sms_policy_cancel">Cancel</string>
+    <string name="qb_sms_policy_save_error">Could not save alert settings. Try again.</string>
+    <string name="qb_sms_policy_intents">Message intent alerts</string>
+</resources>

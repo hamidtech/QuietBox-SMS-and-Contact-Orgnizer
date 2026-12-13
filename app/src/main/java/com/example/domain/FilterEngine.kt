@@ -42,30 +42,10 @@ object FilterEngine {
         }
         val senderCombined = "$sender $senderHandle".trim()
 
-        // 1. Urgent rules always evaluate first so critical alerts can punch through Focus Mode if allowed
-        val urgentMatch = activeRules
-            .filter { RuleAction.fromNameOrDefault(it.action) == RuleAction.PRIORITIZE_URGENT }
-            .firstOrNull { matchesRule(it, sender, senderHandle, combinedText, platform) }
-
-        if (urgentMatch != null) {
-            if (!isFocusActive || focusAllowUrgentVip) {
-                return FilterEvaluationResult(
-                    priority = MessagePriority.URGENT,
-                    matchedRuleId = urgentMatch.id,
-                    matchedRuleName = urgentMatch.name,
-                    reason = "Prioritized by rule \"${urgentMatch.name}\"",
-                    blockedDuringFocus = false
-                )
-            }
+        val matching = activeRules.filter { matchesRule(it, sender, senderHandle, combinedText, platform) }
+        val blockOrSpamMatch = matching.firstOrNull {
+            it.action == RuleAction.BLOCK_DROP.name || it.action == RuleAction.MARK_SPAM.name
         }
-
-        // 2. Hard block & spam rules next
-        val blockOrSpamMatch = activeRules
-            .filter {
-                val action = RuleAction.fromNameOrDefault(it.action)
-                action == RuleAction.BLOCK_DROP || action == RuleAction.MARK_SPAM
-            }
-            .firstOrNull { matchesRule(it, sender, senderHandle, combinedText, platform) }
 
         if (blockOrSpamMatch != null) {
             val action = RuleAction.fromNameOrDefault(blockOrSpamMatch.action)
@@ -83,8 +63,12 @@ object FilterEngine {
             )
         }
 
+        val urgentMatch = matching.firstOrNull { it.action == RuleAction.PRIORITIZE_URGENT.name }
+        val urgentAlert = urgentMatch != null && (!isFocusActive || focusAllowUrgentVip)
+        val quietFocus = isFocusActive && !urgentAlert
+
         // 3. Focus Mode keyword shield & strict mode
-        if (isFocusActive) {
+        if (quietFocus) {
             val matchedFocusKeyword = focusDistractionKeywords
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
@@ -105,9 +89,7 @@ object FilterEngine {
         }
 
         // 4. Mute / Digest rules
-        val digestMatch = activeRules
-            .filter { RuleAction.fromNameOrDefault(it.action) == RuleAction.MUTE_DIGEST }
-            .firstOrNull { matchesRule(it, sender, senderHandle, combinedText, platform) }
+        val digestMatch = matching.firstOrNull { it.action == RuleAction.MUTE_DIGEST.name }
 
         if (digestMatch != null) {
             return FilterEvaluationResult(
@@ -120,7 +102,7 @@ object FilterEngine {
         }
 
         // 5. Focus strict mode catches remaining non-urgent traffic
-        if (isFocusActive && focusStrictMode) {
+        if (quietFocus && focusStrictMode) {
             return FilterEvaluationResult(
                 priority = MessagePriority.DIGEST,
                 matchedRuleId = null,
@@ -130,13 +112,10 @@ object FilterEngine {
             )
         }
 
-        val categoryRule = activeRules.firstOrNull { rule ->
-            rule.action == RuleAction.ASSIGN_CATEGORY.name && CandidateClassification.ruleCategory(rule) != null &&
-                matchesRule(rule, sender, senderHandle, combinedText, platform)
-        }
+        val categoryRule = matching.firstOrNull { CandidateClassification.ruleCategory(it) != null }
         if (categoryRule != null) return FilterEvaluationResult(
             MessagePriority.NORMAL, categoryRule.id, categoryRule.name,
-            CandidateClassification.categoryReason(requireNotNull(CandidateClassification.ruleCategory(categoryRule))), false
+            CandidateClassification.categoryReason(requireNotNull(CandidateClassification.ruleCategory(categoryRule))), false, urgentAlert
         )
 
         return FilterEvaluationResult(
@@ -144,7 +123,8 @@ object FilterEngine {
             matchedRuleId = null,
             matchedRuleName = null,
             reason = "Passed local filter check",
-            blockedDuringFocus = false
+            blockedDuringFocus = false,
+            urgentAlert = urgentAlert
         )
     }
 

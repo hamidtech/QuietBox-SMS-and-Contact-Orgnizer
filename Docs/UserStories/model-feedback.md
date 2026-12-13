@@ -17,7 +17,7 @@
 
 ## Alternative flows
 
-Mark the item clean; disable the optional model; preserve intentional catalog edits.
+Mark the item clean, disable the optional model, or preserve intentional catalog edits. Open **Settings → Spam & blocking → Local spam learning** to review model status, feedback totals and saved review rules. Return with Back.
 
 ## Failure scenarios
 
@@ -27,12 +27,13 @@ Avoid replacing a prior deliberate manual decision during optional rescan; no da
 
 1. Feedback changes local behavior only.
 2. Manually corrected messages remain discoverable.
-3. training assets contain synthetic SMS.
+3. Training assets contain synthetic SMS.
+4. Local spam learning scrolls from model status through the final saved rule. Verify empty and long lists, large fonts, portrait and landscape, and Back navigation.
 
 ## Related components and tests
 
 - **Components** QuietBoxViewModel, QuietBoxRepository, PersianSpamModel, QuietBoxDao.
-- **Tests and scenarios** Robolectric Spam/Clean feedback and rescan checks. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
+- **Tests and scenarios** Robolectric Spam/Clean feedback and rescan checks. Settings scroll and navigation acceptance is pending. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
 ---
 

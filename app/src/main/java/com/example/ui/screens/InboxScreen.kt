@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import com.example.ui.components.QuietBoxSearch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,7 +47,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -130,14 +131,14 @@ fun InboxScreen(
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Manage SMS", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.polish_manage_sms), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
             if (uiState.isDefaultSmsApp && uiState.hasReadSmsPermission) {
                 IconButton(onClick = { onCompose("") }) {
-                    Icon(Icons.Filled.Add, contentDescription = "New SMS")
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.polish_new_sms))
                 }
             }
             IconButton(onClick = onOpenPrivacy) {
-                Icon(Icons.Filled.Settings, contentDescription = "Privacy settings")
+                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.polish_privacy_settings))
             }
         }
 
@@ -147,7 +148,7 @@ fun InboxScreen(
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED))
         ) {
             TextButton(onClick = { notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS) }) {
-                Text("Enable SMS notifications")
+                Text(stringResource(R.string.polish_enable_sms_notifications))
             }
         }
 
@@ -166,7 +167,7 @@ fun InboxScreen(
                     Text(filters.selectedBucket?.label ?: "All SMS")
                 }
                 DropdownMenu(expanded = showBuckets, onDismissRequest = { showBuckets = false }) {
-                    DropdownMenuItem(text = { Text("All SMS") }, onClick = {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.polish_all_sms)) }, onClick = {
                         showBuckets = false
                         onEnableAllSms()
                     })
@@ -195,14 +196,14 @@ fun InboxScreen(
                 }) { Text(if (selectedIds.size == messages.size) "Deselect all" else "Select all") }
                 if (selecting) {
                     Text("${selectedIds.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-                    TextButton(onClick = ::closeSelection) { Text("Done") }
+                    TextButton(onClick = ::closeSelection) { Text(stringResource(R.string.polish_done)) }
                 }
             }
             if (selecting) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box {
                         OutlinedButton(enabled = selectedIds.isNotEmpty(), onClick = { showCategories = true }) {
-                            Text("Categorize")
+                            Text(stringResource(R.string.polish_categorize))
                         }
                         DropdownMenu(expanded = showCategories, onDismissRequest = { showCategories = false }) {
                             MessagePriority.entries.forEach { priority ->
@@ -214,7 +215,7 @@ fun InboxScreen(
                             }
                         }
                     }
-                    TextButton(enabled = selectedIds.isNotEmpty(), onClick = { deleteIds = selectedIds }) { Text("Delete selected") }
+                    TextButton(enabled = selectedIds.isNotEmpty(), onClick = { deleteIds = selectedIds }) { Text(stringResource(R.string.polish_delete_selected)) }
                 }
             }
         }
@@ -257,23 +258,23 @@ fun InboxScreen(
                         TextButton(onClick = {
                             activeMessageId = null
                             onCategorizeMessages(listOf(activeMessage.id), priority)
-                        }) { Text("Categorize as ${priority.label}") }
+                        }) { Text(stringResource(R.string.polish_categorize_as, priority.label)) }
                     }
                     item {
                         if (DeviceSms.canSendTo(activeMessage.senderHandle)) {
                             TextButton(onClick = {
                                 activeMessageId = null
                                 onCompose(activeMessage.senderHandle)
-                            }) { Text("Conversation & reply") }
+                            }) { Text(stringResource(R.string.polish_conversation_reply)) }
                         }
                         TextButton(onClick = {
                             activeMessageId = null
                             onBlockSender(activeMessage)
-                        }) { Text("Block sender") }
+                        }) { Text(stringResource(R.string.polish_block_sender)) }
                         TextButton(onClick = {
                             activeMessageId = null
                             onArchiveMessage(activeMessage)
-                        }) { Text("Archive in QuietBox") }
+                        }) { Text(stringResource(R.string.polish_archive_here)) }
                     }
                 }
             },
@@ -281,25 +282,25 @@ fun InboxScreen(
                 TextButton(onClick = {
                     activeMessageId = null
                     deleteIds = listOf(activeMessage.id)
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.audit_trash)) }
             },
-            dismissButton = { TextButton(onClick = { activeMessageId = null }) { Text("Close") } }
+            dismissButton = { TextButton(onClick = { activeMessageId = null }) { Text(stringResource(R.string.polish_close)) } }
         )
     }
 
     if (deleteIds.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { deleteIds = emptyList() },
-            title = { Text("Delete ${deleteIds.size} SMS from your phone?") },
-            text = { Text("These SMS will be removed from your phone after 5 minutes. You can restore them in Cleanup before then.") },
+            title = { Text(stringResource(R.string.audit_trash_title, deleteIds.size)) },
+            text = { Text(stringResource(R.string.audit_trash_recover)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDeleteMessages(deleteIds)
                     deleteIds = emptyList()
                     closeSelection()
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.audit_trash)) }
             },
-            dismissButton = { TextButton(onClick = { deleteIds = emptyList() }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { deleteIds = emptyList() }) { Text(stringResource(R.string.tutorial_cancel)) } }
         )
     }
 }
@@ -340,7 +341,7 @@ private fun SwipeSmsRow(
     }
     Box(Modifier.fillMaxWidth()) {
         if (offset != 0f) {
-            Text("Delete", Modifier.align(if (offset > 0) Alignment.CenterStart else Alignment.CenterEnd)
+            Text(stringResource(R.string.audit_notif_delete), Modifier.align(if (offset > 0) Alignment.CenterStart else Alignment.CenterEnd)
                 .padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.error)
         }
         Row(
@@ -359,7 +360,7 @@ private fun SwipeSmsRow(
                     MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
             )
             if (!selecting) IconButton(onClick = onOpen) {
-                Icon(Icons.Filled.MoreVert, contentDescription = "Actions for ${message.sender}")
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.polish_sender_actions, message.sender))
             }
         }
     }

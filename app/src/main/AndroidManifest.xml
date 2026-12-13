@@ -18,6 +18,7 @@
     <!-- Incoming SMS and Focus reminders -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <!-- On-device Contact Cleaner & Bulk Manager (requested contextually) -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -36,7 +37,6 @@
         </intent>
     </queries>
 
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
@@ -57,6 +57,8 @@
         </provider>
         <activity
             android:name=".MainActivity"
+            android:allowEmbedded="true"
+            android:resizeableActivity="true"
             android:exported="true"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
@@ -75,13 +77,23 @@
             </intent-filter>
         </activity>
 
+        <receiver android:name=".widget.QuickMessageWidget" android:exported="false" android:label="Quick Message">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_message_widget" />
+        </receiver>
+        <activity android:name=".widget.QuickMessageWidgetSetup" android:exported="true"
+            android:theme="@style/Theme.QuietBox">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <activity android:name=".ui.components.NotificationDeleteActivity"
+            android:exported="false"
+            android:theme="@style/Theme.QuietBox" />
         <activity android:name=".ui.components.SpamCandidateActivity"
             android:exported="false"
             android:theme="@style/Theme.QuietBox" />
         <receiver android:name=".data.sms.ScheduledSmsReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 

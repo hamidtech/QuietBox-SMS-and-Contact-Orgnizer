@@ -12,7 +12,7 @@
 ## Main flow
 
 1. Read latest eligible thread previews.
-2. Switch between All, Unread, Contacts and categories.
+2. Choose All, Unread or a named category scope. Apply contact and advanced filters where needed.
 3. Open a conversation.
 
 ## Alternative flows
@@ -28,15 +28,27 @@ Show loading, no conversation or access recovery states as appropriate.
 1. Pinned threads stay identifiable.
 2. Unread is identifiable without color.
 3. A spam row cannot conceal a clean sibling.
+4. A day divider appears above the first displayed SMS of that local day, including the newest day and filtered results.
+5. The current category and quick filters remain selected on return from a chat. Tapping the active scope again returns to the newest conversations.
+
+6. Switching a populated scope animates when allowed by Android. Category membership and the latest eligible preview text remain distinct.
 
 ## Related components and tests
 
 - **Components** ConversationsScreen, ConversationIndex, QuietBoxViewModel.
 - **Tests and scenarios** Unit indexing and mixed spam/clean tests; emulator Inbox and filter checks. See the [regression baseline](../QA/Regression-Baseline.md) for actual execution evidence.
 
+## Next preview acceptance
+
+Verify that pinning a conversation brings it into view after the pin is applied, within the current Inbox scope. In a conversation, show an unread-arrival count beside **Go to latest message** while the reader stays in older history. Update read status and the count after the reader sees the incoming messages. Keep the requested position across arrivals. See the [handoff](../Development/Handoff.md#approved-work-for-the-next-preview) for companion chat layout and composer checks.
+
 ## Current behavior
 
-Inbox places date and time at the lower edge of each row. The context menu follows the long press and fits the viewport, opening above or below as space allows. Users can choose an icon row or a text list for the same actions. In an SMS conversation, **Go to latest message** appears as the user scrolls away from the newest end, with the button placed above the composer. New arrivals leave someone reading older messages in place. The local group history remains a batch view.
+Main Inbox badges use the indexed conversation previews. Detailed category counts are calculated when Explorer or the category move picker needs them. Device timings for first content and interaction on a populated Inbox remain acceptance work.
+
+Inbox places date and time at the lower edge of each row. The context menu follows the long press and fits the viewport, opening above or below as space allows. Users can choose an icon row or a text list for the same actions. In a regular SMS conversation, the initial page uses a bounded recent window and can extend to the first unread SMS or a saved reading anchor. **Older messages** loads another page before the oldest displayed SMS using its date and ID. Search and dedicated Spam history can load the full thread. Visible incoming rows are eligible to be marked read. **Go to latest message** appears as the user scrolls away from the newest end, with the button placed above the composer. New arrivals leave someone reading older messages in place. The local group history remains a batch view.
+
+[Scoped selection, bulk restore, and Inbox timing](../UX/QuietBox-UI-Audit-Follow-up.md#android-and-sms-benchmark-follow-up).
 
 ---
 

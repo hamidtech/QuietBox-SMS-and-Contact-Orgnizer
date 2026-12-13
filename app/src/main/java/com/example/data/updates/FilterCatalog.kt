@@ -68,11 +68,11 @@ data class FilterCatalog(
         private const val PREVIEW = "preview/chat-composer"
         private val json = Json { ignoreUnknownKeys = true }
 
-        suspend fun download(): FilterCatalog = withContext(Dispatchers.IO) {
-            fetch("main") ?: fetch(PREVIEW) ?: error("The filter catalog is not published yet.")
+        suspend fun download(onProgress: (Long, Long?) -> Unit = { _, _ -> }): FilterCatalog = withContext(Dispatchers.IO) {
+            fetch("main", onProgress) ?: fetch(PREVIEW, onProgress) ?: error("The filter catalog is not published yet.")
         }
 
-        private fun fetch(branch: String): FilterCatalog? {
+        private fun fetch(branch: String, onProgress: (Long, Long?) -> Unit): FilterCatalog? {
             val connection = URL("$REPOSITORY/$branch/$CATALOG").openConnection() as HttpURLConnection
             try {
                 connection.instanceFollowRedirects = false
@@ -82,6 +82,8 @@ data class FilterCatalog(
                 if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return null
                 check(connection.responseCode == 200) { "Could not download the published filter catalog." }
                 val output = ByteArrayOutputStream()
+                val total = connection.contentLengthLong.takeIf { it > 0 }
+                onProgress(0, total)
                 connection.inputStream.use { input ->
                     val buffer = ByteArray(8_192)
                     while (true) {
@@ -89,6 +91,7 @@ data class FilterCatalog(
                         if (count < 0) break
                         require(output.size() + count <= 262_144) { "The filter catalog is too large." }
                         output.write(buffer, 0, count)
+                        onProgress(output.size().toLong(), total)
                     }
                 }
                 return json.decodeFromString<FilterCatalog>(output.toString("UTF-8")).validate()
