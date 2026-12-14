@@ -99,12 +99,12 @@ jobs:
           set -euo pipefail
           mkdir -p build/upgrade-fixtures
           curl --fail --silent --show-error --location --retry 3 \
-            'https://raw.githubusercontent.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/3b653f1e57613846aa053e87039e4c12a77aa248/QuietBox-2.8.1-upgrade-fixture.apk' \
-            --output build/upgrade-fixtures/QuietBox-2.8.1.apk
-          printf '%s  %s\n' fb1e91d0d15ec58240474852ffd65751ac1a01cc4c85d6139ec915540f076b45 \
-            build/upgrade-fixtures/QuietBox-2.8.1.apk | sha256sum --check
+            'https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/releases/download/v3.0.0/QuietBox.apk' \
+            --output build/upgrade-fixtures/QuietBox-3.0.0.apk
+          printf '%s  %s\n' 614d6361e48e3e944e714b64a0b952094a301f482d05e4d8f124a573e0c35bae \
+            build/upgrade-fixtures/QuietBox-3.0.0.apk | sha256sum --check
           signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          "$signer" verify --print-certs build/upgrade-fixtures/QuietBox-2.8.1.apk |
+          "$signer" verify --print-certs build/upgrade-fixtures/QuietBox-3.0.0.apk |
             grep -Fx 'Signer #1 certificate SHA-256 digest: 70331d6035bfba58dbb28a284cc7ba723b658682e78f04402e4b5e6818038043'
 
       - name: Verify provider and schedule behavior on Android 36 for PRs
@@ -138,7 +138,7 @@ jobs:
             adb shell cmd role remove-role-holder --user 0 android.app.role.SMS com.aistudio.quietbox.mvtqrw &&
             (if adb shell pm path com.aistudio.quietbox.mvtqrw | grep -q '^package:'; then adb uninstall com.aistudio.quietbox.mvtqrw; fi) &&
             python3 .github/scripts/sms-role-smoke.py &&
-            (if [ "$TEST_UPGRADE" = "true" ]; then python3 .github/scripts/sms-role-smoke.py --upgrade-from build/upgrade-fixtures/QuietBox-2.8.1.apk; fi)
+            (if [ "$TEST_UPGRADE" = "true" ]; then python3 .github/scripts/sms-role-smoke.py --upgrade-from build/upgrade-fixtures/QuietBox-3.0.0.apk 31; fi)
 
       - name: Verify GitHub APK permissions
         if: steps.android_changes.outputs.needed == 'true' && env.FULL_SUITE == 'true'

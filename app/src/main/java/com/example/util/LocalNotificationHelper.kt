@@ -266,6 +266,17 @@ class LocalNotificationHelper(private val context: Context) {
         }
     }
 
+    internal fun showIncomingFallback(address: String) = synchronized(smsLock) {
+        val moved = MovedConversations(context)
+        if (moved.contains(address)) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.cancel(smsTag(address), 0)
+            showMovedNotification(manager, moved.silent())
+        } else {
+            showSmsNotice(context.getString(R.string.polish_new_sms), context.getString(R.string.qb_incoming_fallback))
+        }
+    }
+
     @SuppressLint("MissingPermission")
     private fun showMovedNotification(manager: NotificationManager, silent: Boolean) {
         if (!hasNotificationPermission() || !smsAlertSettings(CHANNEL_SMS).available) return
@@ -492,7 +503,15 @@ class LocalNotificationHelper(private val context: Context) {
     fun refreshPresentation(presentation: SmsNotificationPresentation? = null) = synchronized(smsLock) {
         val manager = context.getSystemService(NotificationManager::class.java)
         val appLocked = requiresQuietBoxAuthentication(context)
-        manager.activeNotifications.filter { it.tag?.startsWith(SMS_TAG_PREFIX) == true }.forEach { active ->
+        val activeNotifications = manager.activeNotifications
+        if (appLocked) {
+            val overdue = com.example.data.sms.SmsSchedule.list(context).associateBy { "overdue-sms-${it.id}" }
+            activeNotifications.filter { it.tag?.startsWith("overdue-sms-") == true }.forEach { active ->
+                manager.cancel(active.tag, active.id)
+                overdue[active.tag]?.let { showOverdueSms(it, silent = true) }
+            }
+        }
+        activeNotifications.filter { it.tag?.startsWith(SMS_TAG_PREFIX) == true }.forEach { active ->
             val notification = active.notification
             val entries = notificationEntries(notification)
             val latest = entries.lastOrNull()
@@ -591,7 +610,7 @@ class LocalNotificationHelper(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    internal fun showOverdueSms(sms: com.example.data.sms.ScheduledSms) {
+    internal fun showOverdueSms(sms: com.example.data.sms.ScheduledSms, silent: Boolean = false) {
         if (!hasNotificationPermission() || MovedConversations(context).contains(sms.recipient)) return
         fun action(name: String): PendingIntent = PendingIntent.getBroadcast(context, 0,
             Intent(context, com.example.data.sms.ScheduledSmsReceiver::class.java)
@@ -615,6 +634,7 @@ class LocalNotificationHelper(private val context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicSmsNotification(CHANNEL_SMS))
             .setContentIntent(openConversation(0, sms.recipient))
+            .setSilent(silent)
             .setOnlyAlertOnce(true)
         if (!appLocked) {
             notice.addAction(NotificationCompat.Action.Builder(0, "Send Now",

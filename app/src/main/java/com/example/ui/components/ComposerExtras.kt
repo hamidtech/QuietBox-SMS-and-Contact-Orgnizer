@@ -206,7 +206,10 @@ private fun ContactTextPicker(contacts: List<DeviceContact>, onDismiss: () -> Un
                 Text("Add as text")
             }
         },
-        dismissButton = { TextButton(onClick = { if (contact == null) onDismiss() else choice = null }) { Text(if (contact == null) "Cancel" else "Back") } }
+        dismissButton = {
+            if (contact != null) BackIconButton(onClick = { choice = null })
+            else TextButton(onClick = onDismiss) { Text(stringResource(R.string.tutorial_cancel)) }
+        }
     )
 }
 

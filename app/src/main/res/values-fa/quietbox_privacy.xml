@@ -61,4 +61,5 @@
     <string name="privacy_moved_backup">افزودن گفت‌وگوهای منتقل‌شده</string>
     <string name="privacy_moved_backup_requires">وقتی پیامک و رمزگذاری هر دو فعال باشند، در دسترس است.</string>
     <string name="privacy_moved_older">نمایش پیام‌های قدیمی‌تر</string>
+    <string name="qb_incoming_fallback">برای بررسی پیام‌ها کویت‌باکس را باز کنید.</string>
 </resources>

@@ -61,4 +61,5 @@
     <string name="privacy_moved_backup">Include Moved conversations</string>
     <string name="privacy_moved_backup_requires">Available when SMS and backup encryption are both enabled.</string>
     <string name="privacy_moved_older">Load older messages</string>
+    <string name="qb_incoming_fallback">Open QuietBox to check your messages.</string>
 </resources>

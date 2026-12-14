@@ -449,7 +449,7 @@ class QuietBoxViewModel(
 
     private val pendingSmsChanges = linkedSetOf<Long>()
     private var needsFullSmsRefresh = true
-    private var lastFullSmsRefresh = 0L
+    private var lastFullSmsRefresh: Long? = null
 
     private fun onSmsProviderChanged(uri: android.net.Uri? = null) {
         val path = uri?.pathSegments.orEmpty()
@@ -521,13 +521,18 @@ class QuietBoxViewModel(
             for (change in smsChanges) {
                 delay(150)
                 smsChanges.tryReceive()
-                val full = needsFullSmsRefresh || android.os.SystemClock.elapsedRealtime() - lastFullSmsRefresh > 5 * 60_000
+                val full = needsFullSmsRefresh || smsSnapshotExpired()
                 val ids = pendingSmsChanges.toSet()
                 needsFullSmsRefresh = false
                 pendingSmsChanges.clear()
                 val affected = if (full || ids.isEmpty()) null else ids
-                refreshDeviceSms(affected)
-                loadOutgoing(affected)
+                if (refreshDeviceSms(affected)) {
+                    loadOutgoing(affected)
+                    if (affected == null) {
+                        // Contact cleanup consumes this snapshot. Inbox previews do not.
+                        _smsActivityByPhone.value = smsSyncRepository.loadLastSmsTimestampByPhone()
+                    }
+                }
             }
         }
         viewModelScope.launch {
@@ -544,6 +549,11 @@ class QuietBoxViewModel(
         }
     }
 
+    private fun smsSnapshotExpired(): Boolean {
+        val last = lastFullSmsRefresh ?: return true
+        return android.os.SystemClock.elapsedRealtime() - last >= 5 * 60_000L
+    }
+
     fun onSmsPermissionUpdated() {
         val app = getApplication<Application>()
         _smsPermissionVersion.value += 1
@@ -551,11 +561,14 @@ class QuietBoxViewModel(
         if (canObserve && !observingSms) {
             app.contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, smsObserver)
             observingSms = true
+            onSmsProviderChanged()
         } else if (!canObserve && observingSms) {
             app.contentResolver.unregisterContentObserver(smsObserver)
             observingSms = false
+            lastFullSmsRefresh = null
+        } else if (canObserve && (needsFullSmsRefresh || smsSnapshotExpired())) {
+            onSmsProviderChanged()
         }
-        if (canObserve) onSmsProviderChanged()
     }
 
     override fun onCleared() {
@@ -565,27 +578,29 @@ class QuietBoxViewModel(
         super.onCleared()
     }
 
-    private suspend fun refreshDeviceSms(ids: Set<Long>? = null) {
-        if (!DeviceSms.isDefault(getApplication<Application>()) || !smsSyncRepository.hasReadSmsPermission()) return
+    private suspend fun refreshDeviceSms(ids: Set<Long>? = null): Boolean {
+        if (!DeviceSms.isDefault(getApplication<Application>()) || !smsSyncRepository.hasReadSmsPermission()) return false
         _isSyncingSms.value = true
-        try {
+        return try {
             repository.ensureStarterRulesSeeded()
             DeviceSms.recoverSendResults(getApplication<Application>())
             if (ids == null) {
                 incomingSubscriptionIds.value = smsSyncRepository.syncInboxSms(repository).subscriptionIds
-                _smsActivityByPhone.value = smsSyncRepository.loadLastSmsTimestampByPhone()
                 lastFullSmsRefresh = android.os.SystemClock.elapsedRealtime()
             } else {
                 val changed = smsSyncRepository.syncInboxChanges(repository, ids)
                 incomingSubscriptionIds.value = (incomingSubscriptionIds.value - ids) + changed
             }
+            true
         } catch (_: SecurityException) {
             needsFullSmsRefresh = true
             _smsPermissionVersion.value += 1
+            false
         } catch (error: RuntimeException) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             needsFullSmsRefresh = true
             _snackbarMessages.emit("SMS sync was interrupted. Open QuietBox again to retry.")
+            false
         } finally {
             _isSyncingSms.value = false
         }

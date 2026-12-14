@@ -298,19 +298,19 @@ fun ConversationsScreen(
     val results by produceState<RankedConversations?>(null, index, request, hierarchy, organization, contactsGranted, sort, locale) {
         if (query.isNotEmpty()) delay(120)
         if (index != null) {
-            val rows = withContext(Dispatchers.Default) {
-                if (request.knownContact != null && !contactsGranted) emptyList()
-                else index.filterPreviews(request, hierarchy, organization)
+            value = withContext(Dispatchers.Default) {
+                val rows = if (request.knownContact != null && !contactsGranted) emptyList()
+                    else index.filterPreviews(request, hierarchy, organization)
+                val pinOrder = compareByDescending<ConversationPreview> { it.key in organization.pinned }
+                val ordered = when (sort) {
+                    com.example.data.local.InboxSort.LATEST -> rows
+                    com.example.data.local.InboxSort.NAME -> rows.sortedWith(pinOrder
+                        .thenBy { it.name.lowercase(locale) }.thenByDescending { it.time }.thenBy { it.key })
+                    com.example.data.local.InboxSort.UNREAD -> rows.sortedWith(pinOrder
+                        .thenByDescending { it.unreadCount }.thenByDescending { it.time }.thenBy { it.key })
+                }
+                RankedConversations(request, organization.pinned, ordered)
             }
-            val pinOrder = compareByDescending<ConversationPreview> { it.key in organization.pinned }
-            val ordered = when (sort) {
-                com.example.data.local.InboxSort.LATEST -> rows
-                com.example.data.local.InboxSort.NAME -> rows.sortedWith(pinOrder
-                    .thenBy { it.name.lowercase(locale) }.thenByDescending { it.time }.thenBy { it.key })
-                com.example.data.local.InboxSort.UNREAD -> rows.sortedWith(pinOrder
-                    .thenByDescending { it.unreadCount }.thenByDescending { it.time }.thenBy { it.key })
-            }
-            value = RankedConversations(request, organization.pinned, ordered)
         }
     }
     val previews = if (index == null) null else results?.takeIf { it.filter == request }?.rows
