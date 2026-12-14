@@ -3,6 +3,8 @@ package com.example.data.sms
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.room.withTransaction
+import com.example.data.privacy.MovedConversations
+import com.example.data.privacy.numberKeys
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -41,6 +43,8 @@ internal class WeeklySpamReview(context: Context) {
         val newCount: Int get() = candidates.count { !it.skipped }
     }
 
+    private val moved = MovedConversations(app)
+
     private fun snapshot() = Snapshot(enabled(), keys(PENDING), keys(SKIPPED))
     private fun enabled() = store.getBoolean(ENABLED, true)
     private fun keys(name: String): Set<String> = store.getStringSet(name, emptySet()).orEmpty().toSet()
@@ -51,8 +55,10 @@ internal class WeeklySpamReview(context: Context) {
         store.registerOnSharedPreferenceChangeListener(listener)
         trySend(snapshot())
         awaitClose { store.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged().combine(dao.observeActiveMessages()) { s, messages ->
+    }.distinctUntilChanged().combine(dao.observeActiveMessages(), moved.changes) { s, messages, movedContacts ->
+        val hidden = movedContacts.numberKeys()
         State(s.enabled, messages.mapNotNull { message ->
+            if (DeviceSms.numberKey(message.senderHandle) in hidden) return@mapNotNull null
             val key = message.weeklyKey() ?: return@mapNotNull null
             when {
                 key in s.pending && message.isEligible() -> Candidate(message, false)
@@ -83,8 +89,9 @@ internal class WeeklySpamReview(context: Context) {
             if (since >= until) return@withLock true
             val skipped = keys(SKIPPED)
             val pending = keys(PENDING)
+            val hidden = moved.contacts().numberKeys()
             val candidates = dao.weeklySpamScan(since, until, PersianSpamModel.FLAG_REASON).asSequence()
-                .filter { it.isEligible() && it.weeklyKey() !in skipped && it.weeklyKey() !in pending }
+                .filter { DeviceSms.numberKey(it.senderHandle) !in hidden && it.isEligible() && it.weeklyKey() !in skipped && it.weeklyKey() !in pending }
             val found = repo.weeklySpamSuggestions(candidates).mapNotNull { it.weeklyKey() }
             if (!enabled() || !DeviceSms.canRead(app)) return@withLock false
             store.edit().putStringSet(PENDING, (pending + found))
@@ -103,6 +110,7 @@ internal class WeeklySpamReview(context: Context) {
             var applied = 0
             for (item in selected.distinctBy { it.message.externalSmsId }) {
                 val snapshot = item.message
+                if (moved.contains(snapshot.senderHandle)) continue
                 val id = snapshot.externalSmsId ?: continue
                 val key = snapshot.weeklyKey() ?: continue
                 if (key !in pending && key !in skipped) continue

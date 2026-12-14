@@ -212,6 +212,10 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     var setupLock by remember { mutableStateOf(false) }
     var moveFailed by remember { mutableStateOf(false) }
 
+    fun requestMove(address: String) {
+        if (com.example.data.privacy.AppLock.hasPin(appContext)) moveContact = viewModel.contactToMove(address)
+        else setupLock = true
+    }
     fun openMoved(manage: Boolean) {
         if (com.example.data.privacy.AppLock.hasPin(appContext)) movedRequest = manage
         else setupLock = true
@@ -551,10 +555,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 sort = prefs.inboxSort,
                                 onLock = if (appLockEnabled) com.example.data.privacy.AppLock::lock else null,
                                 onOpenMoved = if (com.example.data.privacy.AppLock.hasPin(appContext)) ({ openMoved(false) }) else null,
-                                onMoveToMoved = { address ->
-                                    if (com.example.data.privacy.AppLock.hasPin(appContext)) moveContact = viewModel.contactToMove(address)
-                                    else setupLock = true
-                                }
+                                onMoveToMoved = ::requestMove
                             )
                         }
                         composable<SpamLearningRoute> {
@@ -920,7 +921,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onSelectAllStale = viewModel::selectAllStale,
                                 onClearStaleSelection = viewModel::clearStaleSelection,
                                 onBuildStaleBackupJson = viewModel::buildStaleCleanupJsonExport,
-                                onExecuteOneClickCleanup = viewModel::executeOneClickStaleCleanup
+                                onExecuteOneClickCleanup = viewModel::executeOneClickStaleCleanup,
+                                onMoveToMoved = ::requestMove
                             )
                         }
                         composable<DuplicateContactsRoute> {

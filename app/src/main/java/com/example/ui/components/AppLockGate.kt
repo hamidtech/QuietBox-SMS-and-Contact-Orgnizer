@@ -29,6 +29,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -116,6 +117,7 @@ internal fun PrivacyAuthenticationDialog(onDismiss: () -> Unit, onAuthenticated:
 @Composable
 private fun AuthenticatePrivacy(legacyAllowed: Boolean = true, onAuthenticated: () -> Unit) {
     val context = LocalContext.current
+    val unlockLabel = stringResource(R.string.privacy_unlock)
     val scope = rememberCoroutineScope()
     val currentSuccess by rememberUpdatedState(onAuthenticated)
     var hasPin by remember { mutableStateOf(AppLock.hasPin(context)) }
@@ -182,7 +184,7 @@ private fun AuthenticatePrivacy(legacyAllowed: Boolean = true, onAuthenticated: 
         Button(modifier = Modifier.fillMaxWidth(), onClick = {
             @Suppress("DEPRECATION")
             val intent = context.getSystemService(KeyguardManager::class.java)
-                .createConfirmDeviceCredentialIntent(context.getString(R.string.privacy_unlock), null)
+                .createConfirmDeviceCredentialIntent(unlockLabel, null)
             if (intent != null) credential.launch(intent) else error = R.string.privacy_auth_unavailable
         }) { Text(stringResource(R.string.privacy_use_device_credential)) }
     }
@@ -196,6 +198,7 @@ private fun AuthenticatePrivacy(legacyAllowed: Boolean = true, onAuthenticated: 
 @Composable
 internal fun PinSetupDialog(onDismiss: () -> Unit, onComplete: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var pin by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
@@ -265,8 +268,8 @@ internal fun PinSetupDialog(onDismiss: () -> Unit, onComplete: () -> Unit) {
             confirmButton = { TextButton(onClick = {
                 share = false
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, context.getString(R.string.privacy_share_body, code))
-                context.startActivity(Intent.createChooser(send, context.getString(R.string.privacy_share_recovery)))
+                    .putExtra(Intent.EXTRA_TEXT, resources.getString(R.string.privacy_share_body, code))
+                context.startActivity(Intent.createChooser(send, resources.getString(R.string.privacy_share_recovery)))
             }) { Text(stringResource(R.string.privacy_share)) } },
             dismissButton = { TextButton(onClick = { share = false }) { Text(stringResource(R.string.tutorial_cancel)) } },
             properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn))

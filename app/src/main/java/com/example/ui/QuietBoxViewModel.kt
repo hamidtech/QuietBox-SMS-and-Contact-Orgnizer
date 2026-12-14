@@ -187,8 +187,11 @@ class QuietBoxViewModel(
         return true
     }
 
-    internal suspend fun loadMovedConversation(contact: MovedContact, limit: Int) =
-        smsSyncRepository.loadConversation(contact.addresses.first(), contact.addresses.drop(1), limit)
+    internal suspend fun loadMovedConversation(contact: MovedContact, limit: Int): List<DeviceSmsMessage> {
+        val trashed = pendingDeletes.value.mapTo(hashSetOf()) { it.externalSmsId }
+        return smsSyncRepository.loadConversation(contact.addresses.first(), contact.addresses.drop(1), limit)
+            .filterNot { it.id in trashed }
+    }
 
     private val _contactsLoading = MutableStateFlow(false)
     private val _contactIssueFilter = MutableStateFlow(ContactIssueFilter.ALL)
@@ -611,6 +614,10 @@ class QuietBoxViewModel(
     fun restoreSmsDraft() {
         if (_draftRecipient.value != null) return
         val recipient = savedState.get<String>("draft_recipient") ?: return
+        if (moved.contains(recipient)) {
+            closeSmsDraft()
+            return
+        }
         openDraft(recipient, "", savedState.get<Boolean>("temporary_draft") == true,
             spamOnly = savedState.get<Boolean>("spam_history") == true)
     }
@@ -1085,7 +1092,9 @@ class QuietBoxViewModel(
 
     private val groupsStore = com.example.data.sms.LocalSmsGroups(application)
     private val _groupTimeline = MutableStateFlow<List<com.example.data.sms.LocalGroupSms>>(emptyList())
-    val groupTimeline = _groupTimeline.asStateFlow()
+    val groupTimeline = combine(_groupTimeline, movedKeys) { timeline, keys ->
+        timeline.filterNot { group -> group.recipients.any { DeviceSms.numberKey(it.address) in keys } }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     fun refreshGroups() {
         viewModelScope.launch {

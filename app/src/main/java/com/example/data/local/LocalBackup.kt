@@ -277,7 +277,12 @@ class LocalBackup(private val context: Context) {
             val digest = backup.checksum ?: checksum(backup)
             checkpoint(digest, "messages")
             val moved = MovedConversations(context)
-            backup.movedContacts.orEmpty().forEach { check(moved.add(it)) { "Could not restore moved contacts." } }
+            val restoredContacts = backup.movedContacts.orEmpty()
+            restoredContacts.forEach { check(moved.add(it)) { "Could not restore moved contacts." } }
+            if (restoredContacts.isNotEmpty()) {
+                com.example.util.LocalNotificationHelper(context)
+                    .hideMovedNotifications(restoredContacts.flatMap { it.addresses })
+            }
             val messages = backup.sms
             val report = if (messages == null) Triple(0, 0, 0) else restoreSms(messages)
             val keys = if (backup.starredMessageKeys.isEmpty() && backup.messageCategoryKeys.isEmpty()) emptyMap()

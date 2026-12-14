@@ -43,7 +43,9 @@ internal class MovedConversations(context: Context) {
         save(current - overlapping.toSet() + contact.copy(addresses = merged))
     }
 
-    fun restore(contact: MovedContact): Boolean = synchronized(writeLock) { save(contacts() - contact) }
+    fun restore(contactsToRestore: Set<MovedContact>): Boolean = synchronized(writeLock) {
+        save(contacts() - contactsToRestore)
+    }
 
     private fun save(contacts: List<MovedContact>) =
         prefs.edit().putString(contactsKey, json.encodeToString(contacts)).commit()

@@ -47,6 +47,16 @@ fun BackupSettings(snackbarHostState: SnackbarHostState) {
     }
     var includeSms by remember { mutableStateOf(false) }
     var includeMoved by remember { mutableStateOf(false) }
+    var authorizeMoved by remember { mutableStateOf(false) }
+    val pinReady = com.example.data.privacy.AppLock.hasPin(context)
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        includeMoved = false
+        authorizeMoved = false
+    }
+    if (authorizeMoved) com.example.ui.components.PrivacyAuthenticationDialog(
+        onDismiss = { authorizeMoved = false },
+        onAuthenticated = { authorizeMoved = false; includeMoved = true }
+    )
     var encrypt by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var importPassword by remember { mutableStateOf("") }
@@ -97,7 +107,9 @@ fun BackupSettings(snackbarHostState: SnackbarHostState) {
             Text(stringResource(R.string.audit_backup_encrypt))
         }
         if (encrypt && includeSms) Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(includeMoved, { includeMoved = it }, enabled = !working)
+            Checkbox(includeMoved, {
+                if (it) authorizeMoved = true else includeMoved = false
+            }, enabled = !working && pinReady)
             Text(stringResource(R.string.privacy_moved_backup))
         }
         if (encrypt) {

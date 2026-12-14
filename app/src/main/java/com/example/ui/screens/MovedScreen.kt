@@ -30,6 +30,7 @@ import kotlinx.coroutines.CancellationException
 internal fun MovedScreen(viewModel: QuietBoxViewModel, manage: Boolean, onClose: () -> Unit) {
     val contacts by viewModel.moved.changes.collectAsStateWithLifecycle(initialValue = emptyList())
     var selected by remember { mutableStateOf<MovedContact?>(null) }
+    var selectedForRestore by remember { mutableStateOf(emptySet<MovedContact>()) }
     var silent by remember { mutableStateOf(viewModel.moved.silent()) }
     var restoreFailed by remember { mutableStateOf(false) }
     val contact = selected
@@ -62,6 +63,12 @@ internal fun MovedScreen(viewModel: QuietBoxViewModel, manage: Boolean, onClose:
                             silent = it
                         }
                     }
+                    if (manage && selectedForRestore.isNotEmpty()) item {
+                        Button(onClick = {
+                            restoreFailed = !viewModel.moved.restore(selectedForRestore)
+                            if (!restoreFailed) selectedForRestore = emptySet()
+                        }) { Text(stringResource(R.string.privacy_moved_restore)) }
+                    }
                     if (restoreFailed) item {
                         Text(stringResource(R.string.privacy_save_failed), color = MaterialTheme.colorScheme.error)
                     }
@@ -76,9 +83,9 @@ internal fun MovedScreen(viewModel: QuietBoxViewModel, manage: Boolean, onClose:
                             ) },
                             leadingContent = { ContactAvatar(entry.name, null, Modifier.size(40.dp)) },
                             trailingContent = if (manage) {
-                                { TextButton(onClick = { restoreFailed = !viewModel.moved.restore(entry) }) {
-                                    Text(stringResource(R.string.privacy_moved_restore))
-                                } }
+                                { Checkbox(checked = entry in selectedForRestore, onCheckedChange = { checked ->
+                                    selectedForRestore = if (checked) selectedForRestore + entry else selectedForRestore - entry
+                                }) }
                             } else null,
                             modifier = Modifier.clickable { selected = entry }
                         )

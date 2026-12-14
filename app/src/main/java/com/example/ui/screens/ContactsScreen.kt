@@ -107,7 +107,11 @@ import com.example.ui.components.openContactEditor
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.Role
 import com.example.ui.components.requestOrOpenPermissionSettings
 import com.example.ui.theme.LocalQuietBoxColors
@@ -140,7 +144,8 @@ fun ContactsScreen(
     onClearStaleSelection: () -> Unit,
     onBuildStaleBackupJson: suspend () -> String,
     onExecuteOneClickCleanup: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMoveToMoved: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -672,7 +677,8 @@ fun ContactsScreen(
                                 onToggleSelect = { onToggleSelect(contact.id) },
                                 onEdit = { openContactEditor(context, contact, "") },
                                 onBlockSender = { onBlockContactSender(contact) },
-                                onOpenSms = onOpenSms
+                                onOpenSms = onOpenSms,
+                                onMoveToMoved = onMoveToMoved
                             )
                         }
                     }
@@ -879,6 +885,7 @@ private fun SourceBreakdownRow(
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ContactCleanerCard(
     contact: DeviceContact,
@@ -886,10 +893,13 @@ private fun ContactCleanerCard(
     onToggleSelect: () -> Unit,
     onEdit: () -> Unit,
     onBlockSender: () -> Unit,
-    onOpenSms: (String) -> Unit
+    onOpenSms: (String) -> Unit,
+    onMoveToMoved: ((String) -> Unit)?
 ) {
     val ext = LocalQuietBoxColors.current
     var chooseNumber by remember { mutableStateOf(false) }
+    var showOptions by remember { mutableStateOf(false) }
+    val moveLabel = stringResource(R.string.privacy_move_contact)
     val numbers = contact.phones.filter(DeviceSms::canSendTo).distinctBy(DeviceSms::numberKey)
     if (chooseNumber) {
         AlertDialog(
@@ -911,12 +921,21 @@ private fun ContactCleanerCard(
                 shape = RoundedCornerShape(16.dp)
             )
             .clip(RoundedCornerShape(16.dp))
-            .toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onToggleSelect() })
+            .combinedClickable(role = Role.Checkbox, onClick = onToggleSelect,
+                onLongClickLabel = moveLabel.takeIf { onMoveToMoved != null && numbers.isNotEmpty() },
+                onLongClick = if (onMoveToMoved != null && numbers.isNotEmpty()) ({ showOptions = true }) else null)
+            .semantics { toggleableState = ToggleableState(isSelected) }
             .testTag("contact_card_${contact.id}"),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
+        androidx.compose.material3.DropdownMenu(expanded = showOptions, onDismissRequest = { showOptions = false }) {
+            androidx.compose.material3.DropdownMenuItem(text = { Text(moveLabel) }, onClick = {
+                showOptions = false
+                numbers.firstOrNull()?.let { onMoveToMoved?.invoke(it) }
+            })
+        }
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
