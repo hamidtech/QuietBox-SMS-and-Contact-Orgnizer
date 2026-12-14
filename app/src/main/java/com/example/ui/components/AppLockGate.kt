@@ -55,17 +55,22 @@ internal fun setQuietBoxAuthentication(context: Context, enabled: Boolean): Bool
 }
 
 @Composable
-internal fun observeAppLock(): Boolean {
-    val preferences = AppLock.preferences(LocalContext.current)
-    var enabled by remember(preferences) { mutableStateOf(preferences.getBoolean("enabled", false)) }
-    DisposableEffect(preferences) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "enabled") enabled = preferences.getBoolean("enabled", false)
-        }
+internal fun observeAppLock(): Boolean = observeLockSetting(AppLock::enabled)
+
+@Composable
+internal fun observePinConfigured(): Boolean = observeLockSetting(AppLock::hasPin)
+
+@Composable
+private fun observeLockSetting(read: (Context) -> Boolean): Boolean {
+    val context = LocalContext.current.applicationContext
+    val preferences = AppLock.preferences(context)
+    var value by remember(preferences, read) { mutableStateOf(read(context)) }
+    DisposableEffect(preferences, read) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> value = read(context) }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    return enabled
+    return value
 }
 
 @Composable
@@ -98,14 +103,15 @@ fun AppLockGate(activity: ComponentActivity, redact: Boolean = false, content: @
 }
 
 @Composable
-internal fun PrivacyAuthenticationDialog(onDismiss: () -> Unit, onAuthenticated: () -> Unit) {
+internal fun PrivacyAuthenticationDialog(onDismiss: () -> Unit, legacyAllowed: Boolean = false,
+    onAuthenticated: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)) {
         Surface(shape = MaterialTheme.shapes.extraLarge) {
             Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp)) {
                 Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.privacy_confirm_identity), style = MaterialTheme.typography.headlineSmall)
-                AuthenticatePrivacy(legacyAllowed = false, onAuthenticated = onAuthenticated)
+                AuthenticatePrivacy(legacyAllowed = legacyAllowed, onAuthenticated = onAuthenticated)
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
                     Text(stringResource(R.string.tutorial_cancel))
                 }
@@ -334,14 +340,15 @@ internal fun AppLockSettings() {
     var hasPin by remember { mutableStateOf(AppLock.hasPin(context)) }
     var biometricEnabled by remember { mutableStateOf(AppLock.biometricEnabled(context)) }
 
-    Text(stringResource(R.string.privacy_app_lock), style = MaterialTheme.typography.titleLarge)
     com.example.ui.screens.SettingToggle(
         stringResource(R.string.privacy_app_lock), stringResource(R.string.privacy_app_lock_summary),
         enabled, Icons.Outlined.Lock
     ) { on ->
         if (!hasPin) {
             if (on) setup = true
-            else setQuietBoxAuthentication(context, false)
+            else authAction = {
+                if (!setQuietBoxAuthentication(context, false)) feedback = R.string.privacy_save_failed
+            }
         } else authAction = {
             if (on) AppLock.unlock()
             if (!setQuietBoxAuthentication(context, on)) feedback = R.string.privacy_save_failed
@@ -386,7 +393,7 @@ internal fun AppLockSettings() {
     }
     feedback?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
     authAction?.let { action ->
-        PrivacyAuthenticationDialog(onDismiss = { authAction = null }, onAuthenticated = {
+        PrivacyAuthenticationDialog(onDismiss = { authAction = null }, legacyAllowed = !hasPin, onAuthenticated = {
             authAction = null
             action()
         })

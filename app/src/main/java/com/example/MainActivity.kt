@@ -206,19 +206,20 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val weeklyState by weeklyReview.state.collectAsStateWithLifecycle(com.example.data.sms.WeeklySpamReview.State(true))
     LaunchedEffect(weeklyReview) { weeklyReview.schedule() }
     val appLockEnabled = com.example.ui.components.observeAppLock()
+    val pinConfigured = com.example.ui.components.observePinConfigured()
     var movedRequest by remember { mutableStateOf<Boolean?>(null) }
     var movedOpen by remember { mutableStateOf<Boolean?>(null) }
     var moveContact by remember { mutableStateOf<com.example.data.privacy.MovedContact?>(null) }
-    var setupLock by remember { mutableStateOf(false) }
+    var afterPinSetup by remember { mutableStateOf<(() -> Unit)?>(null) }
     var moveFailed by remember { mutableStateOf(false) }
 
     fun requestMove(address: String) {
-        if (com.example.data.privacy.AppLock.hasPin(appContext)) moveContact = viewModel.contactToMove(address)
-        else setupLock = true
+        if (pinConfigured) moveContact = viewModel.contactToMove(address)
+        else afterPinSetup = { moveContact = viewModel.contactToMove(address) }
     }
     fun openMoved(manage: Boolean) {
-        if (com.example.data.privacy.AppLock.hasPin(appContext)) movedRequest = manage
-        else setupLock = true
+        if (pinConfigured) movedRequest = manage
+        else afterPinSetup = { movedRequest = manage }
     }
     movedRequest?.let { manage ->
         com.example.ui.components.PrivacyAuthenticationDialog(onDismiss = { movedRequest = null }, onAuthenticated = {
@@ -229,11 +230,12 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     movedOpen?.let { manage ->
         com.example.ui.screens.MovedScreen(viewModel, manage = manage, onClose = { movedOpen = null })
     }
-    if (setupLock) com.example.ui.components.PinSetupDialog(onDismiss = { setupLock = false }, onComplete = {
-        setupLock = false
-        com.example.data.privacy.AppLock.unlock()
-        if (!com.example.ui.components.setQuietBoxAuthentication(appContext, true)) moveFailed = true
-    })
+    afterPinSetup?.let { authorizedNextStep ->
+        com.example.ui.components.PinSetupDialog(onDismiss = { afterPinSetup = null }, onComplete = {
+            afterPinSetup = null
+            authorizedNextStep()
+        })
+    }
     moveContact?.let { contact ->
         androidx.compose.material3.AlertDialog(onDismissRequest = { moveContact = null }, title = {
             Text(stringResource(R.string.privacy_move_title))
@@ -554,7 +556,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 density = prefs.inboxDensity,
                                 sort = prefs.inboxSort,
                                 onLock = if (appLockEnabled) com.example.data.privacy.AppLock::lock else null,
-                                onOpenMoved = if (com.example.data.privacy.AppLock.hasPin(appContext)) ({ openMoved(false) }) else null,
+                                onOpenMoved = if (pinConfigured) ({ openMoved(false) }) else null,
                                 onMoveToMoved = ::requestMove
                             )
                         }

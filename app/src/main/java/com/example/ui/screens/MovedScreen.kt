@@ -9,7 +9,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Telephony
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -98,11 +103,24 @@ internal fun MovedScreen(viewModel: QuietBoxViewModel, manage: Boolean, onClose:
 
 @Composable
 private fun MovedHistory(viewModel: QuietBoxViewModel, contact: MovedContact, modifier: Modifier) {
+    val resolver = LocalContext.current.contentResolver
+    var revision by remember(contact) { mutableIntStateOf(0) }
+    DisposableEffect(resolver, contact) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { revision++ }
+        }
+        val observing = runCatching {
+            resolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
+        }.isSuccess
+        onDispose { if (observing) resolver.unregisterContentObserver(observer) }
+    }
     var limit by remember(contact) { mutableIntStateOf(100) }
     var messages by remember(contact) { mutableStateOf<List<DeviceSmsMessage>?>(null) }
     var error by remember(contact) { mutableStateOf(false) }
-    LaunchedEffect(contact, limit) {
+    LaunchedEffect(contact, limit, revision) {
         try {
+            if (revision > 0) kotlinx.coroutines.delay(150)
+            error = false
             messages = viewModel.loadMovedConversation(contact, limit)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -119,7 +137,7 @@ private fun MovedHistory(viewModel: QuietBoxViewModel, contact: MovedContact, mo
             items(history.sortedByDescending { it.dateMillis }, key = { it.id }) { message ->
                 ListItem(headlineContent = { Text(message.body) }, supportingContent = {
                     Text(android.text.format.DateUtils.formatDateTime(
-                        androidx.compose.ui.platform.LocalContext.current, message.dateMillis,
+                        LocalContext.current, message.dateMillis,
                         android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME))
                 })
             }
