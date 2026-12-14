@@ -66,6 +66,16 @@ def tap(value, exact=False):
     tap_node(wait_for_text(value, exact=exact))
 
 
+def type_into_focused_field(value):
+    for _ in range(10):
+        if any(node.get("focused") == "true" and node.get("class") == "android.widget.EditText"
+               for node in ui_root().iter("node")):
+            adb("shell", "input", "text", value)
+            return
+        time.sleep(0.25)
+    raise AssertionError("The SMS smoke test could not focus the editor")
+
+
 def bounds(node):
     return tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
 
@@ -167,7 +177,8 @@ def verify_stable_upgrade(baseline):
 
     # Replace the APK with no uninstall or pm clear between versions.
     install_release()
-    assert re.search(r"versionCode=31\b", package_version()), "Expected QuietBox 3.0.0"
+    upgraded = re.search(r"versionCode=(\d+)\b", package_version())
+    assert upgraded and int(upgraded.group(1)) > 19, "Expected a newer build than the published 2.8.1 fixture"
     adb("shell", "am", "start", "-W", "-n", component)
     wait_for_text("QuietBox", exact=True)
     wait_for_text("Your SMS, in one inbox", exact=True, present=False)
@@ -175,7 +186,7 @@ def verify_stable_upgrade(baseline):
     wait_for_text(message, exact=True)
     wait_for_text(draft, exact=True)
     capture_visual("upgrade-stable-to-3.0-draft-and-sms")
-    print("Verified 2.8.1 to 3.0 in-place test-key upgrade kept the SMS role, Welcome state, existing SMS and draft.")
+    print("Verified 2.8.1 in-place test-key upgrade kept the SMS role, Welcome state, existing SMS and draft.")
 
 
 if len(sys.argv) == 3 and sys.argv[1] == "--upgrade-from":
@@ -346,7 +357,7 @@ wait_for_text("Copy", present=False, exact=True)
 header_before = bounds(wait_for_text("15551234567", exact=True))
 send_before = bounds(description("Send SMS"))
 tap_description("Message")
-adb("shell", "input", "text", "QuietBoxOutboundSmoke")
+type_into_focused_field("QuietBoxOutboundSmoke")
 header_after = bounds(wait_for_text("15551234567", exact=True))
 send_after = bounds(description("Send SMS"))
 assert abs(header_before[1] - header_after[1]) <= 4, (header_before, header_after)
@@ -414,7 +425,8 @@ wait_for_text("QuietBoxBankSenderSmoke", exact=True)
 tap_description("Smart views")
 tap_description("Create smart view")
 tap("Name", exact=True)
-adb("shell", "input", "text", "BankSmokeView")
+type_into_focused_field("BankSmokeView")
+wait_for_text("BankSmokeView", exact=True)
 tap("Save", exact=True)
 wait_for_text("Preview BankSmokeView", exact=True)
 capture_visual("19-smart-views")

@@ -2,10 +2,14 @@ name: Android CI & APK Build
 
 on:
   push:
-    branches: [main, 'preview/quietbox-2.9.0-rc.8', 'development/quietbox-3.0']
+    branches: [main]
   pull_request:
-    branches: [main, 'preview/quietbox-2.9.0']
+    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -15,8 +19,8 @@ jobs:
     name: Build, Lint & Test
     runs-on: ubuntu-latest
     env:
-      CATEGORY_RELEASE_CANDIDATE: ${{ github.ref == 'refs/heads/preview/quietbox-2.9.0-rc.8' }}
-      CHECK_STABLE_UPGRADE: ${{ github.base_ref == 'main' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/quietbox-3.0' }}
+      FULL_SUITE: ${{ github.event_name != 'pull_request' }}
+      TEST_UPGRADE: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -32,10 +36,6 @@ jobs:
 
       - name: Verify research conversation export is absent from source
         run: python3 .github/scripts/check-research-export.py
-
-      - name: Validate release candidate documentation
-        if: env.CATEGORY_RELEASE_CANDIDATE == 'true' || github.ref == 'refs/heads/development/quietbox-3.0'
-        run: python3 .github/scripts/validate-docs.py
 
       - uses: actions/setup-java@v6.3.0
         if: steps.android_changes.outputs.needed == 'true'
@@ -67,14 +67,14 @@ jobs:
         if: steps.android_changes.outputs.needed == 'true'
         shell: bash
         run: |
-          version=()
-          if [[ "$CATEGORY_RELEASE_CANDIDATE" == "true" ]]; then
-            version+=("-PquietboxPreview=true")
+          tasks=(:app:testDebugUnitTest :app:lintRelease :app:assembleDebug)
+          if [[ "$FULL_SUITE" == "true" ]]; then
+            tasks+=(:app:assembleRelease :app:assembleDebugAndroidTest)
           fi
           log=$(mktemp)
           trap 'rm -f "$log"' EXIT
           for attempt in 1 2 3; do
-            if gradle "${version[@]}" :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace 2>&1 | tee "$log"; then
+            if gradle "${tasks[@]}" --stacktrace 2>&1 | tee "$log"; then
               exit 0
             fi
             if [[ "$attempt" == 3 ]] || ! grep -Eq 'Received status code (429|50[234]) from server' "$log"; then
@@ -85,7 +85,7 @@ jobs:
 
       - name: Enable KVM for the Android emulator
         id: kvm
-        if: steps.android_changes.outputs.needed == 'true'
+        if: steps.android_changes.outputs.needed == 'true' && (env.FULL_SUITE == 'true' || steps.android_changes.outputs.runtime == 'true')
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
             sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -93,7 +93,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Pin the stable APK for development upgrade testing
-        if: steps.android_changes.outputs.needed == 'true' && env.CHECK_STABLE_UPGRADE == 'true'
+        if: steps.android_changes.outputs.needed == 'true' && env.TEST_UPGRADE == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -107,8 +107,22 @@ jobs:
           "$signer" verify --print-certs build/upgrade-fixtures/QuietBox-2.8.1.apk |
             grep -Fx 'Signer #1 certificate SHA-256 digest: 70331d6035bfba58dbb28a284cc7ba723b658682e78f04402e4b5e6818038043'
 
+      - name: Verify provider and schedule behavior on Android 36 for PRs
+        if: github.event_name == 'pull_request' && steps.kvm.outcome == 'success'
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          script: |
+            set -e
+            gradle :app:assembleDebugAndroidTest --stacktrace
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell cmd role add-role-holder --user 0 android.app.role.SMS com.aistudio.quietbox.mvtqrw
+            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true -Pandroid.testInstrumentationRunnerArguments.class=com.example.ContactNotificationReadProviderTest,com.example.ScheduledSmsUpgradeTest --stacktrace
+
       - name: Verify the Android SMS role, receive, delete, and compose
-        if: steps.android_changes.outputs.needed == 'true'
+        if: env.FULL_SUITE == 'true' && steps.kvm.outcome == 'success'
         uses: reactivecircus/android-emulator-runner@v2.38.0
         env:
           QUIETBOX_SCREENSHOT_DIR: build/visual-evidence
@@ -117,30 +131,24 @@ jobs:
           target: google_apis
           arch: x86_64
           script: >-
-            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" :app:assembleDebug :app:assembleDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
+            gradle :app:assembleDebug :app:assembleDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
             adb install -r app/build/outputs/apk/debug/app-debug.apk &&
             adb shell cmd role add-role-holder --user 0 android.app.role.SMS com.aistudio.quietbox.mvtqrw &&
-            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
+            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true --stacktrace &&
             adb shell cmd role remove-role-holder --user 0 android.app.role.SMS com.aistudio.quietbox.mvtqrw &&
             (if adb shell pm path com.aistudio.quietbox.mvtqrw | grep -q '^package:'; then adb uninstall com.aistudio.quietbox.mvtqrw; fi) &&
             python3 .github/scripts/sms-role-smoke.py &&
-            (if [ "$CHECK_STABLE_UPGRADE" = "true" ]; then python3 .github/scripts/sms-role-smoke.py --upgrade-from build/upgrade-fixtures/QuietBox-2.8.1.apk; fi)
+            (if [ "$TEST_UPGRADE" = "true" ]; then python3 .github/scripts/sms-role-smoke.py --upgrade-from build/upgrade-fixtures/QuietBox-2.8.1.apk; fi)
 
       - name: Verify GitHub APK permissions
-        if: steps.android_changes.outputs.needed == 'true'
+        if: steps.android_changes.outputs.needed == 'true' && env.FULL_SUITE == 'true'
         shell: bash
         run: |
           aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
           apk="app/build/outputs/apk/release/app-release-unsigned.apk"
           python3 .github/scripts/check-research-export.py "$apk"
-          if [[ "$CATEGORY_RELEASE_CANDIDATE" == "true" ]]; then
-            badging="$("$aapt2" dump badging "$apk")"
-            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='27' versionName='2.9.0-rc.8'"* ]]
-          fi
-          if [[ "$CHECK_STABLE_UPGRADE" == "true" ]]; then
-            badging="$("$aapt2" dump badging "$apk")"
-            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='31' versionName='3.0.0'"* ]]
-          fi
+          badging="$("$aapt2" dump badging "$apk")"
+          [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode="* ]]
           permissions="$("$aapt2" dump permissions "$apk")"
           if [[ "$permissions" == *android.permission.REQUEST_INSTALL_PACKAGES* ]]; then
             echo 'The GitHub build requests APK installation permission.' >&2
@@ -153,22 +161,6 @@ jobs:
           fi
           [[ "$permissions" == *android.permission.READ_SMS* ]]
 
-      - name: Upload release candidate
-        if: steps.android_changes.outputs.needed == 'true' && env.CATEGORY_RELEASE_CANDIDATE != 'true'
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: QuietBox-release-candidate
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
-          if-no-files-found: error
-
-      - name: Upload the tested release candidate for signing
-        if: steps.android_changes.outputs.needed == 'true' && env.CATEGORY_RELEASE_CANDIDATE == 'true'
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: QuietBox-preview-unsigned
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
-          if-no-files-found: error
-
       - name: Upload reports
         if: always() && steps.android_changes.outputs.needed == 'true'
         uses: actions/upload-artifact@v7.0.2
@@ -179,6 +171,7 @@ jobs:
             app/build/reports/lint-results-release.*
             app/schemas/
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload current Android emulator test results
         if: always() && steps.android_changes.outputs.needed == 'true'
@@ -187,6 +180,7 @@ jobs:
           name: android-emulator-api-36-test-results
           path: app/build/outputs/androidTest-results/connected/
           if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload Android visual checkpoints
         if: always() && steps.android_changes.outputs.needed == 'true'
@@ -195,18 +189,19 @@ jobs:
           name: quietbox-visual-evidence
           path: build/visual-evidence/
           if-no-files-found: ignore
+          retention-days: 7
 
 
       - name: Verify adaptive UI on the minimum supported Android
         id: minimum_android
-        if: ${{ !cancelled() && steps.kvm.outcome == 'success' }}
+        if: env.FULL_SUITE == 'true' && steps.kvm.outcome == 'success'
         uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           api-level: 24
           target: default
           arch: x86_64
           script: |
-            gradle -PquietboxPreview="$CATEGORY_RELEASE_CANDIDATE" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.AppIdentityTest,com.example.AdaptiveSettingsUiTest --stacktrace
+            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.AppIdentityTest,com.example.AdaptiveSettingsUiTest --stacktrace
 
       - name: Upload minimum Android emulator test results
         if: always() && steps.minimum_android.outcome != 'skipped' && steps.minimum_android.outcome != ''
@@ -215,3 +210,14 @@ jobs:
           name: android-emulator-api-24-test-results
           path: app/build/outputs/androidTest-results/connected/
           if-no-files-found: ignore
+          retention-days: 7
+
+
+      - name: Upload release candidate
+        if: steps.android_changes.outputs.needed == 'true' && env.FULL_SUITE == 'true' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: QuietBox-release-candidate
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 21
+          if-no-files-found: error

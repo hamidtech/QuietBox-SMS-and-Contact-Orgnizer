@@ -20,7 +20,14 @@ def documentation_path(path: bytes) -> bool:
     )
 
 
-def android_build_needed() -> bool:
+def runtime_path(path: bytes) -> bool:
+    return not documentation_path(path) and not path.startswith((
+        b"app/src/test/", b"app/src/main/res/drawable", b"app/src/main/res/mipmap",
+        b"app/src/main/res/values", b"app/src/main/java/com/example/ui/theme/",
+    ))
+
+
+def android_checks() -> tuple[bool, bool]:
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event_file:
         event = json.load(event_file)
     if os.environ["GITHUB_EVENT_NAME"] == "pull_request":
@@ -31,7 +38,7 @@ def android_build_needed() -> bool:
         base, head = event["before"], event["after"]
         revisions = f"{base}..{head}"
     else:
-        return True
+        return True, True
 
     try:
         changes = subprocess.check_output(
@@ -39,10 +46,13 @@ def android_build_needed() -> bool:
             stderr=subprocess.DEVNULL,
         ).split(b"\0")
     except subprocess.CalledProcessError:
-        return True
+        return True, True
     paths = [path for path in changes if path]
-    return not paths or not all(documentation_path(path) for path in paths)
+    return (not paths or not all(documentation_path(path) for path in paths),
+            not paths or any(runtime_path(path) for path in paths))
 
 
 if __name__ == "__main__":
-    print(f"needed={str(android_build_needed()).lower()}")
+    build, runtime = android_checks()
+    print(f"needed={str(build).lower()}")
+    print(f"runtime={str(runtime).lower()}")

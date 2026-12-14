@@ -2,7 +2,7 @@
 
 ## Branch and build
 
-Prepare the 2.9.0 preview on `preview/quietbox-2.9.0`. The owner approves merge and publication separately. Keep evidence per work package, including the exact revised paths and tested behavior.
+Branch approved work from main, and open a PR with the exact changed paths and verification evidence. The owner approves merge and publication separately.
 
 Open the project in Android Studio or use JDK 25 and the Gradle version pinned in [the wrapper configuration](../../gradle/wrapper/gradle-wrapper.properties). Follow [Android CI](../../.github/workflows/android-ci.yml) for the Android SDK and Build Tools. Run focused tests before a complete checkpoint build.
 
@@ -14,9 +14,13 @@ python3 .github/scripts/validate-docs.py
 
 The release build uses R8 for code and resource optimization. The emulator smoke test installs that release build using the ephemeral Android debug key from the CI runner. Keep the Android application ID and signing certificate stable across updates and preserve component names referenced by pending alarms and WorkManager jobs.
 
-Use `feature/category-experience` for the independent category experience draft pull request. Its base is `preview/quietbox-2.9.0`. For the GitHub distribution, `-PquietboxPreview=true` selects `2.9.0-rc.3` (version code 22). Check the built manifest against all previously distributed APKs before publishing. [Category Experience acceptance](../QA/Category-Experience.md)
+Version Android builds in [app/build.gradle.kts](../../app/build.gradle.kts). Check the release manifest against the last published APK before advancing the version. [Category Experience acceptance](../QA/Category-Experience.md)
 
-The owner-maintained [signing workflow on main](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/main/.github/workflows/manual-apk-signing.yml) uses the existing repository secrets. Run the Android quality gates on the category branch, then use a `preview/` ref at the same verified commit if the trusted signing workflow requires a preview source run. Verify the resulting APK's package, version, checksum and certificate before sharing it. Keep the current stable release marked Latest and keep previously published tags and APKs intact. The separate research branch has no role in this build path.
+PRs to main run host tests, Lint and a debug build for Android changes. Runtime-sensitive changes also run focused provider and scheduling instrumentation on Android 36. Superseded PR runs are cancelled. Main runs the full Android 36 SMS smoke, upgrade from the published 2.8.1 fixture, and Android 24 checks. The unsigned candidate is uploaded after the full suite passes and retained for 21 days. Android diagnostic artifacts are retained for seven days.
+
+The owner triggers [APK signing](../../.github/workflows/manual-apk-signing.yml) on main after publication is approved, providing the successful main push run ID and the APK version and code. Signing verifies the exact source revision, APK identity, permanent certificate and checksum. GitHub Releases holds the signed APK and checksum. The available public release, or its pinned signed copy, supplies the upgrade baseline.
+
+The six historical workflow entries are manually disabled. Their YAML files were retired: **Prepare QuietBox 2.0**, **Publish QuietBox 2.0**, **Publish QuietBox 2.1**, **Publish QuietBox 2.2**, **Publish QuietBox 2.3** and **Remove confirmed QuietBox releases**.
 
 ## Backlog-to-completion traceability
 

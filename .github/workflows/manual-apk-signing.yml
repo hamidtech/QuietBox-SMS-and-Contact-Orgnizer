@@ -4,20 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: Successful Android CI run ID for the selected signing mode
+        description: Successful Android CI push run on main
         required: true
-        default: '47052029178'
         type: string
-      publish_3_0_0:
-        description: Publish and mark QuietBox 3.0.0 as Latest from the verified main build
+      version:
+        description: Stable version name in that APK (for example 3.0.1)
         required: true
-        default: false
-        type: boolean
-      rotate_history:
-        description: Replace historical APK assets with the new signing certificate (one-time)
+        type: string
+      version_code:
+        description: Android version code in that APK
         required: true
-        default: false
-        type: boolean
+        type: string
 
 permissions:
   contents: write
@@ -36,146 +33,78 @@ jobs:
       GH_REPO: ${{ github.repository }}
       EXPECTED_CERT: 70331d6035bfba58dbb28a284cc7ba723b658682e78f04402e4b5e6818038043
       SOURCE_RUN: ${{ inputs.run_id }}
-      PUBLISH_3_0_0: ${{ inputs.publish_3_0_0 }}
-      ROTATE_HISTORY: ${{ inputs.rotate_history }}
+      VERSION: ${{ inputs.version }}
+      VERSION_CODE: ${{ inputs.version_code }}
     steps:
-      - name: Validate source and download preview artifact
+      - name: Verify the source and download its APK
         shell: bash
         run: |
           set -euo pipefail
           [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
-          gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" > run.json
-          if [[ "$PUBLISH_3_0_0" == "true" ]]; then
-            [[ "$ROTATE_HISTORY" == "false" ]]
-            jq -e --arg sha "$GITHUB_SHA" '.conclusion == "success" and .event == "push" and .head_branch == "main" and .head_sha == $sha and .path == ".github/workflows/android-ci.yml"' run.json
-            gh run download "$SOURCE_RUN" --name QuietBox-release-candidate --dir unsigned-preview
-          else
-            jq -e '.conclusion == "success" and (.head_branch | startswith("preview/")) and .name == "Android CI & APK Build"' run.json
-            gh run download "$SOURCE_RUN" --name QuietBox-preview-unsigned --dir unsigned-preview
-          fi
-          test -f unsigned-preview/app-release-unsigned.apk
-      - name: Set up Java
-        uses: actions/setup-java@v6.3.0
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" |
+            jq -e --arg sha "$GITHUB_SHA" '
+              .conclusion == "success" and .event == "push" and .head_branch == "main"
+              and .head_sha == $sha and .path == ".github/workflows/android-ci.yml"
+            '
+          gh run download "$SOURCE_RUN" --name QuietBox-release-candidate --dir unsigned
+          test -f unsigned/app-release-unsigned.apk
+
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4.0.4
+      - uses: android-actions/setup-android@v4.0.4
         with:
           log-accepted-android-sdk-licenses: false
           packages: build-tools;36.0.0
 
-      - name: Install Android build tools
-        shell: bash
-        run: |
-          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
-      - name: Download historical APK assets
-        if: inputs.rotate_history
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p original-releases
-          gh release list --limit 1000 --json tagName --jq '.[].tagName' > tags.txt
-          while IFS= read -r tag; do
-            [[ "$tag" =~ ^v[0-9]+([.][0-9]+){1,2}([-][A-Za-z0-9.]+)?$ ]] || { echo "Unexpected tag: $tag"; exit 1; }
-            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -q '\.apk$'; then
-              mkdir -p "original-releases/$tag"
-              gh release download "$tag" --pattern '*.apk' --dir "original-releases/$tag"
-              if gh release view "$tag" --json assets --jq '.assets[].name' | grep -q '\.sha256$'; then
-                gh release download "$tag" --pattern '*.sha256' --dir "original-releases/$tag"
-              fi
-            fi
-          done < tags.txt
-      - name: Preserve original historical assets before replacing them
-        if: inputs.rotate_history
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuietBox-original-release-assets-before-key-rotation
-          path: original-releases/
-          retention-days: 90
-          if-no-files-found: error
-      - name: Sign and verify all staged APKs
+      - name: Verify APK identity, sign, and check the permanent certificate
         shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.QUIETBOX_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.QUIETBOX_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk=unsigned/app-release-unsigned.apk
+          badging="$("$build_tools/aapt2" dump badging "$apk")"
+          [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='$VERSION_CODE' versionName='$VERSION'"* ]]
           test -n "$KEYSTORE_B64"
           test -n "$KEYSTORE_PASSWORD"
           umask 077
           ks="$(mktemp)"
           trap 'rm -f "$ks"' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ks"
-          sign_apk() {
-            local src="$1" dst="$2" cert
-            mkdir -p "$(dirname "$dst")"
-            apksigner sign --ks "$ks" --ks-type PKCS12 --ks-key-alias upload --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --v1-signing-enabled true --v2-signing-enabled true --out "$dst" "$src"
-            cert="$(apksigner verify --print-certs "$dst" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')"
-            test "$cert" = "$EXPECTED_CERT"
-            (cd "$(dirname "$dst")" && sha256sum "$(basename "$dst")" > "$(basename "$dst").sha256")
-          }
-          if [[ "$PUBLISH_3_0_0" == "true" ]]; then
-            badging="$(aapt2 dump badging unsigned-preview/app-release-unsigned.apk)"
-            [[ "$badging" == *"package: name='com.aistudio.quietbox.mvtqrw' versionCode='31' versionName='3.0.0'"* ]]
-            sign_apk unsigned-preview/app-release-unsigned.apk signed-preview/QuietBox.apk
-          else
-            sign_apk unsigned-preview/app-release-unsigned.apk signed-preview/QuietBox-2.9.0-experimental.apk
-          fi
-          if [[ -d original-releases ]]; then
-            while IFS= read -r -d '' apk; do
-              sign_apk "$apk" "signed-releases/${apk#original-releases/}"
-            done < <(find original-releases -type f -name '*.apk' -print0)
-          fi
-      - name: Upload signed preview
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuietBox-signed-experimental
-          path: signed-preview/
-          if-no-files-found: error
-      - name: Publish the verified QuietBox 3.0.0 release
-        if: inputs.publish_3_0_0
+          "$build_tools/apksigner" sign --ks "$ks" --ks-type PKCS12 --ks-key-alias upload \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+            --v1-signing-enabled true --v2-signing-enabled true --out QuietBox.apk "$apk"
+          cert="$("$build_tools/apksigner" verify --print-certs QuietBox.apk | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')"
+          test "$cert" = "$EXPECTED_CERT"
+          sha256sum QuietBox.apk > QuietBox.apk.sha256
+
+      - name: Publish the verified APK on GitHub
         shell: bash
         run: |
           set -euo pipefail
-          tag=v3.0.0
+          tag="v$VERSION"
           if gh release view "$tag" --json isDraft --jq '.isDraft' > existing-release.txt; then
             grep -Fxq true existing-release.txt
             [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object.sha')" == "$GITHUB_SHA" ]]
-            gh release upload "$tag" signed-preview/QuietBox.apk signed-preview/QuietBox.apk.sha256 --clobber
+            gh release upload "$tag" QuietBox.apk QuietBox.apk.sha256 --clobber
           else
-            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
-            cat > release-notes.md <<EOF
-          QuietBox 3.0 includes the refreshed Inbox and chat, weekly spam review, safer SMS recovery, an offline tutorial, and local backups.
+            if ! gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"; then
+              [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object.sha')" == "$GITHUB_SHA" ]]
+            fi
+            cat > release-notes.md <<NOTES
+          Install \`QuietBox.apk\` on Android 7.0 or later. This build uses the permanent QuietBox certificate.
 
-          - Install \`QuietBox.apk\` on Android 7.0 or later. This build uses the existing permanent QuietBox certificate.
-          - The emulator upgrade from 2.8.1 preserves the SMS role, Welcome state, messages, and drafts.
-          - [Changelog](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md) · [Android CI](https://github.com/$GH_REPO/actions/runs/$SOURCE_RUN)
-          EOF
-            gh release create "$tag" signed-preview/QuietBox.apk signed-preview/QuietBox.apk.sha256 --verify-tag --draft --title "QuietBox 3.0.0" --notes-file release-notes.md
+          - [Changelog](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md)
+          - [Android CI](https://github.com/$GH_REPO/actions/runs/$SOURCE_RUN)
+          NOTES
+            gh release create "$tag" QuietBox.apk QuietBox.apk.sha256 --verify-tag --draft \
+              --title "QuietBox $VERSION" --notes-file release-notes.md
           fi
           gh release edit "$tag" --draft=false --prerelease=false --latest
-      - name: Preserve staged re-signed assets
-        if: inputs.rotate_history
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuietBox-resigned-history
-          path: signed-releases/
-          retention-days: 90
-          if-no-files-found: error
-      - name: Replace historical release assets
-        if: inputs.rotate_history
-        shell: bash
-        run: |
-          set -euo pipefail
-          for dir in signed-releases/*; do
-            tag="$(basename "$dir")"
-            gh release upload "$tag" "$dir"/*.apk "$dir"/*.sha256 --clobber
-            gh release view "$tag" --json body --jq .body > release-notes.txt
-            if ! grep -q 'Signing key rotation' release-notes.txt; then
-              printf '\n\n### Signing key rotation\nThe APK assets were re-signed with the new QuietBox release certificate. A one-time uninstall of builds signed with the original certificate is required. Source tags and version numbers are unchanged.\n' >> release-notes.txt
-              gh release edit "$tag" --notes-file release-notes.txt
-            fi
-          done
