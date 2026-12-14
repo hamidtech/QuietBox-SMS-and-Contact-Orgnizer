@@ -884,8 +884,7 @@ private fun SourceBreakdownRow(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun ContactCleanerCard(
     contact: DeviceContact,

@@ -50,12 +50,14 @@ internal class WeeklySpamReview(context: Context) {
     private fun keys(name: String): Set<String> = store.getStringSet(name, emptySet()).orEmpty().toSet()
     private data class Snapshot(val enabled: Boolean, val pending: Set<String>, val skipped: Set<String>)
 
-    val state = callbackFlow {
+    private val preferenceState = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(snapshot()) }
         store.registerOnSharedPreferenceChangeListener(listener)
         trySend(snapshot())
         awaitClose { store.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged().combine(dao.observeActiveMessages(), moved.changes) { s, messages, movedContacts ->
+    }.distinctUntilChanged()
+
+    val state = combine(preferenceState, dao.observeActiveMessages(), moved.changes) { s, messages, movedContacts ->
         val hidden = movedContacts.numberKeys()
         State(s.enabled, messages.mapNotNull { message ->
             if (DeviceSms.numberKey(message.senderHandle) in hidden) return@mapNotNull null
