@@ -62,4 +62,6 @@
     <string name="privacy_moved_backup_requires">Available when SMS and backup encryption are both enabled.</string>
     <string name="privacy_moved_older">Load older messages</string>
     <string name="qb_incoming_fallback">Open QuietBox to check your messages.</string>
+    <string name="qb_rule_preview_changes">Rule-only changes: %1$d disposition, %2$d category, %3$d urgency.</string>
+    <string name="qb_rule_preview_scope">The preview uses local rules. Catalog, automatic Spam, Focus and delivery policies can affect the actual outcome.</string>
 </resources>

@@ -22,4 +22,20 @@
     <string name="tutorial_cancel">لغو</string>
     <string name="tutorial_finish">پایان آموزش</string>
     <string name="tutorial_spam_heading">بررسی هرزنامه</string>
+    <string name="practice_schedule_title">پیام‌های زمان‌بندی‌شده</string>
+    <string name="practice_schedule_hint">یک یادآوری تمرینی زمان‌بندی کنید و بعد آن را لغو کنید.</string>
+    <string name="practice_schedule_action">زمان‌بندی برای بعد</string>
+    <string name="practice_schedule_result">یادآوری نمونه در صف است. با بازگردانی می‌توانید لغوش کنید.</string>
+    <string name="practice_weekly_title">بررسی هفتگی</string>
+    <string name="practice_weekly_hint">یک پیشنهاد نمونه را بررسی کنید و پیام را در صندوق ورودی نگه دارید.</string>
+    <string name="practice_weekly_action">نگه داشتن در صندوق ورودی</string>
+    <string name="practice_weekly_result">پیشنهاد بررسی شد. پیام نمونه در صندوق ورودی ماند.</string>
+    <string name="practice_widget_title">ویجت پیام سریع</string>
+    <string name="practice_widget_hint">ویجت را از صفحهٔ اصلی اندروید اضافه کنید و یک گیرنده انتخاب کنید.</string>
+    <string name="practice_widget_action">پیش‌نمایش میان‌بر</string>
+    <string name="practice_widget_result">ویجت پیش‌نویس را برای همان گیرنده باز می‌کند. ارسال با لمس دکمهٔ ارسال انجام می‌شود.</string>
+    <string name="practice_moved_title">گفت‌وگوهای منتقل‌شده</string>
+    <string name="practice_moved_hint">مخاطب نمونه و هر دو شماره‌اش را از صندوق تمرینی منتقل کنید.</string>
+    <string name="practice_moved_action">انتقال مخاطب نمونه</string>
+    <string name="practice_moved_result">مخاطب در تمرین پنهان شد. در کویت‌باکس عنوان برنامه را پنج ثانیه نگه دارید و هویتتان را تأیید کنید.</string>
 </resources>

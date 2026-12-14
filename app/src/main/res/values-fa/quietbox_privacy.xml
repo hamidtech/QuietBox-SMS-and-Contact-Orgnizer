@@ -62,4 +62,6 @@
     <string name="privacy_moved_backup_requires">وقتی پیامک و رمزگذاری هر دو فعال باشند، در دسترس است.</string>
     <string name="privacy_moved_older">نمایش پیام‌های قدیمی‌تر</string>
     <string name="qb_incoming_fallback">برای بررسی پیام‌ها کویت‌باکس را باز کنید.</string>
+    <string name="qb_rule_preview_changes">تغییر حاصل از قواعد: وضعیت %1$d، دسته‌بندی %2$d، فوریت %3$d.</string>
+    <string name="qb_rule_preview_scope">پیش‌نمایش فقط قواعد محلی را بررسی می‌کند. فهرست فرستندگان، تشخیص خودکار هرزنامه، تمرکز و تنظیمات ارسال ممکن است نتیجه را تغییر دهند.</string>
 </resources>

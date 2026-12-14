@@ -548,7 +548,7 @@ fun ConversationsScreen(
                             Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.qbc_smart_views))
                         }
                     } else {
-                        IconButton(onClick = onOpenWeeklyReview) {
+                        if (!compactToolbar) IconButton(onClick = onOpenWeeklyReview) {
                             BadgedBox(badge = {
                                 if (weeklyCandidateCount > 0) {
                                     Badge {
@@ -577,9 +577,19 @@ fun ConversationsScreen(
                         IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, stringResource(R.string.qb_settings)) }
                     } else Box {
                         IconButton(onClick = { toolbarMenu = true }) {
-                            Icon(Icons.Default.MoreVert, stringResource(R.string.audit_inbox_more))
+                            BadgedBox(badge = { if (weeklyCandidateCount > 0) Badge { Text(
+                                if (weeklyCandidateCount > 99) "99+" else weeklyCandidateCount.toString()
+                            ) } }) {
+                                Icon(Icons.Default.MoreVert, stringResource(if (weeklyCandidateCount > 0)
+                                    R.string.weekly_inbox_count else R.string.audit_inbox_more, weeklyCandidateCount))
+                            }
                         }
                         DropdownMenu(expanded = toolbarMenu, onDismissRequest = { toolbarMenu = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(if (weeklyCandidateCount > 0)
+                                R.string.weekly_inbox_count else R.string.weekly_title, weeklyCandidateCount)) }, onClick = {
+                                toolbarMenu = false
+                                onOpenWeeklyReview()
+                            })
                             DropdownMenuItem(text = { Text(stringResource(R.string.audit_new_message)) }, onClick = {
                                 toolbarMenu = false
                                 onOpenChat("", false)

@@ -17,6 +17,7 @@ class RuleSimulatorTest {
         val result = RuleSimulator.simulate(candidate, listOf(sms, sms.copy(body = "Hello")), listOf(urgent, disabled))
         assertEquals(1, result.matched)
         assertEquals(listOf("Urgent"), result.conflicts.map { it.name })
+        assertEquals(RuleSimulationChanges(disposition = 1, category = 0, urgency = 1), result.changes)
         assertEquals(MessagePriority.NORMAL.name, sms.priority)
     }
 }

@@ -6,6 +6,9 @@
 - Keep moved contacts and messages out of ordinary Inbox previews and add an encrypted backup opt-in.
 - Keep Inbox sorting off the UI thread and use fresh provider snapshots on short foreground returns.
 - Keep private notification presentation when the incoming SMS pipeline falls back.
+- Move weekly review into the compact Inbox menu to preserve the title and lock affordance. Keep its count visible.
+- Preview disposition, category and urgency changes in the local rule simulator.
+- Add offline practice topics for scheduling, weekly review, the Quick Message widget and Moved conversations.
 
 ## 3.0.0 (31)
 
