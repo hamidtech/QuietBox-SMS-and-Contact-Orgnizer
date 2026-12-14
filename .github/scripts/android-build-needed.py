@@ -10,6 +10,8 @@ def documentation_path(path: bytes) -> bool:
         or path in {
             b".github/scripts/validate-docs.py",
             b".github/workflows/docs.yml",
+            b".github/workflows/manual-apk-signing.yml",
+            b".github/quietbox-test-delivery.json",
             b"AGENTS.md",
             b"CHANGELOG.md",
             b"LICENSE",
