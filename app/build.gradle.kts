@@ -11,11 +11,6 @@ val playDistribution = providers.gradleProperty("quietboxDistribution").orElse("
   it == "play"
 }.get()
 
-val previewVersion = providers.gradleProperty("quietboxPreview").map { it.toBooleanStrict() }.orElse(false).get()
-require(!previewVersion || !playDistribution) {
-  "Select one GitHub-only candidate version."
-}
-
 android {
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -24,8 +19,8 @@ android {
     applicationId = "com.aistudio.quietbox.mvtqrw"
     minSdk = 24
     targetSdk = 36
-    versionCode = if (previewVersion) 27 else 31
-    versionName = if (previewVersion) "2.9.0-rc.8" else "3.0.0"
+    versionCode = 31
+    versionName = "3.0.0"
     buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
