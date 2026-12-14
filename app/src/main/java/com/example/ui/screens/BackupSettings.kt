@@ -46,6 +46,7 @@ fun BackupSettings(snackbarHostState: SnackbarHostState) {
         mutableStateOf(if (storage.interruptedRestore()) interruptedNotice else null)
     }
     var includeSms by remember { mutableStateOf(false) }
+    var includeMoved by remember { mutableStateOf(false) }
     var encrypt by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var importPassword by remember { mutableStateOf("") }
@@ -87,13 +88,17 @@ fun BackupSettings(snackbarHostState: SnackbarHostState) {
     }
     BackupSection(R.string.qb_backup_export_title, R.string.qb_backup_export_description) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(includeSms, { includeSms = it }, enabled = !working)
+            Checkbox(includeSms, { includeSms = it; if (!it) includeMoved = false }, enabled = !working)
             Text(stringResource(R.string.audit_backup_include))
         }
         if (includeSms) Text(stringResource(R.string.audit_backup_private))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(encrypt, { encrypt = it }, enabled = !working)
+            Checkbox(encrypt, { encrypt = it; if (!it) includeMoved = false }, enabled = !working)
             Text(stringResource(R.string.audit_backup_encrypt))
+        }
+        if (encrypt && includeSms) Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(includeMoved, { includeMoved = it }, enabled = !working)
+            Text(stringResource(R.string.privacy_moved_backup))
         }
         if (encrypt) {
             OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.audit_backup_password)) },
@@ -103,9 +108,10 @@ fun BackupSettings(snackbarHostState: SnackbarHostState) {
         Button(enabled = !working && (!encrypt || password.length >= 8), onClick = {
             val secret = if (encrypt) password.toCharArray() else null
             val full = includeSms
+            val moved = includeMoved
             password = ""
             run {
-                try { file = storage.create(full, secret); fileContainsSms = full; notice = resources.getString(R.string.audit_backup_ready) }
+                try { file = storage.create(full, secret, includeMoved = moved); fileContainsSms = full; notice = resources.getString(R.string.audit_backup_ready) }
                 finally { secret?.fill('\u0000') }
             }
         }) { Text(stringResource(R.string.audit_backup_create)) }

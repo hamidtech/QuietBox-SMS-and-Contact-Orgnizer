@@ -41,6 +41,14 @@ Settings can change Message metadata between operator name and phone number. Cha
 
 Privacy settings include App lock, which uses Android authentication after leaving QuietBox, and a screen-content protection preference. Android and device behavior for Recents, screenshots and authentication still need device verification.
 
+## App Lock prototype
+
+The approved [privacy prototype](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/98) gives Privacy & Security separate controls for setting up or changing a QuietBox PIN, configured biometric authentication, manual lock, and automatic lock. App Lock remains opt-in and has a separate switch from PIN setup. A one-minute countdown starts when QuietBox enters the background. The available delays are Immediately, 30 seconds, 1 minute, 5 minutes, 15 minutes, 30 minutes, and 1 hour. The top-bar lock action is available with App Lock enabled. Background SMS receipt continues while the UI is locked.
+
+The same PIN opens [Private Inbox](private-inbox.md), with independent authentication for App Lock and every Private Inbox entry. PIN setup creates a recovery code. Changing or resetting the PIN replaces the recovery code. The user can replace a forgotten PIN with a previously enabled biometric method or their recovery code. Repeated failed PIN or recovery attempts trigger a waiting period. Existing installations without a QuietBox PIN can still unlock with their device credential. The recovery screen instructs the user to store the code separately. Sharing requires an explicit action and warns that whoever receives the code can reset the PIN on this device. The share sheet gets the code and localized QuietBox copy only. PIN, recovery code and biometric configuration are excluded from regular backups.
+
+Prototype acceptance covers setup, change and recovery, failed or canceled authentication, relock after backgrounding and process death, migration from device-credential-only App Lock, and notification deep links. Verify Persian RTL, dark theme, large text, TalkBack and Android Recent Apps separately. See the [regression baseline](../QA/Regression-Baseline.md#privacy-prototype-acceptance) for pending checks.
+
 Record Pass, Fail or Blocked against the repository device matrix. Android CI targets the shipped Settings navigation for adaptive checks and checks that the retired QA checklist is absent. [Device matrix and recording guidance](../QA/Device-Compatibility-Matrix.md)
 
 ---

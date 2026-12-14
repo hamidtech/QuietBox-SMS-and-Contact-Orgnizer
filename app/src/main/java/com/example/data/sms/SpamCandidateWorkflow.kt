@@ -49,6 +49,7 @@ object SpamCandidateWorkflow {
     private fun journal(context: Context) = context.getSharedPreferences("spam_review_undo", Context.MODE_PRIVATE)
 
     suspend fun isEligible(context: Context, address: String): Boolean = withContext(Dispatchers.IO) {
+        if (com.example.data.privacy.MovedConversations(context).contains(address)) return@withContext false
         val canonical = normalizedSmsSender(address)
         if (canonical.isBlank() || ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) !=
             PackageManager.PERMISSION_GRANTED) return@withContext false

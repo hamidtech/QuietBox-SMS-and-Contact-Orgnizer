@@ -8,6 +8,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import android.net.Uri
 import android.provider.Telephony
+import com.example.data.privacy.MovedContact
+import com.example.data.privacy.MovedConversations
+import com.example.data.privacy.numberKeys
 import com.example.data.sms.DeviceSms
 import com.example.data.sms.ScheduledSms
 import com.example.data.sms.ScheduledSmsStatus
@@ -52,7 +55,10 @@ data class QuietBoxBackup(
     val drafts: BackupDrafts? = null,
     val schedules: List<ScheduledSms>? = null,
     val checksum: String? = null,
-    val messageCategoryKeys: Map<String, String> = emptyMap()
+    val messageCategoryKeys: Map<String, String> = emptyMap(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val movedContacts: List<MovedContact>? = null
 )
 
 @Serializable
@@ -114,12 +120,23 @@ class LocalBackup(private val context: Context) {
         private val restoreLock = Mutex()
     }
 
-    suspend fun create(includeSms: Boolean = false, password: CharArray? = null): File = withContext(Dispatchers.IO) {
-        val organization = prefs.organization.first()
+    suspend fun create(includeSms: Boolean = false, password: CharArray? = null,
+        includeMoved: Boolean = false): File = withContext(Dispatchers.IO) {
+        require(!includeMoved || (includeSms && password?.size?.let { it >= 8 } == true))
+        val moved = MovedConversations(context).contacts()
+        val excluded = if (includeMoved) emptySet() else moved.numberKeys()
+        val original = prefs.organization.first()
+        val organization = original.copy(pinned = original.pinned - excluded, muted = original.muted - excluded,
+            archived = original.archived - excluded, categoryOverrides = original.categoryOverrides - excluded,
+            categoryMoves = original.categoryMoves - excluded, categorySenderRules = original.categorySenderRules - excluded,
+            muteUntil = original.muteUntil - excluded, futureCategoryMoves = original.futureCategoryMoves - excluded,
+            simPreferences = original.simPreferences - excluded)
+        val policies = prefs.notificationPolicies.first()
         val categories = prefs.categoriesFlow.first()
         val categoryIds = categories.mapTo(hashSetOf()) { it.id }
         val messageKeys = if (organization.starred.isEmpty() && organization.messageCategories.isEmpty()) emptyMap()
             else readMessageKeys { it in organization.starred || it in organization.messageCategories }
+                .filterValues { DeviceSms.numberKey(it.address) !in excluded }
         val stars = organization.starred.mapNotNull { messageKeys[it]?.key }.toSet()
         val portableCategories = messageKeys.mapNotNull { (id, identity) ->
             organization.messageCategories[id]?.takeIf { it.category in categoryIds && it.matches(identity.address, identity.date) }
@@ -143,13 +160,24 @@ class LocalBackup(private val context: Context) {
             messageCategoryKeys = portableCategories,
             catalog = prefs.filterCatalog.first(),
             categoryNavigation = prefs.categoryNavigation.first(),
-            notificationPolicies = prefs.notificationPolicies.first(),
-            sms = if (includeSms) captureSms() else null,
-            drafts = if (includeSms) prefs.backupDrafts() else null,
-            schedules = if (includeSms) SmsSchedule.list(context).map {
+            notificationPolicies = policies.copy(conversations = policies.conversations - excluded,
+                senders = policies.senders.filterKeys { DeviceSms.numberKey(it) !in excluded }),
+            sms = if (includeSms) captureSms(excluded) else null,
+            drafts = if (includeSms) prefs.backupDrafts().let { drafts ->
+                val groupExcluded = drafts.groupRecipients.any { DeviceSms.numberKey(it) in excluded }
+                val recipientExcluded = drafts.newRecipient?.let { DeviceSms.numberKey(it) in excluded } == true
+                drafts.copy(messages = drafts.messages.filterKeys {
+                    it !in excluded && (it != "new" || !(groupExcluded || recipientExcluded))
+                }, newRecipient = drafts.newRecipient.takeUnless { recipientExcluded || groupExcluded },
+                    groupRecipients = drafts.groupRecipients.takeUnless { groupExcluded }.orEmpty())
+            } else null,
+            schedules = if (includeSms) SmsSchedule.list(context).filterNot {
+                DeviceSms.numberKey(it.recipient) in excluded
+            }.map {
                 it.copy(subscriptionId = null, status = ScheduledSmsStatus.REVIEW,
                     revision = 0, attemptId = null, attemptDate = null)
-            } else null
+            } else null,
+            movedContacts = moved.takeIf { includeMoved && it.isNotEmpty() }
         )
         val plain = json.encodeToString(backup.copy(checksum = checksum(backup))).toByteArray(Charsets.UTF_8)
         try {
@@ -179,8 +207,9 @@ class LocalBackup(private val context: Context) {
             }
         }
         val encoded = bytes.toByteArray()
+        val encrypted = BackupCipher.encrypted(encoded)
         val plain = try {
-            if (BackupCipher.encrypted(encoded)) BackupCipher.open(encoded,
+            if (encrypted) BackupCipher.open(encoded,
                 requireNotNull(password) { "Enter the encrypted backup password." }) else encoded
         } finally { password?.fill('\u0000') }
         val decoded = try {
@@ -192,6 +221,13 @@ class LocalBackup(private val context: Context) {
         decoded.also { backup ->
             require(backup.version in 1..3) { "This backup version is unsupported." }
             require(backup.sms == null || backup.version >= 2)
+            backup.movedContacts?.let { contacts ->
+                require(encrypted && backup.version == 3 && backup.sms != null &&
+                    contacts.size <= 10_000 && contacts.all { contact ->
+                        contact.name.isNotBlank() && contact.name.length <= 512 &&
+                            contact.addresses.size in 1..100 && contact.addresses.all { it.isNotBlank() && it.length <= 512 }
+                    }) { "Invalid moved conversation archive." }
+            }
             if (backup.drafts != null || backup.schedules != null) require(backup.version == 3 && backup.sms != null)
             backup.drafts?.let { drafts ->
                 require(drafts.messages.size <= 10_000 && drafts.messages.all { (key, body) ->
@@ -240,6 +276,8 @@ class LocalBackup(private val context: Context) {
         restoreLock.withLock {
             val digest = backup.checksum ?: checksum(backup)
             checkpoint(digest, "messages")
+            val moved = MovedConversations(context)
+            backup.movedContacts.orEmpty().forEach { check(moved.add(it)) { "Could not restore moved contacts." } }
             val messages = backup.sms
             val report = if (messages == null) Triple(0, 0, 0) else restoreSms(messages)
             val keys = if (backup.starredMessageKeys.isEmpty() && backup.messageCategoryKeys.isEmpty()) emptyMap()
@@ -271,7 +309,7 @@ class LocalBackup(private val context: Context) {
         }
     }
 
-    private suspend fun captureSms(): List<BackupSms> {
+    private suspend fun captureSms(excluded: Set<String>): List<BackupSms> {
         check(DeviceSms.canRead(context)) { "Set QuietBox as the default SMS app and grant SMS access." }
         val sms = Telephony.Sms.CONTENT_URI
         val columns = arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE,
@@ -283,7 +321,9 @@ class LocalBackup(private val context: Context) {
         }.use { cursor ->
             while (cursor.moveToNext()) {
                 currentCoroutineContext().ensureActive()
-                val row = BackupSms(cursor.getString(0).orEmpty(), cursor.getString(1).orEmpty(),
+                val address = cursor.getString(0).orEmpty()
+                if (DeviceSms.numberKey(address) in excluded) continue
+                val row = BackupSms(address, cursor.getString(1).orEmpty(),
                     cursor.getLong(2), cursor.getInt(3), cursor.getInt(4) != 0, cursor.getInt(5) != 0,
                     cursor.getLong(6).coerceAtLeast(0))
                 textUnits += row.address.length + row.body.length

@@ -50,7 +50,7 @@ class SmsNotificationActionReceiver : BroadcastReceiver() {
                 val id = target.toLongOrNull() ?: return@launch
                 val date = data.getQueryParameter("date")?.toLongOrNull() ?: return@launch
                 val sms = readIncoming(app, id, date)
-                if (sms == null) {
+                if (sms == null || com.example.data.privacy.MovedConversations(app).contains(sms.address)) {
                     alerts.cancelIncomingSms(id)
                     return@launch
                 }

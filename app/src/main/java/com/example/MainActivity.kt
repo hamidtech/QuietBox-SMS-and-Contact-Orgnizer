@@ -205,6 +205,47 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val weeklyReview = remember(appContext) { com.example.data.sms.WeeklySpamReview(appContext) }
     val weeklyState by weeklyReview.state.collectAsStateWithLifecycle(com.example.data.sms.WeeklySpamReview.State(true))
     LaunchedEffect(weeklyReview) { weeklyReview.schedule() }
+    val appLockEnabled = com.example.ui.components.observeAppLock()
+    var movedRequest by remember { mutableStateOf<Boolean?>(null) }
+    var movedOpen by remember { mutableStateOf<Boolean?>(null) }
+    var moveContact by remember { mutableStateOf<com.example.data.privacy.MovedContact?>(null) }
+    var setupLock by remember { mutableStateOf(false) }
+    var moveFailed by remember { mutableStateOf(false) }
+
+    fun openMoved(manage: Boolean) {
+        if (com.example.data.privacy.AppLock.hasPin(appContext)) movedRequest = manage
+        else setupLock = true
+    }
+    movedRequest?.let { manage ->
+        com.example.ui.components.PrivacyAuthenticationDialog(onDismiss = { movedRequest = null }, onAuthenticated = {
+            movedRequest = null
+            movedOpen = manage
+        })
+    }
+    movedOpen?.let { manage ->
+        com.example.ui.screens.MovedScreen(viewModel, manage = manage, onClose = { movedOpen = null })
+    }
+    if (setupLock) com.example.ui.components.PinSetupDialog(onDismiss = { setupLock = false }, onComplete = {
+        setupLock = false
+        com.example.data.privacy.AppLock.unlock()
+        if (!com.example.ui.components.setQuietBoxAuthentication(appContext, true)) moveFailed = true
+    })
+    moveContact?.let { contact ->
+        androidx.compose.material3.AlertDialog(onDismissRequest = { moveContact = null }, title = {
+            Text(stringResource(R.string.privacy_move_title))
+        }, text = { Text(stringResource(R.string.privacy_move_summary)) }, confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                moveContact = null
+                moveFailed = !viewModel.moveContact(contact)
+            }) { Text(stringResource(R.string.privacy_move_confirm)) }
+        }, dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { moveContact = null }) { Text(stringResource(R.string.tutorial_cancel)) }
+        })
+    }
+    if (moveFailed) androidx.compose.material3.AlertDialog(onDismissRequest = { moveFailed = false },
+        title = { Text(stringResource(R.string.privacy_save_failed)) }, confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { moveFailed = false }) { Text(stringResource(android.R.string.ok)) }
+        })
     var replayWelcome by rememberSaveable { mutableStateOf(false) }
     var replayTutorial by rememberSaveable { mutableStateOf(false) }
     var showGroups by rememberSaveable { mutableStateOf(false) }
@@ -507,7 +548,13 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 weeklyCandidateCount = weeklyState.newCount.takeIf { weeklyState.enabled } ?: 0,
                                 onOpenWeeklyReview = { navController.navigate(WeeklySpamReviewRoute) { launchSingleTop = true } },
                                 density = prefs.inboxDensity,
-                                sort = prefs.inboxSort
+                                sort = prefs.inboxSort,
+                                onLock = if (appLockEnabled) com.example.data.privacy.AppLock::lock else null,
+                                onOpenMoved = if (com.example.data.privacy.AppLock.hasPin(appContext)) ({ openMoved(false) }) else null,
+                                onMoveToMoved = { address ->
+                                    if (com.example.data.privacy.AppLock.hasPin(appContext)) moveContact = viewModel.contactToMove(address)
+                                    else setupLock = true
+                                }
                             )
                         }
                         composable<SpamLearningRoute> {
@@ -772,7 +819,8 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                         CategoryNotificationSettings(taxonomy, initialCategoryId = detail.categoryId)
                                     }
                                     SettingsSection.PRIVACY -> PrivacySettings(
-                                        prefs.privacyRedactOverview, viewModel::setPrivacyRedactOverview, viewModel::wipeAllLocalData
+                                        prefs.privacyRedactOverview, viewModel::setPrivacyRedactOverview,
+                                        viewModel::wipeAllLocalData, onManageMoved = { openMoved(true) }
                                     )
                                     SettingsSection.ABOUT -> {
                                         Row(

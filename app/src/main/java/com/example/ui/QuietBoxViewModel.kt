@@ -54,6 +54,9 @@ import com.example.domain.StaleContactAnalyzer
 import com.example.domain.StaleInactivityThreshold
 import com.example.util.LocalNotificationHelper
 import kotlinx.coroutines.delay
+import com.example.data.privacy.MovedContact
+import com.example.data.privacy.MovedConversations
+import com.example.data.privacy.numberKeys
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -158,7 +161,35 @@ class QuietBoxViewModel(
 
     // Contacts Cleaner State
     private val _allContacts = MutableStateFlow<List<DeviceContact>>(emptyList())
-    val deviceContacts = _allContacts.asStateFlow()
+    internal val moved = MovedConversations(application)
+    private val movedKeys = moved.changes.map { it.numberKeys() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, moved.contacts().numberKeys())
+    val deviceContacts = combine(_allContacts, movedKeys) { contacts, keys ->
+        contacts.filterNot { contact -> contact.phones.any { DeviceSms.numberKey(it) in keys } }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    internal fun contactToMove(address: String): MovedContact {
+        val key = DeviceSms.numberKey(address)
+        val contacts = _allContacts.value.filter { contact -> contact.phones.any { DeviceSms.numberKey(it) == key } }
+        return MovedContact(
+            contacts.firstOrNull()?.displayName ?: address,
+            (listOf(address) + contacts.flatMap { it.phones }).distinctBy(DeviceSms::numberKey)
+        )
+    }
+
+    internal fun moveContact(contact: MovedContact): Boolean {
+        if (!moved.add(contact)) return false
+        val context = getApplication<Application>()
+        com.example.util.LocalNotificationHelper(context).hideMovedNotifications(contact.addresses)
+        val manager = android.appwidget.AppWidgetManager.getInstance(context)
+        val provider = android.content.ComponentName(context, com.example.widget.QuickMessageWidget::class.java)
+        manager.getAppWidgetIds(provider).forEach { com.example.widget.QuickMessageWidget.render(context, manager, it) }
+        return true
+    }
+
+    internal suspend fun loadMovedConversation(contact: MovedContact, limit: Int) =
+        smsSyncRepository.loadConversation(contact.addresses.first(), contact.addresses.drop(1), limit)
+
     private val _contactsLoading = MutableStateFlow(false)
     private val _contactIssueFilter = MutableStateFlow(ContactIssueFilter.ALL)
     private val _contactSourceKey = MutableStateFlow<String?>(null)
@@ -181,7 +212,7 @@ class QuietBoxViewModel(
     private val _smsActivityByPhone = MutableStateFlow<Map<String, Long>>(emptyMap())
 
     private val contactsBaseFlow = combine(
-        _allContacts,
+        deviceContacts,
         _contactsLoading,
         _contactIssueFilter,
         _contactSourceKey,
@@ -321,8 +352,12 @@ class QuietBoxViewModel(
         initialValue = MessagingAnalyticsSnapshot()
     )
 
+    private val visibleMessages = combine(repository.activeMessages, movedKeys) { messages, keys ->
+        if (keys.isEmpty()) messages else messages.filterNot { DeviceSms.numberKey(it.senderHandle) in keys }
+    }
+
     private val inboxCoreFlow = combine(
-        repository.activeMessages,
+        visibleMessages,
         _filterState
     ) { messages, filter ->
         val counts = mapOf(
@@ -437,7 +472,9 @@ class QuietBoxViewModel(
     private val _initialSmsBody = MutableStateFlow("")
     val initialSmsBody = _initialSmsBody.asStateFlow()
     private val _outgoing = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
-    val outgoing = _outgoing.asStateFlow()
+    val outgoing = combine(_outgoing, movedKeys) { messages, keys ->
+        if (keys.isEmpty()) messages else messages.filterNot { DeviceSms.numberKey(it.address) in keys }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private val incomingSubscriptionIds = MutableStateFlow<Map<Long, Int>>(emptyMap())
     private companion object {
         const val CHAT_PAGE_SIZE = 150
@@ -595,6 +632,7 @@ class QuietBoxViewModel(
     fun openSpamConversation(recipient: String) = openDraft(recipient, "", temporary = false, spamOnly = true)
 
     private fun openDraft(recipient: String, body: String, temporary: Boolean, spamOnly: Boolean = false) {
+        if (moved.contains(recipient)) return
         _spamHistoryOnly.value = spamOnly
         savedState["spam_history"] = spamOnly
         val generation = ++draftGeneration
@@ -733,6 +771,7 @@ class QuietBoxViewModel(
     }
 
     private suspend fun loadConversation(address: String) {
+        if (moved.contains(address)) return
         val generation = draftGeneration
         fun isCurrent() = generation == draftGeneration && _draftRecipient.value == address
 
@@ -874,7 +913,7 @@ class QuietBoxViewModel(
     }.distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val conversationIndex = combine(repository.activeMessages, outgoing, deviceContacts, categories, pendingDeletes) {
+    val conversationIndex = combine(visibleMessages, outgoing, deviceContacts, categories, pendingDeletes) {
             incoming, sent, contacts, filters, pending ->
         val hidden = pending.map { it.externalSmsId }.toSet()
         ConversationInputs(incoming, if (hidden.isEmpty()) sent else sent.filterNot { it.id in hidden }, contacts, filters)
@@ -906,7 +945,9 @@ class QuietBoxViewModel(
         val categories: List<SmsCategory>
     )
 
-    val scheduled = SmsSchedule.observe(application).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val scheduled = combine(SmsSchedule.observe(application), movedKeys) { items, keys ->
+        items.filterNot { DeviceSms.numberKey(it.recipient) in keys }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { prefsRepo.setThemeMode(mode) } }
     fun setAccent(accent: Accent) { viewModelScope.launch { prefsRepo.setAccent(accent) } }
@@ -1180,7 +1221,9 @@ class QuietBoxViewModel(
         }
     }
 
-    val inboxDrafts = prefsRepo.inboxDrafts.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    val inboxDrafts = combine(prefsRepo.inboxDrafts, movedKeys) { drafts, keys ->
+        drafts.filterKeys { DeviceSms.numberKey(it) !in keys }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun setChipPalette(value: com.example.data.local.ChipPalette) {
         viewModelScope.launch { prefsRepo.setChipPalette(value) }
@@ -1308,7 +1351,7 @@ class QuietBoxViewModel(
     suspend fun oldCodes() = withContext(Dispatchers.Default) {
         val cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1_000
         val keep = prefsRepo.organization.first().starred
-        repository.activeMessages.first().filter {
+        visibleMessages.first().filter {
             it.isRead && it.receivedAtMillis < cutoff && it.externalSmsId?.let { id -> id !in keep } == true &&
                 com.example.domain.VerificationCode.find(it.body) != null
         }
@@ -1483,7 +1526,7 @@ class QuietBoxViewModel(
 
     suspend fun simulateRule(rule: FilterRuleEntity): com.example.domain.RuleSimulation =
         withContext(Dispatchers.Default) {
-            com.example.domain.RuleSimulator.simulate(rule, repository.activeMessages.first(), filterRules.value)
+            com.example.domain.RuleSimulator.simulate(rule, visibleMessages.first(), filterRules.value)
         }
 
     fun saveRule(
