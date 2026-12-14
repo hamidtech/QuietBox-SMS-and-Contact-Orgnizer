@@ -9,6 +9,7 @@ def documentation_path(path: bytes) -> bool:
         path.startswith(b"Docs/")
         or path in {
             b".github/scripts/validate-docs.py",
+            b".github/scripts/android-build-needed.py",
             b".github/workflows/docs.yml",
             b".github/workflows/manual-apk-signing.yml",
             b".github/quietbox-test-delivery.json",
