@@ -15,6 +15,10 @@ on:
         description: Android version code in that APK
         required: true
         type: string
+      publish:
+        description: Publish a GitHub Release after signing
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -85,7 +89,18 @@ jobs:
           test "$cert" = "$EXPECTED_CERT"
           sha256sum QuietBox.apk > QuietBox.apk.sha256
 
+      - name: Upload the permanently signed APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: QuietBox-signed-${{ inputs.version }}
+          path: |
+            QuietBox.apk
+            QuietBox.apk.sha256
+          retention-days: 7
+          if-no-files-found: error
+
       - name: Publish the verified APK on GitHub
+        if: inputs.publish
         shell: bash
         run: |
           set -euo pipefail

@@ -27,7 +27,7 @@ The next source batch moves user-facing labels and selected formatted messages i
 
 ## Tutorial lesson evidence
 
-The [lesson registry](../../app/src/main/java/com/example/ui/screens/InteractiveTutorial.kt) maps the 38 [feature IDs](../Product/Feature-Inventory.md) to ten lessons. A lesson labeled **Interactive practice** changes sample state or lets the user operate a sample control. It can also explain live features that have no equivalent in the sandbox. **Guided preview** presents a local explanation and result. Practice uses bundled fixtures and session state without access to platform launchers, permissions, or message and contact stores.
+The [lesson registry](../../app/src/main/java/com/example/ui/screens/InteractiveTutorial.kt) maps [feature IDs](../Product/Feature-Inventory.md) to fourteen lessons. A lesson labeled **Interactive practice** changes sample state or lets the user operate a sample control. It can also explain live features that have no equivalent in the sandbox. **Guided preview** presents a local explanation and result. Practice uses bundled fixtures and session state without access to platform launchers, permissions, or message and contact stores.
 
 | Lesson | Sandbox interaction or preview | Corresponding live flow |
 | --- | --- | --- |

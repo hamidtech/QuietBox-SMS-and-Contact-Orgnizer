@@ -19,8 +19,8 @@ android {
     applicationId = "com.aistudio.quietbox.mvtqrw"
     minSdk = 24
     targetSdk = 36
-    versionCode = 31
-    versionName = "3.0.0"
+    versionCode = 32
+    versionName = "3.1.0"
     buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

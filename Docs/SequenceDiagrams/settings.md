@@ -29,6 +29,31 @@ sequenceDiagram
     Settings->>Destination: Open the selected section
 ```
 
+## App Lock prototype
+
+```mermaid
+sequenceDiagram
+    actor Owner
+    participant App as QuietBox
+    participant Gate as App Lock
+    Owner->>App: Set PIN
+    App-->>Owner: Show recovery code
+    Owner->>App: Enable App Lock
+    alt Manual lock
+        Owner->>Gate: Lock from top bar
+    else Return after background delay
+        App->>Gate: Require authentication
+    end
+    Owner->>Gate: Enter PIN or use configured biometrics
+    alt Authentication succeeds
+        Gate-->>App: Unlock app UI
+    else Failed or canceled
+        Gate-->>Owner: Keep UI locked and show recovery entry
+    end
+```
+
+The diagram describes the approved prototype behavior. See the [Private Inbox sequence](private-inbox.md) for the independent authentication gate.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

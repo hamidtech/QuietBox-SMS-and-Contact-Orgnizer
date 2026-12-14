@@ -147,7 +147,7 @@ def install_release(release=Path("app/build/outputs/apk/release/app-release-unsi
         adb("install", "-r", str(signed))
 
 
-def verify_stable_upgrade(baseline):
+def verify_stable_upgrade(baseline, expected_version_code):
     def package_version():
         return adb("shell", "dumpsys", "package", PACKAGE)
 
@@ -156,13 +156,13 @@ def verify_stable_upgrade(baseline):
     draft = "QuietBoxUpgradeExistingDraft"
     component = f"{PACKAGE}/com.example.MainActivity"
 
-    # The caller uses the disposable CI emulator. Install the published 2.8.1
-    # binary using the same ephemeral certificate as the 3.0 test build.
+    # Use the same disposable emulator certificate for both binaries.
+    # Permanent certificates are checked separately before signing delivery.
     if adb("shell", "getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("The upgrade smoke test requires a disposable Android emulator")
     adb("uninstall", PACKAGE)
     install_release(baseline)
-    assert re.search(r"versionCode=19\b", package_version()), "Expected the published 2.8.1 baseline"
+    assert re.search(rf"versionCode={expected_version_code}\b", package_version()), "Unexpected published baseline"
     adb("shell", "cmd", "role", "add-role-holder", "--user", "0", "android.app.role.SMS", PACKAGE)
     adb("shell", "am", "start", "-W", "-n", component)
     tap("Skip", exact=True)
@@ -178,22 +178,22 @@ def verify_stable_upgrade(baseline):
     # Replace the APK with no uninstall or pm clear between versions.
     install_release()
     upgraded = re.search(r"versionCode=(\d+)\b", package_version())
-    assert upgraded and int(upgraded.group(1)) > 19, "Expected a newer build than the published 2.8.1 fixture"
+    assert upgraded and int(upgraded.group(1)) > expected_version_code, "Expected a newer build than the published fixture"
     adb("shell", "am", "start", "-W", "-n", component)
     wait_for_text("QuietBox", exact=True)
     wait_for_text("Your SMS, in one inbox", exact=True, present=False)
     tap("Draft · " + draft, exact=True)
     wait_for_text(message, exact=True)
     wait_for_text(draft, exact=True)
-    capture_visual("upgrade-stable-to-3.0-draft-and-sms")
-    print("Verified 2.8.1 in-place test-key upgrade kept the SMS role, Welcome state, existing SMS and draft.")
+    capture_visual("upgrade-published-draft-and-sms")
+    print("Verified in-place test-key upgrade kept the SMS role, Welcome state, existing SMS and draft.")
 
 
-if len(sys.argv) == 3 and sys.argv[1] == "--upgrade-from":
-    verify_stable_upgrade(Path(sys.argv[2]))
+if len(sys.argv) == 4 and sys.argv[1] == "--upgrade-from":
+    verify_stable_upgrade(Path(sys.argv[2]), int(sys.argv[3]))
     sys.exit(0)
 if len(sys.argv) != 1:
-    sys.exit("Usage: sms-role-smoke.py [--upgrade-from BASELINE_APK]")
+    sys.exit("Usage: sms-role-smoke.py [--upgrade-from BASELINE_APK VERSION_CODE]")
 
 
 install_release()

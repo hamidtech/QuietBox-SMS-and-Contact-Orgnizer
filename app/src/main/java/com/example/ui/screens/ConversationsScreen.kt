@@ -40,6 +40,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -78,6 +79,9 @@ import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -144,7 +148,10 @@ fun ConversationsScreen(
     weeklyCandidateCount: Int = 0,
     onOpenWeeklyReview: () -> Unit = {},
     density: com.example.data.local.InboxDensity = com.example.data.local.InboxDensity.DEFAULT,
-    sort: com.example.data.local.InboxSort = com.example.data.local.InboxSort.LATEST
+    sort: com.example.data.local.InboxSort = com.example.data.local.InboxSort.LATEST,
+    onLock: (() -> Unit)? = null,
+    onOpenMoved: (() -> Unit)? = null,
+    onMoveToMoved: ((String) -> Unit)? = null
 ) {
     val role = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onPermissionResult() }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onPermissionResult() }
@@ -291,19 +298,19 @@ fun ConversationsScreen(
     val results by produceState<RankedConversations?>(null, index, request, hierarchy, organization, contactsGranted, sort, locale) {
         if (query.isNotEmpty()) delay(120)
         if (index != null) {
-            val rows = withContext(Dispatchers.Default) {
-                if (request.knownContact != null && !contactsGranted) emptyList()
-                else index.filterPreviews(request, hierarchy, organization)
+            value = withContext(Dispatchers.Default) {
+                val rows = if (request.knownContact != null && !contactsGranted) emptyList()
+                    else index.filterPreviews(request, hierarchy, organization)
+                val pinOrder = compareByDescending<ConversationPreview> { it.key in organization.pinned }
+                val ordered = when (sort) {
+                    com.example.data.local.InboxSort.LATEST -> rows
+                    com.example.data.local.InboxSort.NAME -> rows.sortedWith(pinOrder
+                        .thenBy { it.name.lowercase(locale) }.thenByDescending { it.time }.thenBy { it.key })
+                    com.example.data.local.InboxSort.UNREAD -> rows.sortedWith(pinOrder
+                        .thenByDescending { it.unreadCount }.thenByDescending { it.time }.thenBy { it.key })
+                }
+                RankedConversations(request, organization.pinned, ordered)
             }
-            val pinOrder = compareByDescending<ConversationPreview> { it.key in organization.pinned }
-            val ordered = when (sort) {
-                com.example.data.local.InboxSort.LATEST -> rows
-                com.example.data.local.InboxSort.NAME -> rows.sortedWith(pinOrder
-                    .thenBy { it.name.lowercase(locale) }.thenByDescending { it.time }.thenBy { it.key })
-                com.example.data.local.InboxSort.UNREAD -> rows.sortedWith(pinOrder
-                    .thenByDescending { it.unreadCount }.thenByDescending { it.time }.thenBy { it.key })
-            }
-            value = RankedConversations(request, organization.pinned, ordered)
         }
     }
     val previews = if (index == null) null else results?.takeIf { it.filter == request }?.rows
@@ -495,8 +502,24 @@ fun ConversationsScreen(
             }
         } else TopAppBar(
             title = {
+                val openMoved = onOpenMoved
+                val movedLabel = stringResource(R.string.privacy_moved_open)
+                val titleModifier = if (openMoved != null && categoryInbox == null) {
+                    Modifier.pointerInput(openMoved) {
+                        awaitEachGesture {
+                            awaitFirstDown()
+                            val stillPressed = withTimeoutOrNull(5_000L) {
+                                waitForUpOrCancellation()
+                                false
+                            } == null
+                            if (stillPressed) openMoved()
+                        }
+                    }.semantics {
+                        customActions = listOf(CustomAccessibilityAction(movedLabel) { openMoved(); true })
+                    }
+                } else Modifier
                 Text(categoryInbox?.let { hierarchy.categoryPath(it, locale) }?.ifBlank { null }
-                    ?: stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ?: stringResource(R.string.app_name), modifier = titleModifier, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             navigationIcon = {
                 if (categoryInbox != null) {
@@ -507,6 +530,11 @@ fun ConversationsScreen(
             },
             windowInsets = WindowInsets(0, 0, 0, 0),
             actions = {
+                onLock?.let { lock ->
+                    IconButton(onClick = lock) {
+                        Icon(Icons.Default.Lock, stringResource(R.string.privacy_lock_now))
+                    }
+                }
                 if (canRead && isDefault) {
                     IconButton(onClick = { if (searchOpen) closeSearch() else searchOpen = true }) {
                         Icon(if (searchOpen) Icons.Default.Close else Icons.Default.Search,
@@ -520,7 +548,7 @@ fun ConversationsScreen(
                             Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.qbc_smart_views))
                         }
                     } else {
-                        IconButton(onClick = onOpenWeeklyReview) {
+                        if (!compactToolbar) IconButton(onClick = onOpenWeeklyReview) {
                             BadgedBox(badge = {
                                 if (weeklyCandidateCount > 0) {
                                     Badge {
@@ -549,9 +577,19 @@ fun ConversationsScreen(
                         IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, stringResource(R.string.qb_settings)) }
                     } else Box {
                         IconButton(onClick = { toolbarMenu = true }) {
-                            Icon(Icons.Default.MoreVert, stringResource(R.string.audit_inbox_more))
+                            BadgedBox(badge = { if (weeklyCandidateCount > 0) Badge { Text(
+                                if (weeklyCandidateCount > 99) "99+" else weeklyCandidateCount.toString()
+                            ) } }) {
+                                Icon(Icons.Default.MoreVert, stringResource(if (weeklyCandidateCount > 0)
+                                    R.string.weekly_inbox_count else R.string.audit_inbox_more, weeklyCandidateCount))
+                            }
                         }
                         DropdownMenu(expanded = toolbarMenu, onDismissRequest = { toolbarMenu = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(if (weeklyCandidateCount > 0)
+                                R.string.weekly_inbox_count else R.string.weekly_title, weeklyCandidateCount)) }, onClick = {
+                                toolbarMenu = false
+                                onOpenWeeklyReview()
+                            })
                             DropdownMenuItem(text = { Text(stringResource(R.string.audit_new_message)) }, onClick = {
                                 toolbarMenu = false
                                 onOpenChat("", false)
@@ -872,6 +910,7 @@ fun ConversationsScreen(
                                 val trashLabel = stringResource(R.string.audit_trash)
                                 val readLabel = stringResource(R.string.audit_mark_read)
                                 val unreadLabel = stringResource(R.string.audit_mark_unread)
+                                val movedAction = stringResource(R.string.privacy_move_contact)
                                 val actions = buildList {
                                     fun addAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, run: () -> Unit) {
                                         add(ConversationAction(label, icon) { menuKey = null; run() })
@@ -893,6 +932,9 @@ fun ConversationsScreen(
                                         onFlag(preview.address, ConversationFlag.ARCHIVED)
                                     }
                                     addAction("Select conversations", Icons.Default.Checklist) { selecting = true; toggle(preview) }
+                                    onMoveToMoved?.let { move ->
+                                        addAction(movedAction, Icons.Default.Lock) { move(preview.address) }
+                                    }
                                     addAction("Move to category", Icons.Default.Label) { moveAddresses = listOf(preview.address) }
                                     addAction(trashLabel, Icons.Default.DeleteOutline) { trashAddresses = listOf(preview.address) }
                                     if (preview.unread) addAction(readLabel, Icons.Default.Done) { onRead(preview.address) }

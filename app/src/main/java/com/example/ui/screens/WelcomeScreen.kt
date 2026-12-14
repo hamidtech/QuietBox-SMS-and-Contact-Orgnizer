@@ -144,6 +144,15 @@ internal fun WelcomeScreen(finishing: Boolean, onTryTutorial: (() -> Unit)? = nu
     val scope = rememberCoroutineScope()
     val allowsMotion = rememberQuietBoxMotionEnabled()
     val lastPage = pager.currentPage == features.lastIndex
+    val context = LocalContext.current
+    val lockEnabled = com.example.ui.components.observeAppLock()
+    var lockSetup by remember { mutableStateOf(false) }
+    var lockSetupFailed by remember { mutableStateOf(false) }
+    if (lockSetup) com.example.ui.components.PinSetupDialog(onDismiss = { lockSetup = false }, onComplete = {
+        lockSetup = false
+        com.example.data.privacy.AppLock.unlock()
+        lockSetupFailed = !com.example.ui.components.setQuietBoxAuthentication(context, true)
+    })
     fun moveTo(index: Int) {
         if (finishing || pager.isScrollInProgress || index !in features.indices) return
         scope.launch {
@@ -240,6 +249,17 @@ internal fun WelcomeScreen(finishing: Boolean, onTryTutorial: (() -> Unit)? = nu
                         stringResource(feature.description), color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center
                     )
+                    if (feature == WelcomeFeature.PRIVACY) {
+                        Text(stringResource(R.string.privacy_welcome_summary),
+                            style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                        if (!lockEnabled && !com.example.data.privacy.AppLock.hasPin(context)) {
+                            TextButton(onClick = { lockSetup = true }) {
+                                Text(stringResource(R.string.privacy_welcome_lock))
+                            }
+                        }
+                        if (lockSetupFailed) Text(stringResource(R.string.privacy_save_failed),
+                            color = MaterialTheme.colorScheme.error)
+                    }
                     if (feature == WelcomeFeature.CATEGORIES) {
                         Text(
                             stringResource(R.string.welcome_spam_actions),

@@ -18,6 +18,7 @@ import androidx.core.app.Person
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import com.example.data.privacy.MovedConversations
 import com.example.domain.SmsNotificationPresentation
 import com.example.ui.components.requiresQuietBoxAuthentication
 import com.example.data.sms.ACTION_MARK_SMS_READ
@@ -171,9 +172,12 @@ class LocalNotificationHelper(private val context: Context) {
         PendingIntent.FLAG_IMMUTABLE
     )
 
+    private fun conversationShortcutId(address: String) =
+        "sms-${java.util.UUID.nameUUIDFromBytes(DeviceSms.numberKey(address).toByteArray(Charsets.UTF_8))}"
+
     private fun publishConversationShortcut(address: String, person: Person, icon: IconCompat): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !DeviceSms.canSendTo(address)) return null
-        val id = "sms-${java.util.UUID.nameUUIDFromBytes(DeviceSms.numberKey(address).toByteArray(Charsets.UTF_8))}"
+        val id = conversationShortcutId(address)
         return runCatching {
             val shortcut = ShortcutInfoCompat.Builder(context, id)
                 .setShortLabel(checkNotNull(person.name))
@@ -229,6 +233,12 @@ class LocalNotificationHelper(private val context: Context) {
         synchronized(smsLock) {
             val manager = context.getSystemService(NotificationManager::class.java)
             val tag = smsTag(address)
+            val moved = MovedConversations(context)
+            if (moved.contains(address)) {
+                manager.cancel(tag, 0)
+                if (alert && !onlyIfActive) showMovedNotification(manager, moved.silent())
+                return
+            }
             val previous = manager.activeNotifications.firstOrNull { it.tag == tag && it.id == 0 }?.notification
             val categoryChannel = categoryId?.let(::categoryChannel)?.takeIf {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(it) != null
@@ -253,6 +263,48 @@ class LocalNotificationHelper(private val context: Context) {
             val avatar = NotificationAvatar.forSender(context, address)
             postConversation(tag, channel, entries, alert = alert && previousEntries.none { it.id == id },
                 policy = policy, avatar = avatar, presentation = presentation)
+        }
+    }
+
+    internal fun showIncomingFallback(address: String) = synchronized(smsLock) {
+        val moved = MovedConversations(context)
+        if (moved.contains(address)) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.cancel(smsTag(address), 0)
+            showMovedNotification(manager, moved.silent())
+        } else {
+            showSmsNotice(context.getString(R.string.polish_new_sms), context.getString(R.string.qb_incoming_fallback))
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun showMovedNotification(manager: NotificationManager, silent: Boolean) {
+        if (!hasNotificationPermission() || !smsAlertSettings(CHANNEL_SMS).available) return
+        val notice = NotificationCompat.Builder(context, CHANNEL_SMS)
+            .setSmallIcon(R.drawable.ic_stat_quietbox)
+            .setContentTitle(context.getString(R.string.privacy_moved_new))
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setAllowSystemGeneratedContextualActions(false)
+            .setAutoCancel(true)
+            .setSilent(silent)
+            .build()
+        runCatching { manager.notify("quietbox-generic-message", 0, notice) }
+    }
+
+    internal fun hideMovedNotifications(addresses: List<String>) = synchronized(smsLock) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        addresses.forEach { manager.cancel(smsTag(it), 0) }
+        val keys = addresses.mapTo(hashSetOf(), DeviceSms::numberKey)
+        com.example.data.sms.SmsSchedule.list(context)
+            .filter { DeviceSms.numberKey(it.recipient) in keys }
+            .forEach { clearOverdueSms(it.id) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val shortcuts = addresses.map(::conversationShortcutId)
+            runCatching {
+                ShortcutManagerCompat.disableShortcuts(context, shortcuts, null)
+                ShortcutManagerCompat.removeLongLivedShortcuts(context, shortcuts)
+            }
         }
     }
 
@@ -287,6 +339,10 @@ class LocalNotificationHelper(private val context: Context) {
         presentation: SmsNotificationPresentation = SmsNotificationPresentation()
     ) {
         if (!hasNotificationPermission() || entries.isEmpty()) return
+        if (MovedConversations(context).contains(entries.last().address)) {
+            context.getSystemService(NotificationManager::class.java).cancel(tag, 0)
+            return
+        }
         if (policy.enabled == false || policy.muted == true) return
         val appLocked = requiresQuietBoxAuthentication(context)
         val visibleEntries = entries.map { entry ->
@@ -447,7 +503,15 @@ class LocalNotificationHelper(private val context: Context) {
     fun refreshPresentation(presentation: SmsNotificationPresentation? = null) = synchronized(smsLock) {
         val manager = context.getSystemService(NotificationManager::class.java)
         val appLocked = requiresQuietBoxAuthentication(context)
-        manager.activeNotifications.filter { it.tag?.startsWith(SMS_TAG_PREFIX) == true }.forEach { active ->
+        val activeNotifications = manager.activeNotifications
+        if (appLocked) {
+            val overdue = com.example.data.sms.SmsSchedule.list(context).associateBy { "overdue-sms-${it.id}" }
+            activeNotifications.filter { it.tag?.startsWith("overdue-sms-") == true }.forEach { active ->
+                manager.cancel(active.tag, active.id)
+                overdue[active.tag]?.let { showOverdueSms(it, silent = true) }
+            }
+        }
+        activeNotifications.filter { it.tag?.startsWith(SMS_TAG_PREFIX) == true }.forEach { active ->
             val notification = active.notification
             val entries = notificationEntries(notification)
             val latest = entries.lastOrNull()
@@ -546,8 +610,8 @@ class LocalNotificationHelper(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    internal fun showOverdueSms(sms: com.example.data.sms.ScheduledSms) {
-        if (!hasNotificationPermission()) return
+    internal fun showOverdueSms(sms: com.example.data.sms.ScheduledSms, silent: Boolean = false) {
+        if (!hasNotificationPermission() || MovedConversations(context).contains(sms.recipient)) return
         fun action(name: String): PendingIntent = PendingIntent.getBroadcast(context, 0,
             Intent(context, com.example.data.sms.ScheduledSmsReceiver::class.java)
                 .setAction(name)
@@ -570,6 +634,7 @@ class LocalNotificationHelper(private val context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicSmsNotification(CHANNEL_SMS))
             .setContentIntent(openConversation(0, sms.recipient))
+            .setSilent(silent)
             .setOnlyAlertOnce(true)
         if (!appLocked) {
             notice.addAction(NotificationCompat.Action.Builder(0, "Send Now",

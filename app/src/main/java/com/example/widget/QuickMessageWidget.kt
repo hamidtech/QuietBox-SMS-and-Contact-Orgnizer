@@ -61,7 +61,7 @@ class QuickMessageWidget : AppWidgetProvider() {
         internal fun openIntent(context: Context, id: Int): Intent? {
             val store = prefs(context)
             val number = store.getString("$id.number", "").orEmpty()
-            if (!DeviceSms.canSendTo(number)) return null
+            if (!DeviceSms.canSendTo(number) || com.example.data.privacy.MovedConversations(context).contains(number)) return null
             val lookup = store.getString("$id.contact", null)
             if (lookup != null && favoriteLookup(context, number, lookup = lookup) != lookup) return null
             return Intent(context, MainActivity::class.java)
@@ -72,7 +72,7 @@ class QuickMessageWidget : AppWidgetProvider() {
 
         internal fun save(context: Context, id: Int, number: String, name: String, contactId: Long? = null,
             privateLabel: Boolean = false) {
-            require(DeviceSms.canSendTo(number))
+            require(DeviceSms.canSendTo(number) && !com.example.data.privacy.MovedConversations(context).contains(number))
             val manager = AppWidgetManager.getInstance(context)
             require(manager.getAppWidgetInfo(id)?.provider == ComponentName(context, QuickMessageWidget::class.java))
             val lookup = contactId?.let {
@@ -87,7 +87,7 @@ class QuickMessageWidget : AppWidgetProvider() {
             val store = prefs(context)
             val number = store.getString("$id.number", "").orEmpty()
             val name = store.getString("$id.name", "").orEmpty()
-            val configured = DeviceSms.canSendTo(number)
+            val configured = DeviceSms.canSendTo(number) && !com.example.data.privacy.MovedConversations(context).contains(number)
             val privateLabel = store.getBoolean("$id.private", false) || requiresQuietBoxAuthentication(context)
             val intent = Intent(context, QuickMessageWidgetSetup::class.java)
                 .setAction(OPEN_CONFIGURED.takeIf { configured } ?: AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)

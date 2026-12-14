@@ -1,6 +1,8 @@
 package com.example.data.local
 
 import android.content.Context
+import com.example.data.privacy.MovedConversations
+import com.example.data.privacy.numberKeys
 import com.example.domain.CategoryClassificationInput
 import com.example.domain.CategoryNotificationPolicy
 import com.example.domain.CategoryTaxonomy
@@ -58,9 +60,11 @@ class QuietBoxRepository(
 
     val analyticsFlow: Flow<MessagingAnalyticsSnapshot> = combine(
         dao.observeAllMessages(),
-        dao.observeFocusSessions()
-    ) { messages, sessions ->
-        computeAnalytics(messages, sessions)
+        dao.observeFocusSessions(),
+        MovedConversations(context).changes
+    ) { messages, sessions, moved ->
+        val hidden = moved.numberKeys()
+        computeAnalytics(messages.filterNot { DeviceSms.numberKey(it.senderHandle) in hidden }, sessions)
     }.flowOn(Dispatchers.Default)
 
     suspend fun ensureStarterRulesSeeded() {

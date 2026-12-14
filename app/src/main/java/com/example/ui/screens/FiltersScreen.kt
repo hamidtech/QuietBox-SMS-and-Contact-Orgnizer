@@ -534,13 +534,15 @@ private fun RuleSimulationDialog(rule: FilterRuleEntity,
                 val report = result
                 if (report != null) {
                     Text("${report.matched} of ${report.scanned} messages match.")
+                    Text(stringResource(R.string.qb_rule_preview_changes, report.changes.disposition,
+                        report.changes.category, report.changes.urgency))
+                    Text(stringResource(R.string.qb_rule_preview_scope), style = MaterialTheme.typography.bodySmall)
                     if (report.truncated) Text("Preview covers the latest 10,000 indexed messages.")
                     if (report.conflicts.isEmpty()) Text("No different-action overlaps in this sample.")
                     else {
                         Text("Potential overlaps with other active rules:")
                         report.conflicts.forEach { conflict -> Text("${conflict.name} · ${conflict.action} · ${conflict.count} messages") }
                     }
-                    Text("Matching evidence only. Final category and notification outcome also depend on sender identity, catalog, allowlist, Focus and other policies. No rule or SMS was changed.", style = MaterialTheme.typography.bodySmall)
                 } else if (error != null) Text(error.orEmpty()) else androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },

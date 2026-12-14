@@ -53,22 +53,30 @@ internal enum class PracticeTopic(
     CONTACTS(R.string.practice_contacts, R.string.practice_contacts_hint, R.string.practice_contacts_action,
         R.string.practice_contacts_result, "contacts", "multiple-numbers", "calls", "source-health", "operator-identification"),
     COMMUNICATION(R.string.practice_send, R.string.practice_send_hint, R.string.practice_send_action,
-        R.string.practice_send_result, "send-sms", "drafts", "scheduled-sms", "message-reply", "message-details", "local-sms-groups"),
+        R.string.practice_send_result, "send-sms", "drafts", "message-reply", "message-details", "local-sms-groups"),
     CATEGORIES(R.string.practice_categories, R.string.practice_categories_hint, R.string.practice_categories_action,
         R.string.practice_categories_result, "categories"),
     ALERTS(R.string.practice_alerts, R.string.practice_alerts_hint, R.string.practice_alerts_action,
         R.string.practice_alerts_result, "notifications", "notification-actions", "otp"),
     SPAM(R.string.practice_spam, R.string.practice_spam_hint, R.string.practice_spam_action,
-        R.string.practice_spam_result, "spam-candidate", "spam-detection", "persian-model", "model-feedback"),
+        R.string.practice_spam_result, "spam-detection", "persian-model", "model-feedback"),
     RULES(R.string.practice_rules, R.string.practice_rules_hint, R.string.practice_rules_action,
         R.string.practice_rules_result, "sender-classification", "keyword-classification", "shared-catalog"),
     CLEANUP(R.string.practice_cleanup, R.string.practice_cleanup_hint, R.string.practice_cleanup_action,
         R.string.practice_cleanup_result, "cleanup", "undo"),
+    SCHEDULE(R.string.practice_schedule_title, R.string.practice_schedule_hint, R.string.practice_schedule_action,
+        R.string.practice_schedule_result, "scheduled-sms"),
+    WEEKLY(R.string.practice_weekly_title, R.string.practice_weekly_hint, R.string.practice_weekly_action,
+        R.string.practice_weekly_result, "spam-candidate"),
+    WIDGET(R.string.practice_widget_title, R.string.practice_widget_hint, R.string.practice_widget_action,
+        R.string.practice_widget_result),
+    MOVED(R.string.practice_moved_title, R.string.practice_moved_hint, R.string.practice_moved_action,
+        R.string.practice_moved_result, "private-inbox"),
     PRIVACY(R.string.practice_privacy, R.string.practice_privacy_hint, R.string.practice_privacy_action,
         R.string.practice_privacy_result, "focus", "settings", "backup-restore", "app-update");
 
     val guidanceLabel: Int get() = when (this) {
-        ACCESS, RULES, PRIVACY -> R.string.audit_practice_preview
+        ACCESS, RULES, PRIVACY, WIDGET -> R.string.audit_practice_preview
         else -> R.string.audit_practice_hands_on
     }
 }
@@ -86,6 +94,9 @@ internal fun InteractiveTutorial(onExit: () -> Unit) {
     var pinned by rememberSaveable { mutableStateOf(false) }
     var trashed by rememberSaveable { mutableStateOf(false) }
     var spam by rememberSaveable { mutableStateOf(false) }
+    var friendMoved by rememberSaveable { mutableStateOf(false) }
+    var practiceSchedule by rememberSaveable { mutableStateOf(false) }
+    var practiceWeeklyReviewed by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var draft by rememberSaveable { mutableStateOf("") }
     var sent by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
@@ -112,6 +123,9 @@ internal fun InteractiveTutorial(onExit: () -> Unit) {
         pinned = false
         trashed = false
         spam = false
+        friendMoved = false
+        practiceSchedule = false
+        practiceWeeklyReviewed = false
         query = ""
         draft = ""
         alternateDraft = ""
@@ -179,6 +193,9 @@ internal fun InteractiveTutorial(onExit: () -> Unit) {
                             PracticeTopic.CATEGORIES -> bankOnly = true
                             PracticeTopic.SPAM -> spam = true
                             PracticeTopic.CLEANUP -> trashed = true
+                            PracticeTopic.SCHEDULE -> practiceSchedule = true
+                            PracticeTopic.WEEKLY -> practiceWeeklyReviewed = true
+                            PracticeTopic.MOVED -> friendMoved = true
                             PracticeTopic.ALERTS -> if (PracticeSample.OTP.name !in read) {
                                 read = ArrayList(read + PracticeSample.OTP.name)
                             }
@@ -187,12 +204,25 @@ internal fun InteractiveTutorial(onExit: () -> Unit) {
                     }, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(activeTopic.action)) }
                     if (activeTopic.name in completed) {
                         Text(stringResource(activeTopic.result), Modifier.padding(top = 8.dp))
-                        if (activeTopic == PracticeTopic.CLEANUP || activeTopic == PracticeTopic.SPAM) {
-                            TextButton(onClick = {
-                                if (activeTopic == PracticeTopic.CLEANUP) trashed = false else spam = false
-                                completed = ArrayList(completed - activeTopic.name)
-                            }) { Text(stringResource(R.string.tutorial_undo)) }
+                        val canUndo = when (activeTopic) {
+                            PracticeTopic.CLEANUP -> trashed
+                            PracticeTopic.SPAM -> spam
+                            PracticeTopic.SCHEDULE -> practiceSchedule
+                            PracticeTopic.WEEKLY -> practiceWeeklyReviewed
+                            PracticeTopic.MOVED -> friendMoved
+                            else -> false
                         }
+                        if (canUndo) TextButton(onClick = {
+                            when (activeTopic) {
+                                PracticeTopic.CLEANUP -> trashed = false
+                                PracticeTopic.SPAM -> spam = false
+                                PracticeTopic.SCHEDULE -> practiceSchedule = false
+                                PracticeTopic.WEEKLY -> practiceWeeklyReviewed = false
+                                PracticeTopic.MOVED -> friendMoved = false
+                                else -> Unit
+                            }
+                            completed = ArrayList(completed - activeTopic.name)
+                        }) { Text(stringResource(R.string.tutorial_undo)) }
                     }
                 }
             } else if (activeSample != null) {
@@ -265,6 +295,7 @@ internal fun InteractiveTutorial(onExit: () -> Unit) {
                     val label = stringResource(item.label)
                     val preview = stringResource(item.preview)
                     val visible = when {
+                        friendMoved && item == PracticeSample.FRIEND -> false
                         tab == PracticeTab.CONTACTS -> item == PracticeSample.FRIEND
                         bankOnly && item != PracticeSample.BANK -> false
                         trashed && item == PracticeSample.UNKNOWN -> false
@@ -278,6 +309,7 @@ internal fun InteractiveTutorial(onExit: () -> Unit) {
                         trailingContent = {
                             if (tab == PracticeTab.INBOX) {
                                 when {
+                                    practiceSchedule && item == PracticeSample.FRIEND -> Text(stringResource(R.string.practice_schedule_title))
                                     pinned && item == PracticeSample.FRIEND -> Text(stringResource(R.string.practice_pinned))
                                     item.name !in read -> Badge()
                                 }

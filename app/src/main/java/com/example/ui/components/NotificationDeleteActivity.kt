@@ -35,7 +35,8 @@ class NotificationDeleteActivity : ComponentActivity() {
         val ids = (intent.getLongArrayExtra("ids") ?: longArrayOf())
         val dates = (intent.getLongArrayExtra("dates") ?: longArrayOf())
         val addresses = intent.getStringArrayListExtra("addresses").orEmpty()
-        if (ids.size !in 1..25 || dates.size != ids.size || addresses.size != ids.size) {
+        if (ids.size !in 1..25 || dates.size != ids.size || addresses.size != ids.size ||
+            addresses.any(com.example.data.privacy.MovedConversations(this)::contains)) {
             finish(); return
         }
         val snapshot = ids.indices.map { ReadTarget(ids[it], addresses[it], dates[it]) }

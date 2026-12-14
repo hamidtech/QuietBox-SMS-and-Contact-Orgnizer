@@ -312,9 +312,13 @@ fun NotificationSettings(enabled: Boolean, hasPermission: Boolean, onToggle: (Bo
 }
 
 @Composable
-fun PrivacySettings(redact: Boolean, onToggle: (Boolean) -> Unit, onWipe: () -> Unit) {
+fun PrivacySettings(redact: Boolean, onToggle: (Boolean) -> Unit, onWipe: () -> Unit,
+    onManageMoved: () -> Unit = {}) {
     var showWipe by rememberSaveable { mutableStateOf(false) }
     com.example.ui.components.AppLockSettings()
+    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+    TextButton(onClick = onManageMoved) { Text(stringResource(R.string.privacy_moved_manage)) }
+    HorizontalDivider(Modifier.padding(vertical = 8.dp))
     SettingToggle("Hide screen contents", "Block screenshots and previews in Recent apps.", redact, Icons.Outlined.VisibilityOff, onToggle)
     TextButton(onClick = { showWipe = true }) {
         Text(stringResource(R.string.polish_wipe), color = MaterialTheme.colorScheme.error)

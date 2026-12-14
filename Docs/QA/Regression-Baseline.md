@@ -22,6 +22,20 @@ Older CI host snapshots recorded p95 samples of 194 ms and 72 ms for scale scena
 
 An in-place update with the public signed APK, real SIM delivery and retry, DND and lock-screen presentation, reboot scheduling, TalkBack and OEM permission behavior require device verification. Maintain that list separately from the build pass.
 
+## Privacy prototype acceptance
+
+[Issue #98](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/98) tracks the approved prototype. The scenarios below are acceptance targets with no execution result recorded here.
+
+| Surface | Acceptance target |
+| --- | --- |
+| App Lock | Set and change the PIN. Recover with a valid recovery code or a previously configured biometric method. Failed or canceled attempts keep the gate closed. Manually lock or return before and after the configured background delay. Verify process death and migration from the existing Android credential lock. |
+| Private Inbox and management | Move a fixture contact with two numbers. Verify that both threads and a subsequent message are present privately. Require fresh authentication for the hidden header entry and the Settings entry, including after unlocking the app. Restore the contact and verify that both threads return. |
+| Visibility | Check ordinary Inbox, search, badges, shortcuts and widgets. Verify generic or silent alerts, existing alert replacement, grouped delivery, Recent Apps, and Android provider boundaries. Continue receiving SMS behind App Lock. |
+| Backup | Test default exclusion and explicit opt-in for encrypted SMS backup. Restore the private contact and message state and confirm that PIN and recovery material are outside the export. |
+| Welcome and accessibility | Verify opt-in discovery, skip, setup and replay with synthetic content. Check the header hold and accessible equivalent in Persian RTL and English LTR, large text, dark theme and TalkBack. |
+
+Physical biometric, device credential, Recent Apps, TalkBack, notification shade, and real carrier delivery require device evidence separately from emulator or host results.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

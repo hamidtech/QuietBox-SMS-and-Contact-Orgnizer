@@ -22,4 +22,20 @@
     <string name="tutorial_cancel">Cancel</string>
     <string name="tutorial_finish">Finish tutorial</string>
     <string name="tutorial_spam_heading">Review Spam</string>
+    <string name="practice_schedule_title">Scheduled messages</string>
+    <string name="practice_schedule_hint">Schedule a practice reminder, then cancel it before it is sent.</string>
+    <string name="practice_schedule_action">Schedule for later</string>
+    <string name="practice_schedule_result">The sample reminder is queued. You can cancel it with Undo.</string>
+    <string name="practice_weekly_title">Weekly review</string>
+    <string name="practice_weekly_hint">Review one sample suggestion and keep the message in the Inbox.</string>
+    <string name="practice_weekly_action">Keep in Inbox</string>
+    <string name="practice_weekly_result">The suggestion was reviewed. The sample message stayed in your Inbox.</string>
+    <string name="practice_widget_title">Quick Message widget</string>
+    <string name="practice_widget_hint">Add the widget from the Android launcher and select a recipient.</string>
+    <string name="practice_widget_action">Preview the shortcut</string>
+    <string name="practice_widget_result">The widget opens a draft for that recipient. Sending needs a separate tap.</string>
+    <string name="practice_moved_title">Moved conversations</string>
+    <string name="practice_moved_hint">Move the sample contact and both numbers out of the practice Inbox.</string>
+    <string name="practice_moved_action">Move sample contact</string>
+    <string name="practice_moved_result">The contact is hidden in practice. In QuietBox, hold the app title for five seconds and authenticate to open Moved.</string>
 </resources>

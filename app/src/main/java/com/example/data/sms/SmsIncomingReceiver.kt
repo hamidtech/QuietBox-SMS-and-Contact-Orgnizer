@@ -163,7 +163,7 @@ internal object IncomingSmsReceipt {
                     .isMuted(DeviceSms.numberKey(sender))
             }
             if (knownMuted != true && DeviceSms.canRead(app)) {
-                alerts.showSmsNotice("New SMS", "Open QuietBox to check your messages.")
+                alerts.showIncomingFallback(sender)
             }
             settle(app, id, now)
         }
