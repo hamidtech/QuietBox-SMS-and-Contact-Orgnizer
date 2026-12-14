@@ -1,6 +1,9 @@
 name: QuietBox manual APK signing
 
 on:
+  push:
+    branches: [main]
+    paths: [.github/quietbox-test-delivery.json]
   workflow_dispatch:
     inputs:
       run_id:
@@ -39,7 +42,31 @@ jobs:
       SOURCE_RUN: ${{ inputs.run_id }}
       VERSION: ${{ inputs.version }}
       VERSION_CODE: ${{ inputs.version_code }}
+      SOURCE_SHA: ${{ github.sha }}
     steps:
+      - uses: actions/checkout@v7.0.1
+        if: github.event_name == 'push'
+        with:
+          persist-credentials: false
+
+      - name: Read the reviewed test APK request
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=.github/quietbox-test-delivery.json
+          source_sha=$(jq -er '.source_sha | select(test("^[0-9a-f]{40}$"))' "$file")
+          source_run=$(jq -er '.run_id | select(test("^[0-9]+$"))' "$file")
+          version=$(jq -er '.version | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' "$file")
+          version_code=$(jq -er '.version_code | select(test("^[1-9][0-9]*$"))' "$file")
+          test "$source_sha" = "$(jq -er '.before' "$GITHUB_EVENT_PATH")"
+          {
+            printf 'SOURCE_SHA=%s\n' "$source_sha"
+            printf 'SOURCE_RUN=%s\n' "$source_run"
+            printf 'VERSION=%s\n' "$version"
+            printf 'VERSION_CODE=%s\n' "$version_code"
+          } >> "$GITHUB_ENV"
+
       - name: Verify the source and download its APK
         shell: bash
         run: |
@@ -48,7 +75,7 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
           gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" |
-            jq -e --arg sha "$GITHUB_SHA" '
+            jq -e --arg sha "$SOURCE_SHA" '
               .conclusion == "success" and .event == "push" and .head_branch == "main"
               and .head_sha == $sha and .path == ".github/workflows/android-ci.yml"
             '
@@ -92,7 +119,7 @@ jobs:
       - name: Upload the permanently signed APK
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: QuietBox-signed-${{ inputs.version }}
+          name: QuietBox-signed-${{ env.VERSION }}
           path: |
             QuietBox.apk
             QuietBox.apk.sha256
@@ -100,7 +127,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish the verified APK on GitHub
-        if: inputs.publish
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
         shell: bash
         run: |
           set -euo pipefail
