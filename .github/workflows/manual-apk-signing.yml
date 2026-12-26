@@ -42,11 +42,12 @@ jobs:
       SOURCE_RUN: ${{ inputs.run_id }}
       VERSION: ${{ inputs.version }}
       VERSION_CODE: ${{ inputs.version_code }}
-      SOURCE_SHA: ${{ github.sha }}
+      SOURCE_SHA: ""
+      PUBLICATION_REQUESTED: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
     steps:
       - uses: actions/checkout@v7.0.1
-        if: github.event_name == 'push'
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Read the reviewed test APK request
@@ -59,7 +60,6 @@ jobs:
           source_run=$(jq -er '.run_id | select(test("^[0-9]+$"))' "$file")
           version=$(jq -er '.version | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' "$file")
           version_code=$(jq -er '.version_code | select(test("^[1-9][0-9]*$"))' "$file")
-          test "$source_sha" = "$(jq -er '.before' "$GITHUB_EVENT_PATH")"
           {
             printf 'SOURCE_SHA=%s\n' "$source_sha"
             printf 'SOURCE_RUN=%s\n' "$source_run"
@@ -74,11 +74,29 @@ jobs:
           [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
-          gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" |
-            jq -e --arg sha "$SOURCE_SHA" '
-              .conclusion == "success" and .event == "push" and .head_branch == "main"
-              and .head_sha == $sha and .path == ".github/workflows/android-ci.yml"
-            '
+          ci_sha=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" |
+            jq -er --arg repo "$GH_REPO" '
+              select(.conclusion == "success" and .event == "push" and .head_branch == "main"
+                and .head_repository.full_name == $repo and .path == ".github/workflows/android-ci.yml")
+              | .head_sha | select(test("^[0-9a-f]{40}$"))
+            ')
+          # A reviewed delivery request must name the exact CI revision.
+          if [[ -n "$SOURCE_SHA" ]]; then
+            test "$ci_sha" = "$SOURCE_SHA"
+          fi
+          git merge-base --is-ancestor "$ci_sha" "$GITHUB_SHA"
+          if [[ "$PUBLICATION_REQUESTED" == "true" ]]; then
+            # Do not permit publication of an earlier revision.
+            test "$ci_sha" = "$GITHUB_SHA"
+          else
+            # Only Markdown documentation and the signing/delivery control files
+            # may differ. Anything unknown (including CI and tests) fails closed.
+            git diff --exit-code --name-only --no-renames "$ci_sha" "$GITHUB_SHA" -- . \
+              ':(exclude,glob)Docs/**/*.md' \
+              ':(exclude,literal).github/workflows/manual-apk-signing.yml' \
+              ':(exclude,literal).github/quietbox-test-delivery.json'
+          fi
+          printf 'Verified source CI %s at %s\n' "$SOURCE_RUN" "$ci_sha"
           gh run download "$SOURCE_RUN" --name QuietBox-release-candidate --dir unsigned
           test -f unsigned/app-release-unsigned.apk
 
@@ -114,6 +132,7 @@ jobs:
             --v1-signing-enabled true --v2-signing-enabled true --out QuietBox.apk "$apk"
           cert="$("$build_tools/apksigner" verify --print-certs QuietBox.apk | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')"
           test "$cert" = "$EXPECTED_CERT"
+          printf 'Verified permanent certificate SHA-256: %s\n' "$cert"
           sha256sum QuietBox.apk > QuietBox.apk.sha256
 
       - name: Upload the permanently signed APK
