@@ -1,0 +1,13 @@
+# QuietBox 3.2 — owner feedback and acceptance addendum
+
+Date: 2026-12-26. Proposed next development cycle. Base source: [fc0fef3](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/commit/fc0fef3d49cd44d488d238b1e21eac9832b69b6b), 3.1.0 (32); no version change or app implementation in this tooling PR.
+
+- The owner reports having performed the previously requested device tests, and confirms that opening Inbox is still slow. This is owner-reported testing, not a scenario-by-scenario pass record; exact build, device and new timing were not supplied. The historical 3.0.0 observation was 3–7 seconds. [#95 follow-up](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/95#issuecomment-8088586121) remains top performance priority. Apply the measurement protocol in [Android agent skills](../Development/Android-Agent-Skills.md#inbox-performance-protocol-95).
+- [#86 / B03 owner clarification](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/86#issuecomment-8088586542): header tap must show an anchored floating horizontal Copy / Category / Spam overlay, never expand the header or shift the message list. The separate long-press multiple-number chooser is useful and must remain; restyle with rounded shapes and QuietBox tonal colors, exact-number actions unchanged. Test both gestures, appearance, dismissal, RTL, large text and focus. Use AET read-only.
+- The prior consolidated backlog remains the scope for the next authorized implementation cycle. Neither this clarification nor the skills PR proves a runtime fix or authorizes closing an issue. Reconcile source and historical evidence before work, track every new actionable item, preserve previous decisions and require owner acceptance for closure. Do not auto-publish or merge.
+
+Skills installation: [#107](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/107) and [project skill guide](../Development/Android-Agent-Skills.md).
+
+---
+
+<sub>Made with ❤️ Hamid</sub>
