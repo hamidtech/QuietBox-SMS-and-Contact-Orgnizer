@@ -76,6 +76,16 @@ def type_into_focused_field(value):
     raise AssertionError("The SMS smoke test could not focus the editor")
 
 
+def wait_for_focused_editor_text(expected):
+    for _ in range(10):
+        editor = next((node for node in ui_root().iter("node")
+                       if node.get("focused") == "true" and node.get("class") == "android.widget.EditText"), None)
+        if editor is not None and editor.get("text") == expected:
+            return
+        time.sleep(0.25)
+    raise AssertionError(f"Expected focused editor to contain {expected!r}")
+
+
 def bounds(node):
     return tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
 
@@ -284,9 +294,15 @@ wait_for_text("Review messages", exact=True)
 capture_visual("07-cleanup")
 tap("Manage individual SMS", exact=True)
 tap_description("Filter individual SMS")
-adb("shell", "input", "text", "QuietBox")
-adb("shell", "input", "text", "Smoke")
-wait_for_text("QuietBoxSmoke", exact=True)
+# Wait for the actual editor before injecting keystrokes. Verify each
+# prefix in the focused editor, independently of the matching SMS row.
+type_into_focused_field("QuietBox")
+wait_for_focused_editor_text("QuietBox")
+type_into_focused_field("Smoke")
+wait_for_focused_editor_text("QuietBoxSmoke")
+# Manage SMS renders a single sender/body label, not a standalone body.
+# Exact match prevents the search input itself from satisfying the check.
+wait_for_text("15551234567 · QuietBoxSmoke", exact=True)
 wait_for_text("1 matches", exact=True)
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 tap("Clear", exact=True)
