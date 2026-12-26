@@ -12,7 +12,7 @@
 ## Main flow
 
 1. Detect context and normalize supported digits.
-2. Apply the notification preview policy. Verification codes are hidden in notification previews by default. The redacted public alert contains no code.
+2. Apply the notification preview policy. The 3.2 development default allows the actual verification SMS in an otherwise permitted private notification preview. The explicit hide-code setting, preview policy, QuietBox authentication gate and redacted public alert remain privacy boundaries.
 3. Copy it via an explicit action that marks the Clipboard entry sensitive on Android.
 
 ## Alternative flows
@@ -37,6 +37,10 @@ Amounts, account numbers and arbitrary digits must not produce a fake OTP; lock-
 ## Current behavior
 
 The chat’s explicit copy and text-selection copy paths mark SMS Clipboard entries sensitive. Android controls whether a sensitive entry shows a preview. Verification cleanup lists verification messages after scanning and allows selecting individual messages or grouping by sender. Deletion is restricted to the matching verification message records in any selected sender group.
+
+## 3.2 acceptance (B01 / #111)
+
+Use a synthetic verification SMS. Check its actual message in Inbox and the permitted private shade, then enable hide-code and repeat; also disable general preview, enable App Lock, move the sender and check the public lock-screen variant. The code-copy action must copy only the detected digits when eligible. Existing stored notification policies without an explicit hide-code flag retain the previous hidden-code behavior; a saved explicit opt-out remains visible. The new default applies when no saved policy exists. Device and upgrade behavior are not yet verified.
 
 ---
 

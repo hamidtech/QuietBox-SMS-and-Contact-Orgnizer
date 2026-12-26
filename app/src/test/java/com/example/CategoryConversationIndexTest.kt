@@ -27,6 +27,34 @@ class CategoryConversationIndexTest {
     )
 
     @Test
+    fun contactIdentityRanksBeforePinnedMessageHits() = runBlocking {
+        val taxonomy = taxonomy(fixtureNodes) { CategoryClassification(rulesetVersion = "fixture") }
+        val rows = listOf(
+            message(1, "Alice", "Exact sender", 1),
+            message(2, "AliceWork", "Partial sender", 2),
+            message(3, "Bob", "Alice", 3)
+        )
+        val organization = ConversationOrganization(pinned = setOf("bob"))
+        val index = ConversationIndex.build(rows, emptyList(), emptyList(), emptyList(), taxonomy = taxonomy)
+        val query = CategoryFilter(query = "Alice", searchScope = CategorySearchScope.ALL_MESSAGES)
+        assertEquals(listOf("Alice", "AliceWork", "Bob"), index.filterPreviews(query, taxonomy.hierarchy, organization).map { it.address })
+        assertEquals("Bob", index.filterPreviews(CategoryFilter(), taxonomy.hierarchy, organization).first().address)
+    }
+
+    @Test
+    fun warmIndexReusesIntentWithoutStaleChangedBody() = runBlocking {
+        val rows = listOf(message(1, "Sender", "Your balance is 500", 1))
+        val cold = ConversationIndex.build(rows, emptyList(), emptyList(), emptyList())
+        val changed = rows.map { it.copy(body = "Special offer today") }
+        val warm = ConversationIndex.build(changed, emptyList(), emptyList(), emptyList(), previous = cold)
+        val fresh = ConversationIndex.build(changed, emptyList(), emptyList(), emptyList())
+        val filter = CategoryFilter(messageIntent = "promotion")
+        assertEquals(fresh.filterPreviews(filter, fresh.taxonomy.hierarchy, ConversationOrganization()),
+            warm.filterPreviews(filter, warm.taxonomy.hierarchy, ConversationOrganization()))
+        assertEquals(1, warm.filterPreviews(filter, warm.taxonomy.hierarchy, ConversationOrganization()).size)
+    }
+
+    @Test
     fun composesHierarchyWithHistoricalSearchAndConversationFlags() = runBlocking {
         val taxonomy = taxonomy(fixtureNodes) { input ->
             val categories = if (input.body == "first invoice") setOf("one", "two") else setOf("one")

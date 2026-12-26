@@ -21,7 +21,7 @@ sequenceDiagram
     end
 ```
 
-Moving a contact from the long-press menu associates its numbers with Private Inbox. Subsequent incoming SMS are stored in the Android SMS Provider as usual and follow the Private Inbox visibility and alert policy in QuietBox.
+Moving a contact from the long-press menu associates its numbers with Private Inbox. The ordinary widget favorite picker and the visible pending-deletion lists also filter those identities; the internal pending queue is not modified by the display filter. Subsequent incoming SMS are stored in the Android SMS Provider as usual and follow the Private Inbox visibility and alert policy in QuietBox.
 
 ---
 

@@ -50,6 +50,10 @@ Inbox places date and time at the lower edge of each row. The context menu follo
 
 [Scoped selection, bulk restore, and Inbox timing](../UX/QuietBox-UI-Audit-Follow-up.md#android-and-sms-benchmark-follow-up).
 
+## 3.2 performance follow-up (#95)
+
+The development implementation avoids rebuilding the index for equal input snapshots and filters Moved messages off the main dispatcher. These code changes have no measured speedup yet. Retest cold and warm first content, first interaction, and populated Inbox scrolling on an actual device using the [performance protocol](../Development/Android-Agent-Skills.md#inbox-performance-protocol-95).
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

@@ -248,6 +248,25 @@ class ExampleRobolectricTest {
     }
 
     @Test
+    fun `OTP preview shows actual message unless explicitly hidden`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val helper = LocalNotificationHelper(app)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val body = "004321 is your verification code"
+        try {
+            helper.showIncomingSms(71, "Example", "15551234567", body, 100, urgent = true)
+            val visible = manager.activeNotifications.single().notification
+            assertSmsPresentation(visible, "Example", listOf(body))
+            manager.cancelAll()
+            helper.showIncomingSms(72, "Example", "15551234567", body, 110, urgent = true,
+                presentation = com.example.domain.SmsNotificationPresentation(hideVerificationCodes = true))
+            val hidden = manager.activeNotifications.single().notification
+            assertTrue(hidden.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.contains("004321") != true)
+        } finally { manager.cancelAll() }
+    }
+
+    @Test
     fun `enabling app lock immediately redacts existing grouped SMS notifications`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)

@@ -22,6 +22,10 @@ The approved Settings addition lets the owner replay Welcome independently of th
 
 See the [first-launch story](../UserStories/first-launch.md), [access setup](../UserStories/permissions.md) and [tutorial scope](../UserStories/interactive-tutorial.md).
 
+## 3.2 impact
+
+Existing tutorial entry points remain unchanged. The next content review should verify that any sample chat header or reply preview explains the floating title actions and reply indicator. Explain the verification preview default in the existing Notifications and privacy guidance; no new onboarding screens or tutorial implementation are authorized by these changes.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

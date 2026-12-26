@@ -164,6 +164,9 @@ class QuietBoxViewModel(
     internal val moved = MovedConversations(application)
     private val movedKeys = moved.changes.map { it.numberKeys() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, moved.contacts().numberKeys())
+    val visiblePendingDeletes = combine(pendingDeletes, movedKeys) { rows, keys ->
+        rows.filterNot { DeviceSms.numberKey(it.address) in keys }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val deviceContacts = combine(_allContacts, movedKeys) { contacts, keys ->
         contacts.filterNot { contact -> contact.phones.any { DeviceSms.numberKey(it) in keys } }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -357,7 +360,7 @@ class QuietBoxViewModel(
 
     private val visibleMessages = combine(repository.activeMessages, movedKeys) { messages, keys ->
         if (keys.isEmpty()) messages else messages.filterNot { DeviceSms.numberKey(it.senderHandle) in keys }
-    }
+    }.flowOn(Dispatchers.Default)
 
     private val inboxCoreFlow = combine(
         visibleMessages,
@@ -934,6 +937,8 @@ class QuietBoxViewModel(
         CategoryAssignments(it.categoryOverrides, it.categoryMoves, it.categorySenderRules, it.futureCategoryMoves, it.messageCategories)
     }.distinctUntilChanged()
 
+    private var lastCompletedIndex: ConversationIndex? = null
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val conversationIndex = combine(visibleMessages, outgoing, deviceContacts, categories, pendingDeletes) {
             incoming, sent, contacts, filters, pending ->
@@ -943,6 +948,7 @@ class QuietBoxViewModel(
         .combine(incomingSubscriptionIds) { (inputs, assignments), subscriptions ->
             Triple(inputs, assignments, subscriptions)
         }
+        .distinctUntilChanged()
         .mapLatest { (inputs, assignments, subscriptions) ->
             val (incoming, sent, contacts, filters) = inputs
             val trace = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
@@ -952,8 +958,8 @@ class QuietBoxViewModel(
                 ConversationIndex.build(
                     incoming, sent, contacts, filters, assignments.legacy, assignments.oneTime,
                     assignments.rules, incomingSubscriptionIds = subscriptions, futureMoves = assignments.future,
-                    messageCategories = assignments.messages
-                )
+                    messageCategories = assignments.messages, previous = lastCompletedIndex
+                ).also { lastCompletedIndex = it }
             } finally {
                 if (trace) android.os.Trace.endAsyncSection("QuietBox Inbox index", cookie)
             }

@@ -14,8 +14,8 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `receive-sms` | Receive SMS | Implemented | Receive a text message with consistent state and alerts | [Story](../UserStories/receive-sms.md) · [Diagram](../SequenceDiagrams/receive-sms.md) |
 | `drafts` | Draft management | Implemented | Resume unsent text for the exact number I intended | [Story](../UserStories/drafts.md) · [Diagram](../SequenceDiagrams/drafts.md) |
 | `contacts` | Contact management | Implemented | Inspect, edit, export or safely remove selected contacts | [Story](../UserStories/contacts.md) · [Diagram](../SequenceDiagrams/contacts.md) |
-| `multiple-numbers` | Multiple contact numbers | Implemented | Choose a saved contact's exact endpoint and reply to it | [Story](../UserStories/multiple-numbers.md) · [Diagram](../SequenceDiagrams/multiple-numbers.md) |
-| `search` | Inbox and chat search | Implemented | Find messages without cluttering my inbox | [Story](../UserStories/search.md) · [Diagram](../SequenceDiagrams/search.md) |
+| `multiple-numbers` | Multiple contact numbers | Implemented; 3.2 verification pending | Choose a saved contact's exact endpoint and reply to it | [Story](../UserStories/multiple-numbers.md) · [Diagram](../SequenceDiagrams/multiple-numbers.md) |
+| `search` | Inbox and chat search | Implemented; 3.2 verification pending | Find messages without cluttering my inbox | [Story](../UserStories/search.md) · [Diagram](../SequenceDiagrams/search.md) |
 | `cleanup` | Message Cleanup | Implemented | Review and organize messages with a safe deletion preview | [Story](../UserStories/cleanup.md) · [Diagram](../SequenceDiagrams/cleanup.md) |
 | `spam-detection` | Spam detection and alert suppression | Implemented | Apply explicit Spam and Blocked decisions while preserving the original SMS | [Story](../UserStories/spam-detection.md) · [Diagram](../SequenceDiagrams/spam-detection.md) |
 | `spam-candidate` | Spam Candidate review | Implemented | Review an individual SMS or open the counted weekly review from Inbox and confirm which messages change | [Story](../UserStories/spam-candidate.md) · [Diagram](../SequenceDiagrams/spam-candidate.md) |
@@ -24,7 +24,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `persian-model` | Persian promotional SMS model | Implemented | Review likely Persian promotional messages without uploading inbox data | [Story](../UserStories/persian-model.md) · [Diagram](../SequenceDiagrams/persian-model.md) |
 | `model-feedback` | User feedback and learning | Implemented | Correct a spam suggestion and improve later local results | [Story](../UserStories/model-feedback.md) · [Diagram](../SequenceDiagrams/model-feedback.md) |
 | `categories` | Category management | Implemented | Separate sender identity from message intent and choose the exact scope of a category assignment | [Story](../UserStories/categories.md) · [Diagram](../SequenceDiagrams/categories.md) · [Category Experience acceptance](../QA/Category-Experience.md) |
-| `otp` | Verification codes and copy | Implemented | Recognize and copy a real verification code quickly | [Story](../UserStories/otp.md) · [Diagram](../SequenceDiagrams/otp.md) |
+| `otp` | Verification codes and copy | Implemented; 3.2 verification pending | Recognize and copy a real verification code quickly | [Story](../UserStories/otp.md) · [Diagram](../SequenceDiagrams/otp.md) |
 | `notifications` | Grouped conversation notifications | Implemented | See grouped messages with compatible conversation alerts, optional bubbles and configurable privacy | [Story](../UserStories/notifications.md) · [Diagram](../SequenceDiagrams/notifications.md) |
 | `notification-actions` | Notification reply, delete, mark as read and spam review | Implemented | Act on the intended message directly from the shade | [Story](../UserStories/notification-actions.md) · [Diagram](../SequenceDiagrams/notification-actions.md) |
 | `undo` | Undo and recovery | Implemented | Undo a destructive or classification action for the correct scope | [Story](../UserStories/undo.md) · [Diagram](../SequenceDiagrams/undo.md) |
@@ -41,7 +41,7 @@ Each ID names a stable product flow. “Implemented” describes the current app
 | `operator-identification` | Iranian operator allocation and sender type | Implemented | Recognize a number's original allocation while seeing its exact identity | [Story](../UserStories/operator-identification.md) · [Diagram](../SequenceDiagrams/operator-identification.md) |
 | `message-details` | Message details and delivery information | Implemented | Inspect exact sender or recipient, time, SIM and verified send or delivery result | [Story](../UserStories/message-details.md) · [Diagram](../SequenceDiagrams/message-details.md) |
 | `shared-catalog` | Shared filter catalog | Implemented | Review and apply updated categories and filtering rules | [Story](../UserStories/shared-catalog.md) · [Diagram](../SequenceDiagrams/shared-catalog.md) |
-| `message-reply` | Reply to a specific SMS | Implemented | Answer a message with a readable quote and a link when unambiguous | [Story](../UserStories/message-reply.md) · [Diagram](../SequenceDiagrams/message-reply.md) |
+| `message-reply` | Reply to a specific SMS | Implemented; 3.2 verification pending | Answer a message with a readable quote and a link when unambiguous | [Story](../UserStories/message-reply.md) · [Diagram](../SequenceDiagrams/message-reply.md) |
 | `local-sms-groups` | Local SMS batch view | Implemented | Review separately sent SMS in local groups from Conversations settings | [Story](../UserStories/local-sms-groups.md) · [Diagram](../SequenceDiagrams/local-sms-groups.md) |
 
 ## 2.9.0 preview review scope
@@ -69,6 +69,10 @@ Each ID names a stable product flow. “Implemented” describes the current app
 The [conversation, cleanup and settings revision](../UX/Conversation-and-Cleanup-Revision.md) maps the owner’s approvals to implemented behavior and acceptance criteria.
 
 Link the feature ID to the [onboarding review](../UX/Onboarding.md) when discovery, first launch or permissions change.
+
+## QuietBox 3.2 development acceptance
+
+The existing feature IDs cover the new behavior: `otp` (B01, #111), `search` (B02, #110), `multiple-numbers` (B03, #86), `message-reply` (B04, #109), `inbox` (performance, #95), and `private-inbox` (#98; privacy review #105). Code changes are not a device pass. See [3.2 acceptance](QuietBox-3.2-Acceptance.md) for owner and regression checks.
 
 ---
 

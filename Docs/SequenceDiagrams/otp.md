@@ -9,7 +9,12 @@ sequenceDiagram
     participant Alerts as LocalNotificationHelper
     participant OS as Android notification and clipboard
     Repo->>Alerts: Pass eligible SMS and verification context
-    Alerts->>OS: Post code action with privacy
+    alt Private preview allowed and hide-code disabled
+        Alerts->>OS: Show verification SMS in private notification
+    else Preview blocked or hide-code enabled
+        Alerts->>OS: Redact the SMS body
+    end
+    Alerts->>OS: Keep public notification redacted; offer eligible code action
     User->>OS: Tap Copy code
     OS->>OS: Copy detected code with sensitive Clipboard flag
 ```

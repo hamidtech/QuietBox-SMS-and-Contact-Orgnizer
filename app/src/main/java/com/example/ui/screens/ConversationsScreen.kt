@@ -302,7 +302,7 @@ fun ConversationsScreen(
                 val rows = if (request.knownContact != null && !contactsGranted) emptyList()
                     else index.filterPreviews(request, hierarchy, organization)
                 val pinOrder = compareByDescending<ConversationPreview> { it.key in organization.pinned }
-                val ordered = when (sort) {
+                val ordered = if (request.query.isNotBlank()) rows else when (sort) {
                     com.example.data.local.InboxSort.LATEST -> rows
                     com.example.data.local.InboxSort.NAME -> rows.sortedWith(pinOrder
                         .thenBy { it.name.lowercase(locale) }.thenByDescending { it.time }.thenBy { it.key })
@@ -314,6 +314,7 @@ fun ConversationsScreen(
         }
     }
     val previews = if (index == null) null else results?.takeIf { it.filter == request }?.rows
+    androidx.activity.compose.ReportDrawnWhen { previews != null || !canRead }
     LaunchedEffect(previews, selecting) {
         if (selecting && previews != null) {
             val visible = previews.filterNot { it.isSpam }.associateBy { it.key }
@@ -861,7 +862,7 @@ fun ConversationsScreen(
                                 planned?.status == com.example.data.sms.ScheduledSmsStatus.OVERDUE ->
                                     stringResource(R.string.qb_overdue_message_preview, planned.body)
                                 planned != null -> stringResource(R.string.qb_scheduled_message_preview, planned.body)
-                                else -> preview.body
+                                else -> com.example.domain.SmsReply.inboxPreview(preview.body)
                             }
                             Text(snippet.lineSequence().joinToString(" "), maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),

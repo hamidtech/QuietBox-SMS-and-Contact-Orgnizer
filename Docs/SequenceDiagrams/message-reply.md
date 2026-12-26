@@ -16,6 +16,9 @@ sequenceDiagram
     Owner->>Chat: Send reply
     Chat->>SMS: Submit one SMS with first-line quote
     SMS->>Receiver: Deliver text and quote
+    opt QuietBox Inbox displays valid reply
+        Receiver->>Receiver: Show reply arrow and actual answer in preview
+    end
     alt QuietBox finds a unique matching earlier excerpt
         Receiver->>Receiver: Open and highlight the original on tap
     else No unique match or another SMS app

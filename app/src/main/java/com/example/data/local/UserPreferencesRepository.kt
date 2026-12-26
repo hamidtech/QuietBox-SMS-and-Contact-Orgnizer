@@ -162,7 +162,13 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     private fun readNotificationPolicies(encoded: String?): CategoryNotificationPolicies =
-        encoded?.let { runCatching { organizationJson.decodeFromString(CategoryNotificationPolicies.serializer(), it) }.getOrNull() }
+        encoded?.let { raw -> runCatching {
+            val decoded = organizationJson.decodeFromString(CategoryNotificationPolicies.serializer(), raw)
+            val presentation = (organizationJson.parseToJsonElement(raw) as? kotlinx.serialization.json.JsonObject)
+                ?.get("presentation") as? kotlinx.serialization.json.JsonObject
+            if (presentation?.containsKey("hideVerificationCodes") == true) decoded
+            else decoded.copy(presentation = decoded.presentation.copy(hideVerificationCodes = true))
+        }.getOrNull() }
             ?: CategoryNotificationPolicies()
 
     private object Keys {

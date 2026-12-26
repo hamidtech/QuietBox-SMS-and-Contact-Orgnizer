@@ -19,6 +19,9 @@ object SmsReply {
         return Quote(body.substring(2, split), body.substring(split + 1))
     }
 
+    /** Keep transport text unchanged; presentation only. */
+    fun inboxPreview(body: String): String = parse(body)?.let { "↩ ${it.message}" } ?: body
+
     fun <T> target(quote: Quote, history: Iterable<T>, body: (T) -> String): T? =
         history.asSequence().filter {
             val original = body(it)

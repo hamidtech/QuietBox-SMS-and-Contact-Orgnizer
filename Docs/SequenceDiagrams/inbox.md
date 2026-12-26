@@ -10,7 +10,8 @@ sequenceDiagram
     participant Index as ConversationIndex
     User->>UI: Open Inbox or choose filter
     UI->>VM: Read indexed previews
-    VM->>Index: Project eligible conversations
+    VM->>VM: Filter private identities off main dispatcher
+    VM->>Index: Project eligible conversations on changed inputs
     Index->>UI: Return previews and main Inbox badge counts
     opt Explorer or category move picker opens
         UI->>Index: Request detailed category counts

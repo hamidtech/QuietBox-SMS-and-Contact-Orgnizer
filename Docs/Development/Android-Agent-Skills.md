@@ -65,6 +65,17 @@ Start with traces and a reproducible release-like baseline, before rewriting cod
 
 Header tap opens a horizontal floating anchored popup with Copy, Category and Spam, floating over chat without expanding the header or moving content. Long-press preserves the existing multi-number chooser and exact number actions, but uses curved shapes, existing tonal surface/elevation, typography, icon and spacing tokens. Support outside tap, Back, viewport fitting, large font, RTL/LTR, dark/light, focus and TalkBack. Preview through AET without changing the AET repository. Verify the two gestures and exact-number actions separately.
 
+## 3.2.0-alpha.1 implementation evidence
+
+| Skill family | Applied work | Assessment |
+| --- | --- | --- |
+| Compose design system, M3, adaptive layout, accessibility | Shared focusable anchored popup, existing tonal surface and shapes, directional clamping, labeled actions and 48 dp targets. | Useful for keeping B03 coherent; actual RTL, large font and TalkBack checks remain pending. |
+| Notification, privacy, security | OTP preview respects app lock and explicit hiding; older serialized policies lacking the field remain protected. Ordinary Trash and widget favorite picker exclude Moved. | High value for avoiding privacy regression; synthetic tests and device checks still required. |
+| Coroutines, performance audit, Macrobenchmark | Distinct inputs, off-main filtering, reuse of deterministic local intent results from the last complete index, and ReportDrawnWhen for meaningful Inbox readiness. | Useful diagnosis and instrumentation, not a measured startup improvement. No baseline profile or separate benchmark module added without a device baseline. |
+| Regression analysis, unit testing, verification gates, build/CI | Added exact/partial/body ranking, unchanged reply transport, warm-index parity, and OTP notification regression tests; existing CI is the required build gate. | Useful acceptance discipline; distinguish local static validation from actual CI and device results. |
+
+The 31 pinned references are selectively applied, not automatically activated for every task. Android guidance: [startup timing](https://developer.android.com/topic/performance/vitals/launch-time), [Macrobenchmark](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview), and [Compose performance best practices](https://developer.android.com/develop/ui/compose/performance/bestpractices). These are methodology references, not measured QuietBox results.
+
 ## Updating the skill pack
 
 Review changes to a new upstream commit, check the MIT notice and every selected document, keep the whitelist and link pinning, then update via a reviewed PR. Never use an unpinned bulk installer or automatically activate irrelevant skills. Keep the project's own instructions and upstream references distinct.

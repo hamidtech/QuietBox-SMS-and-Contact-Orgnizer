@@ -38,6 +38,10 @@ Invalid expressions show an error. In Cleanup, a filtering indicator appears whi
 
 Inbox and conversation search support a shared query field and scoped results. Cleanup uses Contains against the selected sender and message text scope. Plain-text matching normalizes Persian and Arabic spelling variants and decimal digits. Regular expressions use the original message text. Settings search results open the relevant section. See the [shared-control guide](../UX/Shared-Controls-and-Conversation-Actions.md) for search placement and the available actions.
 
+## 3.2 acceptance (B02 / #110)
+
+With a nonblank Inbox search, exact normalized contact identity comes first, then partial identity matches, and then matching message text. Ties use newest SMS and stable identity. Pins and the ordinary Inbox sort do not override search relevance. Clearing the query restores the ordinary sort and pin behavior. Test exact name and number, a pinned unrelated message match, partial contact name, Persian digits and spelling, and the selected match mode. Device acceptance is pending.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>
