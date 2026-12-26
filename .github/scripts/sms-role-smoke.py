@@ -361,13 +361,26 @@ x, y = center(wait_for_text("SecondQuietBoxSmoke", exact=True))
 adb("shell", f"cmd input tap {x} {y}; sleep 0.10; cmd input tap {x} {y}")
 wait_for_node(("Love sent", "Love delivered"), "content-desc", exact=True)
 
+# The quick actions now use a focusable floating popup, not an expanded
+# header. The underlying overflow is intentionally unreachable until dismissed.
+header_before_popup = bounds(wait_for_text("15551234567", exact=True))
 tap("15551234567", exact=True)
-wait_for_text("Copy", exact=True)
-wait_for_text("Category", exact=True)
+quick_actions = [wait_for_text(label, exact=True) for label in ("Copy", "Category", "Spam")]
+action_bounds = [bounds(node) for node in quick_actions]
+assert max(rect[1] for rect in action_bounds) < min(rect[3] for rect in action_bounds), action_bounds
+assert len({center(node)[0] for node in quick_actions}) == 3, action_bounds
+capture_visual("contact-quick-menu")
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+wait_for_text("Copy", present=False, exact=True)
+assert bounds(wait_for_text("15551234567", exact=True)) == header_before_popup
 tap_description("More contact actions")
 wait_for_text("Call", exact=True)
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
+# The independent overflow sheet must close without opening the quick menu.
+wait_for_text("15551234567", exact=True)
 tap("15551234567", exact=True)
+wait_for_text("Copy", exact=True)
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
 wait_for_text("Copy", present=False, exact=True)
 
 header_before = bounds(wait_for_text("15551234567", exact=True))
