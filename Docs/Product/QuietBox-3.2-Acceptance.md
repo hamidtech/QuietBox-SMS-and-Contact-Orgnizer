@@ -30,6 +30,10 @@ Acceptance for #95 requires the full regression and runtime build checks on this
 - PR run [235](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/51943559774) passed unit/Lint/build but failed the newly added immediate KVM access assertion; the logs did not establish whether the asynchronous udev update was complete. Added bounded udev settling, device metadata and explicit application of the existing access rule if needed. The access assertion remains mandatory. Rerun required.
 - Local verification: YAML parse, bash syntax, mock runner cases (success, missing XML, skipped test, Gradle failure); real CI must still pass on the revised workflow. No physical-device or signed APK result claimed.
 
+## New product backlog — #116 Personal Finance from SMS
+
+[Issue #116](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/116) records the owner's initial request for an in-app SMS-derived personal finance overview. The vision includes incoming card-to-card transfers, other deposits, withdrawals, transaction details, breakdowns by bank/account/person, overview charts, and Jalali date/bank/account filters. This is discovery-only: transaction taxonomy, supported bank templates, identity resolution, chart design, data model, privacy/security, and acceptance criteria remain to be defined. Treat financial records as sensitive. No bank API connection, payments/transfers, credential collection or financial recommendations are in scope by implication. Issue-first applies; do not implement or close until product decisions and owner acceptance are recorded.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>
