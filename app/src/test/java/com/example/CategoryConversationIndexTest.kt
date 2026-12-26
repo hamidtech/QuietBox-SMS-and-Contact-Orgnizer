@@ -55,6 +55,39 @@ class CategoryConversationIndexTest {
     }
 
     @Test
+    fun unchangedThreadReusesProjectionAndChangedThreadMatchesFreshIndex() = runBlocking {
+        val category = com.example.domain.SmsCategory("fixture", "Fixture", com.example.domain.CategoryColor.BLUE,
+            keywords = listOf("invoice"))
+        val messages = listOf(message(1, "Alpha", "invoice", 1), message(2, "Beta", "invoice", 2))
+        val first = ConversationIndex.build(messages, emptyList(), emptyList(), listOf(category))
+        val changed = messages.map { if (it.sender == "Beta") it.copy(isRead = true) else it }
+        val warm = ConversationIndex.build(changed, emptyList(), emptyList(), listOf(category), previous = first)
+        val fresh = ConversationIndex.build(changed, emptyList(), emptyList(), listOf(category))
+        assertEquals(fresh.previews(null), warm.previews(null))
+        assertEquals(fresh.previews("fixture"), warm.previews("fixture"))
+        org.junit.Assert.assertSame(first.previews(null).last(), warm.previews(null).last())
+        val newCategory = category.copy(keywords = listOf("unmatched"))
+        val changedRule = ConversationIndex.build(changed, emptyList(), emptyList(), listOf(newCategory), previous = warm)
+        assertTrue(changedRule.previews("fixture").isEmpty())
+        assertTrue(warm.previews("fixture").isNotEmpty())
+    }
+
+    @Test
+    fun fastSummaryMergesAliasesAndKeepsLatestSentWithoutLeakingMovedOrPending() {
+        val a = message(1, "Fixture", "older", 1)
+        val b = message(2, "FIXTURE", "newer", 2)
+        val hidden = message(3, "Hidden", "private", 4)
+        val pending = message(4, "Pending", "deleted", 5)
+        val outgoing = com.example.data.sms.DeviceSmsMessage(5, "reply", 3, 2, "fixture", true)
+        val summaries = listOf(a, b, hidden, pending).map { com.example.data.local.InboxSenderSummary(it, 1) }
+        val row = com.example.ui.InboxSummary.build(summaries, listOf(outgoing), emptyList(),
+            setOf("hidden"), setOf(4L)).single()
+        assertEquals("reply", row.body)
+        assertEquals(2, row.unreadCount)
+        assertEquals(2L, row.incomingSmsId ?: -1L)
+    }
+
+    @Test
     fun composesHierarchyWithHistoricalSearchAndConversationFlags() = runBlocking {
         val taxonomy = taxonomy(fixtureNodes) { input ->
             val categories = if (input.body == "first invoice") setOf("one", "two") else setOf("one")

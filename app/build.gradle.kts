@@ -20,7 +20,7 @@ android {
     minSdk = 24
     targetSdk = 36
     versionCode = 33
-    versionName = "3.2.0-alpha.1"
+    versionName = "3.2.0"
     buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

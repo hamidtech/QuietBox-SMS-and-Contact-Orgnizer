@@ -8,6 +8,7 @@
 - Allow verification message previews by default for new notification policies; preserve prior saved privacy defaults, explicit hide-code settings, the authentication gate and redacted public notification.
 - Exclude Moved contacts from ordinary widget favorites and exclude their pending deletions from ordinary Trash and Cleanup.
 - Keep private-message filtering off the main dispatcher and avoid rebuilding the conversation index for equal inputs.
+- Show provisional default Inbox conversation previews from a read-only local sender summary and the latest outgoing SMS per sender while the full history index completes. Defer history-dependent actions, reuse compatible local classifications, and reveal more conversation rows near the end of the visible page.
 
 These are development-branch changes, not a release or physical-device acceptance result.
 

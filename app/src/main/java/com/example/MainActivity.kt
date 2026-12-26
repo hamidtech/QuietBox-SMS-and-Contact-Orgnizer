@@ -512,12 +512,16 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                     ) {
                         composable<InboxRoute> {
                             val conversationIndex by viewModel.conversationIndex.collectAsStateWithLifecycle()
+                            val fastInbox by viewModel.fastInbox.collectAsStateWithLifecycle()
+                            val hiddenKeys by viewModel.movedKeys.collectAsStateWithLifecycle()
                             val minute by viewModel.inboxClock.collectAsStateWithLifecycle()
                             val drafts by viewModel.inboxDrafts.collectAsStateWithLifecycle()
                             val contactsGranted by viewModel.contactsAccess.collectAsStateWithLifecycle()
                             val categoryNavigation by viewModel.categoryNavigation.collectAsStateWithLifecycle()
                             ConversationsScreen(
                                 index = conversationIndex,
+                                fastInbox = fastInbox,
+                                hiddenKeys = hiddenKeys,
                                 minute = minute,
                                 unreadAtLaunch = (startupPrefs?.home ?: prefs.home) == HomePage.UNREAD,
                                 categoryAtLaunch = (startupPrefs ?: prefs).takeIf { it.home == HomePage.CATEGORY }?.let { it.homeCategory ?: categories.firstOrNull()?.id },

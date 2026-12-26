@@ -9,10 +9,15 @@ sequenceDiagram
     participant VM as QuietBoxViewModel
     participant Index as ConversationIndex
     User->>UI: Open Inbox or choose filter
-    UI->>VM: Read indexed previews
+    UI->>VM: Request Inbox previews
+    opt Ordinary unfiltered Inbox and provisional rows available
+        VM->>VM: Combine local sender summaries, latest sent SMS and contacts
+        VM->>VM: Exclude Moved and pending deletions
+        VM-->>UI: Show provisional previews; defer history-dependent actions
+    end
     VM->>VM: Filter private identities off main dispatcher
     VM->>Index: Project eligible conversations on changed inputs
-    Index->>UI: Return previews and main Inbox badge counts
+    Index->>UI: Return authoritative previews and main Inbox badge counts
     opt Explorer or category move picker opens
         UI->>Index: Request detailed category counts
     end

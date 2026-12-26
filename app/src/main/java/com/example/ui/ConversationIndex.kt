@@ -46,9 +46,15 @@ class ConversationIndex private constructor(
     private val all: List<ConversationPreview>,
     private val categories: Map<String, List<ConversationPreview>>,
     private val threads: Map<String, List<Entry>>,
-    val taxonomy: CategoryTaxonomy
+    val taxonomy: CategoryTaxonomy,
+    private val classificationConfig: ClassificationConfig,
+    private val contactsByNumber: Map<String, DeviceContact>
 ) {
     private val latestInboxPreview = all.associateBy(ConversationPreview::key)
+    private val categoryRowsByThread by lazy {
+        categories.flatMap { (category, rows) -> rows.map { category to it } }
+            .groupBy { it.second.key }
+    }
 
     fun containsThread(key: String): Boolean = threads.containsKey(key)
 
@@ -284,6 +290,14 @@ class ConversationIndex private constructor(
         var failed: Boolean = false
     }
 
+    private data class ClassificationConfig(
+        val categories: List<SmsCategory>,
+        val legacy: Map<String, String>,
+        val once: Map<String, CategoryMove>,
+        val rules: Map<String, String>,
+        val future: Map<String, List<com.example.domain.FutureCategoryMove>>
+    )
+
     companion object {
         suspend fun build(
             incoming: List<InboxMessageEntity>, outgoing: List<DeviceSmsMessage>,
@@ -298,6 +312,10 @@ class ConversationIndex private constructor(
             previous: ConversationIndex? = null
         ): ConversationIndex {
             val coroutine = currentCoroutineContext()
+            val config = ClassificationConfig(categories, legacyMoves, oneTimeMoves, rules, futureMoves)
+            val reuse = previous?.takeIf {
+                it.classificationConfig == config && it.taxonomy.snapshot == null && taxonomy.snapshot == null
+            }
             val byNumber = mutableMapOf<String, DeviceContact>()
             val contactOrder = compareBy<DeviceContact> { it.isStarred }.thenBy { it.photoUri != null }
             contacts.forEach { contact ->
@@ -340,10 +358,30 @@ class ConversationIndex private constructor(
             val keywordMatchers = matchers.filterValues { it.hasKeywords }
             val exactMatches = mutableMapOf<String, List<String>>()
             val all = ArrayList<ConversationPreview>(threads.size)
+            val indexedThreads = linkedMapOf<String, List<Entry>>()
             threads.forEach { (key, entries) ->
                 coroutine.ensureActive()
-                val recent = entries.maxBy { it.time }
                 val contact = byNumber[key]
+                val previousThread = reuse?.threads?.get(key)
+                // Reuse the entire projection for unchanged conversations, including category rows.
+                // Entry equality covers sender/body/time/read/spam and per-message assignments;
+                // SIM and failure flags live outside the data-class constructor.
+                if (reuse != null && previousThread != null && reuse.contactsByNumber[key] == contact &&
+                    previousThread.size == entries.size && entries.indices.all { i ->
+                        coroutine.ensureActive()
+                        val old = previousThread[i]
+                        val new = entries[i]
+                        old == new && old.simId == new.simId && old.failed == new.failed
+                    }) {
+                    indexedThreads[key] = previousThread
+                    reuse.latestInboxPreview[key]?.let(all::add)
+                    reuse.categoryRowsByThread[key].orEmpty().forEach { (id, row) ->
+                        results.getOrPut(id, ::mutableListOf).add(row)
+                    }
+                    return@forEach
+                }
+                indexedThreads[key] = entries
+                val recent = entries.maxBy { it.time }
                 val name = contact?.displayName ?: entries.firstOrNull { it.name.isNotBlank() && it.name != it.address }?.name
                     ?: recent.address.ifBlank { "Unknown sender" }
                 val unreadCount = entries.count { it.unread && !it.spam }
@@ -357,6 +395,9 @@ class ConversationIndex private constructor(
                 // No persisted SMS cache; changed bodies and external taxonomy are recomputed.
                 val previousIntents = previous?.takeIf { it.taxonomy.snapshot == null && taxonomy.snapshot == null }
                     ?.threads?.get(key)?.filterNot { it.spam }?.associateBy { it.body }
+                // Only classification inputs matter; unread/SIM/delivery changes still refresh projection.
+                // Key includes per-message overrides and rule category, so changes cannot reuse stale labels.
+                val previousLabels = reuse?.threads?.get(key)?.associateBy { it.copy(unread = false) }
                 val matches = mutableMapOf<String, Entry>()
                 val counts = mutableMapOf<String, Int>()
                 entries.forEach entryLoop@{ entry ->
@@ -364,6 +405,16 @@ class ConversationIndex private constructor(
                     val matched = mutableSetOf<String>()
                     if (entry.spam) {
                         if ((matches["spam"]?.time ?: Long.MIN_VALUE) < entry.time) matches["spam"] = entry
+                        return@entryLoop
+                    }
+                    val cachedLabels = previousLabels?.get(entry.copy(unread = false))
+                    if (cachedLabels != null) {
+                        entry.classifiedAs = cachedLabels.classifiedAs
+                        entry.intent = cachedLabels.intent
+                        for (id in entry.classifiedAs) {
+                            if ((matches[id]?.time ?: Long.MIN_VALUE) < entry.time) matches[id] = entry
+                            if (entry.unread) counts[id] = (counts[id] ?: 0) + 1
+                        }
                         return@entryLoop
                     }
                     val move = oneTimeMoves[key]?.takeIf { entry.time <= it.beforeOrAt }?.category
@@ -411,8 +462,8 @@ class ConversationIndex private constructor(
             return ConversationIndex(
                 all.sortedByDescending { it.time },
                 results.mapValues { (_, rows) -> rows.sortedByDescending { it.time } },
-                threads,
-                taxonomy
+                indexedThreads,
+                taxonomy, config, byNumber
             )
         }
     }

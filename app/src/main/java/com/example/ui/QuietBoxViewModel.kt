@@ -162,7 +162,7 @@ class QuietBoxViewModel(
     // Contacts Cleaner State
     private val _allContacts = MutableStateFlow<List<DeviceContact>>(emptyList())
     internal val moved = MovedConversations(application)
-    private val movedKeys = moved.changes.map { it.numberKeys() }
+    internal val movedKeys = moved.changes.map { it.numberKeys() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, moved.contacts().numberKeys())
     val visiblePendingDeletes = combine(pendingDeletes, movedKeys) { rows, keys ->
         rows.filterNot { DeviceSms.numberKey(it.address) in keys }
@@ -477,6 +477,8 @@ class QuietBoxViewModel(
     val conversationLoading = _conversationLoading.asStateFlow()
     private val _initialSmsBody = MutableStateFlow("")
     val initialSmsBody = _initialSmsBody.asStateFlow()
+    private val _latestOutgoing = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
+    private val _outgoingLoaded = MutableStateFlow(false)
     private val _outgoing = MutableStateFlow<List<DeviceSmsMessage>>(emptyList())
     val outgoing = combine(_outgoing, movedKeys) { messages, keys ->
         if (keys.isEmpty()) messages else messages.filterNot { DeviceSms.numberKey(it.address) in keys }
@@ -529,6 +531,14 @@ class QuietBoxViewModel(
                 needsFullSmsRefresh = false
                 pendingSmsChanges.clear()
                 val affected = if (full || ids.isEmpty()) null else ids
+                if (affected == null && !_outgoingLoaded.value && DeviceSms.isDefault(getApplication<Application>()) && smsSyncRepository.hasReadSmsPermission()) {
+                    try {
+                        _latestOutgoing.value = smsSyncRepository.loadConversation(null, latestPerSender = true,
+                            excludedIds = smsDao.observePendingSms().first().mapTo(mutableSetOf()) { it.externalSmsId })
+                    } catch (_: SecurityException) {
+                        _smsPermissionVersion.value += 1
+                    }
+                }
                 if (refreshDeviceSms(affected)) {
                     loadOutgoing(affected)
                     if (affected == null) {
@@ -569,6 +579,9 @@ class QuietBoxViewModel(
             app.contentResolver.unregisterContentObserver(smsObserver)
             observingSms = false
             lastFullSmsRefresh = null
+            _outgoingLoaded.value = false
+            _latestOutgoing.value = emptyList()
+            _outgoing.value = emptyList()
         } else if (canObserve && (needsFullSmsRefresh || smsSnapshotExpired())) {
             onSmsProviderChanged()
         }
@@ -768,6 +781,11 @@ class QuietBoxViewModel(
             _outgoing.value = if (ids == null) messages else
                 (_outgoing.value.filterNot { it.id in ids } + messages)
                     .sortedWith(compareByDescending<DeviceSmsMessage> { it.dateMillis }.thenByDescending { it.id })
+            val hidden = smsDao.observePendingSms().first().mapTo(mutableSetOf()) { it.externalSmsId }
+            _latestOutgoing.value = withContext(Dispatchers.Default) {
+                _outgoing.value.filterNot { it.id in hidden }.distinctBy { DeviceSms.numberKey(it.address) }
+            }
+            _outgoingLoaded.value = true
         } catch (_: SecurityException) {
             _smsPermissionVersion.value += 1
         }
@@ -937,10 +955,18 @@ class QuietBoxViewModel(
         CategoryAssignments(it.categoryOverrides, it.categoryMoves, it.categorySenderRules, it.futureCategoryMoves, it.messageCategories)
     }.distinctUntilChanged()
 
+    val fastInbox = combine(smsDao.observeInboxSenderSummaries(), _latestOutgoing, deviceContacts, movedKeys, smsDao.observePendingSms()) {
+            incoming, outgoing, contacts, hidden, pending ->
+        InboxSummary.build(incoming, outgoing, contacts, hidden, pending.mapTo(mutableSetOf()) { it.externalSmsId })
+    }.combine(prefsRepo.organization) { rows, organization ->
+        rows.filterNot { it.key in organization.archived }
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private var lastCompletedIndex: ConversationIndex? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val conversationIndex = combine(visibleMessages, outgoing, deviceContacts, categories, pendingDeletes) {
+    val conversationIndex = combine(visibleMessages, outgoing, deviceContacts, categories, smsDao.observePendingSms()) {
             incoming, sent, contacts, filters, pending ->
         val hidden = pending.map { it.externalSmsId }.toSet()
         ConversationInputs(incoming, if (hidden.isEmpty()) sent else sent.filterNot { it.id in hidden }, contacts, filters)
@@ -948,8 +974,10 @@ class QuietBoxViewModel(
         .combine(incomingSubscriptionIds) { (inputs, assignments), subscriptions ->
             Triple(inputs, assignments, subscriptions)
         }
+        .combine(_outgoingLoaded) { inputs, loaded -> inputs.takeIf { loaded } }
         .distinctUntilChanged()
-        .mapLatest { (inputs, assignments, subscriptions) ->
+        .mapLatest { snapshot ->
+            val (inputs, assignments, subscriptions) = snapshot ?: return@mapLatest null
             val (incoming, sent, contacts, filters) = inputs
             val trace = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
             val cookie = System.identityHashCode(inputs)

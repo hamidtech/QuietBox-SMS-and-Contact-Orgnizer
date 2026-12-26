@@ -107,6 +107,8 @@ import com.example.ui.ConversationIndex
 import com.example.ui.ConversationPreview
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -151,7 +153,9 @@ fun ConversationsScreen(
     sort: com.example.data.local.InboxSort = com.example.data.local.InboxSort.LATEST,
     onLock: (() -> Unit)? = null,
     onOpenMoved: (() -> Unit)? = null,
-    onMoveToMoved: ((String) -> Unit)? = null
+    onMoveToMoved: ((String) -> Unit)? = null,
+    fastInbox: List<ConversationPreview> = emptyList(),
+    hiddenKeys: Set<String> = emptySet()
 ) {
     val role = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onPermissionResult() }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onPermissionResult() }
@@ -313,8 +317,43 @@ fun ConversationsScreen(
             }
         }
     }
-    val previews = if (index == null) null else results?.takeIf { it.filter == request }?.rows
-    androidx.activity.compose.ReportDrawnWhen { previews != null || !canRead }
+    val authoritative = if (index == null) null else results?.takeIf { it.filter == request }?.rows
+    val earlyRows by produceState<List<ConversationPreview>?>(null, fastInbox, request, organization, sort, locale) {
+        value = if (request != CategoryFilter(searchMatch = request.searchMatch) || fastInbox.isEmpty()) null
+        else withContext(Dispatchers.Default) {
+            val pins = compareByDescending<ConversationPreview> { it.key in organization.pinned }
+            val order = when (sort) {
+                com.example.data.local.InboxSort.LATEST -> pins.thenByDescending { it.time }
+                com.example.data.local.InboxSort.NAME -> pins.thenBy { it.name.lowercase(locale) }.thenByDescending { it.time }
+                com.example.data.local.InboxSort.UNREAD -> pins.thenByDescending { it.unreadCount }.thenByDescending { it.time }
+            }
+            fastInbox.filterNot { it.key in organization.archived }.sortedWith(order)
+        }
+    }
+    val previews = remember(authoritative, earlyRows, request, hiddenKeys, organization.archived, canRead) {
+        if (!canRead) null else (authoritative ?: earlyRows.takeIf {
+            request == CategoryFilter(searchMatch = request.searchMatch)
+        })?.filterNot { it.key in hiddenKeys || (authoritative == null && it.key in organization.archived) }
+    }
+    val ready = authoritative != null
+    // First usable list and full-history readiness are intentionally distinct.
+    var firstRowsTraced by remember { mutableStateOf(false) }
+    LaunchedEffect(previews?.isNotEmpty()) {
+        if (!firstRowsTraced && previews?.isNotEmpty() == true) {
+            withFrameNanos { _ ->
+                android.os.Trace.beginSection("QuietBox Inbox first rows")
+                android.os.Trace.endSection()
+            }
+            firstRowsTraced = true
+        }
+    }
+    androidx.activity.compose.ReportDrawnWhen { ready || !canRead }
+    var pageSize by remember(request, sort) { mutableIntStateOf(50) }
+    LaunchedEffect(listState, previews?.size, pageSize) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }.collect { last ->
+            if (last >= pageSize - 10 && pageSize < (previews?.size ?: 0)) pageSize += 50
+        }
+    }
     LaunchedEffect(previews, selecting) {
         if (selecting && previews != null) {
             val visible = previews.filterNot { it.isSpam }.associateBy { it.key }
@@ -370,13 +409,15 @@ fun ConversationsScreen(
             }
         }
     }
-    LaunchedEffect(pendingPinnedConversation, results, unmatchedDrafts.size) {
+    LaunchedEffect(pendingPinnedConversation, results, unmatchedDrafts.size, hiddenKeys, request) {
         val pinnedKey = pendingPinnedConversation ?: return@LaunchedEffect
         val ranked = results ?: return@LaunchedEffect
         if (ranked.filter != request || pinnedKey !in ranked.pinned) return@LaunchedEffect
-        val position = ranked.rows.indexOfFirst { it.key == pinnedKey }
+        val position = previews.orEmpty().indexOfFirst { it.key == pinnedKey }
         if (position >= 0) {
+            if (position >= pageSize) pageSize = position + 50
             val itemIndex = unmatchedDrafts.size + position
+            snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > itemIndex }
             if (motionEnabled) listState.animateScrollToItem(itemIndex) else listState.scrollToItem(itemIndex)
         }
         pendingPinnedConversation = null
@@ -450,14 +491,14 @@ fun ConversationsScreen(
                 )
                 val selectable = previews.orEmpty().filterNot { it.isSpam }
                 IconButton(
-                    enabled = selectable.any { it.key !in selected },
+                    enabled = ready && selectable.any { it.key !in selected },
                     onClick = { selected = selectable.associateBy { it.key } }
                 ) {
                     Icon(Icons.Default.Checklist, stringResource(R.string.weekly_select_all))
                 }
                 Box {
                     var bulkMenu by remember { mutableStateOf(false) }
-                    IconButton(onClick = { bulkMenu = true }, enabled = selected.isNotEmpty()) {
+                    IconButton(onClick = { bulkMenu = true }, enabled = ready && selected.isNotEmpty()) {
                         Icon(Icons.Default.MoreVert, stringResource(R.string.audit_review_actions))
                     }
                     DropdownMenu(expanded = bulkMenu, onDismissRequest = { bulkMenu = false }) {
@@ -770,7 +811,7 @@ fun ConversationsScreen(
                         modifier = Modifier.combinedClickable(enabled = !selecting, onClick = { onOpenChat(address, false) })
                     )
                 }
-                items(previews, key = { it.key }) { preview ->
+                items(previews.take(pageSize), key = { it.key }) { preview ->
                     val spamView = preview.isSpam
                     val swipe = rememberUpdatedState<(InboxSwipe) -> Unit> { action ->
                         when (action) {
@@ -789,8 +830,8 @@ fun ConversationsScreen(
                     Box {
                     SwipeToDismissBox(
                         state = state,
-                        enableDismissFromStartToEnd = previews != null && !selecting && !spamView && startToEnd != InboxSwipe.OFF && (startToEnd != InboxSwipe.READ || preview.incomingSmsId != null),
-                        enableDismissFromEndToStart = previews != null && !selecting && !spamView && endToStart != InboxSwipe.OFF && (endToStart != InboxSwipe.READ || preview.incomingSmsId != null),
+                        enableDismissFromStartToEnd = ready && !selecting && !spamView && startToEnd != InboxSwipe.OFF && (startToEnd != InboxSwipe.READ || preview.incomingSmsId != null),
+                        enableDismissFromEndToStart = ready && !selecting && !spamView && endToStart != InboxSwipe.OFF && (endToStart != InboxSwipe.READ || preview.incomingSmsId != null),
                         backgroundContent = {
                             val leading = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
                             val action = if (leading) startToEnd else endToStart
@@ -822,7 +863,7 @@ fun ConversationsScreen(
                             }.combinedClickable(
                                 enabled = previews != null,
                                 onClick = { if (!selecting) onOpenChat(preview.address, spamView) },
-                                onLongClick = { if (!selecting) menuKey = preview.key },
+                                onLongClick = if (ready) ({ if (!selecting) menuKey = preview.key }) else null,
                                 onLongClickLabel = stringResource(R.string.audit_conversation_options)
                             )
                         )
