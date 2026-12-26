@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.2.0 development (unreleased)
+
+- Rank Inbox search matches by exact contact identity, partial identity, then message matches; retain pins in the ordinary Inbox.
+- Open the contact quick actions as a horizontal floating overlay and use a rounded, theme-colored multiple-number chooser without shifting the chat layout.
+- Display a reply indicator and the reply text in ordinary Inbox previews without changing the transmitted SMS.
+- Allow verification message previews by default for new notification policies; preserve prior saved privacy defaults, explicit hide-code settings, the authentication gate and redacted public notification.
+- Exclude Moved contacts from ordinary widget favorites and exclude their pending deletions from ordinary Trash and Cleanup.
+- Keep private-message filtering off the main dispatcher and avoid rebuilding the conversation index for equal inputs.
+- Show provisional default Inbox conversation previews from a read-only local sender summary and the latest outgoing SMS per sender while the full history index completes. Defer history-dependent actions, reuse compatible local classifications, and reveal more conversation rows near the end of the visible page.
+
+These are development-branch changes, not a release or physical-device acceptance result.
+
 ## 3.1.0 (32)
 
 - Add optional QuietBox PIN, biometric and recovery flows, manual locking, configurable background lock, and authenticated Moved conversations.

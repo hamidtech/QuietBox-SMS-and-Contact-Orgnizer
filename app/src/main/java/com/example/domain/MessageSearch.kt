@@ -64,6 +64,14 @@ class MessageSearch(query: String, private val mode: SearchMatch) {
         }.distinct()
     }
 
+    /** Exact identity outranks partial identity; regex retains its explicit matching semantics. */
+    fun identityRank(vararg identities: String): Int = when {
+        queryBlank -> 0
+        mode != SearchMatch.REGEX && identities.any { normalizedSearchText(it).trim() == needle } -> 2
+        identities.any(::matches) -> 1
+        else -> 0
+    }
+
     fun matches(text: String): Boolean {
         if (mode == SearchMatch.REGEX) return queryBlank || compiled?.matcher(text)?.find() == true
         if (needle.isEmpty()) return true

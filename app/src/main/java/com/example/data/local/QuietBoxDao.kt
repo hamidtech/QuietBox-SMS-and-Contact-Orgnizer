@@ -1,5 +1,6 @@
 package com.example.data.local
 
+import androidx.room.Embedded
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -9,11 +10,39 @@ import androidx.room.Transaction
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 
+/** Read-only Room projection; no second persisted copy of SMS bodies. */
+data class InboxSenderSummary(
+    @Embedded val message: InboxMessageEntity,
+    val unreadCount: Int
+)
+
 @Dao
 interface QuietBoxDao {
 
     @Query("SELECT * FROM inbox_messages WHERE isArchived = 0 AND externalSmsId IS NOT NULL AND externalSmsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions) ORDER BY receivedAtMillis DESC")
     fun observeActiveMessages(): Flow<List<InboxMessageEntity>>
+
+    @Query("""
+        WITH eligible AS (
+            SELECT id, senderHandle, receivedAtMillis, isRead FROM inbox_messages
+            WHERE isArchived = 0 AND externalSmsId IS NOT NULL
+              AND externalSmsId NOT IN (SELECT externalSmsId FROM pending_sms_deletions)
+              AND (priority != 'SPAM' OR filterReason IN
+                  ('Classified by the offline Persian spam model', 'Spam candidate from notification'))
+        ), grouped AS (
+            SELECT senderHandle, MAX(receivedAtMillis) AS latest,
+                   SUM(CASE WHEN isRead = 0 THEN 1 ELSE 0 END) AS unreadCount
+            FROM eligible GROUP BY senderHandle
+        ), chosen AS (
+            SELECT e.senderHandle, MIN(e.id) AS id FROM eligible e
+            JOIN grouped g ON g.senderHandle = e.senderHandle AND g.latest = e.receivedAtMillis
+            GROUP BY e.senderHandle
+        )
+        SELECT m.*, g.unreadCount FROM inbox_messages m
+        JOIN chosen c ON c.id = m.id JOIN grouped g ON g.senderHandle = c.senderHandle
+        ORDER BY m.receivedAtMillis DESC, m.id ASC
+    """)
+    fun observeInboxSenderSummaries(): Flow<List<InboxSenderSummary>>
 
     @Query("SELECT * FROM inbox_messages WHERE externalSmsId IS NOT NULL ORDER BY receivedAtMillis DESC")
     fun observeAllMessages(): Flow<List<InboxMessageEntity>>

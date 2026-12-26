@@ -292,6 +292,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
     val systemMotion = rememberQuietBoxMotionEnabled()
 
     val pendingDeletes by viewModel.pendingDeletes.collectAsStateWithLifecycle()
+    val visiblePendingDeletes by viewModel.visiblePendingDeletes.collectAsStateWithLifecycle()
     val deleteNotice by viewModel.deleteNotice.collectAsStateWithLifecycle()
     val hiddenSmsIds = remember(pendingDeletes) { pendingDeletes.map { it.externalSmsId }.toSet() }
     val smsAccess by viewModel.smsAccess.collectAsStateWithLifecycle()
@@ -511,12 +512,16 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                     ) {
                         composable<InboxRoute> {
                             val conversationIndex by viewModel.conversationIndex.collectAsStateWithLifecycle()
+                            val fastInbox by viewModel.fastInbox.collectAsStateWithLifecycle()
+                            val hiddenKeys by viewModel.movedKeys.collectAsStateWithLifecycle()
                             val minute by viewModel.inboxClock.collectAsStateWithLifecycle()
                             val drafts by viewModel.inboxDrafts.collectAsStateWithLifecycle()
                             val contactsGranted by viewModel.contactsAccess.collectAsStateWithLifecycle()
                             val categoryNavigation by viewModel.categoryNavigation.collectAsStateWithLifecycle()
                             ConversationsScreen(
                                 index = conversationIndex,
+                                fastInbox = fastInbox,
+                                hiddenKeys = hiddenKeys,
                                 minute = minute,
                                 unreadAtLaunch = (startupPrefs?.home ?: prefs.home) == HomePage.UNREAD,
                                 categoryAtLaunch = (startupPrefs ?: prefs).takeIf { it.home == HomePage.CATEGORY }?.let { it.homeCategory ?: categories.firstOrNull()?.id },
@@ -758,7 +763,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                     }
                                     SettingsSection.TRASH -> {
                                         val clock by viewModel.clock.collectAsStateWithLifecycle()
-                                        TrashSettings(pendingDeletes, clock, viewModel::undoDelete,
+                                        TrashSettings(visiblePendingDeletes, clock, viewModel::undoDelete,
                                             viewModel::oldCodes, viewModel::trashOldCodes)
                                     }
                                     SettingsSection.APPEARANCE -> AppearanceSettings(
@@ -880,7 +885,7 @@ fun QuietBoxAppShell(viewModel: QuietBoxViewModel) {
                                 onBuildExportJson = viewModel::buildBlocklistJsonExport,
                                 onExportJsonToUri = viewModel::writeJsonToUri,
                                 onOpenSmartRules = { navController.navigate(FiltersRoute) },
-                                pending = pendingDeletes,
+                                pending = visiblePendingDeletes,
                                 now = clock,
                                 onUndo = viewModel::undoDelete,
                                 onReviewSpam = {

@@ -213,7 +213,8 @@ class ExampleRobolectricTest {
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, legacy.importance)
         assertEquals(false, legacy.shouldVibrate())
         assertEquals(LocalNotificationHelper.SmsAlertSettings(true, false, false), helper.smsAlertSettings())
-        helper.showIncomingSms(51, "BANK", "BANK", "رمز پویا: ١٢٣٤٥٦", 1234)
+        helper.showIncomingSms(51, "BANK", "BANK", "رمز پویا: ١٢٣٤٥٦", 1234,
+            presentation = com.example.domain.SmsNotificationPresentation(hideVerificationCodes = true))
         val notice = manager.activeNotifications.single().notification
         assertEquals(listOf("Read", "Delete", "Copy code"), notice.actions.map { it.title.toString() })
         assertSmsPresentation(notice, "BANK", listOf("Verification code"))
@@ -245,6 +246,25 @@ class ExampleRobolectricTest {
         helper.cancelIncomingSms(52)
         val remaining = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
         assertEquals("New SMS", remaining.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+    }
+
+    @Test
+    fun `OTP preview shows actual message unless explicitly hidden`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val helper = LocalNotificationHelper(app)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val body = "004321 is your verification code"
+        try {
+            helper.showIncomingSms(71, "Example", "15551234567", body, 100, urgent = true)
+            val visible = manager.activeNotifications.single().notification
+            assertSmsPresentation(visible, "Example", listOf(body))
+            manager.cancelAll()
+            helper.showIncomingSms(72, "Example", "15551234567", body, 110, urgent = true,
+                presentation = com.example.domain.SmsNotificationPresentation(hideVerificationCodes = true))
+            val hidden = manager.activeNotifications.single().notification
+            assertTrue(hidden.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.contains("004321") != true)
+        } finally { manager.cancelAll() }
     }
 
     @Test

@@ -27,6 +27,67 @@ class CategoryConversationIndexTest {
     )
 
     @Test
+    fun contactIdentityRanksBeforePinnedMessageHits() = runBlocking {
+        val taxonomy = taxonomy(fixtureNodes) { CategoryClassification(rulesetVersion = "fixture") }
+        val rows = listOf(
+            message(1, "Alice", "Exact sender", 1),
+            message(2, "AliceWork", "Partial sender", 2),
+            message(3, "Bob", "Alice", 3)
+        )
+        val organization = ConversationOrganization(pinned = setOf("bob"))
+        val index = ConversationIndex.build(rows, emptyList(), emptyList(), emptyList(), taxonomy = taxonomy)
+        val query = CategoryFilter(query = "Alice", searchScope = CategorySearchScope.ALL_MESSAGES)
+        assertEquals(listOf("Alice", "AliceWork", "Bob"), index.filterPreviews(query, taxonomy.hierarchy, organization).map { it.address })
+        assertEquals("Bob", index.filterPreviews(CategoryFilter(), taxonomy.hierarchy, organization).first().address)
+    }
+
+    @Test
+    fun warmIndexReusesIntentWithoutStaleChangedBody() = runBlocking {
+        val rows = listOf(message(1, "Sender", "Your balance is 500", 1))
+        val cold = ConversationIndex.build(rows, emptyList(), emptyList(), emptyList())
+        val changed = rows.map { it.copy(body = "Special offer today") }
+        val warm = ConversationIndex.build(changed, emptyList(), emptyList(), emptyList(), previous = cold)
+        val fresh = ConversationIndex.build(changed, emptyList(), emptyList(), emptyList())
+        val filter = CategoryFilter(messageIntent = "promotion")
+        assertEquals(fresh.filterPreviews(filter, fresh.taxonomy.hierarchy, ConversationOrganization()),
+            warm.filterPreviews(filter, warm.taxonomy.hierarchy, ConversationOrganization()))
+        assertEquals(1, warm.filterPreviews(filter, warm.taxonomy.hierarchy, ConversationOrganization()).size)
+    }
+
+    @Test
+    fun unchangedThreadReusesProjectionAndChangedThreadMatchesFreshIndex() = runBlocking {
+        val category = com.example.domain.SmsCategory("fixture", "Fixture", com.example.domain.CategoryColor.BLUE,
+            keywords = listOf("invoice"))
+        val messages = listOf(message(1, "Alpha", "invoice", 1), message(2, "Beta", "invoice", 2))
+        val first = ConversationIndex.build(messages, emptyList(), emptyList(), listOf(category))
+        val changed = messages.map { if (it.sender == "Beta") it.copy(isRead = true) else it }
+        val warm = ConversationIndex.build(changed, emptyList(), emptyList(), listOf(category), previous = first)
+        val fresh = ConversationIndex.build(changed, emptyList(), emptyList(), listOf(category))
+        assertEquals(fresh.previews(null), warm.previews(null))
+        assertEquals(fresh.previews("fixture"), warm.previews("fixture"))
+        org.junit.Assert.assertSame(first.previews(null).last(), warm.previews(null).last())
+        val newCategory = category.copy(keywords = listOf("unmatched"))
+        val changedRule = ConversationIndex.build(changed, emptyList(), emptyList(), listOf(newCategory), previous = warm)
+        assertTrue(changedRule.previews("fixture").isEmpty())
+        assertTrue(warm.previews("fixture").isNotEmpty())
+    }
+
+    @Test
+    fun fastSummaryMergesAliasesAndKeepsLatestSentWithoutLeakingMovedOrPending() {
+        val a = message(1, "Fixture", "older", 1)
+        val b = message(2, "FIXTURE", "newer", 2)
+        val hidden = message(3, "Hidden", "private", 4)
+        val pending = message(4, "Pending", "deleted", 5)
+        val outgoing = com.example.data.sms.DeviceSmsMessage(5, "reply", 3, 2, "fixture", true)
+        val summaries = listOf(a, b, hidden, pending).map { com.example.data.local.InboxSenderSummary(it, 1) }
+        val row = com.example.ui.InboxSummary.build(summaries, listOf(outgoing), emptyList(),
+            setOf("hidden"), setOf(4L)).single()
+        assertEquals("reply", row.body)
+        assertEquals(2, row.unreadCount)
+        assertEquals(2L, row.incomingSmsId ?: -1L)
+    }
+
+    @Test
     fun composesHierarchyWithHistoricalSearchAndConversationFlags() = runBlocking {
         val taxonomy = taxonomy(fixtureNodes) { input ->
             val categories = if (input.body == "first invoice") setOf("one", "two") else setOf("one")
@@ -68,8 +129,10 @@ class CategoryConversationIndexTest {
 
         val globally = index.filterPreviews(CategoryFilter(categoryId = "two", query = "invoice",
             searchScope = CategorySearchScope.ALL_MESSAGES), taxonomy.hierarchy, organization)
-        assertEquals(listOf("fixturealpha", "fixturegamma", "fixturebeta"), globally.map { it.key })
-        assertTrue(globally[1].isSpam)
+        // All three are message-body hits; search no longer prioritizes pinned threads.
+        assertEquals(listOf("fixturegamma", "fixturebeta", "fixturealpha"), globally.map { it.key })
+        assertTrue(globally[0].isSpam)
+        assertTrue(organization.pinned.contains("fixturealpha"))
         val spamOnly = index.filterPreviews(CategoryFilter(categoryId = "spam"),
             taxonomy.hierarchy, organization)
         assertEquals(listOf("fixturegamma"), spamOnly.map { it.key })

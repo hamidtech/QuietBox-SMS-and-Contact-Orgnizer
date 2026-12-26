@@ -47,6 +47,9 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material.icons.outlined.StarBorder
 import com.example.ui.screens.dialNumber
 import com.example.ui.screens.ChatNotificationScope
@@ -610,16 +613,37 @@ fun SmsComposer(
                             textDirection = contactTextDirection(contact?.displayName.orEmpty())),
                         modifier = if (initialRecipient.isNotBlank()) Modifier.fillMaxWidth()
                             .heightIn(min = 48.dp).wrapContentHeight().combinedClickable(
-                                onClick = { headerActions = !headerActions },
+                                onClick = { chooseCopyNumber = false; headerActions = !headerActions },
                                 onLongClickLabel = stringResource(if (contactNumbers.size > 1) R.string.qb_number else R.string.qb_header_copy),
-                                onLongClick = ::copyHeaderNumber
+                                onLongClick = { headerActions = false; copyHeaderNumber() }
                             ) else Modifier
                     )
-                    DropdownMenu(
-                        expanded = chooseCopyNumber,
-                        onDismissRequest = { chooseCopyNumber = false },
-                        modifier = Modifier.widthIn(min = 248.dp, max = 360.dp)
-                    ) {
+                    if (headerActions) HeaderFloatingMenu(onDismiss = { headerActions = false }) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            HeaderQuickAction(R.string.qb_header_copy, Icons.Outlined.ContentCopy,
+                                enabled = contactNumbers.isNotEmpty()) {
+                                headerActions = false
+                                copyHeaderNumber()
+                            }
+                            if (!readOnly && onCategorizeSender != null) {
+                                HeaderQuickAction(R.string.qb_header_category, Icons.Outlined.Category) {
+                                    headerActions = false
+                                    onCategorizeSender(recipient)
+                                }
+                            }
+                            if (!readOnly && latestIncoming != null) {
+                                HeaderQuickAction(R.string.qb_header_spam, Icons.Outlined.Report) {
+                                    headerActions = false
+                                    context.startActivity(SpamCandidateActivity.intent(context, latestIncoming.id,
+                                        receivedAt = latestIncoming.dateMillis, fromNotification = false))
+                                }
+                            }
+                        }
+                    }
+                    if (chooseCopyNumber) HeaderFloatingMenu(onDismiss = { chooseCopyNumber = false }) {
+                        Column(Modifier.widthIn(min = 248.dp, max = 360.dp)
+                            .heightIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
                         contactNumbers.forEach { number ->
                             val display = androidx.core.text.BidiFormatter.getInstance().unicodeWrap(number) ?: number
                             Row(
@@ -656,30 +680,12 @@ fun SmsComposer(
                                 }
                             }
                         }
+                        }
                     }
                 }
                 if (initialRecipient.isNotBlank()) {
                     IconButton(onClick = { addressDetails = true }) {
                         Icon(Icons.Default.MoreVert, stringResource(R.string.qb_header_more))
-                    }
-                }
-            }
-            if (headerActions && initialRecipient.isNotBlank() && !selecting) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-                    TextButton(onClick = ::copyHeaderNumber, enabled = contactNumbers.isNotEmpty()) {
-                        Text(stringResource(R.string.qb_header_copy))
-                    }
-                    if (!readOnly && onCategorizeSender != null) {
-                        TextButton(onClick = { headerActions = false; onCategorizeSender(recipient) }) {
-                            Text(stringResource(R.string.qb_header_category))
-                        }
-                    }
-                    if (!readOnly && latestIncoming != null) {
-                        TextButton(onClick = {
-                            headerActions = false
-                            context.startActivity(SpamCandidateActivity.intent(context, latestIncoming.id,
-                                receivedAt = latestIncoming.dateMillis, fromNotification = false))
-                        }) { Text(stringResource(R.string.qb_header_spam)) }
                     }
                 }
             }
@@ -1412,6 +1418,50 @@ fun scheduledSmsLabel(sms: ScheduledSms, date: String, time: String): String = w
     ScheduledSmsStatus.OVERDUE -> "Overdue · $date $time"
     ScheduledSmsStatus.UNKNOWN -> "Sending status unknown"
     ScheduledSmsStatus.REVIEW -> "Restored · review before scheduling"
+}
+
+/** A focusable overlay, so opening either menu never reflows the chat header. */
+@Composable
+private fun HeaderFloatingMenu(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.roundToPx() }
+    val position = remember(margin) {
+        object : androidx.compose.ui.window.PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: androidx.compose.ui.unit.IntRect,
+                windowSize: androidx.compose.ui.unit.IntSize,
+                layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+                popupContentSize: androidx.compose.ui.unit.IntSize
+            ): androidx.compose.ui.unit.IntOffset {
+                val maxX = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
+                val maxY = (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)
+                val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl)
+                    anchorBounds.right - popupContentSize.width else anchorBounds.left
+                val below = anchorBounds.bottom + margin
+                val y = if (below <= maxY) below else anchorBounds.top - popupContentSize.height - margin
+                return androidx.compose.ui.unit.IntOffset(x.coerceIn(margin, maxX), y.coerceIn(margin, maxY))
+            }
+        }
+    }
+    androidx.compose.ui.window.Popup(
+        popupPositionProvider = position, onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true)
+    ) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 3.dp, shadowElevation = 6.dp) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun HeaderQuickAction(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector,
+                              enabled: Boolean = true, action: () -> Unit) {
+    TextButton(onClick = action, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(label), maxLines = 1)
+    }
 }
 
 @Composable

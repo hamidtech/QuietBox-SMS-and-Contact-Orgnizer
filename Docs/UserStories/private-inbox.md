@@ -44,6 +44,10 @@ The approved backup design includes private SMS only through an explicit selecti
 
 Inbox and contact menus, Privacy & Security authentication, incoming notifications and local backup. Implementation and verification status are tracked in [#98](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/98). See the [regression baseline](../QA/Regression-Baseline.md#privacy-prototype-acceptance) for acceptance targets.
 
+## 3.2 privacy follow-up (#105)
+
+Ordinary widget setup filters out a favorite contact if any linked number is Moved. A selected hidden number is cleared, and saving it is not allowed. Ordinary Trash and Cleanup consume only visible pending records; the full deletion queue remains available internally for processing and visibility suppression. Test moving a favorite with two numbers, moving a contact after staging deletion, restoration, and that unrelated records remain available. Device verification is pending.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

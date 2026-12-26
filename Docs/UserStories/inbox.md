@@ -50,6 +50,12 @@ Inbox places date and time at the lower edge of each row. The context menu follo
 
 [Scoped selection, bulk restore, and Inbox timing](../UX/QuietBox-UI-Audit-Follow-up.md#android-and-sms-benchmark-follow-up).
 
+## 3.2 performance follow-up (#95)
+
+The development implementation avoids rebuilding the index for equal input snapshots and filters Moved messages off the main dispatcher. A read-only Room projection groups eligible incoming records by raw sender; QuietBox combines equivalent normalized numbers, the latest outgoing SMS per sender, contacts and privacy exclusions to show provisional previews in the ordinary unfiltered Inbox. The full index remains authoritative for category badges, search and history-dependent actions. No second SMS archive is persisted. The list renders an initial page of 50 conversations and extends near its boundary. The index can reuse unchanged local classification inputs; changed rules, overrides or external taxonomies must be recomputed.
+
+The first nonempty rows and complete index are separately instrumented. These changes have no measured speedup yet. Retest cold and warm first content, first interaction, and populated Inbox scrolling on an actual device using the [performance protocol](../Development/Android-Agent-Skills.md#inbox-performance-protocol-95). Verify equal results after complete indexing, equivalent sender-address variants, incoming/outgoing ordering, unread counts, pin behavior, new arrivals, staged deletion, Moved filtering, permission removal, and full-history actions. Test crossing page boundaries and confirm select-all still applies to its full eligible scope rather than just rendered rows. CI and device results must be logged independently.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

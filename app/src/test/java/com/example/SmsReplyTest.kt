@@ -7,6 +7,12 @@ import org.junit.Test
 
 class SmsReplyTest {
     @Test
+    fun inboxPreviewDisplaysReplyWithoutChangingTransport() {
+        assertEquals("↩ Thanks", SmsReply.inboxPreview("> Hello\nThanks"))
+        assertEquals("> ordinary message", SmsReply.inboxPreview("> ordinary message"))
+    }
+
+    @Test
     fun `single matching excerpt links to the original`() {
         val quote = requireNotNull(SmsReply.parse(SmsReply.prefix("آدرس  را\nمی‌فرستی؟") + "بله"))
         assertEquals("آدرس را", quote.excerpt)

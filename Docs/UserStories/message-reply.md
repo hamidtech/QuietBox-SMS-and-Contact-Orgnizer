@@ -35,6 +35,10 @@ The original may be missing, deleted or repeated in the conversation. Show the q
 - **Components** Conversation message actions, composer, SMS send and received message display.
 - **Test targets** Unambiguous match, duplicate bodies, deleted source, ordinary SMS rendering, both swipe directions and disabling swipe. See [acceptance scenarios](../QA/Preview-Acceptance.md).
 
+## 3.2 acceptance (B04 / #109)
+
+The ordinary Inbox preview recognizes a valid QuietBox reply and shows a reply arrow followed by its actual response text, rather than the transport quote prefix. Normal SMS remain unchanged. Verify a quoted reply and an ordinary message beginning with a greater-than sign; the sent SMS and in-chat quote stay unchanged. Device rendering and accessibility remain to be verified.
+
 ---
 
 <sub>Made with ❤️ Hamid</sub>

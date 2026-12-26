@@ -72,7 +72,20 @@ class QuickMessageWidgetSetup : ComponentActivity() {
                             emptyList()
                         }
                     }
-                    val favorites = remember(contacts) { contacts.filter { it.isStarred && it.phones.isNotEmpty() } }
+                    val moved = remember { com.example.data.privacy.MovedConversations(this@QuickMessageWidgetSetup) }
+                    val movedContacts by moved.changes.collectAsState(initial = moved.contacts())
+                    val hiddenKeys = remember(movedContacts) {
+                        movedContacts.flatMap { it.addresses }.mapTo(hashSetOf(), DeviceSms::numberKey)
+                    }
+                    val favorites = remember(contacts, hiddenKeys) {
+                        contacts.filter { it.isStarred && it.phones.isNotEmpty() &&
+                            it.phones.none { phone -> DeviceSms.numberKey(phone) in hiddenKeys } }
+                    }
+                    LaunchedEffect(hiddenKeys, number) {
+                        if (DeviceSms.numberKey(number) in hiddenKeys) {
+                            number = ""; name = ""; contactId = null
+                        }
+                    }
                     Surface(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -97,7 +110,7 @@ class QuickMessageWidgetSetup : ComponentActivity() {
                                 }
                             }
                             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            Button(enabled = !saving && DeviceSms.canSendTo(number), modifier = Modifier.fillMaxWidth(), onClick = {
+                            Button(enabled = !saving && DeviceSms.canSendTo(number) && DeviceSms.numberKey(number) !in hiddenKeys, modifier = Modifier.fillMaxWidth(), onClick = {
                                 val selected = number.trim()
                                 val label = name.trim()
                                 val favorite = contactId

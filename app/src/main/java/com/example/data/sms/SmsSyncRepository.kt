@@ -97,7 +97,7 @@ class SmsSyncRepository(private val context: Context) {
 
     suspend fun loadConversation(address: String?, alternateNumbers: List<String> = emptyList(),
         limit: Int = Int.MAX_VALUE, before: DeviceSmsMessage? = null, throughMessage: Long? = null,
-        onlyIds: Set<Long>? = null): List<DeviceSmsMessage> =
+        onlyIds: Set<Long>? = null, latestPerSender: Boolean = false, excludedIds: Set<Long> = emptySet()): List<DeviceSmsMessage> =
         withContext(Dispatchers.IO) {
         if (!DeviceSms.canRead(context)) return@withContext emptyList()
         val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS, Telephony.Sms.READ, Telephony.Sms.STATUS, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.DATE_SENT)
@@ -123,9 +123,12 @@ class SmsSyncRepository(private val context: Context) {
         )?.use { cursor ->
             buildList {
                 var reachedAnchor = anchor == null
+                val seenSenders = mutableSetOf<String>()
                 while ((size < limit || !reachedAnchor) && cursor.moveToNext()) {
                     val id = cursor.getLong(0)
                     if (id == anchor) reachedAnchor = true
+                    if (id in excludedIds) continue
+                    if (latestPerSender && !seenSenders.add(DeviceSms.numberKey(cursor.getString(4).orEmpty()))) continue
                     val type = cursor.getInt(3)
                     val date = cursor.getLong(2)
                     add(DeviceSmsMessage(

@@ -119,7 +119,7 @@ jobs:
             gradle :app:assembleDebugAndroidTest --stacktrace
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell cmd role add-role-holder --user 0 android.app.role.SMS com.aistudio.quietbox.mvtqrw
-            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true -Pandroid.testInstrumentationRunnerArguments.class=com.example.ContactNotificationReadProviderTest,com.example.ScheduledSmsUpgradeTest --stacktrace
+            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireSmsProviderFixture=true -Pandroid.testInstrumentationRunnerArguments.class=com.example.ContactNotificationReadProviderTest,com.example.ScheduledSmsUpgradeTest,com.example.InboxSummaryRoomTest --stacktrace
 
       - name: Verify the Android SMS role, receive, delete, and compose
         if: env.FULL_SUITE == 'true' && steps.kvm.outcome == 'success'

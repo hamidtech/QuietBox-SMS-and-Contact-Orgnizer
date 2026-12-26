@@ -9,6 +9,12 @@ sequenceDiagram
     participant VM as QuietBoxViewModel
     participant Validate as DeviceSms
     participant Store as UserPreferencesRepository
+    alt Tap chat title
+        User->>UI: Open horizontal floating quick actions
+        UI-->>User: Show eligible actions without layout reflow
+    else Hold chat title
+        User->>UI: Copy single number or open floating chooser
+    end
     User->>UI: Select exact contact number
     UI->>VM: Switch endpoint
     VM->>Validate: Normalize and check selected address

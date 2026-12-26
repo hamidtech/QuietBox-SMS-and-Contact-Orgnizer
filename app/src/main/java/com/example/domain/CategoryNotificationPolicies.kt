@@ -37,7 +37,9 @@ data class CategoryNotificationPolicies(
 @Serializable
 data class SmsNotificationPresentation(
     val senderOnLockScreen: Boolean = false,
-    val hideVerificationCodes: Boolean = true,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault
+    val hideVerificationCodes: Boolean = false,
     val bubbles: Boolean = false
 )
 

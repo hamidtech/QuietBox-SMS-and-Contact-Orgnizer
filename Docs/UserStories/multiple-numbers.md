@@ -40,9 +40,13 @@ The header pairs the avatar with the saved name, followed by the original operat
 
 ## Chat header
 
-Tap the chat title for Copy, Category and eligible Spam review. Long-press copies a verified single number. A contact with more than one number opens a floating chooser anchored to the header. Tap a number to copy it. Use Call to open the dialer, SMS to open the exact thread, or Contacts to view the linked device contact. Unavailable actions are disabled. The More sheet lists exact numbers, opens Android Contacts for edits and places conversation and sender alert settings behind separate actions. Category changes apply to the displayed sender and the chosen existing or future scope. Spam opens review for the latest incoming SMS from that exact sender.
+Tap the chat title for a horizontal floating Copy, Category and eligible Spam review menu. The overlay does not expand the header or move the conversation. Both title menus use the existing Material shape and tonal color roles; outside tap and Back dismiss them. Long-press copies a verified single number. A contact with more than one number opens a floating chooser anchored to the header. Tap a number to copy it. Use Call to open the dialer, SMS to open the exact thread, or Contacts to view the linked device contact. Unavailable actions are disabled. The More sheet lists exact numbers, opens Android Contacts for edits and places conversation and sender alert settings behind separate actions. Category changes apply to the displayed sender and the chosen existing or future scope. Spam opens review for the latest incoming SMS from that exact sender.
 
 [Recipient row selection and exact endpoints](../UX/QuietBox-UI-Audit-Follow-up.md#android-and-sms-benchmark-follow-up).
+
+## 3.2 acceptance (B03 / #86)
+
+Verify layout position before and after tap, menu dismissal, single and multiple-number copy, and exact Call/SMS/Contacts destinations. Check on-device with English and Persian, TalkBack, large fonts and narrow screens. The owner approved the native QuietBox design direction; the current development change still needs device verification.
 
 ---
 
