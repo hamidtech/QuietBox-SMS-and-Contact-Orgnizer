@@ -96,8 +96,10 @@ class CategoryConversationIndexTest {
 
         val globally = index.filterPreviews(CategoryFilter(categoryId = "two", query = "invoice",
             searchScope = CategorySearchScope.ALL_MESSAGES), taxonomy.hierarchy, organization)
-        assertEquals(listOf("fixturealpha", "fixturegamma", "fixturebeta"), globally.map { it.key })
-        assertTrue(globally[1].isSpam)
+        // All three are message-body hits; search no longer prioritizes pinned threads.
+        assertEquals(listOf("fixturegamma", "fixturebeta", "fixturealpha"), globally.map { it.key })
+        assertTrue(globally[0].isSpam)
+        assertTrue(organization.pinned.contains("fixturealpha"))
         val spamOnly = index.filterPreviews(CategoryFilter(categoryId = "spam"),
             taxonomy.hierarchy, organization)
         assertEquals(listOf("fixturegamma"), spamOnly.map { it.key })

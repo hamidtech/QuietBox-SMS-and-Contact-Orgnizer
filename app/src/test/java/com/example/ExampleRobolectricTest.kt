@@ -213,7 +213,8 @@ class ExampleRobolectricTest {
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, legacy.importance)
         assertEquals(false, legacy.shouldVibrate())
         assertEquals(LocalNotificationHelper.SmsAlertSettings(true, false, false), helper.smsAlertSettings())
-        helper.showIncomingSms(51, "BANK", "BANK", "رمز پویا: ١٢٣٤٥٦", 1234)
+        helper.showIncomingSms(51, "BANK", "BANK", "رمز پویا: ١٢٣٤٥٦", 1234,
+            presentation = com.example.domain.SmsNotificationPresentation(hideVerificationCodes = true))
         val notice = manager.activeNotifications.single().notification
         assertEquals(listOf("Read", "Delete", "Copy code"), notice.actions.map { it.title.toString() })
         assertSmsPresentation(notice, "BANK", listOf("Verification code"))
