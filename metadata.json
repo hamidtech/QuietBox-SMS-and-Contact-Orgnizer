@@ -1,6 +1,0 @@
-{
-  "name": "QuietBox",
-  "description": "An Android SMS and contacts organizer with on-device Persian spam detection, sender and keyword filters, scheduled SMS, contact cleanup, and local backups.",
-  "requestFramePermissions": [],
-  "majorCapabilities": []
-}

@@ -1,0 +1,55 @@
+Fossify Messages: 120 threads, 1774 messages · PASS
+QUIK: 120 threads, 1772 messages · PASS
+Signal: 120 threads, 1747 messages · PASS
+Element X: 120 threads, 1709 messages · PASS
+Delta Chat: 120 threads, 1771 messages · PASS
+Telegram X: 120 threads, 1754 messages · PASS
+SimpleX Chat: 120 threads, 1832 messages · PASS
+Session: 120 threads, 1712 messages · PASS
+FluffyChat: 120 threads, 1725 messages · PASS
+Mattermost: 120 threads, 1750 messages · PASS
+Expressive SMS: 120 threads, 1737 messages · PASS
+Unified Inbox: 120 threads, 1671 messages · PASS
+Community Hub: 120 threads, 1721 messages · PASS
+Offline Circles: 120 threads, 1707 messages · PASS
+Topic Flow: 120 threads, 1736 messages · PASS
+Total original messages: 26118
+Flow PASS Fossify Messages: 8 native destinations
+Flow PASS QUIK: 9 native destinations
+Flow PASS Signal: 14 native destinations
+Flow PASS Element X: 12 native destinations
+Flow PASS Delta Chat: 12 native destinations
+Flow PASS Telegram X: 13 native destinations
+Flow PASS SimpleX Chat: 11 native destinations
+Flow PASS Session: 11 native destinations
+Flow PASS FluffyChat: 14 native destinations
+Flow PASS Mattermost: 13 native destinations
+Flow PASS Expressive SMS: 11 native destinations
+Flow PASS Unified Inbox: 11 native destinations
+Flow PASS Community Hub: 13 native destinations
+Flow PASS Offline Circles: 12 native destinations
+Flow PASS Topic Flow: 12 native destinations
+Full-flow checks: 296 route renders; 79 state assertions.
+Audit messaging fossify: 13 screens + source link
+Audit messaging quik: 14 screens + source link
+Audit messaging signal: 19 screens + source link
+Audit messaging element: 21 screens + source link
+Audit messaging delta: 19 screens + source link
+Audit messaging telegramx: 21 screens + source link
+Audit messaging simplex: 18 screens + source link
+Audit messaging session: 18 screens + source link
+Audit messaging fluffy: 23 screens + source link
+Audit messaging mattermost: 20 screens + source link
+Audit messaging googlemsg: 18 screens + source link
+Audit messaging beeper: 16 screens + source link
+Audit messaging discord: 21 screens + source link
+Audit messaging briar: 18 screens + source link
+Audit messaging zulip: 20 screens + source link
+All 5 new messaging distinct features tested; manifest routes: 279
+Audit finance finart: 12 screens + source link
+Audit finance cashew: 12 screens + source link
+Audit finance actual: 12 screens + source link
+Audit finance mmex: 12 screens + source link
+Audit finance realbyte: 13 screens + source link
+Ledger {"registered":665,"review":14,"duplicate":7,"ignored":11}; 61 finance route renders; all source and state assertions PASS
+Extended finance state tests PASS: all filter dimensions, edit, reconciliation, rules, goal contribution, day selection, ignore, reset.

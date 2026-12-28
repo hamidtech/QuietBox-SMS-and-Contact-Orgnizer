@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#101419"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="assets/icons/icon-192.png"><link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<meta name="color-scheme" content="light dark"><title>QuietBox · Design Lab</title>
+<link rel="stylesheet" href="assets/styles-v4.css"><link rel="stylesheet" href="assets/flows-v4.css"><link rel="stylesheet" href="assets/studio-v4.2.css">
+</head>
+<body>
+<section class="qb-home" id="labHome">
+<header class="qb-home-header"><div class="lab-brand"><div class="lab-mark"><i></i><i></i><i></i></div><div><strong>QuietBox<span class="brand-dot">.</span></strong><small>DESIGN LAB · 04</small></div></div><button id="installApp" class="lab-button install-app" hidden>↓ Install app</button></header>
+<div class="qb-intro"><h1>Two ways to see<br>the same messages.</h1><p>Explore interactive messaging and financial experiences. Every financial record leads back to its original sample SMS.</p></div>
+<div class="qb-home-grid">
+<button class="qb-entry qb-entry-msg" data-qb-mode="messages"><div class="qb-entry-copy"><span class="qb-entry-icon">✉</span><h2>Messaging</h2><p>15 interaction and design studies</p><span class="qb-entry-cta">Explore messaging <span>↗</span></span></div><div class="qb-entry-visual msg-visual" aria-hidden="true"><div class="qb-mini-bar"><b>Messages</b><span>⌕</span></div><div class="qb-mini-row"><i style="background:#a9c8ee">A</i><div><b>Ava</b><small>See you tomorrow!</small></div><em>2</em></div><div class="qb-mini-row"><i style="background:#b9dfc9">B</i><div><b>Bank message</b><small>+ 3,400,000 IRR</small></div><em>↗</em></div><div class="qb-mini-row"><i style="background:#e8c6ed">M</i><div><b>Weekend plans</b><small>Sounds good.</small></div></div><div class="qb-mini-compose">＋</div></div></button>
+<button class="qb-entry qb-entry-fin" data-qb-mode="finance"><div class="qb-entry-copy"><span class="qb-entry-icon">◔</span><h2>Finance</h2><p>5 ways to understand bank SMS</p><span class="qb-entry-cta">Explore finance <span>↗</span></span></div><div class="qb-entry-visual fin-visual" aria-hidden="true" dir="rtl"><div class="qb-mini-bar"><b>نمای کلی</b><span>◐</span></div><div class="qb-mini-value"><small>جریان مالی</small><b>۱۲٬۸۴۰٬۰۰۰</b><small>تومان</small></div><div class="qb-mini-chart"><i style="--h:40%"></i><i style="--h:72%"></i><i style="--h:56%"></i><i style="--h:95%"></i><i style="--h:70%"></i><i style="--h:84%"></i></div><div class="qb-mini-row"><i style="background:#cce9d3">↗</i><div><b>کارت به کارت</b><small>مشاهده پیامک مرجع</small></div></div></div></button>
+</div><div class="qb-shared"><span class="qb-shared-icon">⇄</span><div><strong>One shared SMS source</strong><p id="qbSharedSummary">Sample SMS · transaction extraction · two-way navigation</p></div></div><footer class="qb-home-footer">Synthetic data only. No access to your device messages or banks. Independent UI studies.</footer>
+</section>
+<div class="workspace" id="messageWorkspace" hidden>
+<header class="lab-header"><div class="lab-brand"><div class="lab-mark"><i></i><i></i><i></i></div><div><strong>QuietBox<span class="brand-dot">.</span></strong><small>MESSAGING LAB · V4</small></div></div><div class="lab-head-right"><button class="lab-button" data-qb-mode="home">⌂ Home</button><button class="lab-button" data-qb-mode="finance">Finance ↗</button><button id="mobileInfo" class="lab-button mobile-info" aria-label="Open lab information">Info</button></div></header>
+<main class="lab-main">
+<aside class="lab-side left"><div class="eyebrow">DESIGN REFERENCES</div><h1>15 ways to<br>message.</h1><p class="lab-copy">Explore fifteen independent messaging design studies, from SMS to communities and offline chat.</p><div id="referenceNav"></div><div class="side-footer"><span class="mini-dot"></span> Independent reference studies · 2026<br><span class="muted">No real messages or account access.</span></div></aside>
+<section class="device-stage" aria-label="Interactive Android device"><div class="stage-top"><label class="mobile-select"><span class="sr-only">Choose a design</span><select id="variantSelect" aria-label="Choose messaging design">
+<option value="0">Fossify Messages</option><option value="1">QUIK</option><option value="2">Signal</option><option value="3">Element X</option><option value="4">Delta Chat</option><option value="5">Telegram X</option><option value="6">SimpleX Chat</option><option value="7">Session</option><option value="8">FluffyChat</option><option value="9">Mattermost</option><option value="10">Expressive SMS</option><option value="11">Unified Inbox</option><option value="12">Community Hub</option><option value="13">Offline Circles</option><option value="14">Topic Flow</option></select></label><div class="stage-label"><span class="stage-name" id="stageName">Fossify Messages</span><span id="stageType" class="stage-type">SMS / MMS</span></div><button id="toggleTheme" class="lab-button" title="Switch light/dark theme">◐ <span>Theme</span></button></div>
+<div class="device-shell"><div class="device-camera"></div><div id="stage" class="device-app"></div></div><div class="stage-foot"><span>Android viewport · responsive</span><button class="text-button" id="fullScreen">⛶ Focus mode</button></div>
+</section>
+<aside class="lab-side right"><div class="eyebrow">INTERACTION EXPLORER</div><div id="details"></div><div class="panel-divider"></div><h3>Explore app screens</h3><div id="flowNav" class="fx-lab-pages"></div><div class="panel-divider"></div><h3>Try QuietBox scenarios</h3><div id="scenarioNav"></div><p class="small-note">Hold a contact or message for actions. Swipe a conversation sideways to try archive or read. Right-click works on desktop.</p><div class="panel-divider"></div><div class="lab-controls"><button class="lab-button" data-lab="rtl">EN / FA · direction</button><button class="lab-button" data-lab="reset">↻ Reset this app</button></div><div id="metrics"></div><div class="small-note">Independent private-chat data per app; shared bank SMS evidence across both labs. Browser-only storage. QuietBox-specific experiments are marked in the menu. These are independent design studies, not actual APKs or exact replicas.</div></aside>
+</main>
+</div>
+<nav id="messagePicker" hidden class="proto-picker" aria-label="Prototype variants">
+  <span class="proto-picker-highlight" aria-hidden="true"></span>
+  <button class="proto-picker-item" data-active aria-current="true">Fossify</button>
+  <button class="proto-picker-item">QUIK</button>
+  <button class="proto-picker-item">Signal</button>
+  <button class="proto-picker-item">Element X</button>
+  <button class="proto-picker-item">Delta</button>
+  <button class="proto-picker-item">Telegram X</button><button class="proto-picker-item">SimpleX</button><button class="proto-picker-item">Session</button><button class="proto-picker-item">FluffyChat</button><button class="proto-picker-item">Mattermost</button>
+<button class="proto-picker-item">Expressive</button><button class="proto-picker-item">Unified</button><button class="proto-picker-item">Community</button><button class="proto-picker-item">Offline</button><button class="proto-picker-item">Topics</button>
+  <span class="proto-picker-divider" aria-hidden="true"></span>
+  <button class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">↻</button>
+</nav>
+<div class="workspace finance-workspace" id="financeWorkspace" hidden><header class="lab-header"><div class="lab-brand"><div class="lab-mark"><i></i><i></i><i></i></div><div><strong>QuietBox<span class="brand-dot">.</span></strong><small>FINANCE LAB · V4</small></div></div><div class="lab-head-right"><button class="lab-button" data-qb-mode="home">⌂ Home</button><button class="lab-button" data-qb-mode="messages">Messages ↗</button><button id="finMobileInfo" class="lab-button mobile-info">Info</button></div></header>
+<main class="lab-main"><aside class="lab-side left"><div class="eyebrow">FINANCIAL DESIGN REFERENCES</div><h1>Five financial<br>perspectives.</h1><p class="lab-copy">Compare five different ways to turn SMS into a ledger, a budget, a calendar, or a financial overview.</p><div id="finReferenceNav"></div><p class="small-note">Every study shares the same source SMS, classification and corrections.</p></aside>
+<section class="device-stage"><div class="stage-top"><label class="mobile-select"><span class="sr-only">Choose a finance design</span><select id="finVariantSelect"><option value="0">SMS Intelligence</option><option value="1">Tonal Budget</option><option value="2">Envelope Ledger</option><option value="3">Account Ledger</option><option value="4">Calendar Ledger</option></select></label><div class="stage-label"><span class="stage-name" id="finName"></span><span id="finType" class="stage-type"></span></div><button id="finTheme" class="lab-button">◐ <span>Theme</span></button></div><div class="device-shell"><div class="device-camera"></div><div id="finStage" class="device-app fin-device"></div></div><div class="stage-foot"><span>Persian calendar · IRR / toman</span><button class="text-button" id="finFocus">⛶ Focus mode</button></div></section>
+<aside class="lab-side right"><div class="eyebrow">INTERACTION EXPLORER</div><div id="finDetails"></div><div class="panel-divider"></div><h3>Explore screens</h3><div id="finRoutes"></div><div class="panel-divider"></div><div id="finMetrics"></div><p class="small-note">Open a transaction and tap its source SMS. In the messaging lab, open the financial record from that exact message. Changes to shared classifications are reflected in all finance studies.</p></aside></main></div>
+<script src="assets/ledger-v4.1.js"></script>
+<script src="assets/messaging-extra-v4.js"></script>
+<script src="assets/flows-v4.js"></script>
+<script src="assets/app-v4.1.js"></script>
+<script src="assets/finance-v4.1.js"></script>
+<script src="assets/hub-v4.1.js"></script>
+<script src="assets/pwa-v4.js"></script>
+</body></html>
