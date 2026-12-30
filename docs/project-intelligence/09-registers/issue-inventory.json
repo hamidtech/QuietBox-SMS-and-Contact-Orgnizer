@@ -1,0 +1,1465 @@
+[
+  {
+    "issue_number": 10,
+    "title": "Next release: remove duplicate sender from SMS notification preview",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-04T09:36:37Z",
+    "updated_at": "2026-12-06T09:48:08Z",
+    "closed_at": "2026-12-06T09:48:08Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/10",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 14,
+    "title": "Remove the in-app QA checklist from Settings",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:10Z",
+    "updated_at": "2026-12-14T06:00:01Z",
+    "closed_at": "2026-12-14T06:00:01Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/14",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 15,
+    "title": "Approve the new Category Explorer and category inbox on device",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:14Z",
+    "updated_at": "2026-12-06T09:48:05Z",
+    "closed_at": "2026-12-06T09:48:05Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/15",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 16,
+    "title": "Validate the signed 2.9 upgrade and device-only regressions",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:15Z",
+    "updated_at": "2026-12-06T09:48:06Z",
+    "closed_at": "2026-12-06T09:48:06Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/16",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 17,
+    "title": "Verify Catalog v3 Refresh and Apply on an existing QuietBox installation",
+    "state": "closed",
+    "reason": "duplicate",
+    "created_at": "2026-12-06T09:01:16Z",
+    "updated_at": "2026-12-14T05:59:59Z",
+    "closed_at": "2026-12-14T05:59:58Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/17",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 18,
+    "title": "Evaluate Rule Intelligence and the Persian spam model on independent labeled data",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:16Z",
+    "updated_at": "2026-12-14T06:17:34Z",
+    "closed_at": "2026-12-14T06:17:34Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/18",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 19,
+    "title": "Finish the Settings UX audit across all destinations",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:17Z",
+    "updated_at": "2026-12-06T09:48:07Z",
+    "closed_at": "2026-12-06T09:48:07Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/19",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 20,
+    "title": "Integrate the approved QuietBox 2.9 preview",
+    "state": "closed",
+    "reason": "not_planned",
+    "created_at": "2026-12-06T09:01:18Z",
+    "updated_at": "2026-12-06T09:48:13Z",
+    "closed_at": "2026-12-06T09:48:13Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/20",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 21,
+    "title": "[3.0 P07][P2] Expand Welcome and the interactive tutorial into a practice sandbox",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-06T09:01:18Z",
+    "updated_at": "2026-12-13T05:59:02Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/21",
+    "triage": {
+      "status_en": "Scope/acceptance",
+      "status_fa": "دامنه و پذیرش",
+      "next": "Practice sandbox exists; full guided/cross-feature and physical accessibility evidence pending."
+    }
+  },
+  {
+    "issue_number": 22,
+    "title": "Publish vetted Rule Intelligence sender mappings as Catalog v3",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:19Z",
+    "updated_at": "2026-12-06T09:01:20Z",
+    "closed_at": "2026-12-06T09:01:20Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/22",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 23,
+    "title": "Exclude Research Export from the release APK",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:21Z",
+    "updated_at": "2026-12-06T09:01:22Z",
+    "closed_at": "2026-12-06T09:01:22Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/23",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 24,
+    "title": "Consolidate routine release CI around the main APK",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:23Z",
+    "updated_at": "2026-12-06T09:01:24Z",
+    "closed_at": "2026-12-06T09:01:24Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/24",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 25,
+    "title": "Add repeatable Android QA and adaptive layout coverage",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:25Z",
+    "updated_at": "2026-12-06T09:01:26Z",
+    "closed_at": "2026-12-06T09:01:26Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/25",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 26,
+    "title": "Create a persistent release and QA handoff",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:29Z",
+    "updated_at": "2026-12-06T09:01:30Z",
+    "closed_at": "2026-12-06T09:01:30Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/26",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 27,
+    "title": "Build the category hierarchy and saved Smart Views",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:31Z",
+    "updated_at": "2026-12-06T09:01:32Z",
+    "closed_at": "2026-12-06T09:01:32Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/27",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 28,
+    "title": "Make Inbox scopes exclusive and keep All and Unread selectable",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:33Z",
+    "updated_at": "2026-12-06T09:01:33Z",
+    "closed_at": "2026-12-06T09:01:33Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/28",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 29,
+    "title": "Open Category Explorer directly from the Inbox sparkle",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:34Z",
+    "updated_at": "2026-12-06T09:01:35Z",
+    "closed_at": "2026-12-06T09:01:35Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/29",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 30,
+    "title": "Show the latest eligible SMS in Inbox previews",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:36Z",
+    "updated_at": "2026-12-06T09:01:37Z",
+    "closed_at": "2026-12-06T09:01:37Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/30",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 31,
+    "title": "Scroll to the newly pinned conversation",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:38Z",
+    "updated_at": "2026-12-06T09:01:39Z",
+    "closed_at": "2026-12-06T09:01:39Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/31",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 32,
+    "title": "Keep the SMS composer focused after send",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:40Z",
+    "updated_at": "2026-12-06T09:01:41Z",
+    "closed_at": "2026-12-06T09:01:41Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/32",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 33,
+    "title": "Recognize actionable links in chat messages",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:42Z",
+    "updated_at": "2026-12-06T09:01:43Z",
+    "closed_at": "2026-12-06T09:01:43Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/33",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 34,
+    "title": "Review and link duplicate contacts with five-second Undo",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:44Z",
+    "updated_at": "2026-12-06T09:01:45Z",
+    "closed_at": "2026-12-06T09:01:45Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/34",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 35,
+    "title": "Add a heart doodle chat wallpaper",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:46Z",
+    "updated_at": "2026-12-06T09:01:47Z",
+    "closed_at": "2026-12-06T09:01:47Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/35",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 36,
+    "title": "Use icons for Search and Starred in chat",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:48Z",
+    "updated_at": "2026-12-06T09:01:49Z",
+    "closed_at": "2026-12-06T09:01:49Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/36",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 37,
+    "title": "Count new arrivals beside the chat jump-to-latest action",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:50Z",
+    "updated_at": "2026-12-06T09:01:51Z",
+    "closed_at": "2026-12-06T09:01:51Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/37",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 38,
+    "title": "Schedule SMS without the Exact Alarm permission",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:52Z",
+    "updated_at": "2026-12-06T09:01:53Z",
+    "closed_at": "2026-12-06T09:01:53Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/38",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 39,
+    "title": "Distinguish spam rules from category assignments",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:54Z",
+    "updated_at": "2026-12-06T09:01:55Z",
+    "closed_at": "2026-12-06T09:01:55Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/39",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 40,
+    "title": "Show local spam feedback and user-created review rules",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:56Z",
+    "updated_at": "2026-12-06T09:01:57Z",
+    "closed_at": "2026-12-06T09:01:57Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/40",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 41,
+    "title": "Fix Persian and English text alignment across input fields",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:01:58Z",
+    "updated_at": "2026-12-06T09:01:59Z",
+    "closed_at": "2026-12-06T09:01:59Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/41",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 42,
+    "title": "Align local-day dividers in chat",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:00Z",
+    "updated_at": "2026-12-06T09:02:00Z",
+    "closed_at": "2026-12-06T09:02:00Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/42",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 43,
+    "title": "Update open conversations when SMS arrives",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:02Z",
+    "updated_at": "2026-12-06T09:02:02Z",
+    "closed_at": "2026-12-06T09:02:02Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/43",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 44,
+    "title": "Limit the outbound SMS reply quote to one line",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:04Z",
+    "updated_at": "2026-12-06T09:02:04Z",
+    "closed_at": "2026-12-06T09:02:04Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/44",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 45,
+    "title": "Keep Cleanup search stable while results update",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:19Z",
+    "updated_at": "2026-12-06T09:02:19Z",
+    "closed_at": "2026-12-06T09:02:19Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/45",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 46,
+    "title": "Keep rule editor inputs visible above the keyboard",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:21Z",
+    "updated_at": "2026-12-06T09:02:23Z",
+    "closed_at": "2026-12-06T09:02:23Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/46",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 47,
+    "title": "Make swipe-to-reply move the entire chat row",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:24Z",
+    "updated_at": "2026-12-06T09:02:25Z",
+    "closed_at": "2026-12-06T09:02:25Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/47",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 48,
+    "title": "Let users choose operator name or phone number in chat metadata",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:26Z",
+    "updated_at": "2026-12-06T09:02:26Z",
+    "closed_at": "2026-12-06T09:02:26Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/48",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 49,
+    "title": "Add Android’s phone-number picker to new messages",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:28Z",
+    "updated_at": "2026-12-06T09:02:28Z",
+    "closed_at": "2026-12-06T09:02:28Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/49",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 50,
+    "title": "Apply the approved QuietBox visual identity across Android assets",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:29Z",
+    "updated_at": "2026-12-06T09:02:30Z",
+    "closed_at": "2026-12-06T09:02:30Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/50",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 51,
+    "title": "Route GitHub updates to the official release page",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:32Z",
+    "updated_at": "2026-12-06T09:02:34Z",
+    "closed_at": "2026-12-06T09:02:34Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/51",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 52,
+    "title": "Simplify Cleanup and make rule actions explicit",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:36Z",
+    "updated_at": "2026-12-06T09:02:37Z",
+    "closed_at": "2026-12-06T09:02:37Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/52",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 53,
+    "title": "Group verification-code cleanup by sender",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:38Z",
+    "updated_at": "2026-12-06T09:02:39Z",
+    "closed_at": "2026-12-06T09:02:39Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/53",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 54,
+    "title": "Send SMS to groups and retain optional local group history",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:40Z",
+    "updated_at": "2026-12-06T09:02:41Z",
+    "closed_at": "2026-12-06T09:02:41Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/54",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 55,
+    "title": "Enable vibration on new SMS channels and expose channel settings",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:42Z",
+    "updated_at": "2026-12-06T09:02:43Z",
+    "closed_at": "2026-12-06T09:02:42Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/55",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 56,
+    "title": "Make QuietBox the default Android text SMS app",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:44Z",
+    "updated_at": "2026-12-06T09:02:45Z",
+    "closed_at": "2026-12-06T09:02:45Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/56",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 57,
+    "title": "Add offline Persian spam classification",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:46Z",
+    "updated_at": "2026-12-06T09:02:46Z",
+    "closed_at": "2026-12-06T09:02:46Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/57",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 58,
+    "title": "Provide undoable SMS cleanup and guard bulk deletion",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:47Z",
+    "updated_at": "2026-12-06T09:02:48Z",
+    "closed_at": "2026-12-06T09:02:48Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/58",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 59,
+    "title": "Switch to conversation-first SMS browsing",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:49Z",
+    "updated_at": "2026-12-06T09:02:50Z",
+    "closed_at": "2026-12-06T09:02:50Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/59",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 60,
+    "title": "Remove paste/share import and simplify the SMS Inbox",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:51Z",
+    "updated_at": "2026-12-06T09:02:52Z",
+    "closed_at": "2026-12-06T09:02:52Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/60",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 61,
+    "title": "Make Settings searchable and allow Welcome replay",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:53Z",
+    "updated_at": "2026-12-06T09:02:53Z",
+    "closed_at": "2026-12-06T09:02:53Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/61",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 62,
+    "title": "Remove obsolete merged development branches",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:54Z",
+    "updated_at": "2026-12-06T09:02:56Z",
+    "closed_at": "2026-12-06T09:02:56Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/62",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 63,
+    "title": "Build, verify and sign the QuietBox 2.9.0-rc.8 test APK",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:57Z",
+    "updated_at": "2026-12-06T09:02:58Z",
+    "closed_at": "2026-12-06T09:02:58Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/63",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 64,
+    "title": "Preserve per-recipient SMS drafts through compose handoffs",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:02:59Z",
+    "updated_at": "2026-12-06T09:03:00Z",
+    "closed_at": "2026-12-06T09:03:00Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/64",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 65,
+    "title": "Add SMS delivery status, retry and local SIM selection",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:03:01Z",
+    "updated_at": "2026-12-06T09:03:02Z",
+    "closed_at": "2026-12-06T09:03:02Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/65",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 66,
+    "title": "Add SMS actions directly to Android notifications",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:03:03Z",
+    "updated_at": "2026-12-06T09:03:04Z",
+    "closed_at": "2026-12-06T09:03:04Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/66",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 67,
+    "title": "Render supported SMS Tapbacks and resolve quoted reply targets",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:03:05Z",
+    "updated_at": "2026-12-06T09:03:06Z",
+    "closed_at": "2026-12-06T09:03:06Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/67",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 68,
+    "title": "Add local backup and restore for QuietBox preferences and rules",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:03:07Z",
+    "updated_at": "2026-12-06T09:03:08Z",
+    "closed_at": "2026-12-06T09:03:08Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/68",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 69,
+    "title": "Explain automatic categories and spam review in Welcome",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:03:09Z",
+    "updated_at": "2026-12-06T09:03:10Z",
+    "closed_at": "2026-12-06T09:03:10Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/69",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 70,
+    "title": "Run Focus completion when the app is in the background",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:03:11Z",
+    "updated_at": "2026-12-06T09:03:12Z",
+    "closed_at": "2026-12-06T09:03:12Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/70",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 71,
+    "title": "Deliver the initial Rule Intelligence reference dataset and matcher",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:03:14Z",
+    "updated_at": "2026-12-06T09:03:15Z",
+    "closed_at": "2026-12-06T09:03:15Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/71",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 72,
+    "title": "Audit remaining repository and preview artifacts for redundancy",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T09:03:17Z",
+    "updated_at": "2026-12-06T09:48:10Z",
+    "closed_at": "2026-12-06T09:48:10Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/72",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 73,
+    "title": "Document issue-first backlog-to-completion workflow",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-06T10:55:11Z",
+    "updated_at": "2026-12-14T05:57:51Z",
+    "closed_at": "2026-12-14T05:57:51Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/73",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 75,
+    "title": "[3.0 R01][P0] Prevent incoming SMS notification loss when classification fails",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T06:57:14Z",
+    "updated_at": "2026-12-13T05:41:46Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/75",
+    "triage": {
+      "status_en": "P0 release-blocking verification",
+      "status_fa": "مانع انتشار با اولویت بحرانی",
+      "next": "Durable receipt and notification independent of classifier; prove no silent loss or privacy leak."
+    }
+  },
+  {
+    "issue_number": 76,
+    "title": "[3.0 N01][P1] Mark all unread SMS for the same contact from notification Read",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T06:57:16Z",
+    "updated_at": "2026-12-14T06:17:29Z",
+    "closed_at": "2026-12-14T06:17:29Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/76",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 77,
+    "title": "[3.0 N02/N03][P1] Exclude known senders from Spam suggestions and shorten notification action",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T06:57:17Z",
+    "updated_at": "2026-12-14T06:17:37Z",
+    "closed_at": "2026-12-14T06:17:37Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/77",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 79,
+    "title": "[3.0 R02/R03][P1] Send state recovery and safe multipart retry",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T07:15:47Z",
+    "updated_at": "2026-12-14T06:17:28Z",
+    "closed_at": "2026-12-14T06:17:28Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/79",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 80,
+    "title": "[3.0 R04/R07][P1] Provider consistency and destructive-action recovery",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T07:15:49Z",
+    "updated_at": "2026-12-14T06:17:32Z",
+    "closed_at": "2026-12-14T06:17:32Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/80",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 81,
+    "title": "[3.0 R05][P1] Per-contact SIM preferences and unavailable-line safety",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:15:50Z",
+    "updated_at": "2026-12-13T05:41:52Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/81",
+    "triage": {
+      "status_en": "Safety verification",
+      "status_fa": "تست ایمنی",
+      "next": "Verify explicit SIM unavailable handling, exact number and all send paths."
+    }
+  },
+  {
+    "issue_number": 82,
+    "title": "[3.0 R06][P1] Scheduled SMS edit, send now and overdue recovery",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:15:51Z",
+    "updated_at": "2026-12-13T05:41:45Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/82",
+    "triage": {
+      "status_en": "Safety verification",
+      "status_fa": "تست ایمنی",
+      "next": "Check overdue no auto-send, stale edit, restore and reboot."
+    }
+  },
+  {
+    "issue_number": 83,
+    "title": "[3.0 N04–N08/N12][P1/P2] Notification presentation, policies, avatar and actions",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T07:15:53Z",
+    "updated_at": "2026-12-14T06:17:35Z",
+    "closed_at": "2026-12-14T06:17:35Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/83",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 84,
+    "title": "[3.0 N09][P1] Safe grouped notification Delete scope",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T07:15:55Z",
+    "updated_at": "2026-12-14T06:17:27Z",
+    "closed_at": "2026-12-14T06:17:27Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/84",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 85,
+    "title": "[3.0 N10/N11][P2] Optional conversation bubbles and Quick Message widget",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:15:56Z",
+    "updated_at": "2026-12-13T05:41:51Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/85",
+    "triage": {
+      "status_en": "Device feasibility/verification",
+      "status_fa": "امکان‌سنجی و تست دستگاه",
+      "next": "Opt-in bubbles and widget exact recipient, resize, authentication, OEM coverage."
+    }
+  },
+  {
+    "issue_number": 86,
+    "title": "[3.0 C01][P2] Refine the floating conversation contact menu and verify Option D",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:15:58Z",
+    "updated_at": "2026-12-26T11:40:14Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/86",
+    "triage": {
+      "status_en": "Design revision",
+      "status_fa": "بازنگری طراحی",
+      "next": "Owner requires beauty/style reconsideration; horizontal floating anchored menu and rounded chooser remain approved behavior."
+    }
+  },
+  {
+    "issue_number": 87,
+    "title": "[3.0 C02/C03/C06/C07/C08][P2] Conversation navigation, contextual selection and search",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:16:00Z",
+    "updated_at": "2026-12-13T05:41:49Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/87",
+    "triage": {
+      "status_en": "Execution/verification",
+      "status_fa": "اجرا و راستی‌آزمایی",
+      "next": "Verify unread position, selection, search, metadata, bidirectional text."
+    }
+  },
+  {
+    "issue_number": 88,
+    "title": "[3.0 C04/C05][P2] Encoding-aware segment counter and optional send delay",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T07:16:01Z",
+    "updated_at": "2026-12-14T06:17:38Z",
+    "closed_at": "2026-12-14T06:17:38Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/88",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 89,
+    "title": "[3.0 I01–I05][P2] Inbox density, sort and bulk conversation UX",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:16:02Z",
+    "updated_at": "2026-12-13T05:41:42Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/89",
+    "triage": {
+      "status_en": "Execution/verification",
+      "status_fa": "اجرا و راستی‌آزمایی",
+      "next": "Verify visible scope, bulk actions, sort/density, empty states and badges."
+    }
+  },
+  {
+    "issue_number": 90,
+    "title": "[3.0 I06/I07/I09][P1] Category identity/intent and explicit assignment scope",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T07:16:04Z",
+    "updated_at": "2026-12-14T06:17:31Z",
+    "closed_at": "2026-12-14T06:17:31Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/90",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 91,
+    "title": "[3.0 S01/S09][P2] Fast independent Spam Review and scenario regression",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:16:05Z",
+    "updated_at": "2026-12-13T05:41:53Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/91",
+    "triage": {
+      "status_en": "Execution/verification",
+      "status_fa": "اجرا و راستی‌آزمایی",
+      "next": "Verify independent review, full text, rule scope, undo and recorded SP scenarios."
+    }
+  },
+  {
+    "issue_number": 92,
+    "title": "[3.0 S02][P1] Verify approved rule precedence and conflict semantics",
+    "state": "closed",
+    "reason": "duplicate",
+    "created_at": "2026-12-11T07:16:07Z",
+    "updated_at": "2026-12-14T06:00:04Z",
+    "closed_at": "2026-12-14T06:00:04Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/92",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 93,
+    "title": "[3.0 S03][P1] Verify weekly spam review and refine Inbox entry and selection",
+    "state": "closed",
+    "reason": "duplicate",
+    "created_at": "2026-12-11T07:16:09Z",
+    "updated_at": "2026-12-14T05:59:59Z",
+    "closed_at": "2026-12-14T05:59:59Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/93",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 94,
+    "title": "[3.0 S04–S07][P1/P2] Interoperable basic/advanced Rule Intelligence",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:16:10Z",
+    "updated_at": "2026-12-13T05:41:47Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/94",
+    "triage": {
+      "status_en": "Execution/verification",
+      "status_fa": "اجرا و راستی‌آزمایی",
+      "next": "Rule models shared; impact, provenance, catalog health and integrated recovery require documented verification."
+    }
+  },
+  {
+    "issue_number": 95,
+    "title": "[3.0][P1][Top priority] Fix slow Inbox loading on the released build",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:16:12Z",
+    "updated_at": "2026-12-26T11:40:13Z",
+    "closed_at": null,
+    "labels": [
+      "bug"
+    ],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/95",
+    "triage": {
+      "status_en": "Partial owner acceptance",
+      "status_fa": "پذیرش جزئی مالک",
+      "next": "Reported <1 s; benchmark cold/warm p50/p95, device/data count, index readiness and jank separately."
+    }
+  },
+  {
+    "issue_number": 96,
+    "title": "[3.0 T05/T06][P1/P2] Incremental architecture and UI consistency",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:16:13Z",
+    "updated_at": "2026-12-13T09:00:53Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/96",
+    "triage": {
+      "status_en": "Execution/verification",
+      "status_fa": "اجرا و راستی‌آزمایی",
+      "next": "Broader icon consistency, accessibility and localization; dependency for B03 visual revision."
+    }
+  },
+  {
+    "issue_number": 97,
+    "title": "[3.0 P01/P02][P1/P2] Separate full SMS and configuration backups with secure restore",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T07:16:15Z",
+    "updated_at": "2026-12-14T06:17:33Z",
+    "closed_at": "2026-12-14T06:17:33Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/97",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 98,
+    "title": "[Next version] Redesign App Lock, add QuietBox PIN and auto-lock, and build Private Inbox",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-11T07:16:17Z",
+    "updated_at": "2026-12-14T06:48:41Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/98",
+    "triage": {
+      "status_en": "Acceptance unresolved",
+      "status_fa": "پذیرش حل‌نشده",
+      "next": "Verify privacy/lock/deep-link/backup/lifecycle before closure; source claims prototype/implemented differ."
+    }
+  },
+  {
+    "issue_number": 99,
+    "title": "[3.0 P05/P06][P1] Sensitive clipboard and permission lifecycle",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T07:16:39Z",
+    "updated_at": "2026-12-14T06:17:25Z",
+    "closed_at": "2026-12-14T06:17:25Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/99",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 100,
+    "title": "[3.0] Unified release and device acceptance checklist",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-11T07:16:41Z",
+    "updated_at": "2026-12-14T06:17:26Z",
+    "closed_at": "2026-12-14T06:17:26Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/100",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 101,
+    "title": "[3.0] Android SMS benchmark follow-up for send recovery, Inbox and selection accessibility",
+    "state": "closed",
+    "reason": "duplicate",
+    "created_at": "2026-12-13T12:50:36Z",
+    "updated_at": "2026-12-14T06:00:02Z",
+    "closed_at": "2026-12-14T06:00:02Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/101",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 102,
+    "title": "[3.0] Android SMS benchmark follow-up for send recovery, Inbox and selection accessibility",
+    "state": "closed",
+    "reason": "duplicate",
+    "created_at": "2026-12-13T12:50:46Z",
+    "updated_at": "2026-12-14T06:00:03Z",
+    "closed_at": "2026-12-14T06:00:03Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/102",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 103,
+    "title": "Shorten Android CI feedback and keep APK signing tied to the verified main build",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-14T05:57:44Z",
+    "updated_at": "2026-12-14T06:12:25Z",
+    "closed_at": "2026-12-14T06:12:25Z",
+    "labels": [
+      "enhancement"
+    ],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/103",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 107,
+    "title": "[Developer tooling] Pin and integrate selected Android agent skills",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-26T08:23:40Z",
+    "updated_at": "2026-12-26T11:40:25Z",
+    "closed_at": "2026-12-26T11:40:25Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/107",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 109,
+    "title": "[3.2 B04][P2] Render reply previews with a branded reply icon",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-26T08:29:47Z",
+    "updated_at": "2026-12-26T11:40:16Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/109",
+    "triage": {
+      "status_en": "Acceptance candidate",
+      "status_fa": "نامزد پذیرش",
+      "next": "Owner confirmed reply preview; retain transport interoperability check."
+    }
+  },
+  {
+    "issue_number": 110,
+    "title": "[3.2 B02][P1] Rank all-message Inbox search by contact relevance; preserve pin identity",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-26T08:29:48Z",
+    "updated_at": "2026-12-26T11:40:15Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/110",
+    "triage": {
+      "status_en": "Acceptance candidate",
+      "status_fa": "نامزد پذیرش",
+      "next": "Owner confirmed search/pin; preserve rank vs ordinary pin and audit exact test trace."
+    }
+  },
+  {
+    "issue_number": 111,
+    "title": "[3.2 B01][P1] Display verification message and code in permitted previews",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-26T08:29:48Z",
+    "updated_at": "2026-12-26T11:40:16Z",
+    "closed_at": null,
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/111",
+    "triage": {
+      "status_en": "Acceptance candidate",
+      "status_fa": "نامزد پذیرش",
+      "next": "Owner confirmed OTP; retain locked/explicit-hide regression and request scope closure separately."
+    }
+  },
+  {
+    "issue_number": 114,
+    "title": "[3.2 CI] Isolate and bound API 24 instrumentation; preserve fail-closed acceptance gates",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-26T11:46:52Z",
+    "updated_at": "2026-12-26T12:29:30Z",
+    "closed_at": "2026-12-26T12:29:30Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/114",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  },
+  {
+    "issue_number": 116,
+    "title": "[Feature] SMS-based personal finance overview and transaction analytics",
+    "state": "open",
+    "reason": null,
+    "created_at": "2026-12-26T12:02:52Z",
+    "updated_at": "2026-12-26T12:02:52Z",
+    "closed_at": null,
+    "labels": [
+      "enhancement"
+    ],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/116",
+    "triage": {
+      "status_en": "Discovery",
+      "status_fa": "کشف و تعریف",
+      "next": "Do not implement until owner approves production templates, privacy and scope."
+    }
+  },
+  {
+    "issue_number": 117,
+    "title": "[CI] Preserve verified APK delivery across documentation-only commits",
+    "state": "closed",
+    "reason": "completed",
+    "created_at": "2026-12-26T12:25:42Z",
+    "updated_at": "2026-12-26T12:29:21Z",
+    "closed_at": "2026-12-26T12:29:21Z",
+    "labels": [],
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/117",
+    "triage": {
+      "status_en": "Ticket closed; evidence not automatically inherited",
+      "status_fa": "تیکت بسته؛ پذیرش خودکار نتیجه نمی‌شود"
+    }
+  }
+]

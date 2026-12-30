@@ -1,0 +1,378 @@
+[
+  {
+    "id": "QB-R01",
+    "status_and_trace": "QB-R01 SRC/GATE · R01 #75",
+    "requirement_en": "Persist eligible incoming SMS independent of optional classification; preserve privacy and explicit silence.",
+    "requirement_fa": "ثبت پیام قبل از طبقه‌بندی؛ رعایت حریم خصوصی و سکوت صریح.",
+    "acceptance_proposed": "Fault-injected timeout, exception, restart and concurrent arrival yield durable receipt and at-most-one eligible alert; no silent loss. Explicit block still silent; protected content stays redacted.",
+    "github_issues": [
+      75
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R02",
+    "status_and_trace": "QB-R02 SRC/GATE · R02–R03 #79",
+    "requirement_en": "State is truthful: Sending/Sent/Delivered/Failed/Unknown; never infer read; safe explicit retry.",
+    "requirement_fa": "وضعیت واقعی و تلاش مجدد صریح.",
+    "acceptance_proposed": "Late/missing/duplicate callbacks and multipart failure preserve exact original attempt; ambiguous state requires user confirmation; carrier result verified separately.",
+    "github_issues": [
+      79
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R03",
+    "status_and_trace": "QB-R03 SRC/GATE · R04/R07 #80",
+    "requirement_en": "Provider authority; reconcile read/delete/trash/undo with identity and exact scope.",
+    "requirement_fa": "مالکیت Provider و هماهنگی دامنه خواندن/حذف/بازگردانی.",
+    "acceptance_proposed": "Simulated provider error, role loss, process death, concurrent arrival, stale ID and undo do not modify unrelated rows.",
+    "github_issues": [
+      80
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R04",
+    "status_and_trace": "QB-R04 SRC/GATE · R05 #81",
+    "requirement_en": "Exact endpoint and active SIM; fixed/last-used/ask preferences; no fallback.",
+    "requirement_fa": "شماره دقیق و خط فعال؛ عدم جایگزینی پنهان.",
+    "acceptance_proposed": "A removed line, eSIM change or unavailable permission blocks/requires choice; verify group, retry and scheduled path.",
+    "github_issues": [
+      81
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R05",
+    "status_and_trace": "QB-R05 SRC/GATE · R06 #82",
+    "requirement_en": "Scheduled send, cancel/edit/send now, overdue user recovery.",
+    "requirement_fa": "زمان‌بندی، ویرایش و لغو، ارسال فوری و بازیابی دیرکرد.",
+    "acceptance_proposed": "Simultaneous edits/reboot/restore don't duplicate sends. Preserve owner-approved two-minute dispatch tolerance; do not silently send missed items outside policy.",
+    "github_issues": [
+      82
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R06",
+    "status_and_trace": "QB-R06 SRC/GATE · N01–N09",
+    "requirement_en": "Read exact verified contact scope and distinguish latest/all deletion; configure privacy and notifications.",
+    "requirement_fa": "دامنه دقیق خوانده‌شدن، حذف اخیر/همه و حریم اعلان.",
+    "acceptance_proposed": "Multi-number verified contact mark-read excludes unrelated/post-cutoff arrivals; grouped delete confirms scope/undo. Test lockscreen, notification policy and physical OEM behavior.",
+    "github_issues": [],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R07",
+    "status_and_trace": "QB-R07 SRC · N10–N11 #85",
+    "requirement_en": "Optional bubbles/widget, user picks exact contact; no automatic send.",
+    "requirement_fa": "حباب و ویجت اختیاری، انتخاب گیرنده دقیق.",
+    "acceptance_proposed": "Off by default where approved; saved endpoint validated at launch; authentication and name-hiding work; OEM support shown honestly.",
+    "github_issues": [
+      85
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R08",
+    "status_and_trace": "QB-R08 SRC · I01–I09 #89 #90 #17",
+    "requirement_en": "Inbox density/sort/filter/categories; explicit bulk scope, identity vs intent, safe catalog change.",
+    "requirement_fa": "تراکم، فیلتر و دسته‌بندی؛ دامنه اقدام صریح و تغییر کاتالوگ امن.",
+    "acceptance_proposed": "Stable selection scope, clear empty/loading states; user selects future/existing/all category impact; rollback stale/incomplete catalog changes; no silent broad deletion.",
+    "github_issues": [
+      17,
+      89,
+      90
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R09",
+    "status_and_trace": "QB-R09 SRC · C02–C08 #87 #88",
+    "requirement_en": "Unread-first and saved-position navigation, contextual multi-select, exact text actions, search/metadata/segment/delay.",
+    "requirement_fa": "ناوبری اول خوانده‌نشده، انتخاب زمینه‌ای و امکانات متن.",
+    "acceptance_proposed": "Verify unread anchor then resume; copy/share/reply/search exact text and endpoint, correct direction; canceled delayed send remains draft, no duplicate.",
+    "github_issues": [
+      87,
+      88
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R10",
+    "status_and_trace": "QB-R10 SRC/GATE · S01–S09 #91 #94 #18",
+    "requirement_en": "Advisory local classifier, independent reviews and understandable Basic/Advanced rules.",
+    "requirement_fa": "تشخیص مشورتی، صفحه مرور مستقل و قواعد قابل توضیح.",
+    "acceptance_proposed": "Explicit block/spam supersedes simultaneous allow (conflict shown); allow prevents automatic spam; urgent alters alert only. Confirm/undo scoped; independent corpus evidence required for generalization.",
+    "github_issues": [
+      18,
+      91,
+      94
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R11",
+    "status_and_trace": "QB-R11 SRC/GATE · P01–P06 #97 #98 #99",
+    "requirement_en": "Local backup restore, optional encryption and strong Auth/Private Inbox, role lifecycle.",
+    "requirement_fa": "پشتیبان محلی اختیاری رمزنگاری‌شده و قفل/صندوق خصوصی.",
+    "acceptance_proposed": "Interrupted restore, wrong password, incompatible archive, permission loss and signed upgrade leave safe recoverable states; no unintended send. Private records excluded from ordinary widgets, index, previews, clipboard leak paths.",
+    "github_issues": [
+      97,
+      98,
+      99
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R12",
+    "status_and_trace": "QB-R12 SRC · P07 #21",
+    "requirement_en": "Optional Welcome and replayable isolated practice; clear role/MMS limitations.",
+    "requirement_fa": "خوشامد و تمرین اختیاری و مستقل؛ توضیح محدودیت نقش و MMS.",
+    "acceptance_proposed": "Every declared lesson has either actual safe practice or explicit preview; synthetic exercise never touches provider/live contacts or sends.",
+    "github_issues": [
+      21
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R13",
+    "status_and_trace": "QB-R13 SRC/GATE · P08 #100 #117",
+    "requirement_en": "Compatible APK update, signed provenance, private vs public delivery.",
+    "requirement_fa": "به‌روزرسانی سازگار و امضای قابل ردیابی؛ تفکیک خصوصی و عمومی.",
+    "acceptance_proposed": "Verify exact candidate/version, established certificate continuity, physical upgrade, and explicit publication authorization. No replacement signing secrets.",
+    "github_issues": [
+      100,
+      117
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R14",
+    "status_and_trace": "QB-R14 OWNER · B01 [#111](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/111)",
+    "requirement_en": "Allowed OTP preview shows useful message/code rather than only “verification code”; explicit hidden-code preference and public lockscreen/auth redact.",
+    "requirement_fa": "نمایش متن و کد در پیش‌نمایش مجاز بدون حذف تنظیم حریم خصوصی.",
+    "acceptance_proposed": "Owner approved sampled test. Verify previously saved preferences, private lock and auth, clipboard. Keep issue closure separate.",
+    "github_issues": [
+      111
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R15",
+    "status_and_trace": "QB-R15 OWNER · B02 [#110](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/110)",
+    "requirement_en": "All-message search prioritizes exact then partial contact relevance before message hits; pins don't hijack ranked search, ordinary pin state preserved.",
+    "requirement_fa": "تقدم مخاطب دقیق در جست‌وجو؛ حفظ سنجاق در صندوق عادی.",
+    "acceptance_proposed": "Owner approved. Test ambiguous aliases, non-contact text, clear query and restore ordinary pinned identity.",
+    "github_issues": [
+      110
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R16",
+    "status_and_trace": "QB-R16 REV · B03 [#86](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/86), D01",
+    "requirement_en": "Header tap opens horizontal floating anchored Copy/Category/Spam; no layout expansion or shifting thread. Long press keeps useful exact-number chooser with rounded tonal styling.",
+    "requirement_fa": "منوی سه‌عملی افقی شناور بدون بازشدن هدر؛ نگه‌داشتن طولانی با انتخاب شماره گرد و همرنگ.",
+    "acceptance_proposed": "Functional invariants still mandatory. Owner found style unappealing; explore new original visual alternatives using brand, minimal motion/reduced motion, RTL, large fonts, edge repositioning, focus and dismiss. Explicit visual acceptance needed.",
+    "github_issues": [
+      86
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R17",
+    "status_and_trace": "QB-R17 OWNER · B04 [#109](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/109)",
+    "requirement_en": "Attractive branded reply indicator and readable preview without raw greater-than prefix; transport quote remains interoperable.",
+    "requirement_fa": "نشانه زیبا برای پاسخ، نه علامت خام؛ حفظ متن پیامک سازگار.",
+    "acceptance_proposed": "Owner approved preview. Check original body, quote matching, fallback for unsupported message and screen-reader label.",
+    "github_issues": [
+      109
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R18",
+    "status_and_trace": "QB-R18 OWNER + GATE · T01–T04 [#95](https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/95)",
+    "requirement_en": "First meaningful Inbox quickly available; no stale leaks or history-action hazards while full index builds.",
+    "requirement_fa": "اولین ردیف واقعی سریع با عدم نشت و جلوگیری از اقدام روی شاخص ناقص.",
+    "acceptance_proposed": "Owner reported under one second. Need cold/warm reference hardware, data counts, p50/p95 and full index readiness; interactions remain responsive and no category/pending-delete/moved inconsistency.",
+    "github_issues": [
+      95
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "QB-R19",
+    "status_and_trace": "QB-R19 SRC/GATE · Q01–Q03",
+    "requirement_en": "Comprehensive regression evidence across changed and protected behavior.",
+    "requirement_fa": "پوشش پسرفت برای رفتار تغییر کرده و محافظت‌شده.",
+    "acceptance_proposed": "Owner later corrected initial “needs improvement” to good. This does not replace CI, test matrix, device evidence or future design review; trace tests to exact commit.",
+    "github_issues": [],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "Refer to status and trace; disposition is not GitHub state"
+  },
+  {
+    "id": "FIN-01",
+    "status_and_trace": "FIN-01",
+    "requirement_en": "Scope and explicit opt-in",
+    "requirement_fa": "رضایت آگاهانه و دامنه",
+    "acceptance_proposed": "User can disable finance, review supported banks and parser version, and continue SMS normally. No network, no upload, no extra unrelated access.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-02",
+    "status_and_trace": "FIN-02",
+    "requirement_en": "Preserve exact SMS evidence",
+    "requirement_fa": "حفظ شناسه مرجع",
+    "acceptance_proposed": "Each record has stable reference and identity validation; exact source-message route and reverse association; deleted/ambiguous source shows unavailable rather than linking a wrong SMS.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-03",
+    "status_and_trace": "FIN-03",
+    "requirement_en": "Typed result",
+    "requirement_fa": "نوع رکورد",
+    "acceptance_proposed": "Recognize incoming card-to-card transfer, other deposit/credit, withdrawal/debit, fee, refund/reversal, internal transfer, balance-only, failed, unknown. Distinguish payment direction from type; uncertainty goes to review.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-04",
+    "status_and_trace": "FIN-04",
+    "requirement_en": "Money and currency",
+    "requirement_fa": "مبلغ و واحد",
+    "acceptance_proposed": "Exact integer minor/base units or fixed decimal; keep parsed source unit, normalized currency and explicit conversion rules. No binary floating-point totals. Never mix currencies or assume rial vs toman.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-05",
+    "status_and_trace": "FIN-05",
+    "requirement_en": "Duplicate and reversal",
+    "requirement_fa": "تکرار و برگشت",
+    "acceptance_proposed": "Duplicate SMS not double-counted; same amount/date alone insufficient. Own-account transfer not income/expense when verified; ambiguous transfer stays review. Link refunds/reversals without counting twice.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-06",
+    "status_and_trace": "FIN-06",
+    "requirement_en": "Breakdown and filters",
+    "requirement_fa": "گروه‌بندی و فیلتر",
+    "acceptance_proposed": "Per bank/account/card/person where reliable, unknown separate; incoming/outgoing/net reconcile with transaction list under identical bank/account/date filters. Person grouping requires evidence, not same-name guessing.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-07",
+    "status_and_trace": "FIN-07",
+    "requirement_en": "Calendar/timezone",
+    "requirement_fa": "تقویم و منطقه زمانی",
+    "acceptance_proposed": "Store stable timestamp and source evidence; user-selectable Jalali and Gregorian display, correct end/start boundaries and leap/date validation, timezone behavior documented.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-08",
+    "status_and_trace": "FIN-08",
+    "requirement_en": "Overview and charts",
+    "requirement_fa": "نمودارهای مرور",
+    "acceptance_proposed": "Overview shows exact totals, time trend, category/bank/account filters and drill-down; accessible text/table equivalent; clear no-data/loading/error, currency partitions and exclusion explanations.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-09",
+    "status_and_trace": "FIN-09",
+    "requirement_en": "Review and corrections",
+    "requirement_fa": "بازبینی و اصلاح",
+    "acceptance_proposed": "Show parsed evidence and missing fields; classify/confirm/exclude/edit explicitly; reversible local corrections separate from immutable parser provenance; rules preview impact prior to applying.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-10",
+    "status_and_trace": "FIN-10",
+    "requirement_en": "Privacy and lifecycle",
+    "requirement_fa": "حریم خصوصی و چرخه عمر",
+    "acceptance_proposed": "Treat finance as sensitive; non-private views must not leak hidden account/transaction/message data; no full card/account in display by default, no analytics content, opt-in export/backup with explicit scope; deletion/restore policy owner-approved.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-11",
+    "status_and_trace": "FIN-11",
+    "requirement_en": "Performance",
+    "requirement_fa": "کارایی",
+    "acceptance_proposed": "Background incremental updates with bounded resource budgets; Inbox receipt and first content not blocked; handle large history, cold start, role loss and reparse version changes. Define measured threshold before launch.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  },
+  {
+    "id": "FIN-12",
+    "status_and_trace": "FIN-12",
+    "requirement_en": "Accuracy and generalizability",
+    "requirement_fa": "دقت و تعمیم‌پذیری",
+    "acceptance_proposed": "Test synthetic/no-real-data corpus first; then lawful consented/anonymized template fixtures, malformed texts, Persian/Latin digits, currency/unit mismatch, duplicate and reversal, incomplete fields, timezone. Report precision/recall by supported template, no production coverage claim until independently validated.",
+    "github_issues": [
+      116
+    ],
+    "source_file": "04-PRD-and-Requirements.md",
+    "status_definition": "PROPOSED DISCOVERY ONLY"
+  }
+]

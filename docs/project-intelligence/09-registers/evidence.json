@@ -1,0 +1,138 @@
+[
+  {
+    "id": "PROD-E001",
+    "path": "Docs/README.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/README.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E002",
+    "path": "Docs/Product/Branch-History.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/Branch-History.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E003",
+    "path": "Docs/Product/Product-Evolution.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/Product-Evolution.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E004",
+    "path": "Docs/Product/Feature-Inventory.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/Feature-Inventory.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E005",
+    "path": "Docs/Product/Feature-Decisions.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/Feature-Decisions.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E006",
+    "path": "Docs/Product/Rejected-Features.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/Rejected-Features.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E007",
+    "path": "Docs/Product/Product-Story.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/Product-Story.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E008",
+    "path": "Docs/Product/Product-Principles.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/Product-Principles.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E009",
+    "path": "Docs/Product/QuietBox-3.2-Acceptance.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.2-Acceptance.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E010",
+    "path": "Docs/Product/QuietBox-3.0-Master-Backlog.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E011",
+    "path": "Docs/Development/Handoff.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Development/Handoff.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E012",
+    "path": "CHANGELOG.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/CHANGELOG.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E013",
+    "path": "README.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/README.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E014",
+    "path": "Docs/Architecture/Data-Architecture.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Architecture/Data-Architecture.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E015",
+    "path": "Docs/QA/QA-Strategy.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/QA/QA-Strategy.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E016",
+    "path": "Docs/Development/Third-Party.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Development/Third-Party.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  },
+  {
+    "id": "PROD-E017",
+    "path": "Docs/Product/Product-Vision.md",
+    "url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/Product-Vision.md",
+    "kind": "exact-commit source document",
+    "checked_utc_date": "2026-12-30",
+    "source_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8"
+  }
+]

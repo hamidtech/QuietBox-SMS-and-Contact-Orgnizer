@@ -1,0 +1,1648 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-30",
+  "repo": "hamidtech/QuietBox-SMS-and-Contact-Orgnizer",
+  "main_commit": "bd3454e21c7d1c71d795a55668548cf9fddf5db8",
+  "method": "Committed baseline archive + remote compare (10 commits, 22 changed files replaced with source bytes; all changed blob hashes verified). Not a full Git tree SHA verification. Counts are static physical line counts and @Test annotation text; not executed test results.",
+  "total_files": 524,
+  "application_source": [
+    {
+      "path": "app/src/main/java/com/example/MainActivity.kt",
+      "package": "com.example",
+      "physical_lines": 1009,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/QuietBoxApplication.kt",
+      "package": "com.example",
+      "physical_lines": 31,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/contacts/ContactRepository.kt",
+      "package": "com.example.data.contacts",
+      "physical_lines": 586,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/local/BackupCipher.kt",
+      "package": "com.example.data.local",
+      "physical_lines": 62,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/local/CategoryNavigationState.kt",
+      "package": "com.example.data.local",
+      "physical_lines": 12,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/local/Entities.kt",
+      "package": "com.example.data.local",
+      "physical_lines": 85,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/local/FocusCompletionWorker.kt",
+      "package": "com.example.data.local",
+      "physical_lines": 43,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/local/LocalBackup.kt",
+      "package": "com.example.data.local",
+      "physical_lines": 415,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/local/QuietBoxDao.kt",
+      "package": "com.example.data.local",
+      "physical_lines": 454,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/local/QuietBoxDatabase.kt",
+      "package": "com.example.data.local",
+      "physical_lines": 111,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/local/QuietBoxRepository.kt",
+      "package": "com.example.data.local",
+      "physical_lines": 611,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/local/UserPreferencesRepository.kt",
+      "package": "com.example.data.local",
+      "physical_lines": 665,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/privacy/AppLock.kt",
+      "package": "com.example.data.privacy",
+      "physical_lines": 185,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/privacy/MovedConversations.kt",
+      "package": "com.example.data.privacy",
+      "physical_lines": 59,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/ContactNotificationRead.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 113,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/DeviceSms.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 445,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/KnownNotificationSender.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 54,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/LocalSmsGroups.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 34,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/NotificationDelete.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 38,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/PendingSmsDeletes.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 76,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/ScheduledSms.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 346,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/SmsIncomingReceiver.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 212,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/SmsNotificationActionReceiver.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 133,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/SmsSyncRepository.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 335,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/SmsTapbacks.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 50,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/SpamCandidateWorkflow.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 246,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/sms/WeeklySpamReview.kt",
+      "package": "com.example.data.sms",
+      "physical_lines": 181,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/updates/CatalogUpdateWorker.kt",
+      "package": "com.example.data.updates",
+      "physical_lines": 93,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/updates/FilterCatalog.kt",
+      "package": "com.example.data.updates",
+      "physical_lines": 106,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/data/updates/QuietBoxUpdates.kt",
+      "package": "com.example.data.updates",
+      "physical_lines": 83,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/CandidateClassification.kt",
+      "package": "com.example.domain",
+      "physical_lines": 68,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/CategoryExperience.kt",
+      "package": "com.example.domain",
+      "physical_lines": 105,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/CategoryHierarchy.kt",
+      "package": "com.example.domain",
+      "physical_lines": 107,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/CategoryNotificationPolicies.kt",
+      "package": "com.example.domain",
+      "physical_lines": 80,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/CategoryTaxonomy.kt",
+      "package": "com.example.domain",
+      "physical_lines": 111,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/ChatOptions.kt",
+      "package": "com.example.domain",
+      "physical_lines": 54,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/ContactModels.kt",
+      "package": "com.example.domain",
+      "physical_lines": 358,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/ConversationOrganization.kt",
+      "package": "com.example.domain",
+      "physical_lines": 110,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/FilterEngine.kt",
+      "package": "com.example.domain",
+      "physical_lines": 179,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/IranianMobileOperators.kt",
+      "package": "com.example.domain",
+      "physical_lines": 74,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/MessageSearch.kt",
+      "package": "com.example.domain",
+      "physical_lines": 86,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/Models.kt",
+      "package": "com.example.domain",
+      "physical_lines": 113,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/PersianSpamModel.kt",
+      "package": "com.example.domain",
+      "physical_lines": 93,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/RuleSimulator.kt",
+      "package": "com.example.domain",
+      "physical_lines": 76,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/SmsCategory.kt",
+      "package": "com.example.domain",
+      "physical_lines": 54,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/SmsDirectory.kt",
+      "package": "com.example.domain",
+      "physical_lines": 55,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/SmsReaction.kt",
+      "package": "com.example.domain",
+      "physical_lines": 66,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/domain/SmsReply.kt",
+      "package": "com.example.domain",
+      "physical_lines": 31,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/ConversationIndex.kt",
+      "package": "com.example.ui",
+      "physical_lines": 470,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/InboxSummary.kt",
+      "package": "com.example.ui",
+      "physical_lines": 54,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/QuietBoxViewModel.kt",
+      "package": "com.example.ui",
+      "physical_lines": 2055,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/AppLockGate.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 409,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/BackIconButton.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 16,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ChatContentFilter.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 14,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ChatWallpaper.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 173,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ComposerExtras.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 267,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ContactAvatar.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 71,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ContactTextDirection.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 7,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/InboxControls.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 85,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/NotificationDeleteActivity.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 97,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/PendingDeletePanel.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 69,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/PermissionRecovery.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 24,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/PriorityBadge.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 39,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/QuietBoxArtwork.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 25,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/QuietBoxControls.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 206,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/QuietBoxFeatureIcons.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 15,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/QuietBoxMotion.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 24,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ScheduleSmsDialog.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 54,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/ScheduledMessageActions.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 118,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/SmsAccessGuide.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 117,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/SmsBodyText.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 114,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/SmsComposer.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 1589,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/SmsNotificationAccess.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 121,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/SmsRecipients.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 186,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/SpamCandidateActivity.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 288,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/components/StaleCleanupSheet.kt",
+      "package": "com.example.ui.components",
+      "physical_lines": 427,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/navigation/QuietBoxDestinations.kt",
+      "package": "com.example.ui.navigation",
+      "physical_lines": 86,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/BackupSettings.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 192,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/BlocklistScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 325,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/CategoryNavigation.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 340,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/CategoryNotificationSettings.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 319,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/CategorySettings.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 118,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ContactsScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 1144,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ConversationFilters.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 317,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/ConversationsScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 1095,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/Dialer.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 12,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/DuplicateContactsScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 227,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/FiltersScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 551,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/FocusScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 590,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/InboxScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 368,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/InsightsScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 487,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/InteractiveTutorial.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 343,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/MessageSettings.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 263,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/MovedScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 149,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/SettingsScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 456,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/SpamLearningSettings.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 110,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/WeeklySpamReviewScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 248,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/screens/WelcomeScreen.kt",
+      "package": "com.example.ui.screens",
+      "physical_lines": 354,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/theme/Color.kt",
+      "package": "com.example.ui.theme",
+      "physical_lines": 44,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/theme/Theme.kt",
+      "package": "com.example.ui.theme",
+      "physical_lines": 155,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/ui/theme/Type.kt",
+      "package": "com.example.ui.theme",
+      "physical_lines": 128,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/util/LocalNotificationHelper.kt",
+      "package": "com.example.util",
+      "physical_lines": 689,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/util/NotificationAvatar.kt",
+      "package": "com.example.util",
+      "physical_lines": 87,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/util/PlatformIntents.kt",
+      "package": "com.example.util",
+      "physical_lines": 39,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/util/SensitiveClipboard.kt",
+      "package": "com.example.util",
+      "physical_lines": 20,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/widget/QuickMessageWidget.kt",
+      "package": "com.example.widget",
+      "physical_lines": 106,
+      "test_annotations": 0
+    },
+    {
+      "path": "app/src/main/java/com/example/widget/QuickMessageWidgetSetup.kt",
+      "package": "com.example.widget",
+      "physical_lines": 141,
+      "test_annotations": 0
+    }
+  ],
+  "unit_test_source": [
+    {
+      "path": "app/src/test/java/com/example/ApprovedSpamPolicyTest.kt",
+      "package": "com.example",
+      "physical_lines": 33,
+      "test_annotations": 2
+    },
+    {
+      "path": "app/src/test/java/com/example/BackupCipherTest.kt",
+      "package": "com.example",
+      "physical_lines": 19,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/test/java/com/example/CandidateClassificationTest.kt",
+      "package": "com.example",
+      "physical_lines": 147,
+      "test_annotations": 6
+    },
+    {
+      "path": "app/src/test/java/com/example/CategoryConversationIndexTest.kt",
+      "package": "com.example",
+      "physical_lines": 234,
+      "test_annotations": 7
+    },
+    {
+      "path": "app/src/test/java/com/example/CategoryExperienceTest.kt",
+      "package": "com.example",
+      "physical_lines": 173,
+      "test_annotations": 6
+    },
+    {
+      "path": "app/src/test/java/com/example/CategoryNotificationPolicyTest.kt",
+      "package": "com.example",
+      "physical_lines": 59,
+      "test_annotations": 2
+    },
+    {
+      "path": "app/src/test/java/com/example/ContactNotificationReadTest.kt",
+      "package": "com.example",
+      "physical_lines": 34,
+      "test_annotations": 4
+    },
+    {
+      "path": "app/src/test/java/com/example/ConversationScopeTest.kt",
+      "package": "com.example",
+      "physical_lines": 29,
+      "test_annotations": 2
+    },
+    {
+      "path": "app/src/test/java/com/example/DataSafetyTest.kt",
+      "package": "com.example",
+      "physical_lines": 315,
+      "test_annotations": 14
+    },
+    {
+      "path": "app/src/test/java/com/example/ExampleRobolectricTest.kt",
+      "package": "com.example",
+      "physical_lines": 809,
+      "test_annotations": 29
+    },
+    {
+      "path": "app/src/test/java/com/example/InboxScaleTest.kt",
+      "package": "com.example",
+      "physical_lines": 47,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/test/java/com/example/IncomingSmsFallbackTest.kt",
+      "package": "com.example",
+      "physical_lines": 72,
+      "test_annotations": 5
+    },
+    {
+      "path": "app/src/test/java/com/example/IranianMobileOperatorsTest.kt",
+      "package": "com.example",
+      "physical_lines": 61,
+      "test_annotations": 3
+    },
+    {
+      "path": "app/src/test/java/com/example/KnownNotificationSenderTest.kt",
+      "package": "com.example",
+      "physical_lines": 79,
+      "test_annotations": 4
+    },
+    {
+      "path": "app/src/test/java/com/example/MessageSearchHighlightTest.kt",
+      "package": "com.example",
+      "physical_lines": 21,
+      "test_annotations": 2
+    },
+    {
+      "path": "app/src/test/java/com/example/MovedConversationsTest.kt",
+      "package": "com.example",
+      "physical_lines": 31,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/test/java/com/example/QuietBoxUpdatesTest.kt",
+      "package": "com.example",
+      "physical_lines": 57,
+      "test_annotations": 3
+    },
+    {
+      "path": "app/src/test/java/com/example/RuleSimulatorTest.kt",
+      "package": "com.example",
+      "physical_lines": 23,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/test/java/com/example/ScheduledDeadlineTest.kt",
+      "package": "com.example",
+      "physical_lines": 15,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/test/java/com/example/SearchAndMetadataTest.kt",
+      "package": "com.example",
+      "physical_lines": 39,
+      "test_annotations": 2
+    },
+    {
+      "path": "app/src/test/java/com/example/SendUncertaintyTest.kt",
+      "package": "com.example",
+      "physical_lines": 18,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/test/java/com/example/SimPreferenceTest.kt",
+      "package": "com.example",
+      "physical_lines": 17,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/test/java/com/example/SmsBodyLinksTest.kt",
+      "package": "com.example",
+      "physical_lines": 38,
+      "test_annotations": 2
+    },
+    {
+      "path": "app/src/test/java/com/example/SmsReplyTest.kt",
+      "package": "com.example",
+      "physical_lines": 40,
+      "test_annotations": 4
+    },
+    {
+      "path": "app/src/test/java/com/example/WelcomeScreenTest.kt",
+      "package": "com.example",
+      "physical_lines": 53,
+      "test_annotations": 3
+    }
+  ],
+  "instrumentation_test_source": [
+    {
+      "path": "app/src/androidTest/java/com/example/AdaptiveSettingsUiTest.kt",
+      "package": "com.example",
+      "physical_lines": 62,
+      "test_annotations": 5
+    },
+    {
+      "path": "app/src/androidTest/java/com/example/AppIdentityTest.kt",
+      "package": "com.example",
+      "physical_lines": 23,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/androidTest/java/com/example/CategoryExperienceUiTest.kt",
+      "package": "com.example",
+      "physical_lines": 89,
+      "test_annotations": 2
+    },
+    {
+      "path": "app/src/androidTest/java/com/example/ChatWallpaperSettingsTest.kt",
+      "package": "com.example",
+      "physical_lines": 44,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/androidTest/java/com/example/ContactLinksTest.kt",
+      "package": "com.example",
+      "physical_lines": 65,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/androidTest/java/com/example/ContactNotificationReadProviderTest.kt",
+      "package": "com.example",
+      "physical_lines": 98,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/androidTest/java/com/example/InboxSummaryRoomTest.kt",
+      "package": "com.example",
+      "physical_lines": 44,
+      "test_annotations": 1
+    },
+    {
+      "path": "app/src/androidTest/java/com/example/InputDirectionTest.kt",
+      "package": "com.example",
+      "physical_lines": 99,
+      "test_annotations": 2
+    },
+    {
+      "path": "app/src/androidTest/java/com/example/ScheduledSmsUpgradeTest.kt",
+      "package": "com.example",
+      "physical_lines": 79,
+      "test_annotations": 2
+    }
+  ],
+  "manifest": {
+    "permissions": [
+      "android.permission.READ_SMS",
+      "android.permission.RECEIVE_SMS",
+      "android.permission.SEND_SMS",
+      "android.permission.READ_PHONE_STATE",
+      "android.permission.ACCESS_COARSE_LOCATION",
+      "android.permission.ACCESS_FINE_LOCATION",
+      "android.permission.RECEIVE_MMS",
+      "android.permission.RECEIVE_WAP_PUSH",
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.VIBRATE",
+      "android.permission.USE_BIOMETRIC",
+      "android.permission.READ_CONTACTS",
+      "android.permission.WRITE_CONTACTS",
+      "android.permission.INTERNET",
+      "android.permission.RECEIVE_BOOT_COMPLETED"
+    ],
+    "components": [
+      {
+        "kind": "provider",
+        "name": "androidx.core.content.FileProvider",
+        "exported": "false",
+        "permission": null
+      },
+      {
+        "kind": "activity",
+        "name": ".MainActivity",
+        "exported": "true",
+        "permission": null
+      },
+      {
+        "kind": "receiver",
+        "name": ".widget.QuickMessageWidget",
+        "exported": "false",
+        "permission": null
+      },
+      {
+        "kind": "activity",
+        "name": ".widget.QuickMessageWidgetSetup",
+        "exported": "true",
+        "permission": null
+      },
+      {
+        "kind": "activity",
+        "name": ".ui.components.NotificationDeleteActivity",
+        "exported": "false",
+        "permission": null
+      },
+      {
+        "kind": "activity",
+        "name": ".ui.components.SpamCandidateActivity",
+        "exported": "false",
+        "permission": null
+      },
+      {
+        "kind": "receiver",
+        "name": ".data.sms.ScheduledSmsReceiver",
+        "exported": "false",
+        "permission": null
+      },
+      {
+        "kind": "receiver",
+        "name": ".data.sms.SmsIncomingReceiver",
+        "exported": "true",
+        "permission": "android.permission.BROADCAST_SMS"
+      },
+      {
+        "kind": "receiver",
+        "name": ".data.sms.SmsNotificationActionReceiver",
+        "exported": "false",
+        "permission": null
+      },
+      {
+        "kind": "receiver",
+        "name": ".data.sms.SmsSendResultReceiver",
+        "exported": "false",
+        "permission": null
+      },
+      {
+        "kind": "receiver",
+        "name": ".data.sms.SmsDeliveryReceiver",
+        "exported": "false",
+        "permission": null
+      },
+      {
+        "kind": "receiver",
+        "name": ".data.sms.UnsupportedMmsReceiver",
+        "exported": "true",
+        "permission": "android.permission.BROADCAST_WAP_PUSH"
+      },
+      {
+        "kind": "service",
+        "name": ".data.sms.QuickReplyService",
+        "exported": "true",
+        "permission": "android.permission.SEND_RESPOND_VIA_MESSAGE"
+      }
+    ]
+  },
+  "room": {
+    "version": 5,
+    "tables": [
+      {
+        "name": "inbox_messages",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sender",
+            "columnName": "sender",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "senderHandle",
+            "columnName": "senderHandle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "platform",
+            "columnName": "platform",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subject",
+            "columnName": "subject",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "body",
+            "columnName": "body",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priority",
+            "columnName": "priority",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "matchedRuleId",
+            "columnName": "matchedRuleId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "matchedRuleName",
+            "columnName": "matchedRuleName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "filterReason",
+            "columnName": "filterReason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isRead",
+            "columnName": "isRead",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isArchived",
+            "columnName": "isArchived",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "blockedDuringFocus",
+            "columnName": "blockedDuringFocus",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receivedAtMillis",
+            "columnName": "receivedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "externalSmsId",
+            "columnName": "externalSmsId",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primary_key": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": []
+      },
+      {
+        "name": "filter_rules",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "target",
+            "columnName": "target",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pattern",
+            "columnName": "pattern",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isRegex",
+            "columnName": "isRegex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "platformScope",
+            "columnName": "platformScope",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "action",
+            "columnName": "action",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isEnabled",
+            "columnName": "isEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hitCount",
+            "columnName": "hitCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtMillis",
+            "columnName": "createdAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primary_key": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": []
+      },
+      {
+        "name": "filter_rule_changes",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleId",
+            "columnName": "ruleId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "previous",
+            "columnName": "previous",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "current",
+            "columnName": "current",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "changedAt",
+            "columnName": "changedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primary_key": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": []
+      },
+      {
+        "name": "focus_sessions",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedMinutes",
+            "columnName": "plannedMinutes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actualFocusedSeconds",
+            "columnName": "actualFocusedSeconds",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "blockedCount",
+            "columnName": "blockedCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "strictMode",
+            "columnName": "strictMode",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startedAtMillis",
+            "columnName": "startedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completedAtMillis",
+            "columnName": "completedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primary_key": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": []
+      },
+      {
+        "name": "dismissed_sms",
+        "fields": [
+          {
+            "fieldPath": "externalSmsId",
+            "columnName": "externalSmsId",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primary_key": {
+          "autoGenerate": false,
+          "columnNames": [
+            "externalSmsId"
+          ]
+        },
+        "indices": []
+      },
+      {
+        "name": "pending_sms_deletions",
+        "fields": [
+          {
+            "fieldPath": "externalSmsId",
+            "columnName": "externalSmsId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "batchId",
+            "columnName": "batchId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "address",
+            "columnName": "address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receivedAtMillis",
+            "columnName": "receivedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "undoUntilMillis",
+            "columnName": "undoUntilMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primary_key": {
+          "autoGenerate": false,
+          "columnNames": [
+            "externalSmsId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_pending_sms_deletions_batchId",
+            "unique": false,
+            "columnNames": [
+              "batchId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pending_sms_deletions_batchId` ON `${TABLE_NAME}` (`batchId`)"
+          }
+        ]
+      },
+      {
+        "name": "spam_feedback",
+        "fields": [
+          {
+            "fieldPath": "messageId",
+            "columnName": "messageId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "features",
+            "columnName": "features",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSpam",
+            "columnName": "isSpam",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordedAtMillis",
+            "columnName": "recordedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primary_key": {
+          "autoGenerate": false,
+          "columnNames": [
+            "messageId"
+          ]
+        },
+        "indices": []
+      }
+    ]
+  },
+  "assets": [
+    {
+      "path": "Docs/DesignSystem/Brand/Favicon/quietbox-16.png",
+      "bytes": 680
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Favicon/quietbox-32.png",
+      "bytes": 1420
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Favicon/quietbox-48.png",
+      "bytes": 2271
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Favicon/quietbox.ico",
+      "bytes": 4488
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Favicon/quietbox.svg",
+      "bytes": 1131
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/PNG/quietbox-dark.png",
+      "bytes": 20681
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/PNG/quietbox-flat.png",
+      "bytes": 17787
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/PNG/quietbox-light.png",
+      "bytes": 29099
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/PNG/quietbox-master.png",
+      "bytes": 29449
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/PNG/quietbox-mono-black.png",
+      "bytes": 13674
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/PNG/quietbox-mono-white.png",
+      "bytes": 12470
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/PNG/quietbox-transparent.png",
+      "bytes": 29449
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/SVG/quietbox-dark.svg",
+      "bytes": 831
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/SVG/quietbox-flat.svg",
+      "bytes": 726
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/SVG/quietbox-light.svg",
+      "bytes": 1129
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/SVG/quietbox-master.svg",
+      "bytes": 1064
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/SVG/quietbox-mono-black.svg",
+      "bytes": 732
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/SVG/quietbox-mono-white.svg",
+      "bytes": 732
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/SVG/quietbox-transparent.svg",
+      "bytes": 1030
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Social/quietbox-social-preview.png",
+      "bytes": 494598
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Social/quietbox-social-preview.svg",
+      "bytes": 15049
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Wordmark/quietbox-lockup-dark.png",
+      "bytes": 22517
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Wordmark/quietbox-lockup-dark.svg",
+      "bytes": 4114
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Wordmark/quietbox-lockup.png",
+      "bytes": 26976
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Wordmark/quietbox-lockup.svg",
+      "bytes": 4125
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Wordmark/quietbox-wordmark.png",
+      "bytes": 21222
+    },
+    {
+      "path": "Docs/DesignSystem/Brand/Wordmark/quietbox-wordmark.svg",
+      "bytes": 3221
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/archive.svg",
+      "bytes": 389
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/banking.svg",
+      "bytes": 311
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/blocklist.svg",
+      "bytes": 290
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/categories.svg",
+      "bytes": 330
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/category_badge.svg",
+      "bytes": 303
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/cleanup.svg",
+      "bytes": 421
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/contacts.svg",
+      "bytes": 429
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/conversations.svg",
+      "bytes": 356
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/focus.svg",
+      "bytes": 372
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/insights.svg",
+      "bytes": 344
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/operator.svg",
+      "bytes": 401
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/promotions.svg",
+      "bytes": 338
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/review.svg",
+      "bytes": 375
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/shopping.svg",
+      "bytes": 381
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/smart_filters.svg",
+      "bytes": 346
+    },
+    {
+      "path": "Docs/DesignSystem/Icons/Features/spam.svg",
+      "bytes": 335
+    },
+    {
+      "path": "Docs/DesignSystem/Illustrations/SVG/cleanup-success.svg",
+      "bytes": 1933
+    },
+    {
+      "path": "Docs/DesignSystem/Illustrations/SVG/contacts-permission.svg",
+      "bytes": 2959
+    },
+    {
+      "path": "Docs/DesignSystem/Illustrations/SVG/contacts.svg",
+      "bytes": 2905
+    },
+    {
+      "path": "Docs/DesignSystem/Illustrations/SVG/conversations.svg",
+      "bytes": 2521
+    },
+    {
+      "path": "Docs/DesignSystem/Illustrations/SVG/empty-inbox.svg",
+      "bytes": 2090
+    },
+    {
+      "path": "Docs/DesignSystem/Illustrations/SVG/empty-search.svg",
+      "bytes": 2203
+    },
+    {
+      "path": "Docs/DesignSystem/Illustrations/SVG/focus-shield.svg",
+      "bytes": 1661
+    },
+    {
+      "path": "Docs/DesignSystem/Illustrations/SVG/notification-permission.svg",
+      "bytes": 3524
+    },
+    {
+      "path": "Docs/DesignSystem/Illustrations/SVG/smart-cleanup.svg",
+      "bytes": 2133
+    },
+    {
+      "path": "Docs/DesignSystem/Illustrations/SVG/sms-permission.svg",
+      "bytes": 3310
+    },
+    {
+      "path": "Docs/DesignSystem/Previews/Before-After-Brand-Assets.png",
+      "bytes": 25701
+    },
+    {
+      "path": "Docs/DesignSystem/Previews/Brand-Identity-Board.png",
+      "bytes": 33834
+    },
+    {
+      "path": "Docs/DesignSystem/Previews/Dark-Theme-Preview.png",
+      "bytes": 176558
+    },
+    {
+      "path": "Docs/DesignSystem/Previews/Feature-Icons-Grid.png",
+      "bytes": 147873
+    },
+    {
+      "path": "Docs/DesignSystem/Previews/Illustrations-Grid-Dark.png",
+      "bytes": 111779
+    },
+    {
+      "path": "Docs/DesignSystem/Previews/Illustrations-Grid.png",
+      "bytes": 115580
+    },
+    {
+      "path": "Docs/DesignSystem/Previews/Light-Theme-Preview.png",
+      "bytes": 171384
+    },
+    {
+      "path": "Docs/DesignSystem/Previews/Operational-Icons-Grid.png",
+      "bytes": 85603
+    },
+    {
+      "path": "Docs/DesignSystem/References/Master-Logo-Concept-08.webp",
+      "bytes": 161790
+    },
+    {
+      "path": "app/src/main/assets/fa_sms_model.json",
+      "bytes": 8329
+    },
+    {
+      "path": "app/src/main/assets/iranian_senders.tsv",
+      "bytes": 8670
+    },
+    {
+      "path": "app/src/main/assets/licenses/jetbrains-mono-OFL.txt",
+      "bytes": 4399
+    },
+    {
+      "path": "app/src/main/assets/licenses/lottie-android-LICENSE.txt",
+      "bytes": 11356
+    },
+    {
+      "path": "app/src/main/assets/licenses/outfit-OFL.txt",
+      "bytes": 4388
+    },
+    {
+      "path": "app/src/main/assets/licenses/plus-jakarta-sans-OFL.txt",
+      "bytes": 4401
+    },
+    {
+      "path": "app/src/main/assets/location_picker.html",
+      "bytes": 3423
+    },
+    {
+      "path": "app/src/main/res/font/jetbrains_mono.ttf",
+      "bytes": 57404
+    },
+    {
+      "path": "app/src/main/res/font/outfit.ttf",
+      "bytes": 32856
+    },
+    {
+      "path": "app/src/main/res/font/plus_jakarta_sans.ttf",
+      "bytes": 29468
+    },
+    {
+      "path": "app/src/main/res/raw/welcome_cleanup.json",
+      "bytes": 9262
+    },
+    {
+      "path": "app/src/main/res/raw/welcome_contacts.json",
+      "bytes": 11984
+    },
+    {
+      "path": "app/src/main/res/raw/welcome_conversations.json",
+      "bytes": 10901
+    }
+  ],
+  "workflow_paths": [
+    ".github/workflows/android-ci.yml",
+    ".github/workflows/docs.yml",
+    ".github/workflows/manual-apk-signing.yml",
+    ".github/workflows/persian-sms-model.yml"
+  ]
+}

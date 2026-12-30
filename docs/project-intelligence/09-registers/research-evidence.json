@@ -1,0 +1,612 @@
+[
+  {
+    "id": "UX-R01",
+    "product": "Fossify Messages",
+    "kind": "reference",
+    "source_urls": [
+      "https://www.fossify.org/apps/messages/",
+      "https://github.com/FossifyOrg/Messages"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Search, scheduling, backup, blocking and local/no-Internet permission",
+    "claim_fa": "جست‌وجو، زمان‌بندی، پشتیبان‌گیری و مسدودسازی؛ بدون دسترسی اینترنت",
+    "limitation_en": "Very close utility baseline; direct carrier scope. MMS not in QuietBox scope.",
+    "limitation_fa": "مبنای نزدیک پیامک محلی؛ MMS خارج از محدوده فعلی.",
+    "license": "GPL-3.0",
+    "commit": {
+      "repo": "FossifyOrg/Messages",
+      "sha": "4748b160561f3960b884211854e327eeaf98aac0",
+      "date": "2026-12-22T14:10:53Z",
+      "url": "https://github.com/FossifyOrg/Messages/commit/4748b160561f3960b884211854e327eeaf98aac0"
+    }
+  },
+  {
+    "id": "UX-R02",
+    "product": "QUIK",
+    "kind": "reference",
+    "source_urls": [
+      "https://github.com/quik-sms/quik",
+      "https://f-droid.org/en/packages/dev.octoshrimpy.quik.fdroid/"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Open-source SMS replacement with backup, customization and scheduling",
+    "claim_fa": "جایگزین متن‌باز پیامک با پشتیبان، شخصی‌سازی و ارسال زمان‌بندی‌شده",
+    "limitation_en": "Closest gesture/triage candidate; actual swipe behavior not tested.",
+    "limitation_fa": "مرجع نزدیک برای تعامل و دسته‌بندی؛ ژست واقعی آزمایش نشده.",
+    "license": "GPL-3.0",
+    "commit": {
+      "repo": "quik-sms/quik",
+      "sha": "7e8279844e5edd51be4f013afed6bc0d1bc69d84",
+      "date": "2026-12-28T17:01:55Z",
+      "url": "https://github.com/quik-sms/quik/commit/7e8279844e5edd51be4f013afed6bc0d1bc69d84"
+    }
+  },
+  {
+    "id": "UX-R03",
+    "product": "Signal",
+    "kind": "reference",
+    "source_urls": [
+      "https://support.signal.org/hc/en-us/articles/360048678832-Pin-or-Unpin-Chats",
+      "https://support.signal.org/hc/en-us/articles/10270961459226-Signal-Pinned-Messages",
+      "https://github.com/signalapp/Signal-Android"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Chat pinning and message-level pinning are separate; open client source",
+    "claim_fa": "تفکیک پین چت از پیام؛ کد کلاینت عمومی",
+    "limitation_en": "Take clear action scopes only; never imply Signal-like E2EE for carrier SMS.",
+    "limitation_fa": "فقط جداسازی قلمرو عملیات؛ رمزنگاری سرتاسری برای SMS ادعا نشود.",
+    "license": "AGPL-3.0",
+    "commit": {
+      "repo": "signalapp/Signal-Android",
+      "sha": "c05596c69b6af86bd7383ff32c30090f6d80d0d2",
+      "date": "2026-12-18T19:47:57Z",
+      "url": "https://github.com/signalapp/Signal-Android/commit/c05596c69b6af86bd7383ff32c30090f6d80d0d2"
+    }
+  },
+  {
+    "id": "UX-R04",
+    "product": "Element X",
+    "kind": "reference",
+    "source_urls": [
+      "https://matrix.org/ecosystem/clients/element-x/",
+      "https://github.com/element-hq/element-x-android"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Spaces, threads, multiple accounts, translations, E2EE and OIDC",
+    "claim_fa": "فضاها، رشته گفتگو، حساب‌های متعدد، ترجمه و ورود OIDC",
+    "limitation_en": "Compose and room hierarchy design references; Matrix sync isn't SMS architecture.",
+    "limitation_fa": "مرجع Compose و ساختار فضا؛ همگام‌سازی Matrix معماری SMS نیست.",
+    "license": "AGPL-3.0-or-later OR commercial",
+    "commit": {
+      "repo": "element-hq/element-x-android",
+      "sha": "9641d41b357d703b5cc2deb374dbe6ef6a401170",
+      "date": "2026-12-29T17:13:18Z",
+      "url": "https://github.com/element-hq/element-x-android/commit/9641d41b357d703b5cc2deb374dbe6ef6a401170"
+    }
+  },
+  {
+    "id": "UX-R05",
+    "product": "Delta Chat",
+    "kind": "reference",
+    "source_urls": [
+      "https://delta.chat/help",
+      "https://github.com/deltachat/deltachat-android"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Decentralized chat, contact invitation and chat-shared tools",
+    "claim_fa": "پیام‌رسان غیرمتمرکز، دعوت مخاطب و ابزارهای اشتراکی",
+    "limitation_en": "Profile/activity separation can inspire private inbox; reject chat transport change.",
+    "limitation_fa": "تفکیک هویت می‌تواند الهام‌بخش صندوق خصوصی باشد؛ تغییر انتقال پیام رد می‌شود.",
+    "license": "GPL-3.0-or-later",
+    "commit": {
+      "repo": "deltachat/deltachat-android",
+      "sha": "548019c035744c7650d42d63586d5d127da6c075",
+      "date": "2026-12-28T13:13:39Z",
+      "url": "https://github.com/deltachat/deltachat-android/commit/548019c035744c7650d42d63586d5d127da6c075"
+    }
+  },
+  {
+    "id": "UX-R06",
+    "product": "Telegram X",
+    "kind": "reference",
+    "source_urls": [
+      "https://telegram.org/apps",
+      "https://github.com/TGX-Android/Telegram-X/blob/main/README.md",
+      "https://telegram.org/blog/telegram-x"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Alternative TDLib client with distinct interface and motion focus",
+    "claim_fa": "کلاینت جایگزین TDLib با رابط متفاوت",
+    "limitation_en": "Study density and motion in Lab; actual gestures and runtime version not measured.",
+    "limitation_fa": "تراکم و حرکت در نمونه آزمایشگاه؛ رفتار واقعی ژست اندازه‌گیری نشده.",
+    "license": "GPL-3.0",
+    "commit": {
+      "repo": "TGX-Android/Telegram-X",
+      "sha": "ec7971cf821afc81822eb6e1bfb8d2e668f44e8a",
+      "date": "2026-12-21T16:30:29Z",
+      "url": "https://github.com/TGX-Android/Telegram-X/commit/ec7971cf821afc81822eb6e1bfb8d2e668f44e8a"
+    }
+  },
+  {
+    "id": "UX-R07",
+    "product": "SimpleX Chat",
+    "kind": "reference",
+    "source_urls": [
+      "https://simplex.chat/docs/guide/readme.html",
+      "https://github.com/simplex-chat/simplex-chat",
+      "https://simplex.chat/privacy/",
+      "https://play.google.com/store/apps/details?id=chat.simplex.app"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "No user identifiers; hidden profiles, incognito/passcodes and replies",
+    "claim_fa": "بدون شناسه عمومی، پروفایل مخفی، رمز ورود و پاسخ",
+    "limitation_en": "Privacy controls and deliberately scoped identity; incompatible transport and privacy guarantee.",
+    "limitation_fa": "کنترل‌های خصوصی با قلمرو روشن؛ مدل انتقال و تضمین محرمانگی قابل کپی نیست.",
+    "license": "AGPL-3.0; branding/assets excluded",
+    "commit": {
+      "repo": "simplex-chat/simplex-chat",
+      "sha": "55fd5cdf9dd304d248080679865f2ea90007096d",
+      "date": "2026-12-29T22:28:17Z",
+      "url": "https://github.com/simplex-chat/simplex-chat/commit/55fd5cdf9dd304d248080679865f2ea90007096d"
+    }
+  },
+  {
+    "id": "UX-R08",
+    "product": "Session",
+    "kind": "reference",
+    "source_urls": [
+      "https://github.com/session-foundation/session-android/",
+      "https://github.com/session-foundation/session-docs/blob/main/README.md",
+      "https://play.google.com/store/apps/details?id=network.loki.messenger"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Decentralized private communication and account ID model",
+    "claim_fa": "ارتباط خصوصی غیرمتمرکز و حساب مبتنی بر شناسه",
+    "limitation_en": "Consider visually explicit user-controlled requests; no onion routing addition.",
+    "limitation_fa": "بررسی درخواست‌های تحت کنترل کاربر؛ افزودن مسیریابی ناشناس خارج از محدوده.",
+    "license": "GPL-3.0",
+    "commit": {
+      "repo": "session-foundation/session-android",
+      "sha": "ee191ded962dca67fde47938a60e841bc18f37a6",
+      "date": "2026-12-18T05:32:07Z",
+      "url": "https://github.com/session-foundation/session-android/commit/ee191ded962dca67fde47938a60e841bc18f37a6"
+    }
+  },
+  {
+    "id": "UX-R09",
+    "product": "FluffyChat",
+    "kind": "reference",
+    "source_urls": [
+      "https://matrix.org/ecosystem/clients/fluffychat/",
+      "https://github.com/krille-chan/fluffychat",
+      "https://play.google.com/store/apps/details?id=chat.fluffy.fluffychat"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Matrix room messaging with theme settings and dark mode",
+    "claim_fa": "اتاق‌های Matrix با تنظیمات تم و حالت تاریک",
+    "limitation_en": "Use rounded tonal hierarchy as an original QuietBox component, not a clone.",
+    "limitation_fa": "استفاده از سلسله‌مراتب منحنی و هم‌رنگ به شکل مستقل.",
+    "license": "AGPL-3.0",
+    "commit": {
+      "repo": "krille-chan/fluffychat",
+      "sha": "6005abef5aac21547a0d6da3194a30b7d16be34a",
+      "date": "2026-12-29T15:13:04Z",
+      "url": "https://github.com/krille-chan/fluffychat/commit/6005abef5aac21547a0d6da3194a30b7d16be34a"
+    }
+  },
+  {
+    "id": "UX-R10",
+    "product": "Mattermost",
+    "kind": "reference",
+    "source_urls": [
+      "https://docs.mattermost.com/end-user-guide/preferences/customize-your-channel-sidebar",
+      "https://docs.mattermost.com/end-user-guide/collaborate/save-pin-messages",
+      "https://github.com/mattermost/mattermost-mobile"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Channel sidebar organization, bookmarks and pinning",
+    "claim_fa": "سازمان‌دهی کانال، ذخیره و پین پیام",
+    "limitation_en": "Good category/group navigation reference; avoid server/workspace complexity.",
+    "limitation_fa": "مرجع گروه‌بندی و مسیر دسته‌ها؛ پیچیدگی سرور حذف شود.",
+    "license": "Apache-2.0 (mobile repo)",
+    "commit": {
+      "repo": "mattermost/mattermost-mobile",
+      "sha": "0c1c7f3102c7a8be1d50f1de289d14efb6ae353c",
+      "date": "2026-12-23T23:23:50Z",
+      "url": "https://github.com/mattermost/mattermost-mobile/commit/0c1c7f3102c7a8be1d50f1de289d14efb6ae353c"
+    }
+  },
+  {
+    "id": "UX-R11",
+    "product": "Google Messages",
+    "kind": "reference",
+    "source_urls": [
+      "https://support.google.com/messages/answer/6089066?hl=en",
+      "https://support.google.com/messages/answer/10930955",
+      "https://support.google.com/messages/answer/10456318",
+      "https://support.google.com/messages/answer/9327903?hl=en",
+      "https://support.google.com/messages/answer/13508703?hl=en"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Search filters, pin/star and spam/scam protection; RCS distinct",
+    "claim_fa": "فیلتر جست‌وجو، پین و ستاره، محافظت هرزنامه؛ RCS مستقل",
+    "limitation_en": "Direct market baseline for SMS; no claims of identical design or Google service access.",
+    "limitation_fa": "مبنای محصول بازار؛ نه ادعای رابط یکسان و نه دسترسی سرویس گوگل.",
+    "license": "No open-source client license verified",
+    "commit": null
+  },
+  {
+    "id": "UX-R12",
+    "product": "Beeper",
+    "kind": "reference",
+    "source_urls": [
+      "https://www.beeper.com/faq",
+      "https://help.beeper.com/quick-references/how-to-create-and-manage-labels"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Multiple chat services and labels for triage",
+    "claim_fa": "چند شبکه پیام‌رسان و برچسب دسته‌بندی",
+    "limitation_en": "Labels as local category filters; do not bridge other services.",
+    "limitation_fa": "الگوی برچسب برای فیلتر محلی، بدون اتصال سرویس‌های دیگر.",
+    "license": "No open-source app license verified",
+    "commit": null
+  },
+  {
+    "id": "UX-R13",
+    "product": "Discord",
+    "kind": "reference",
+    "source_urls": [
+      "https://support.discord.com/hc/en-us/articles/360045138571-Beginner-s-Guide-to-Discord",
+      "https://support.discord.com/hc/en-us/articles/33023827550359-Discord-Server-Setup-Guide"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Server/channel hierarchy; role and voice management",
+    "claim_fa": "ساختار سرور/کانال، نقش‌ها و صدا",
+    "limitation_en": "Useful explicit nested scopes; avoid feature inflation and role management.",
+    "limitation_fa": "تعیین قلمرو تودرتو؛ بدون انباشت امکانات و نقش سروری.",
+    "license": "No open-source app license verified",
+    "commit": null
+  },
+  {
+    "id": "UX-R14",
+    "product": "Briar",
+    "kind": "reference",
+    "source_urls": [
+      "https://briarproject.org/how-it-works/",
+      "https://briarproject.org/manual/",
+      "https://briarproject.org/copyright/",
+      "https://www.briarproject.org/news/2026-maintenance-mode/"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Peer communication via local links or internet; maintenance-mode announcement",
+    "claim_fa": "ارتباط همتا از شبکه محلی یا اینترنت؛ اعلام وضعیت نگهداری",
+    "limitation_en": "Useful offline/queued status semantics, not a claim QuietBox supports physical transport.",
+    "limitation_fa": "الگوی وضعیت آفلاین و صف؛ نه ادعای ارتباط همتای واقعی.",
+    "license": "GPL (official copyright page; exact version not confirmed)",
+    "commit": null
+  },
+  {
+    "id": "UX-R15",
+    "product": "Zulip",
+    "kind": "reference",
+    "source_urls": [
+      "https://zulip.com/help/streams-and-topics",
+      "https://zulip.com/help/reading-conversations",
+      "https://github.com/zulip/zulip-flutter"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Channel/topic distinction and reading workflow; legacy app replaced by Flutter",
+    "claim_fa": "تفکیک کانال و موضوع و گردش مطالعه؛ کلاینت فعلی Flutter",
+    "limitation_en": "Use local groups and unread markers, not protocols or nesting everywhere.",
+    "limitation_fa": "استفاده از گروه‌های محلی و وضعیت خوانده‌نشده، نه پروتکل یا ساختار تودرتوی عمومی.",
+    "license": "Apache-2.0 (current Flutter mobile)",
+    "commit": {
+      "repo": "zulip/zulip-flutter",
+      "sha": "e822dcfcf15d6ec4b1cc5aa53a0e42aa439cd31f",
+      "date": "2026-12-08T01:43:20Z",
+      "url": "https://github.com/zulip/zulip-flutter/commit/e822dcfcf15d6ec4b1cc5aa53a0e42aa439cd31f"
+    }
+  },
+  {
+    "id": "UX-R16",
+    "product": "FinArt",
+    "kind": "reference",
+    "source_urls": [
+      "https://finart.app/sms-expense-tracker/",
+      "https://finart.app/faq.html",
+      "https://finart.app/automatic-expense-tracker/"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Automated detection from bank SMS/notifications and categorization/reporting",
+    "claim_fa": "تشخیص خودکار از پیامک/اعلان بانک، دسته‌بندی و گزارش",
+    "limitation_en": "Closest source-ingestion competitor; description is vendor evidence not measured precision or Iran bank coverage.",
+    "limitation_fa": "رقیب نزدیک ورود داده؛ ادعاهای سازنده جای اندازه‌گیری دقت یا پوشش بانک‌های ایران نیست.",
+    "license": "No open-source app license verified",
+    "commit": null
+  },
+  {
+    "id": "UX-R17",
+    "product": "Cashew",
+    "kind": "reference",
+    "source_urls": [
+      "https://github.com/jameskokoska/Cashew",
+      "https://cashewapp.web.app/faq.html"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Budget and purchase management, user guides for reports and goals",
+    "claim_fa": "مدیریت بودجه و خرید؛ راهنمای گزارش و اهداف",
+    "limitation_en": "Visual goal/category inspiration; Lab shared Persian SMS model is independently built.",
+    "limitation_fa": "الهام از اهداف و دسته‌ها؛ موتور پیامک فارسی در آزمایشگاه مستقل است.",
+    "license": "GPL-3.0",
+    "commit": {
+      "repo": "jameskokoska/Cashew",
+      "sha": "9cfbe50c16d95429891d44faf5f2c77a3abdb93b",
+      "date": "2026-03-09T01:35:16Z",
+      "url": "https://github.com/jameskokoska/Cashew/commit/9cfbe50c16d95429891d44faf5f2c77a3abdb93b"
+    }
+  },
+  {
+    "id": "UX-R18",
+    "product": "Actual Budget",
+    "kind": "reference",
+    "source_urls": [
+      "https://github.com/actualbudget/actual",
+      "https://actualbudget.org/docs/budgeting/rules/",
+      "https://actualbudget.org/docs/transactions/transfers/",
+      "https://actualbudget.org/docs/reports/"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Rules apply to import, reports, envelope budgeting and transfer cancellation",
+    "claim_fa": "اعمال قواعد روی ورود داده، گزارش، بودجه پاکتی و خنثی‌شدن انتقال",
+    "limitation_en": "Strong reconciliation of semantics; not Android SMS capture evidence.",
+    "limitation_fa": "مرجع معنی‌شناسی حسابداری؛ شاهد برداشت پیامک Android نیست.",
+    "license": "MIT",
+    "commit": {
+      "repo": "actualbudget/actual",
+      "sha": "4a53775f8c89a9fc1e77ea94d1a5467213394d4e",
+      "date": "2026-12-29T22:39:22Z",
+      "url": "https://github.com/actualbudget/actual/commit/4a53775f8c89a9fc1e77ea94d1a5467213394d4e"
+    }
+  },
+  {
+    "id": "UX-R19",
+    "product": "Money Manager Ex",
+    "kind": "reference",
+    "source_urls": [
+      "https://android.moneymanagerex.org/",
+      "https://github.com/moneymanagerex/android-money-manager-ex",
+      "https://play.google.com/store/apps/details?id=com.money.manager.ex.android"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Account and budget management, portable database, reports; store states SMS automation removed",
+    "claim_fa": "مدیریت حساب و بودجه، پایگاه قابل انتقال، گزارش؛ فروشگاه حذف خودکارسازی SMS را اعلام کرده",
+    "limitation_en": "Account review and reconciliation inspiration; do not claim active SMS automation.",
+    "limitation_fa": "الهام از مرور و تطبیق حساب؛ خودکارسازی فعال پیامک ادعا نشود.",
+    "license": "GPL-3.0",
+    "commit": {
+      "repo": "moneymanagerex/android-money-manager-ex",
+      "sha": "ac797c5e96a6ebcb50426a050f590efcdcc5cd42",
+      "date": "2026-12-29T13:06:23Z",
+      "url": "https://github.com/moneymanagerex/android-money-manager-ex/commit/ac797c5e96a6ebcb50426a050f590efcdcc5cd42"
+    }
+  },
+  {
+    "id": "UX-R20",
+    "product": "Money Manager (Realbyte)",
+    "kind": "reference",
+    "source_urls": [
+      "https://help.realbyteapps.com/hc/en-us/articles/360046150874-Home-tab",
+      "https://help.realbyteapps.com/hc/en-us/articles/360045310273-Stats-Tab",
+      "https://help.realbyteapps.com/hc/en-us/articles/6725959537049-How-to-change-the-start-screen-to-Daily-or-Calendar"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official documentation/source; not hands-on runtime",
+    "claim_en": "Daily, calendar, weekly, monthly and summary views, statistics",
+    "claim_fa": "نمای روزانه، تقویمی، هفتگی، ماهانه، خلاصه و آمار",
+    "limitation_en": "Period navigation and drill-down; Jalali calendar is Lab/QuietBox proposal, not established reference behavior.",
+    "limitation_fa": "ناوبری دوره و جزئیات؛ تقویم جلالی پیشنهاد مستقل است، نه رفتار تأییدشده مرجع.",
+    "license": "No open-source app license verified",
+    "commit": null
+  },
+  {
+    "id": "UX-S01",
+    "product": "Android default SMS handlers, sensitive access and contacts",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://developer.android.com/guide/topics/permissions/default-handlers"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "Android Developers",
+    "claim_en": "Default role before sensitive access; Contacts Provider separate canonical contact structure.",
+    "claim_fa": "نقش پیش‌فرض و دسترسی حساس؛ ساختار مخاطب جداست."
+  },
+  {
+    "id": "UX-S02",
+    "product": "Compose accessibility",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://developer.android.com/develop/ui/compose/accessibility"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "Android Developers",
+    "claim_en": "Native semantic labels, roles and states, focus and accessible interaction.",
+    "claim_fa": "برچسب و نقش و وضعیت معنایی، تمرکز و تعامل."
+  },
+  {
+    "id": "UX-S03",
+    "product": "Android touch targets",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://support.google.com/accessibility/android/answer/7101858?hl=en"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "Android Accessibility Help",
+    "claim_en": "Recommended native targets at least 48dp.",
+    "claim_fa": "حداقل ۴۸dp لمس در Android."
+  },
+  {
+    "id": "UX-S04",
+    "product": "Languages and cultures",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://developer.android.com/training/basics/supporting-devices/languages"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "Android Developers",
+    "claim_en": "Resource localization and direction-aware layout.",
+    "claim_fa": "محلی‌سازی رشته و جهت طرح."
+  },
+  {
+    "id": "UX-S05",
+    "product": "Startup measurement and macrobenchmark",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "Android Developers",
+    "claim_en": "Use repeatable benchmark instrumentation on representative target.",
+    "claim_fa": "بنچمارک تکرارپذیر روی دستگاه نماینده."
+  },
+  {
+    "id": "UX-S06",
+    "product": "NIST SP 800-63B-4",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://pages.nist.gov/800-63-4/sp800-63b.html"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "NIST",
+    "claim_en": "PSTN authentication restricted; never treat SMS display as security guarantee.",
+    "claim_fa": "محدودیت احراز هویت پیامکی؛ نمایش کد تضمین امنیت نیست."
+  },
+  {
+    "id": "UX-S07",
+    "product": "WCAG 2.2",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://www.w3.org/TR/WCAG22/"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "W3C",
+    "claim_en": "Web accessibility gate, contrast, keyboard focus, reflow.",
+    "claim_fa": "دروازه دسترس‌پذیری وب و کنتراست و تمرکز."
+  },
+  {
+    "id": "UX-S08",
+    "product": "Google Play sensitive information",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://support.google.com/googleplay/android-developer/answer/16558241?rd=2"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "Google Play",
+    "claim_en": "Verify permitted core purpose and default handler, including derived data.",
+    "claim_fa": "بررسی هدف مجاز، نقش پیش‌فرض و داده مشتق."
+  },
+  {
+    "id": "UX-S09",
+    "product": "Contacts Provider",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://developer.android.com/identity/providers/contacts-provider"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "Android Developers",
+    "claim_en": "Raw contacts across accounts aggregate into contact identities.",
+    "claim_fa": "مخاطب خام حساب‌ها تجمیع می‌شود."
+  },
+  {
+    "id": "UX-S10",
+    "product": "Material Design menu overview",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://m3.material.io/components/menus/overview"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "Material",
+    "claim_en": "Context menus as a design reference. JS-dependent; no exact dimensions inferred.",
+    "claim_fa": "مرجع منو؛ صفحه وابسته به JS؛ اندازه قطعی استنباط نشد."
+  },
+  {
+    "id": "UX-S11",
+    "product": "UI Skills",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://www.ui-skills.com/skills"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "UI Skills",
+    "claim_en": "Catalog screened accessibility, alignment, motion and performance.",
+    "claim_fa": "فهرست مهارت دسترس‌پذیری، حرکت، تراز و عملکرد."
+  },
+  {
+    "id": "UX-S12",
+    "product": "Unslop",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://github.com/heydamir/unslop"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "Damir Sokolovsky / CC BY 4.0",
+    "claim_en": "Review generic visual effects and product-specific direction; principles applied, no install.",
+    "claim_fa": "بازبینی ظاهر عمومی و جهت محصول؛ اصول اعمال شد، نه نصب."
+  },
+  {
+    "id": "UX-S13",
+    "product": "Design Lab archived historical audit",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/AUDIT.md"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "QuietBox project",
+    "claim_en": "Model/render and limited prior browser test; 20 independent simulations.",
+    "claim_fa": "آزمون رندر/مدل و مرورگر محدود تاریخی؛ شبیه‌سازی مستقل."
+  },
+  {
+    "id": "UX-R21",
+    "product": "Microsoft SMS Organizer",
+    "kind": "platform/standard/design",
+    "source_urls": [
+      "https://play.google.com/store/apps/details?id=com.microsoft.android.smsorganizer&hl=en"
+    ],
+    "date_checked": "2026-12-30",
+    "level": "official/historical source, not runtime test",
+    "publisher": "Microsoft product listing",
+    "claim_en": "Additional SMS organizer comparison; version, commit and license Unknown.",
+    "claim_fa": "مرجع تکمیلی نظم پیامک؛ نسخه و کامیت و مجوز نامعلوم."
+  }
+]

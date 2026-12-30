@@ -1,4 +1,0 @@
-<resources>
-    <style name="Theme.QuietBox.Base" parent="android:Theme.DeviceDefault.NoActionBar" />
-    <style name="Theme.QuietBox" parent="Theme.QuietBox.Base" />
-</resources>

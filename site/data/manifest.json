@@ -1,0 +1,291 @@
+{
+  "algorithm": "SHA-256",
+  "date": "2026-12-30",
+  "files": [
+    {
+      "path": "/assets/OFL-Vazirmatn.txt",
+      "bytes": 4392,
+      "sha256": "b23bbfb83cda16f8bbf795ee226b974bc121f809ebfac573e13e5f56d0db5af6"
+    },
+    {
+      "path": "/assets/Vazirmatn.woff2",
+      "bytes": 111152,
+      "sha256": "4e3fa217d38fdafc1fea4414ceb58ca5e662cf0ab5fa735a8c8c20e8b42cad92"
+    },
+    {
+      "path": "/assets/app.js",
+      "bytes": 22422,
+      "sha256": "8bbd04443074b1af3915385d607469b28dddde56df8fd69782a9005e31fa2519"
+    },
+    {
+      "path": "/assets/quietbox.svg",
+      "bytes": 1064,
+      "sha256": "80a1c2f17ff9630f4335cccaec0b4bda4a240341d44adcdd1012eb53afa08cff"
+    },
+    {
+      "path": "/assets/style.css",
+      "bytes": 13839,
+      "sha256": "108ec6ef3fe4805dcfe7779ee14462e21e75aa41b9b3555949ce136ef06570b9"
+    },
+    {
+      "path": "/data/catalog.json",
+      "bytes": 23872,
+      "sha256": "460d87ad8fb82673364a2050fc5490d82513ff35cea27f62fb4ef60dccdf83bb"
+    },
+    {
+      "path": "/data/docs/00-overview-executive-summary.json",
+      "bytes": 7693,
+      "sha256": "aee6634a80cafa00655652f061d07f436ed1a916bf3a3f8259e26ad0240c90d2"
+    },
+    {
+      "path": "/data/docs/01-foundations-01-history-and-asset-inventory.json",
+      "bytes": 25069,
+      "sha256": "7fb54c561e2db07de6fa3a29923f8e6d8524f317ee731b8c9fc71a4fb92013ac"
+    },
+    {
+      "path": "/data/docs/01-foundations-02-product-foundations.json",
+      "bytes": 15761,
+      "sha256": "28837e9ec64742a95aeaae0722f940d45a7ec8ef7a6a1786841eb31fc7f6b706"
+    },
+    {
+      "path": "/data/docs/01-foundations-03-market-and-business-strategy.json",
+      "bytes": 16933,
+      "sha256": "650f662365a448a3386d9f9225e9599da8f08b7a176f870f4cdb37ef774475e7"
+    },
+    {
+      "path": "/data/docs/02-research-benchmarking.json",
+      "bytes": 19470,
+      "sha256": "5b9c10c9f1ab9c933ec90ee35763c45fd35203bb796ec3731c042452d20bf28e"
+    },
+    {
+      "path": "/data/docs/02-research-reference-registry.json",
+      "bytes": 52174,
+      "sha256": "29371d8b960971ec94975623daf310b9c3b9ac8f8807ffd80f619d97cc6a673d"
+    },
+    {
+      "path": "/data/docs/03-ux-ux-design-audit.json",
+      "bytes": 19070,
+      "sha256": "5c37ba5bb0b3e7b43f8d386ebedba1dccb22f9714cf2c748d1cd1f5b4bff9866"
+    },
+    {
+      "path": "/data/docs/04-engineering-architecture.json",
+      "bytes": 10246,
+      "sha256": "1a0d7f1a011024c1a59107a5e3645a384376724c2f818837d4398e5552a933b5"
+    },
+    {
+      "path": "/data/docs/04-engineering-data-model.json",
+      "bytes": 9571,
+      "sha256": "a6c80151da6850b47765e77d635bd1208e58d4c6c368e9913015fb135e616b61"
+    },
+    {
+      "path": "/data/docs/04-engineering-source-code-audit.json",
+      "bytes": 8818,
+      "sha256": "a23d6de8626485f1f20a20c140342b37a12272717eea6e96950999aef59b1057"
+    },
+    {
+      "path": "/data/docs/05-security-infrastructure-operations.json",
+      "bytes": 7917,
+      "sha256": "5379c2da2bb20e3c957e93f62b4aea62485c9b9dc6111f0733ee7d10bd5050ba"
+    },
+    {
+      "path": "/data/docs/05-security-license-reuse.json",
+      "bytes": 8457,
+      "sha256": "1dc4343c49879e1998d50efb8c7dcf79401e4f9fb7e2b294c581a06ec5d77fa4"
+    },
+    {
+      "path": "/data/docs/05-security-performance-quality.json",
+      "bytes": 11377,
+      "sha256": "432b7f33d735e997ff9a14faf7bc5933034156f39b5c1ce83be7b18a449fa203"
+    },
+    {
+      "path": "/data/docs/05-security-security-privacy.json",
+      "bytes": 12774,
+      "sha256": "83edc83c5e044731f898f46f17217c27a9a4923cb2e03a98ce3b3b7d5e30b48a"
+    },
+    {
+      "path": "/data/docs/06-requirements-04-prd-and-requirements.json",
+      "bytes": 27352,
+      "sha256": "1b2d906f07cd86c46770c95087cd8c9343b719f77a681e816eef779cbf0faadf"
+    },
+    {
+      "path": "/data/docs/06-requirements-finance-ux-and-reuse.json",
+      "bytes": 17979,
+      "sha256": "12dbd754829d50ddb9449133ebc62629273416e5def30eb0070d765efec66081"
+    },
+    {
+      "path": "/data/docs/07-decisions-05-backlog-and-roadmap.json",
+      "bytes": 19798,
+      "sha256": "f1e24d5fd07c3d1aa3d05763d99ea5015718280b23b7f72f3c37f38fe5b2428c"
+    },
+    {
+      "path": "/data/docs/07-decisions-06-decisions-risks-and-research-gaps.json",
+      "bytes": 21484,
+      "sha256": "219d3aba9602476152d3a3ee1a994862f8d6d5bcdc8c73be56c0edf67c1886c5"
+    },
+    {
+      "path": "/data/docs/07-decisions-engineering-gaps.json",
+      "bytes": 7743,
+      "sha256": "763f6cfe2ed8d398273362ae1018c73da59dccba393c2ad36ce394fb8d9cce90"
+    },
+    {
+      "path": "/data/docs/08-quality-coverage-and-validation.json",
+      "bytes": 9763,
+      "sha256": "8ca6e01e26d1e850796c0dd2c5a9b3baaeb8ef5de77f7ec3a1de812faa6d82fd"
+    },
+    {
+      "path": "/data/docs/08-quality-readme.json",
+      "bytes": 4789,
+      "sha256": "120dae900db3dbc8ff5e36cb00dd4ed3af8b2c67b4426881af0add370203b241"
+    },
+    {
+      "path": "/data/docs/08-quality-website-operations.json",
+      "bytes": 7361,
+      "sha256": "9cff2c0b48979e519a3c0e363e0cec5018ade28c4a5b1c04a93023ecf37166ac"
+    },
+    {
+      "path": "/data/docs/09-registers-benchmark-matrix.json",
+      "bytes": 72037,
+      "sha256": "e975573cd25e79014fd18f07904caf74351af24e964aefbcd62a82ae7a847d9b"
+    },
+    {
+      "path": "/data/docs/09-registers-branch-inventory.json",
+      "bytes": 9832,
+      "sha256": "c5c80e1989fd82118f292f4bfca6d8ebfc5907f705ab02b5e9da2a6973e32e04"
+    },
+    {
+      "path": "/data/docs/09-registers-current-requirements.json",
+      "bytes": 19524,
+      "sha256": "03b83c09cffb5e45fa2dec2634be6ef09a53065e2dc04ef92cc4b3917ae7a876"
+    },
+    {
+      "path": "/data/docs/09-registers-engineering-evidence.json",
+      "bytes": 6023,
+      "sha256": "298ad1b038d93190bf941a00c401cb0df49b8d4ea5879251fe88682f40dcfaea"
+    },
+    {
+      "path": "/data/docs/09-registers-evidence.json",
+      "bytes": 6884,
+      "sha256": "ae957dc38ff706e7ce948bb9f1f1e95fbfbdd16f4b85a9440ea5b4087efca36f"
+    },
+    {
+      "path": "/data/docs/09-registers-feature-inventory.json",
+      "bytes": 33187,
+      "sha256": "b185f90268319e553415968e13058246c465a6ae307a8656e9476011734d137a"
+    },
+    {
+      "path": "/data/docs/09-registers-historical-requirements.json",
+      "bytes": 32121,
+      "sha256": "8861c5b53398bf74677bf823b579fb18d527ddd8e0faf4c7c788303d5bccc2b5"
+    },
+    {
+      "path": "/data/docs/09-registers-issue-inventory.json",
+      "bytes": 62033,
+      "sha256": "bc0b146905591ebcb1597b9b9c2992027bca94c34883a4dc83b952eadf3059aa"
+    },
+    {
+      "path": "/data/docs/09-registers-owner-decisions.json",
+      "bytes": 15329,
+      "sha256": "543931c5986ba2ea7a9d4f16738875ff1668980cbe07be17cf9df5afad53126c"
+    },
+    {
+      "path": "/data/docs/09-registers-pull-requests.json",
+      "bytes": 7352,
+      "sha256": "328f5ec6752f993c2ab39f11bd58ba497f88571d7d7f351b27f7d25454257d07"
+    },
+    {
+      "path": "/data/docs/09-registers-reference-registry.json",
+      "bytes": 51374,
+      "sha256": "6c7cca2f918d90bfd32b8424aae5e8064735f3ebf3679cc7b51a1ba0c3b1c947"
+    },
+    {
+      "path": "/data/docs/09-registers-research-evidence.json",
+      "bytes": 32487,
+      "sha256": "b171ca356544a7b42f110ed95b0bce7094fe7d94db0478a142fe431b299ace37"
+    },
+    {
+      "path": "/data/docs/09-registers-reuse-decisions.json",
+      "bytes": 6666,
+      "sha256": "c1598f8e187362804eb7c06285908d7b97137b135cf8dd58dff1a9317908d04c"
+    },
+    {
+      "path": "/data/docs/09-registers-screen-inventory.json",
+      "bytes": 126766,
+      "sha256": "63b8f2a192e500c4ceb60cf9d980beea3741dfe94a2ddd264e345f807861aca0"
+    },
+    {
+      "path": "/data/docs/09-registers-technical-inventory.json",
+      "bytes": 64693,
+      "sha256": "d93bc8d1a39bb087d8ca69185f5599891a10fb966d096baf878947ccf25e4a48"
+    },
+    {
+      "path": "/data/search-01.json",
+      "bytes": 59584,
+      "sha256": "4253ca9c56178f0916591ce1611b89260922c8f46462a2f565c9669ca086745b"
+    },
+    {
+      "path": "/data/search-02.json",
+      "bytes": 67527,
+      "sha256": "4281b315e8f1775b47f6ce74d0eab9e67cae40dc198fe6a91765a57cd9b254be"
+    },
+    {
+      "path": "/data/search-03.json",
+      "bytes": 57093,
+      "sha256": "387f25db3b5fc1fee530b83053d5e3c41e94a8f9eda2df6ef69a46eba33f5476"
+    },
+    {
+      "path": "/data/search-04.json",
+      "bytes": 63141,
+      "sha256": "982bcc6a77738dd01fc965712f5926352b74fb5e7c47ee889472b6d0139f485c"
+    },
+    {
+      "path": "/data/search-05.json",
+      "bytes": 56896,
+      "sha256": "356a40fb71dfd49cce1aca58618c3cdd5b56a67f3eec72b6aeac52d47c73fa5a"
+    },
+    {
+      "path": "/data/search-06.json",
+      "bytes": 51867,
+      "sha256": "b22773d20a34a9e5dea7ebd87f56b20b7ec59e0e2e2cc77bb15736533c56d0e2"
+    },
+    {
+      "path": "/data/search-07.json",
+      "bytes": 63039,
+      "sha256": "000912e8ac727681f7c10517b6c88e07f176a525336b81af5c67c5f13e125b1e"
+    },
+    {
+      "path": "/data/search-08.json",
+      "bytes": 34466,
+      "sha256": "7a9bd955fee4288ec6b68a44544215dfff5b43905921a3065c2e02aa9fb3cbe6"
+    },
+    {
+      "path": "/data/search-09.json",
+      "bytes": 61282,
+      "sha256": "6f7a303094f36f0683d3d9287ca89aad882afc661940fa3a6a5762a2216b5a74"
+    },
+    {
+      "path": "/data/search-10.json",
+      "bytes": 22758,
+      "sha256": "aaf39cba5883863c7777577de06164315a2337123b0d6124c1239c4f7b851c31"
+    },
+    {
+      "path": "/data/search-11.json",
+      "bytes": 52545,
+      "sha256": "18b5c3de3344175b6a718aa4f166697e6361d5d81a890b21feb54b51eecf61ba"
+    },
+    {
+      "path": "/data/search-12.json",
+      "bytes": 35271,
+      "sha256": "45f85ea247a7eea1b25d58387b054cbe098ea4df5e70e30c04be108b04f16e49"
+    },
+    {
+      "path": "/data/search-13.json",
+      "bytes": 82472,
+      "sha256": "7a27e5526165bedd41aad2cc376a8e230cc2e4a9fcdd3c4dbf99451bb1fcbd82"
+    },
+    {
+      "path": "/index.html",
+      "bytes": 3898,
+      "sha256": "42bf21a9e21bbd420d1d2726d3fd1cfb93b3b317dfe140f1ed8eeaf17cf08358"
+    }
+  ]
+}

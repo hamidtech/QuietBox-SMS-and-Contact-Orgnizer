@@ -1,0 +1,1321 @@
+[
+  {
+    "evidence_id": "UX-R01",
+    "id": "fossify",
+    "name": "Fossify Messages",
+    "segment": "carrier SMS/MMS",
+    "kind": "messaging",
+    "repo": "https://github.com/FossifyOrg/Messages",
+    "license": "GPL-3.0",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "FossifyOrg/Messages",
+      "sha": "4748b160561f3960b884211854e327eeaf98aac0",
+      "date": "2026-12-22T14:10:53Z",
+      "url": "https://github.com/FossifyOrg/Messages/commit/4748b160561f3960b884211854e327eeaf98aac0"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://www.fossify.org/apps/messages/",
+      "https://github.com/FossifyOrg/Messages"
+    ],
+    "confirmed_en": "Search, scheduling, backup, blocking and local/no-Internet permission",
+    "confirmed_fa": "جست‌وجو، زمان‌بندی، پشتیبان‌گیری و مسدودسازی؛ بدون دسترسی اینترنت",
+    "reuse_limit_en": "Very close utility baseline; direct carrier scope. MMS not in QuietBox scope.",
+    "reuse_limit_fa": "مبنای نزدیک پیامک محلی؛ MMS خارج از محدوده فعلی.",
+    "score": [
+      2,
+      1,
+      2,
+      2,
+      "U",
+      2,
+      "U"
+    ],
+    "lab": {
+      "name": "Fossify Messages",
+      "design_axis": "Uncluttered utility / SMS",
+      "routes": [
+        "contacts",
+        "create",
+        "scheduled",
+        "blocked",
+        "backup",
+        "appearance",
+        "notifications",
+        "sms",
+        "onboard",
+        "info",
+        "media",
+        "conversation",
+        "chatSearch"
+      ],
+      "special": [
+        "Schedule local delivery",
+        "Archive/restore",
+        "OTP inline copy",
+        "SMS/MMS preferences",
+        "Local backup/restore"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 13 specified destinations. SMS fixture OTP preview/copy control, archive and undo state tested; scheduled, preferences and backup routes rendered (delivery/alarm and backup restore not individually exercised).",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/fossify.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R02",
+    "id": "quik",
+    "name": "QUIK",
+    "segment": "carrier SMS/MMS",
+    "kind": "messaging",
+    "repo": "https://github.com/quik-sms/quik",
+    "license": "GPL-3.0",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "quik-sms/quik",
+      "sha": "7e8279844e5edd51be4f013afed6bc0d1bc69d84",
+      "date": "2026-12-28T17:01:55Z",
+      "url": "https://github.com/quik-sms/quik/commit/7e8279844e5edd51be4f013afed6bc0d1bc69d84"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://github.com/quik-sms/quik",
+      "https://f-droid.org/en/packages/dev.octoshrimpy.quik.fdroid/"
+    ],
+    "confirmed_en": "Open-source SMS replacement with backup, customization and scheduling",
+    "confirmed_fa": "جایگزین متن‌باز پیامک با پشتیبان، شخصی‌سازی و ارسال زمان‌بندی‌شده",
+    "reuse_limit_en": "Closest gesture/triage candidate; actual swipe behavior not tested.",
+    "reuse_limit_fa": "مرجع نزدیک برای تعامل و دسته‌بندی؛ ژست واقعی آزمایش نشده.",
+    "score": [
+      2,
+      "U",
+      1,
+      "U",
+      "U",
+      2,
+      "U"
+    ],
+    "lab": {
+      "name": "QUIK",
+      "design_axis": "Drawer-led tools, multi-select and gesture customization",
+      "routes": [
+        "contacts",
+        "create",
+        "scheduled",
+        "blocked",
+        "backup",
+        "appearance",
+        "notifications",
+        "sms",
+        "gestures",
+        "onboard",
+        "info",
+        "media",
+        "conversation",
+        "chatSearch"
+      ],
+      "special": [
+        "Multi-select batch actions",
+        "Configurable left and right swipe",
+        "Delayed send preferences",
+        "Scheduled queue"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 14 specified destinations. Batch mute with undo, search and archive tested; gestures and scheduled routes rendered; phone swipe not tested.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/quik.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R03",
+    "id": "signal",
+    "name": "Signal",
+    "segment": "internet private chat",
+    "kind": "messaging",
+    "repo": "https://github.com/signalapp/Signal-Android",
+    "license": "AGPL-3.0",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "signalapp/Signal-Android",
+      "sha": "c05596c69b6af86bd7383ff32c30090f6d80d0d2",
+      "date": "2026-12-18T19:47:57Z",
+      "url": "https://github.com/signalapp/Signal-Android/commit/c05596c69b6af86bd7383ff32c30090f6d80d0d2"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://support.signal.org/hc/en-us/articles/360048678832-Pin-or-Unpin-Chats",
+      "https://support.signal.org/hc/en-us/articles/10270961459226-Signal-Pinned-Messages",
+      "https://github.com/signalapp/Signal-Android"
+    ],
+    "confirmed_en": "Chat pinning and message-level pinning are separate; open client source",
+    "confirmed_fa": "تفکیک پین چت از پیام؛ کد کلاینت عمومی",
+    "reuse_limit_en": "Take clear action scopes only; never imply Signal-like E2EE for carrier SMS.",
+    "reuse_limit_fa": "فقط جداسازی قلمرو عملیات؛ رمزنگاری سرتاسری برای SMS ادعا نشود.",
+    "score": [
+      "NA",
+      2,
+      2,
+      "U",
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Signal",
+      "design_axis": "Private conversation, clear three-tab navigation",
+      "routes": [
+        "contacts",
+        "create",
+        "calls",
+        "stories",
+        "requests",
+        "saved",
+        "profile",
+        "privacy",
+        "notifications",
+        "appearance",
+        "devices",
+        "storage",
+        "blocked",
+        "onboard",
+        "info",
+        "media",
+        "conversation",
+        "disappear",
+        "chatSearch"
+      ],
+      "special": [
+        "Accept/decline requests",
+        "Simulated calls",
+        "Text story",
+        "Link/unlink simulated device",
+        "Disappearing preference"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 19 specified destinations. Request acceptance, chat and saved state tested; call/story/device and disappearing routes rendered as simulations.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/signal.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R04",
+    "id": "element",
+    "name": "Element X",
+    "segment": "Matrix internet chat",
+    "kind": "messaging",
+    "repo": "https://github.com/element-hq/element-x-android",
+    "license": "AGPL-3.0-or-later OR commercial",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "element-hq/element-x-android",
+      "sha": "9641d41b357d703b5cc2deb374dbe6ef6a401170",
+      "date": "2026-12-29T17:13:18Z",
+      "url": "https://github.com/element-hq/element-x-android/commit/9641d41b357d703b5cc2deb374dbe6ef6a401170"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://matrix.org/ecosystem/clients/element-x/",
+      "https://github.com/element-hq/element-x-android"
+    ],
+    "confirmed_en": "Spaces, threads, multiple accounts, translations, E2EE and OIDC",
+    "confirmed_fa": "فضاها، رشته گفتگو، حساب‌های متعدد، ترجمه و ورود OIDC",
+    "reuse_limit_en": "Compose and room hierarchy design references; Matrix sync isn't SMS architecture.",
+    "reuse_limit_fa": "مرجع Compose و ساختار فضا؛ همگام‌سازی Matrix معماری SMS نیست.",
+    "score": [
+      "NA",
+      1,
+      2,
+      2,
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Element X",
+      "design_axis": "Matrix rooms, discovery and conversations",
+      "routes": [
+        "contacts",
+        "create",
+        "directory",
+        "spaces",
+        "requests",
+        "settings",
+        "profile",
+        "notifications",
+        "privacy",
+        "devices",
+        "appearance",
+        "storage",
+        "onboard",
+        "info",
+        "members",
+        "media",
+        "conversation",
+        "disappear",
+        "messageThread",
+        "poll",
+        "chatSearch"
+      ],
+      "special": [
+        "Create/join room",
+        "Invite members and permissions",
+        "Thread replies/follow",
+        "Poll vote",
+        "Homeserver preview"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 21 specified destinations. Group creation/member state tested; polls and thread routes rendered; actual Matrix networking not attempted.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/element.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R05",
+    "id": "delta",
+    "name": "Delta Chat",
+    "segment": "decentralized internet messages",
+    "kind": "messaging",
+    "repo": "https://github.com/deltachat/deltachat-android",
+    "license": "GPL-3.0-or-later",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "deltachat/deltachat-android",
+      "sha": "548019c035744c7650d42d63586d5d127da6c075",
+      "date": "2026-12-28T13:13:39Z",
+      "url": "https://github.com/deltachat/deltachat-android/commit/548019c035744c7650d42d63586d5d127da6c075"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://delta.chat/help",
+      "https://github.com/deltachat/deltachat-android"
+    ],
+    "confirmed_en": "Decentralized chat, contact invitation and chat-shared tools",
+    "confirmed_fa": "پیام‌رسان غیرمتمرکز، دعوت مخاطب و ابزارهای اشتراکی",
+    "reuse_limit_en": "Profile/activity separation can inspire private inbox; reject chat transport change.",
+    "reuse_limit_fa": "تفکیک هویت می‌تواند الهام‌بخش صندوق خصوصی باشد؛ تغییر انتقال پیام رد می‌شود.",
+    "score": [
+      "NA",
+      "U",
+      "U",
+      2,
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Delta Chat",
+      "design_axis": "Profile-first decentralized communication",
+      "routes": [
+        "profiles",
+        "contacts",
+        "create",
+        "connect",
+        "requests",
+        "settings",
+        "profile",
+        "privacy",
+        "notifications",
+        "appearance",
+        "backup",
+        "storage",
+        "onboard",
+        "info",
+        "members",
+        "media",
+        "conversation",
+        "disappear",
+        "chatSearch"
+      ],
+      "special": [
+        "Switch/add local profile",
+        "Synthetic invite",
+        "Group member management",
+        "Backup and transfer"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 19 specified destinations. Profile switch and filter, create group, request acceptance tested; backup and invite are local simulations.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/delta.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R06",
+    "id": "telegramx",
+    "name": "Telegram X",
+    "segment": "internet messenger",
+    "kind": "messaging",
+    "repo": "https://github.com/TGX-Android/Telegram-X",
+    "license": "GPL-3.0",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "TGX-Android/Telegram-X",
+      "sha": "ec7971cf821afc81822eb6e1bfb8d2e668f44e8a",
+      "date": "2026-12-21T16:30:29Z",
+      "url": "https://github.com/TGX-Android/Telegram-X/commit/ec7971cf821afc81822eb6e1bfb8d2e668f44e8a"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://telegram.org/apps",
+      "https://github.com/TGX-Android/Telegram-X/blob/main/README.md",
+      "https://telegram.org/blog/telegram-x"
+    ],
+    "confirmed_en": "Alternative TDLib client with distinct interface and motion focus",
+    "confirmed_fa": "کلاینت جایگزین TDLib با رابط متفاوت",
+    "reuse_limit_en": "Study density and motion in Lab; actual gestures and runtime version not measured.",
+    "reuse_limit_fa": "تراکم و حرکت در نمونه آزمایشگاه؛ رفتار واقعی ژست اندازه‌گیری نشده.",
+    "score": [
+      "NA",
+      "U",
+      "U",
+      "U",
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Telegram X",
+      "design_axis": "Dense, swift drawer / channels and customization",
+      "routes": [
+        "contacts",
+        "create",
+        "calls",
+        "saved",
+        "directory",
+        "settings",
+        "profile",
+        "notifications",
+        "privacy",
+        "storage",
+        "appearance",
+        "gestures",
+        "devices",
+        "onboard",
+        "info",
+        "members",
+        "media",
+        "conversation",
+        "disappear",
+        "poll",
+        "chatSearch"
+      ],
+      "special": [
+        "Create channel",
+        "Saved note",
+        "Bubble-free timeline",
+        "Poll voting",
+        "Gesture customizations"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 21 specified destinations. Group creation, saved message state, reply and archive tested; poll and gestures routes rendered.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/telegramx.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R07",
+    "id": "simplex",
+    "name": "SimpleX Chat",
+    "segment": "private internet messenger",
+    "kind": "messaging",
+    "repo": "https://github.com/simplex-chat/simplex-chat",
+    "license": "AGPL-3.0; branding/assets excluded",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "simplex-chat/simplex-chat",
+      "sha": "55fd5cdf9dd304d248080679865f2ea90007096d",
+      "date": "2026-12-29T22:28:17Z",
+      "url": "https://github.com/simplex-chat/simplex-chat/commit/55fd5cdf9dd304d248080679865f2ea90007096d"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://simplex.chat/docs/guide/readme.html",
+      "https://github.com/simplex-chat/simplex-chat",
+      "https://simplex.chat/privacy/",
+      "https://play.google.com/store/apps/details?id=chat.simplex.app"
+    ],
+    "confirmed_en": "No user identifiers; hidden profiles, incognito/passcodes and replies",
+    "confirmed_fa": "بدون شناسه عمومی، پروفایل مخفی، رمز ورود و پاسخ",
+    "reuse_limit_en": "Privacy controls and deliberately scoped identity; incompatible transport and privacy guarantee.",
+    "reuse_limit_fa": "کنترل‌های خصوصی با قلمرو روشن؛ مدل انتقال و تضمین محرمانگی قابل کپی نیست.",
+    "score": [
+      "NA",
+      "U",
+      "U",
+      2,
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "SimpleX Chat",
+      "design_axis": "Identity and connection first",
+      "routes": [
+        "connect",
+        "create",
+        "profiles",
+        "requests",
+        "settings",
+        "profile",
+        "privacy",
+        "notifications",
+        "storage",
+        "appearance",
+        "backup",
+        "onboard",
+        "info",
+        "members",
+        "media",
+        "conversation",
+        "disappear",
+        "chatSearch"
+      ],
+      "special": [
+        "Invite connection",
+        "Incognito preference",
+        "Profile management",
+        "Local data export"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 18 specified destinations. Profile switch and inbox filtering, requests and group flow tested; real invitation transport not attempted.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/simplex.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R08",
+    "id": "session",
+    "name": "Session",
+    "segment": "decentralized internet messenger",
+    "kind": "messaging",
+    "repo": "https://github.com/session-foundation/session-android",
+    "license": "GPL-3.0",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "session-foundation/session-android",
+      "sha": "ee191ded962dca67fde47938a60e841bc18f37a6",
+      "date": "2026-12-18T05:32:07Z",
+      "url": "https://github.com/session-foundation/session-android/commit/ee191ded962dca67fde47938a60e841bc18f37a6"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://github.com/session-foundation/session-android/",
+      "https://github.com/session-foundation/session-docs/blob/main/README.md",
+      "https://play.google.com/store/apps/details?id=network.loki.messenger"
+    ],
+    "confirmed_en": "Decentralized private communication and account ID model",
+    "confirmed_fa": "ارتباط خصوصی غیرمتمرکز و حساب مبتنی بر شناسه",
+    "reuse_limit_en": "Consider visually explicit user-controlled requests; no onion routing addition.",
+    "reuse_limit_fa": "بررسی درخواست‌های تحت کنترل کاربر؛ افزودن مسیریابی ناشناس خارج از محدوده.",
+    "score": [
+      "NA",
+      "U",
+      "U",
+      1,
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Session",
+      "design_axis": "Dark-first, ID and request workflow",
+      "routes": [
+        "connect",
+        "create",
+        "directory",
+        "requests",
+        "settings",
+        "profile",
+        "privacy",
+        "notifications",
+        "appearance",
+        "storage",
+        "blocked",
+        "onboard",
+        "info",
+        "members",
+        "media",
+        "conversation",
+        "disappear",
+        "chatSearch"
+      ],
+      "special": [
+        "Synthetic account ID",
+        "Community join",
+        "After read/send timer",
+        "Request inbox"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 18 specified destinations. Dark default and theme change, request acceptance and group flow tested; real session ID/community service not attempted.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/session.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R09",
+    "id": "fluffy",
+    "name": "FluffyChat",
+    "segment": "Matrix internet chat",
+    "kind": "messaging",
+    "repo": "https://github.com/krille-chan/fluffychat",
+    "license": "AGPL-3.0",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "krille-chan/fluffychat",
+      "sha": "6005abef5aac21547a0d6da3194a30b7d16be34a",
+      "date": "2026-12-29T15:13:04Z",
+      "url": "https://github.com/krille-chan/fluffychat/commit/6005abef5aac21547a0d6da3194a30b7d16be34a"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://matrix.org/ecosystem/clients/fluffychat/",
+      "https://github.com/krille-chan/fluffychat",
+      "https://play.google.com/store/apps/details?id=chat.fluffy.fluffychat"
+    ],
+    "confirmed_en": "Matrix room messaging with theme settings and dark mode",
+    "confirmed_fa": "اتاق‌های Matrix با تنظیمات تم و حالت تاریک",
+    "reuse_limit_en": "Use rounded tonal hierarchy as an original QuietBox component, not a clone.",
+    "reuse_limit_fa": "استفاده از سلسله‌مراتب منحنی و هم‌رنگ به شکل مستقل.",
+    "score": [
+      "NA",
+      "U",
+      1,
+      "U",
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "FluffyChat",
+      "design_axis": "Rounded Material You spaces and room cards",
+      "routes": [
+        "contacts",
+        "spaces",
+        "create",
+        "directory",
+        "profiles",
+        "threads",
+        "requests",
+        "settings",
+        "profile",
+        "appearance",
+        "notifications",
+        "privacy",
+        "devices",
+        "storage",
+        "onboard",
+        "info",
+        "members",
+        "media",
+        "conversation",
+        "disappear",
+        "messageThread",
+        "poll",
+        "chatSearch"
+      ],
+      "special": [
+        "Spaces filter",
+        "Account switch",
+        "Room membership",
+        "Thread replies",
+        "Polls"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 23 specified destinations. Profile switching, creation, membership and saved message state tested; threads/polls routes rendered.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/fluffy.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R10",
+    "id": "mattermost",
+    "name": "Mattermost",
+    "segment": "workspace internet chat",
+    "kind": "messaging",
+    "repo": "https://github.com/mattermost/mattermost-mobile",
+    "license": "Apache-2.0 (mobile repo)",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "mattermost/mattermost-mobile",
+      "sha": "0c1c7f3102c7a8be1d50f1de289d14efb6ae353c",
+      "date": "2026-12-23T23:23:50Z",
+      "url": "https://github.com/mattermost/mattermost-mobile/commit/0c1c7f3102c7a8be1d50f1de289d14efb6ae353c"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://docs.mattermost.com/end-user-guide/preferences/customize-your-channel-sidebar",
+      "https://docs.mattermost.com/end-user-guide/collaborate/save-pin-messages",
+      "https://github.com/mattermost/mattermost-mobile"
+    ],
+    "confirmed_en": "Channel sidebar organization, bookmarks and pinning",
+    "confirmed_fa": "سازمان‌دهی کانال، ذخیره و پین پیام",
+    "reuse_limit_en": "Good category/group navigation reference; avoid server/workspace complexity.",
+    "reuse_limit_fa": "مرجع گروه‌بندی و مسیر دسته‌ها؛ پیچیدگی سرور حذف شود.",
+    "score": [
+      "NA",
+      2,
+      2,
+      "U",
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Mattermost",
+      "design_axis": "Workspace, channels, mentions, saved and threads",
+      "routes": [
+        "teams",
+        "directory",
+        "create",
+        "contacts",
+        "settings",
+        "profile",
+        "notifications",
+        "appearance",
+        "privacy",
+        "storage",
+        "threads",
+        "mentions",
+        "saved",
+        "onboard",
+        "info",
+        "members",
+        "media",
+        "conversation",
+        "messageThread",
+        "chatSearch"
+      ],
+      "special": [
+        "Workspace filter",
+        "Channel creation",
+        "Thread reply and follow",
+        "Saved post",
+        "Mention navigation"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 20 specified destinations. Workspace filter, member management, save, and thread route rendered; server transport absent.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/mattermost.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R11",
+    "id": "googlemsg",
+    "name": "Google Messages",
+    "segment": "carrier SMS/MMS & RCS",
+    "kind": "messaging",
+    "repo": null,
+    "license": "No open-source client license verified",
+    "version": "Unknown (installed release not measured)",
+    "commit": null,
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://support.google.com/messages/answer/6089066?hl=en",
+      "https://support.google.com/messages/answer/10930955",
+      "https://support.google.com/messages/answer/10456318",
+      "https://support.google.com/messages/answer/9327903?hl=en",
+      "https://support.google.com/messages/answer/13508703?hl=en"
+    ],
+    "confirmed_en": "Search filters, pin/star and spam/scam protection; RCS distinct",
+    "confirmed_fa": "فیلتر جست‌وجو، پین و ستاره، محافظت هرزنامه؛ RCS مستقل",
+    "reuse_limit_en": "Direct market baseline for SMS; no claims of identical design or Google service access.",
+    "reuse_limit_fa": "مبنای محصول بازار؛ نه ادعای رابط یکسان و نه دسترسی سرویس گوگل.",
+    "score": [
+      2,
+      2,
+      2,
+      2,
+      "U",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Expressive SMS · Google Messages",
+      "design_axis": "Expressive Material 3, SMS/RCS contrast, prominent rounded navigation",
+      "routes": [
+        "contacts",
+        "create",
+        "scheduled",
+        "saved",
+        "blocked",
+        "settings",
+        "profile",
+        "sms",
+        "notifications",
+        "appearance",
+        "devices",
+        "rcs",
+        "onboard",
+        "info",
+        "media",
+        "conversation",
+        "chatSearch",
+        "poll"
+      ],
+      "special": [
+        "SMS/RCS mode preview",
+        "Starred messages",
+        "Schedule text",
+        "Reaction",
+        "Device pairing preview",
+        "OTP copy"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 18 specified destinations. RCS toggle, local poll creation/vote, OTP preview, chat and scheduling routes tested for render/state as applicable; real RCS and device pairing simulated.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/googlemsg.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R12",
+    "id": "beeper",
+    "name": "Beeper",
+    "segment": "multi-network internet inbox",
+    "kind": "messaging",
+    "repo": null,
+    "license": "No open-source app license verified",
+    "version": "Unknown (installed release not measured)",
+    "commit": null,
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://www.beeper.com/faq",
+      "https://help.beeper.com/quick-references/how-to-create-and-manage-labels"
+    ],
+    "confirmed_en": "Multiple chat services and labels for triage",
+    "confirmed_fa": "چند شبکه پیام‌رسان و برچسب دسته‌بندی",
+    "reuse_limit_en": "Labels as local category filters; do not bridge other services.",
+    "reuse_limit_fa": "الگوی برچسب برای فیلتر محلی، بدون اتصال سرویس‌های دیگر.",
+    "score": [
+      "NA",
+      1,
+      2,
+      1,
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Unified Inbox · Beeper",
+      "design_axis": "Network-aware unified inbox and deliberate triage",
+      "routes": [
+        "contacts",
+        "networks",
+        "labels",
+        "reminders",
+        "scheduled",
+        "saved",
+        "settings",
+        "profile",
+        "notifications",
+        "appearance",
+        "gestures",
+        "onboard",
+        "info",
+        "media",
+        "conversation",
+        "chatSearch"
+      ],
+      "special": [
+        "Filter by network",
+        "Toggle fake network connection",
+        "Create label and apply it",
+        "Reminder queue",
+        "Send later"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 16 specified destinations. Network disconnect/reconnect and filter, label creation, reminder creation tested; apply-label and scheduled routes available; no real network federation.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/beeper.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R13",
+    "id": "discord",
+    "name": "Discord",
+    "segment": "community internet chat",
+    "kind": "messaging",
+    "repo": null,
+    "license": "No open-source app license verified",
+    "version": "Unknown (installed release not measured)",
+    "commit": null,
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://support.discord.com/hc/en-us/articles/360045138571-Beginner-s-Guide-to-Discord",
+      "https://support.discord.com/hc/en-us/articles/33023827550359-Discord-Server-Setup-Guide"
+    ],
+    "confirmed_en": "Server/channel hierarchy; role and voice management",
+    "confirmed_fa": "ساختار سرور/کانال، نقش‌ها و صدا",
+    "reuse_limit_en": "Useful explicit nested scopes; avoid feature inflation and role management.",
+    "reuse_limit_fa": "تعیین قلمرو تودرتو؛ بدون انباشت امکانات و نقش سروری.",
+    "score": [
+      "NA",
+      1,
+      2,
+      1,
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Community Hub · Discord",
+      "design_axis": "Server rail, channel list, voice lobbies and DMs",
+      "routes": [
+        "servers",
+        "directory",
+        "create",
+        "contacts",
+        "voice",
+        "threads",
+        "mentions",
+        "saved",
+        "settings",
+        "profile",
+        "privacy",
+        "notifications",
+        "appearance",
+        "onboard",
+        "info",
+        "members",
+        "media",
+        "conversation",
+        "messageThread",
+        "poll",
+        "chatSearch"
+      ],
+      "special": [
+        "Switch server and channels",
+        "Join/leave simulated voice",
+        "Member role controls",
+        "Thread replies",
+        "Vote on polls"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 21 specified destinations. Server switch, join/leave voice state, thread route, group/member flow tested. Real audio and transport simulated.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/discord.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R14",
+    "id": "briar",
+    "name": "Briar",
+    "segment": "offline-capable peer messenger",
+    "kind": "messaging",
+    "repo": null,
+    "license": "GPL (official copyright page; exact version not confirmed)",
+    "version": "Unknown (installed release not measured)",
+    "commit": null,
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://briarproject.org/how-it-works/",
+      "https://briarproject.org/manual/",
+      "https://briarproject.org/copyright/",
+      "https://www.briarproject.org/news/2026-maintenance-mode/"
+    ],
+    "confirmed_en": "Peer communication via local links or internet; maintenance-mode announcement",
+    "confirmed_fa": "ارتباط همتا از شبکه محلی یا اینترنت؛ اعلام وضعیت نگهداری",
+    "reuse_limit_en": "Useful offline/queued status semantics, not a claim QuietBox supports physical transport.",
+    "reuse_limit_fa": "الگوی وضعیت آفلاین و صف؛ نه ادعای ارتباط همتای واقعی.",
+    "score": [
+      "NA",
+      "U",
+      1,
+      2,
+      "NA",
+      2,
+      "U"
+    ],
+    "lab": {
+      "name": "Offline Circles · Briar",
+      "design_axis": "Connection status, offline path and asynchronous forum discussion",
+      "routes": [
+        "contacts",
+        "connect",
+        "forums",
+        "blogs",
+        "create",
+        "connectivity",
+        "requests",
+        "settings",
+        "profile",
+        "privacy",
+        "notifications",
+        "appearance",
+        "backup",
+        "onboard",
+        "info",
+        "members",
+        "conversation",
+        "chatSearch"
+      ],
+      "special": [
+        "Toggle simulated Internet/Wi-Fi/Bluetooth",
+        "Forum list and join",
+        "Create local blog post",
+        "Offline queue and sync simulation"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 18 specified destinations. All links disabled, outgoing queued, one link enabled and queue synced; forum/blog routes rendered; physical transport simulated.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/briar.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R15",
+    "id": "zulip",
+    "name": "Zulip",
+    "segment": "topic-first internet chat",
+    "kind": "messaging",
+    "repo": "https://github.com/zulip/zulip-flutter",
+    "license": "Apache-2.0 (current Flutter mobile)",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "zulip/zulip-flutter",
+      "sha": "e822dcfcf15d6ec4b1cc5aa53a0e42aa439cd31f",
+      "date": "2026-12-08T01:43:20Z",
+      "url": "https://github.com/zulip/zulip-flutter/commit/e822dcfcf15d6ec4b1cc5aa53a0e42aa439cd31f"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://zulip.com/help/streams-and-topics",
+      "https://zulip.com/help/reading-conversations",
+      "https://github.com/zulip/zulip-flutter"
+    ],
+    "confirmed_en": "Channel/topic distinction and reading workflow; legacy app replaced by Flutter",
+    "confirmed_fa": "تفکیک کانال و موضوع و گردش مطالعه؛ کلاینت فعلی Flutter",
+    "reuse_limit_en": "Use local groups and unread markers, not protocols or nesting everywhere.",
+    "reuse_limit_fa": "استفاده از گروه‌های محلی و وضعیت خوانده‌نشده، نه پروتکل یا ساختار تودرتوی عمومی.",
+    "score": [
+      "NA",
+      2,
+      2,
+      "U",
+      "NA",
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Topic Flow · Zulip",
+      "design_axis": "Channel/topic hierarchy with unread workflows",
+      "routes": [
+        "topics",
+        "directory",
+        "create",
+        "contacts",
+        "threads",
+        "mentions",
+        "saved",
+        "settings",
+        "profile",
+        "notifications",
+        "appearance",
+        "privacy",
+        "onboard",
+        "info",
+        "members",
+        "media",
+        "conversation",
+        "messageThread",
+        "poll",
+        "chatSearch"
+      ],
+      "special": [
+        "Topic-first browsing",
+        "Follow topic",
+        "Mark caught up",
+        "Topic reply",
+        "Channel search"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 20 specified destinations. Topic follow and mark caught up tested; topic and thread routes rendered; real workspace transport simulated.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/zulip.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R16",
+    "id": "finart",
+    "name": "FinArt",
+    "segment": "automatic SMS expense tracking",
+    "kind": "finance",
+    "repo": null,
+    "license": "No open-source app license verified",
+    "version": "Unknown (installed release not measured)",
+    "commit": null,
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://finart.app/sms-expense-tracker/",
+      "https://finart.app/faq.html",
+      "https://finart.app/automatic-expense-tracker/"
+    ],
+    "confirmed_en": "Automated detection from bank SMS/notifications and categorization/reporting",
+    "confirmed_fa": "تشخیص خودکار از پیامک/اعلان بانک، دسته‌بندی و گزارش",
+    "reuse_limit_en": "Closest source-ingestion competitor; description is vendor evidence not measured precision or Iran bank coverage.",
+    "reuse_limit_fa": "رقیب نزدیک ورود داده؛ ادعاهای سازنده جای اندازه‌گیری دقت یا پوشش بانک‌های ایران نیست.",
+    "score": [
+      2,
+      2,
+      "U",
+      1,
+      1,
+      1,
+      "U"
+    ],
+    "lab": {
+      "name": "SMS Intelligence · FinArt",
+      "design_axis": "Automatic SMS review, confidence and actionable categorization",
+      "routes": [
+        "dashboard",
+        "transactions",
+        "review",
+        "accounts",
+        "reports",
+        "rules",
+        "sources",
+        "detail",
+        "payees",
+        "settings",
+        "budgets"
+      ],
+      "special": [
+        "Parse raw SMS",
+        "Review uncertain/duplicate SMS",
+        "Accept and correct classification",
+        "Bank/account filters",
+        "Source backlinks"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 11 specified destinations plus filters. Raw SMS parser, registered/review/duplicate/ignored state, rules, classification edit, bank/account filters, evidence ID and browser round-trip verified.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/finart.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R17",
+    "id": "cashew",
+    "name": "Cashew",
+    "segment": "budget/purchase manager",
+    "kind": "finance",
+    "repo": "https://github.com/jameskokoska/Cashew",
+    "license": "GPL-3.0",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "jameskokoska/Cashew",
+      "sha": "9cfbe50c16d95429891d44faf5f2c77a3abdb93b",
+      "date": "2026-03-09T01:35:16Z",
+      "url": "https://github.com/jameskokoska/Cashew/commit/9cfbe50c16d95429891d44faf5f2c77a3abdb93b"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://github.com/jameskokoska/Cashew",
+      "https://cashewapp.web.app/faq.html"
+    ],
+    "confirmed_en": "Budget and purchase management, user guides for reports and goals",
+    "confirmed_fa": "مدیریت بودجه و خرید؛ راهنمای گزارش و اهداف",
+    "reuse_limit_en": "Visual goal/category inspiration; Lab shared Persian SMS model is independently built.",
+    "reuse_limit_fa": "الهام از اهداف و دسته‌ها؛ موتور پیامک فارسی در آزمایشگاه مستقل است.",
+    "score": [
+      "U",
+      2,
+      "U",
+      2,
+      1,
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Tonal Budget · Cashew",
+      "design_axis": "Expressive Material You cards, category analytics, flexible budget goals",
+      "routes": [
+        "dashboard",
+        "transactions",
+        "budgets",
+        "goals",
+        "reports",
+        "accounts",
+        "payees",
+        "review",
+        "sources",
+        "detail",
+        "settings"
+      ],
+      "special": [
+        "Live category charts",
+        "Budget allocation",
+        "Goal contribution",
+        "Date period selection",
+        "Toman/rial view"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 11 specified destinations plus filters. All dimensions filter; goal creation and contribution, shared correction, overview and budget routes tested; actual budget entry via DOM not independently exercised.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/cashew.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R18",
+    "id": "actual",
+    "name": "Actual Budget",
+    "segment": "local-first envelope budgeting",
+    "kind": "finance",
+    "repo": "https://github.com/actualbudget/actual",
+    "license": "MIT",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "actualbudget/actual",
+      "sha": "4a53775f8c89a9fc1e77ea94d1a5467213394d4e",
+      "date": "2026-12-29T22:39:22Z",
+      "url": "https://github.com/actualbudget/actual/commit/4a53775f8c89a9fc1e77ea94d1a5467213394d4e"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://github.com/actualbudget/actual",
+      "https://actualbudget.org/docs/budgeting/rules/",
+      "https://actualbudget.org/docs/transactions/transfers/",
+      "https://actualbudget.org/docs/reports/"
+    ],
+    "confirmed_en": "Rules apply to import, reports, envelope budgeting and transfer cancellation",
+    "confirmed_fa": "اعمال قواعد روی ورود داده، گزارش، بودجه پاکتی و خنثی‌شدن انتقال",
+    "reuse_limit_en": "Strong reconciliation of semantics; not Android SMS capture evidence.",
+    "reuse_limit_fa": "مرجع معنی‌شناسی حسابداری؛ شاهد برداشت پیامک Android نیست.",
+    "score": [
+      "U",
+      2,
+      "U",
+      2,
+      2,
+      2,
+      "U"
+    ],
+    "lab": {
+      "name": "Envelope Ledger · Actual",
+      "design_axis": "Envelope budget first, compact ledger and rules",
+      "routes": [
+        "budgets",
+        "dashboard",
+        "transactions",
+        "accounts",
+        "rules",
+        "recurring",
+        "reports",
+        "review",
+        "sources",
+        "detail",
+        "settings"
+      ],
+      "special": [
+        "Envelope allocations change remaining amounts",
+        "Month budget rollover view",
+        "Rule creation/application",
+        "Recurring payment list",
+        "Cashflow report"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 11 specified destinations plus filters. Budget allocation model, month view, rules insertion/removal and recalculation, cashflow and recurring route rendered; actual budget input/save not independently exercised.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/actual.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R19",
+    "id": "mmex",
+    "name": "Money Manager Ex",
+    "segment": "account ledger Android",
+    "kind": "finance",
+    "repo": "https://github.com/moneymanagerex/android-money-manager-ex",
+    "license": "GPL-3.0",
+    "version": "Unknown (installed release not measured)",
+    "commit": {
+      "repo": "moneymanagerex/android-money-manager-ex",
+      "sha": "ac797c5e96a6ebcb50426a050f590efcdcc5cd42",
+      "date": "2026-12-29T13:06:23Z",
+      "url": "https://github.com/moneymanagerex/android-money-manager-ex/commit/ac797c5e96a6ebcb50426a050f590efcdcc5cd42"
+    },
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://android.moneymanagerex.org/",
+      "https://github.com/moneymanagerex/android-money-manager-ex",
+      "https://play.google.com/store/apps/details?id=com.money.manager.ex.android"
+    ],
+    "confirmed_en": "Account and budget management, portable database, reports; store states SMS automation removed",
+    "confirmed_fa": "مدیریت حساب و بودجه، پایگاه قابل انتقال، گزارش؛ فروشگاه حذف خودکارسازی SMS را اعلام کرده",
+    "reuse_limit_en": "Account review and reconciliation inspiration; do not claim active SMS automation.",
+    "reuse_limit_fa": "الهام از مرور و تطبیق حساب؛ خودکارسازی فعال پیامک ادعا نشود.",
+    "score": [
+      0,
+      2,
+      "U",
+      1,
+      2,
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Account Ledger · MMEX",
+      "design_axis": "Account-first ledger, reconciliation, compact accounting report",
+      "routes": [
+        "accounts",
+        "transactions",
+        "dashboard",
+        "reports",
+        "payees",
+        "reconcile",
+        "recurring",
+        "review",
+        "sources",
+        "detail",
+        "settings"
+      ],
+      "special": [
+        "Per-account ledger",
+        "Mark reconciled",
+        "Transfers excluded from income/expense",
+        "CSV export",
+        "Counterparty grouping"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 11 specified destinations plus filters. Account filter, reconcile toggle, shared correction, transfer exclusion and counterparty filter tested; CSV implemented, actual browser download not independently verified.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/mmex.md"
+    }
+  },
+  {
+    "evidence_id": "UX-R20",
+    "id": "realbyte",
+    "name": "Money Manager (Realbyte)",
+    "segment": "calendar personal ledger",
+    "kind": "finance",
+    "repo": null,
+    "license": "No open-source app license verified",
+    "version": "Unknown (installed release not measured)",
+    "commit": null,
+    "as_of": "2026-12-30",
+    "evidence_level": "official documentation/source; not hands-on runtime",
+    "urls": [
+      "https://help.realbyteapps.com/hc/en-us/articles/360046150874-Home-tab",
+      "https://help.realbyteapps.com/hc/en-us/articles/360045310273-Stats-Tab",
+      "https://help.realbyteapps.com/hc/en-us/articles/6725959537049-How-to-change-the-start-screen-to-Daily-or-Calendar"
+    ],
+    "confirmed_en": "Daily, calendar, weekly, monthly and summary views, statistics",
+    "confirmed_fa": "نمای روزانه، تقویمی، هفتگی، ماهانه، خلاصه و آمار",
+    "reuse_limit_en": "Period navigation and drill-down; Jalali calendar is Lab/QuietBox proposal, not established reference behavior.",
+    "reuse_limit_fa": "ناوبری دوره و جزئیات؛ تقویم جلالی پیشنهاد مستقل است، نه رفتار تأییدشده مرجع.",
+    "score": [
+      "U",
+      2,
+      "U",
+      1,
+      1,
+      "U",
+      "U"
+    ],
+    "lab": {
+      "name": "Calendar Ledger · Money Manager",
+      "design_axis": "Persian calendar daily/monthly transaction navigation",
+      "routes": [
+        "calendar",
+        "transactions",
+        "dashboard",
+        "reports",
+        "accounts",
+        "budgets",
+        "payees",
+        "recurring",
+        "review",
+        "sources",
+        "detail",
+        "settings"
+      ],
+      "special": [
+        "Persian monthly calendar",
+        "Tap date for daily ledger",
+        "Month movement",
+        "Bank/account/payee filters",
+        "Income/expense distinction"
+      ],
+      "audit": "Browser primary-screen rendering observed. Model route test verified 12 specified destinations plus filters. Month/day change, calendar rendering, filter dimensions and round-trip via live browser tested; no device-specific interaction testing.",
+      "contract_url": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/41d8cce02f5d9ff267834a5d120902cc56692400/docs/apps/realbyte.md"
+    }
+  }
+]

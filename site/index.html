@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="QuietBox Project Intelligence: bilingual product, engineering, market research, and decision documentation.">
+<title>QuietBox · Project Intelligence</title>
+<link rel="icon" href="assets/quietbox.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">پرش به محتوا / Skip to content</a>
+<header class="top">
+<button id="menu" class="icon-button mobile-only" aria-controls="sidebar" aria-expanded="false" title="Navigation" aria-label="Navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<a class="brand" href="#home" aria-label="QuietBox Project Intelligence"><img src="assets/quietbox.svg" width="34" height="34" alt=""><span><b>QuietBox</b><small>Project Intelligence</small></span></a>
+<div class="top-controls">
+<button id="search-open" class="search-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><span data-i="search">جست‌وجو</span><kbd>/</kbd></button>
+<button id="lang" title="Switch language" aria-label="Switch language">EN</button>
+<select id="theme" aria-label="Color theme"><option value="light">Light</option><option value="dark">Dark</option><option value="paper">Paper</option><option value="system">System</option></select>
+<button id="font-down" aria-label="Decrease text size" title="Decrease text size">A−</button><button id="font-up" aria-label="Increase text size" title="Increase text size">A+</button>
+</div>
+</header>
+<div id="reading-line" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+<div class="workspace">
+<aside id="sidebar" aria-label="Document navigation">
+<nav>
+<a href="#home" class="nav-home" data-i="overview">نمای کلی</a>
+<a href="#catalog" class="nav-home" data-i="catalog">همه مستندات</a>
+<a href="#bookmarks" class="nav-home" data-i="bookmarks">نشان‌شده‌ها</a>
+<div class="sidebar-section"><span data-i="chapters">فصل‌ها</span><button id="collapse" data-i="collapse">جمع کردن</button></div>
+<div id="chapters" class="chapters"><p data-i="loading">در حال بارگذاری…</p></div>
+</nav>
+<footer class="side-footer"><a href="https://quietbox-lab.hamidshelf.com" target="_blank" rel="noopener noreferrer">Design Lab ↗</a><a href="https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer" target="_blank" rel="noopener noreferrer">GitHub ↗</a><small data-i="local">نشانک‌ها و پیشرفت فقط روی همین مرورگر ذخیره می‌شوند.</small></footer>
+</aside>
+<div id="scrim" hidden></div>
+<main id="main" tabindex="-1"><div id="view" aria-live="polite"><p data-i="loading">در حال بارگذاری…</p></div></main>
+<aside id="outline" aria-label="On this page" hidden><div class="outline-title" data-i="onpage">در این صفحه</div><nav id="toc"></nav></aside>
+</div>
+<dialog id="search-dialog" aria-labelledby="search-label"><div class="dialog-head"><h2 id="search-label" data-i="search">جست‌وجو</h2><button id="search-close" data-i="close">بستن</button></div><label class="sr-only" for="q" data-i="query">عبارت جست‌وجو</label><input id="q" type="search" autocomplete="off" placeholder="جست‌وجوی متن و عنوان…"><div id="search-results" aria-live="polite"></div></dialog>
+<noscript>This documentation requires JavaScript for full-text navigation. The Markdown source is available in the independent GitHub documentation branch.</noscript>
+</body></html>

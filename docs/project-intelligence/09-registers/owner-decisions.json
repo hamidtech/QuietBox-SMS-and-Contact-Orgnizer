@@ -1,0 +1,219 @@
+[
+  {
+    "id": "D01",
+    "title": "Conversation header",
+    "owner_record": "Approved 2026-12-12: Option D. Tap opens quick actions, More opens details, and long-press follows the number selection and copy behavior in C01.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D02",
+    "title": "Inbox density",
+    "owner_record": "Approved: Compact, Default, Comfortable in Settings.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D03",
+    "title": "Chat entry",
+    "owner_record": "Approved: first unread takes precedence; otherwise restore last reading position.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D04",
+    "title": "Multi-select",
+    "owner_record": "Approved: Copy, Forward, Delete, Star, Share via standard contextual toolbar.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D05",
+    "title": "Spam Review",
+    "owner_record": "Approved: independent screen, separate sections, full message, rule choice and impact preview; simple spam action must remain fast, low-click and repeatable.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D06",
+    "title": "SMS segments",
+    "owner_record": "Approved: show near segment limit or when multipart; accurate SMS encoding calculation.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D07",
+    "title": "Send delay",
+    "owner_record": "Approved: optional, off by default, 3/5/10 seconds.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D08",
+    "title": "Per-contact SIM",
+    "owner_record": "Approved: fixed SIM, last-used SIM, or ask on send.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D09",
+    "title": "Scheduled SMS controls",
+    "owner_record": "Approved: Edit, Cancel, Send Now.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D10",
+    "title": "Missed scheduled SMS",
+    "owner_record": "Approved: visible Overdue state and notification with Send Now / Delete; do not silently send a missed message. Two-minute dispatch tolerance approved 2026-12-12. WorkManager execution is approximate.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D11",
+    "title": "Unknown send / retry",
+    "owner_record": "Approved: manual confirmation; no automatic resend of uncertain SMS.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D12",
+    "title": "Delivery states",
+    "owner_record": "Approved: Sending, Sent, Delivered, Failed, Unknown; no fabricated read receipts.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D13",
+    "title": "Mute",
+    "owner_record": "Approved: 1h, 8h, 24h, Always.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D14",
+    "title": "Notification actions",
+    "owner_record": "Approved 2026-12-12: Read then Delete, followed by Copy code when eligible, otherwise eligible Spam or supported Reply. Other eligible actions follow subject to Android display limits.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D15",
+    "title": "Lock-screen privacy",
+    "owner_record": "Approved: configurable sensitive-content visibility, subject to Android restrictions.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D16",
+    "title": "Chat Bubbles",
+    "owner_record": "Approved: optional, off by default; feasibility/OEM coverage required.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D17",
+    "title": "Quick Message widget",
+    "owner_record": "Approved, refined: user chooses recipient or favorites from device contacts, name/photo; opens exact conversation ready to type, no automatic sending.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D18",
+    "title": "Read for multi-number contacts",
+    "owner_record": "Approved (2026-12-07): Read marks all unread SMS across all numbers belonging to the same contact, not only the number that triggered the notification.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D19",
+    "title": "Delete on grouped notification",
+    "owner_record": "Approved: support explicit latest vs all choices, safely and clearly. Exact presentation/default not decided; no silent bulk deletion.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "approved objective; presentation/default explicitly undecided"
+  },
+  {
+    "id": "D20",
+    "title": "Rule precedence",
+    "owner_record": "Approved 2026-12-12: explicit Block/Spam wins a simultaneous Allow and shows the conflict. Allow prevents automatic Spam without changing identity or intent. Urgent changes alerts only. See S02.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D21",
+    "title": "Sender identity vs message intent",
+    "owner_record": "Approved: keep separate and integrate with previously discussed Category Detail experience.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D22",
+    "title": "Category scope",
+    "owner_record": "Approved: explicit selectable scope.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D23",
+    "title": "Weekly spam review",
+    "owner_record": "Approved 2026-12-12: weekly on-device review with a first 30-day scan, then new unreviewed messages. Show the new-candidate count and dedicated grouped review using the presentation and selection requirements in S03.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D24",
+    "title": "Rules Basic & Advanced",
+    "owner_record": "Approved: two interoperable levels sharing the same underlying rules.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D25",
+    "title": "Spam vs Block",
+    "owner_record": "Approved: both recoverable; distinct filter, notification and access semantics; never auto-delete irreversibly.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D26",
+    "title": "Backup",
+    "owner_record": "Approved: distinct configuration backup and full SMS backup.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D27",
+    "title": "Backup encryption",
+    "owner_record": "Approved: optional password-protected backup.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D28",
+    "title": "App Lock",
+    "owner_record": "Approved: optional biometric lock with safe fallback.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D29",
+    "title": "Recent Apps privacy",
+    "owner_record": "Approved: optional hide/redact sensitive content.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D30",
+    "title": "Interactive onboarding",
+    "owner_record": "The December 12 three-step pilot is implemented. The December 13 follow-up expands Welcome and the tutorial to a full in-app practice sandbox while preserving optional participation and Settings replay. See P07 and #21.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "historical owner record; preserve unless superseded"
+  },
+  {
+    "id": "D31",
+    "title": "Google Play distribution",
+    "owner_record": "Rejected: no Google Play publishing initiative in 3.0; retain existing GitHub delivery and compatibility checks.",
+    "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/Docs/Product/QuietBox-3.0-Master-Backlog.md#2-decision-register-owners-numbered-replies",
+    "status": "rejected Google Play initiative (historical 3.0); current international target is not approval to publish"
+  }
+]

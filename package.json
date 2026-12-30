@@ -1,0 +1,12 @@
+{
+  "name": "quietbox-project-intelligence",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "verify": "python3 tools/verify.py"
+  },
+  "dependencies": {
+    "marked": "17.0.5"
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "as_of": "2026-12-30",
+  "main_sha": "bd3454e21c7d1c71d795a55668548cf9fddf5db8",
+  "evidence_classes": {
+    "static_verified": "Source pinned and read-only reconstruction; changed blobs hash checked",
+    "historical_ci_verified": "GitHub job metadata fetched; no re-execution or inner report inspection",
+    "owner_reported": "Prior owner conversation; not a controlled benchmark",
+    "proposed": "Not implemented or approved",
+    "unknown": "No sufficient evidence"
+  },
+  "evidence": [
+    {
+      "id": "ENG-E01",
+      "status": "static_verified",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/tree/bd3454e21c7d1c71d795a55668548cf9fddf5db8",
+      "claim": "Remote main and static inventory reconstructed from archived committed baseline and exact 22 changed blobs."
+    },
+    {
+      "id": "ENG-E02",
+      "status": "static_verified",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/app/build.gradle.kts",
+      "claim": "Android version 3.2.0 code 33, minSdk 24, targetSdk 36, single app module."
+    },
+    {
+      "id": "ENG-E03",
+      "status": "static_verified",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/tree/bd3454e21c7d1c71d795a55668548cf9fddf5db8/app/schemas",
+      "claim": "Room v5 7 tables; migrations 2 to 5 declared, schema snapshots 4 and 5."
+    },
+    {
+      "id": "ENG-E04",
+      "status": "static_verified",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/app/src/main/java/com/example/data/local/LocalBackup.kt",
+      "claim": "Optional full backup contains SMS/drafts/schedules; encryption optional; moved contacts require full and encrypted."
+    },
+    {
+      "id": "ENG-E05",
+      "status": "historical_ci_verified",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/51944117144",
+      "claim": "Candidate build test lint, API24 test and API36 full smoke succeeded; PR-only specific step skipped."
+    },
+    {
+      "id": "ENG-E06",
+      "status": "historical_ci_verified",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/51947675631",
+      "claim": "Main docs/config change checks success; Android build and emulator steps skipped."
+    },
+    {
+      "id": "ENG-E07",
+      "status": "historical_ci_verified",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/51947675608",
+      "claim": "Permanent certificate verification and signed artifact upload each success; publish step skipped."
+    },
+    {
+      "id": "ENG-E08",
+      "status": "historical_ci_verified",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/actions/runs/51947675553",
+      "claim": "Documentation validation succeeded."
+    },
+    {
+      "id": "ENG-E09",
+      "status": "static_verified",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/app/src/main/AndroidManifest.xml",
+      "claim": "15 permission and 13 component declarations; automatic backups excluded."
+    },
+    {
+      "id": "ENG-E10",
+      "status": "owner_reported",
+      "source": "Owner 3.2.0 acceptance conversation",
+      "claim": "Inbox under 1 second; OTP/search/pin/reply approved; menu/long press acceptable now, possible future design changes."
+    },
+    {
+      "id": "ENG-E11",
+      "status": "static_verified",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/blob/bd3454e21c7d1c71d795a55668548cf9fddf5db8/training/persian_sms/README.md",
+      "claim": "Synthetic model, no qualifying independent evaluation data; recorded stress suite limitations."
+    },
+    {
+      "id": "ENG-E12",
+      "status": "unknown",
+      "source": null,
+      "claim": "Physical device p95, dynamic security/egress, resolved SBOM, full report testcase results not retrieved or executed."
+    },
+    {
+      "id": "ENG-E13",
+      "status": "proposed",
+      "source": "https://github.com/hamidtech/QuietBox-SMS-and-Contact-Orgnizer/issues/116",
+      "claim": "Finance discovery, derived local ledger and parser design not production implementation."
+    },
+    {
+      "id": "ENG-E14",
+      "status": "static_verified",
+      "source": "Local read-only validation on reconstructed snapshot",
+      "claim": "validate-docs.py, validate-visual-assets.py and check-research-export.py passed."
+    }
+  ]
+}
