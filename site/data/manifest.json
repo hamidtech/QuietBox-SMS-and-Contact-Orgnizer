@@ -14,8 +14,8 @@
     },
     {
       "path": "/assets/app.js",
-      "bytes": 22422,
-      "sha256": "8bbd04443074b1af3915385d607469b28dddde56df8fd69782a9005e31fa2519"
+      "bytes": 22538,
+      "sha256": "5298b6ae50c3b7bc2953f324f1167d12c0aaf36dfb4f96ebd0abb21dddde52e1"
     },
     {
       "path": "/assets/quietbox.svg",
@@ -24,13 +24,13 @@
     },
     {
       "path": "/assets/style.css",
-      "bytes": 13839,
-      "sha256": "108ec6ef3fe4805dcfe7779ee14462e21e75aa41b9b3555949ce136ef06570b9"
+      "bytes": 14254,
+      "sha256": "aa52bee3de7df7a7dcc8ed9532fef1c27d3aafbc4498e0ac5b7a01e680885c06"
     },
     {
       "path": "/data/catalog.json",
-      "bytes": 23872,
-      "sha256": "460d87ad8fb82673364a2050fc5490d82513ff35cea27f62fb4ef60dccdf83bb"
+      "bytes": 23873,
+      "sha256": "f74835bd3d41ff61527ab8cd020210d4b4bda65294b0a08bcf68a3f17ff8df4d"
     },
     {
       "path": "/data/docs/00-overview-executive-summary.json",
@@ -129,8 +129,8 @@
     },
     {
       "path": "/data/docs/08-quality-coverage-and-validation.json",
-      "bytes": 9763,
-      "sha256": "8ca6e01e26d1e850796c0dd2c5a9b3baaeb8ef5de77f7ec3a1de812faa6d82fd"
+      "bytes": 12692,
+      "sha256": "83a7fcefa441f6f9cb868985b6d1bbd501d6f975467ae11e4bd4e18aabc15afb"
     },
     {
       "path": "/data/docs/08-quality-readme.json",
@@ -234,8 +234,8 @@
     },
     {
       "path": "/data/search-04.json",
-      "bytes": 63141,
-      "sha256": "982bcc6a77738dd01fc965712f5926352b74fb5e7c47ee889472b6d0139f485c"
+      "bytes": 65690,
+      "sha256": "a1b9c53d15638d6d1d792bf7cba13b7e83e2d574d93ef0b46bb1174b60664451"
     },
     {
       "path": "/data/search-05.json",
