@@ -8,3 +8,9 @@ Documentation-only archive and static website. This branch is independent and mu
 - No app code or private user data. Raw registers retain source identifiers and titles. Unknown, historical, observed, proposed and verified are separate states.
 
 این آرشیو صرفاً تحقیق، ممیزی و مستندات دوزبانه است و برای ادغام در main ساخته نشده. شواهد، محدودیت‌های آزمون و پیشنهادهای آینده در فصل‌ها ثبت شده‌اند.
+
+## Owner document review
+
+- [Review system architecture and maintenance](docs/project-intelligence/08-quality/Document-Review-System.md)
+- [Private review dashboard](https://quietbox-docs.hamidshelf.com/#review) (owner email OTP).
+- Public static assets never contain review data or owner credentials; backend lives in `worker/`.

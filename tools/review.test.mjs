@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import worker from '../worker/worker.mjs';
+const db=new DatabaseSync(':memory:');
+db.exec(readFileSync(new URL('../worker/migrations/0001_review.sql',import.meta.url),'utf8'));
+const host='docs.example.test', origin='https://'+host, issuer='https://issuer.example.test', owner='owner@example.test';
+const version='a'.repeat(64),version2='b'.repeat(64), id='stable-document';
+let docs=[{id,sha256:version,title:{en:'Sample',fa:'نمونه'}}];
+const KEY=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+const jwk=await crypto.subtle.exportKey('jwk',KEY.publicKey);jwk.kid='test';
+const originalFetch=globalThis.fetch;globalThis.fetch=async url=>String(url)===issuer+'/cdn-cgi/access/certs'?Response.json({keys:[jwk]}):originalFetch(url);
+const env={PUBLIC_HOST:host,ACCESS_ISSUER:issuer,ACCESS_AUD:'aud-test',OWNER_EMAIL:owner,ASSETS:{fetch:async r=>new URL(r.url).pathname==='/data/catalog.json'?Response.json({docs}):new Response('public')},REVIEW_DB:{prepare:sql=>({bind(...args){const st=db.prepare(sql);return {first:async()=>st.get(...args),all:async()=>({results:st.all(...args)})}},all:async()=>({results:db.prepare(sql).all()})})}};
+const base64=x=>Buffer.from(x).toString('base64url');
+async function token(over={}){const payload={iss:issuer,aud:['aud-test'],exp:Math.floor(Date.now()/1000)+1000,sub:'owner-id',email:owner,type:'app',...over};const content=base64(JSON.stringify({alg:'RS256',kid:'test'}))+'.'+base64(JSON.stringify(payload));return content+'.'+base64(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',KEY.privateKey,new TextEncoder().encode(content)))}
+const valid=await token();
+async function req(path,{method='GET',auth=valid,body,headerOrigin=origin,hostname=origin,contentType='application/json'}={}){const h=new Headers();if(auth)h.set('Cf-Access-Jwt-Assertion',auth);if(body!==undefined){h.set('Content-Type',contentType);h.set('Origin',headerOrigin)}return worker.fetch(new Request(hostname+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body)}),env)}
+const route='/review/api/document/'+id;
+const payload=(revision,status='approved',feedback='متن فارسی / English',hash=version)=>({expected_revision:revision,status,feedback,content_version:hash,request_id:crypto.randomUUID()});
+test('public and private access, signature, claims, canonical host, safe login, no cache',async()=>{
+ assert.equal(await (await req('/',{auth:null})).text(),'public');
+ for(const auth of [null,'invalid',valid.slice(0,-8)+'aaaaaaaa',await token({email:'other@example.test'}),await token({aud:['wrong']}),await token({iss:'https://wrong.test'}),await token({exp:1}),await token({nbf:Date.now()/1000+7200})])assert.equal((await req(route,{auth})).status,401);
+ assert.equal((await req(route,{hostname:'https://other.test'})).status,403);
+ assert.equal((await req('/review/login?return=https://evil.test')).headers.get('Location'),'/#review');
+ assert.equal((await req('/review/login?return=%23doc%2Fstable-document')).headers.get('Location'),'/#doc/stable-document');
+ assert.match((await req(route)).headers.get('Cache-Control'),/no-store/);
+});
+test('write, cross-device read, idempotence, concurrency, validation, version drift, dashboard and exports',async()=>{
+ const first=await req(route);assert.equal((await first.json()).revision,0);
+ const p=payload(0);
+ assert.equal((await req(route,{method:'PUT',body:p,headerOrigin:'https://evil.test'})).status,403);
+ assert.equal((await req(route,{method:'PUT',body:p,contentType:'text/plain'})).status,415);
+ assert.equal((await req(route,{method:'PUT',body:{...p,status:'invalid'}})).status,400);
+ assert.equal((await req(route,{method:'PUT',body:{...p,feedback:'x'.repeat(20001)}})).status,400);
+ assert.equal((await req('/review/api/document/unknown')).status,404);
+ const saved=await (await req(route,{method:'PUT',body:p})).json();assert.equal(saved.revision,1);assert.equal(saved.feedback,p.feedback);assert.ok(saved.updated_at);
+ assert.equal((await (await req(route,{auth:await token()})).json()).feedback,p.feedback);
+ assert.equal((await (await req(route,{method:'PUT',body:p})).json()).saved_revision,1);
+ assert.equal((await req(route,{method:'PUT',body:{...p,feedback:'different'}})).status,409);
+ const q=payload(1,'needs_changes','اصلاح'),r=payload(1,'rejected','رد');
+ const results=await Promise.all([req(route,{method:'PUT',body:q}),req(route,{method:'PUT',body:r})]);
+ assert.deepEqual(results.map(x=>x.status).sort(),[200,409]);
+ let state=await (await req(route)).json();assert.equal(state.revision,2);assert.equal(state.history.length,2);
+ const approved=payload(2);assert.equal((await req(route,{method:'PUT',body:approved})).status,200);
+ docs=[{...docs[0],title:{en:'Renamed',fa:'تغییر نام'},sha256:version2}];
+ state=await (await req(route)).json();assert.equal(state.effective_status,'needs_review');assert.equal(state.status,'approved');assert.equal(state.reviewed_version,version);
+ assert.equal((await req(route,{method:'PUT',body:payload(3)})).status,409);
+ let dash=await (await req('/review/api/dashboard')).json();assert.equal(dash.progress,0);assert.equal(dash.counts.needs_review,1);
+ assert.equal((await req(route,{method:'PUT',body:payload(3,'approved','بازبینی نسخه جدید',version2)})).status,200);
+ dash=await (await req('/review/api/dashboard')).json();assert.equal(dash.progress,100);assert.equal(dash.counts.approved,1);
+ const ex=await (await req('/review/api/export?format=json')).json();assert.equal(ex.events.length,4);assert.equal(ex.documents[0].revision,4);
+ assert.match(await (await req('/review/api/export?format=md')).text(),/بازبینی نسخه جدید/);
+ assert.equal((await (await req(route+'?before=3')).json()).history.length,2);
+});

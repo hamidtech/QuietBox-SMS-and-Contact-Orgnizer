@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "build": "node tools/build.cjs",
-    "verify": "python3 tools/verify.py"
+    "verify": "python3 tools/verify.py",
+    "test:review": "node --test tools/review.test.mjs"
   },
   "dependencies": {
     "marked": "17.0.5"

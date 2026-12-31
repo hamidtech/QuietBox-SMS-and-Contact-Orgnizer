@@ -24,7 +24,8 @@ function csv(txt){let out=[],row=[],cell='',quoted=false;for(let i=0;i<txt.lengt
 function value(v){if(v===null)return 'Unknown / نامشخص';if(typeof v==='object')return JSON.stringify(v);return String(v??'')}
 function cell(v){let s=value(v);return escape(s).replace(/https?:\/\/[^\s;&quot;]+/g, url=>url); }
 function table(head,rows){return '<table><thead><tr>'+head.map(x=>'<th>'+escape(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td dir="auto">'+cell(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
-function idForFile(f){return slug(path.basename(path.dirname(f))+'-'+path.basename(f,path.extname(f)))}
+const identities=JSON.parse(fs.readFileSync(path.join(ROOT,'tools/document-identities.json'),'utf8'));
+function idForFile(f){const rel=path.relative(ROOT,f).split(path.sep).join('/');const id=identities[rel];if(!id||!/^[a-z0-9_-]+$/.test(id))throw Error('Missing stable identity: '+rel);return id}
 function mdRender(raw,f){
 const headings=[],used=new Map(),r=new Renderer();
 r.html=token=>escape(token.text||token.raw||'');
@@ -39,7 +40,7 @@ return {html,headings};
 const dataDir=path.join(SITE,'data');fs.rmSync(dataDir,{recursive:true,force:true});fs.mkdirSync(path.join(dataDir,'docs'),{recursive:true});
 const docs=[],search=[];for(const g of groups){const dir=path.join(DOC,g.id);if(!fs.existsSync(dir))continue;for(const f of walk(dir).sort()){
 const ext=path.extname(f).toLowerCase();if(!['.md','.csv','.json'].includes(ext))continue;
-const rel=path.relative(ROOT,f).split(path.sep).join('/'),raw=fs.readFileSync(f,'utf8'),stem=path.basename(f,ext),id=slug(g.id+'-'+stem),display=stem.replace(/^\d+-/,'').replace(/-/g,' ');let en,fa,render,kind=ext.slice(1).toUpperCase();
+const rel=path.relative(ROOT,f).split(path.sep).join('/'),raw=fs.readFileSync(f,'utf8'),stem=path.basename(f,ext),id=idForFile(f),display=stem.replace(/^\d+-/,'').replace(/-/g,' ');let en,fa,render,kind=ext.slice(1).toUpperCase();
 if(ext==='.md'){let h=raw.match(/^#\s+(.+)$/m)?.[1]||display;let parts=h.split(/\s+[|/·–—]\s+/).map(x=>x.trim());en=parts.find(x=>!/[\u0600-\u06ff]/.test(x))||h;fa=parts.find(x=>/[\u0600-\u06ff]/.test(x))||en;render=mdRender(raw,f);}
 else{let nt=titles[stem.toLowerCase()]||[display,display];[en,fa]=nt;let final='',headings=[];if(ext==='.csv'){let rows=csv(raw),head=rows.shift();final=table(head,rows)}else{let obj=JSON.parse(raw);if(Array.isArray(obj)&&obj.every(x=>x&&typeof x==='object'&&!Array.isArray(x))){const keys=[...new Set(obj.flatMap(x=>Object.keys(x)))];final=table(keys,obj.map(x=>keys.map(k=>x[k])))}else final='<pre dir="ltr"><code>'+escape(JSON.stringify(obj,null,2))+'</code></pre>'}render={html:final,headings};}
 let file='data/docs/'+id+'.json';if(docs.some(x=>x.id===id))throw Error('Duplicate '+id);
