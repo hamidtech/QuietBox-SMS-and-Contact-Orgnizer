@@ -14,6 +14,7 @@ The public reader remains read-only for visitors. Owner review is independent of
 - D1 database: `quietbox-doc-review`; schema `worker/migrations/0001_review.sql`. Append-only review events, with primary key `(doc_id, revision)` and unique request ID. The database decides optimistic concurrency in a single conditional INSERT. Identical retries are idempotent.
 - IDs are assigned in `tools/document-identities.json`. Title edits do not alter IDs. On a file rename move the registry key, preserving its value. New documents require a new explicit ID. Never reuse retired IDs; preserve historical event IDs. Content version: SHA-256 of source bytes.
 - A non-unreviewed decision on older source bytes is displayed as **needs_review**; its actual status and reviewed hash remain unchanged. Current-version decisions count toward progress: approved, needs changes, needs more review, rejected. In-progress, unreviewed and stale decisions do not.
+- The six writable review states use native radio chips with semantic colors and an explicit selection indicator. Dashboard filters use the same chips, including the computed re-review state. Owner sign-in is a direct top-level navigation, available during API loading and after network/invalid-response errors; no credentials or private review fields appear to unauthenticated visitors. If the owner session expires during history pagination, the history panel provides a direct sign-in action.
 - Each draft records content version, expected server revision, status, text and request ID on the current browser. The panel requires authentication to show drafts. LocalStorage is not encrypted: use a trusted device; local drafts are not server backups. On error or conflict the draft remains; resolve explicitly. Saving clears the matching draft only after confirmed success. A server save is visible across devices.
 
 ## API | رابط برنامه‌نویسی
@@ -39,7 +40,7 @@ Build with Node, Marked and `npm run build`; run `npm run verify` and `npm run t
 
 Before a schema migration, back up D1 using Cloudflare's supported backup/export process and preserve the append-only event table. Review exports contain private feedback; never copy them into the public branch or public assets. No cron, GitHub Action, app code change or automatic issue modification is required. Check Cloudflare Access and D1 quotas as usage grows; history reads are paginated, exports are intended for a single owner's small document catalogue.
 
-برای نگهداری، شناسه سند را ثابت نگه دارید و Worker و فایل‌های سایت را هم‌زمان منتشر کنید. متن‌های بازبینی را در GitHub یا فایل‌های عمومی قرار ندهید. آزمون ورود واقعی مالک نیازمند نشست OTP مالک است؛ تست‌های محلی از JWT آزمایشی امضاشده و SQLite موقت استفاده می‌کنند و داده واقعی ایجاد نمی‌کنند.
+برای نگهداری، شناسه سند را ثابت نگه دارید و Worker و فایل‌های سایت را هم‌زمان منتشر کنید. متن‌های بازبینی را در GitHub یا فایل‌های عمومی قرار ندهید. وضعیت‌ها با چیپ‌های رنگی و قابل انتخاب با صفحه‌کلید نمایش داده می‌شوند؛ در صورت خطای دریافت اطلاعات، لینک ورود مالک در کنار تلاش دوباره حفظ می‌شود. آزمون ورود واقعی مالک نیازمند نشست OTP مالک است؛ تست‌های محلی از JWT آزمایشی امضاشده و SQLite موقت استفاده می‌کنند و داده واقعی ایجاد نمی‌کنند.
 
 ## Design and implementation skills | اسکیل‌ها
 

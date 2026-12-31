@@ -24,13 +24,13 @@
     },
     {
       "path": "/assets/review.css",
-      "bytes": 6373,
-      "sha256": "f9edc3b02fc97768d0807e020541003a9b4b303ec2134b0287dfe5061ed41678"
+      "bytes": 9417,
+      "sha256": "90007e7457d112386d6fe3e5bb18312f4439b2b341dc5da270eeaade8739166a"
     },
     {
       "path": "/assets/review.js",
-      "bytes": 20624,
-      "sha256": "056b37bcf41f2ed33e26adb3f341c70ff9311c1282321d38464680b15e38d2f6"
+      "bytes": 22054,
+      "sha256": "b2f1021e6e27b088ef5a13677ea917ff25589e78417778cb593f425aa3c97fbe"
     },
     {
       "path": "/assets/style.css",
@@ -40,7 +40,7 @@
     {
       "path": "/data/catalog.json",
       "bytes": 24425,
-      "sha256": "b15a94066bbb1a2b8824d2a746c5f1b99c0b9c3dd2678b0d89a632cc4b5842a8"
+      "sha256": "aece23ad8a1c7fbbeb44919f4a630c1dc1debf032d615bd68c18ca5a3f7a1609"
     },
     {
       "path": "/data/docs/00-overview-executive-summary.json",
@@ -144,8 +144,8 @@
     },
     {
       "path": "/data/docs/08-quality-document-review-system.json",
-      "bytes": 8274,
-      "sha256": "afe5bca836dbafed6980e2008834ab6e9f7325760715b6579aa8389a24129498"
+      "bytes": 9065,
+      "sha256": "3e10661ee8bb420ba6dc205e9f22b151136fda5ccc270fc6859df2b9db0e353c"
     },
     {
       "path": "/data/docs/08-quality-readme.json",
@@ -249,8 +249,8 @@
     },
     {
       "path": "/data/search-04.json",
-      "bytes": 66551,
-      "sha256": "ea44ecb997fccc7a24ea4335a7978cb3ca1401e32e9daaee1bce9145018f7076"
+      "bytes": 67322,
+      "sha256": "5a5e6a9a763edadc7b15b9a8cf553f818004278dcda735f9e89bbcfcd5485a46"
     },
     {
       "path": "/data/search-05.json",

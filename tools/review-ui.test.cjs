@@ -33,8 +33,8 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('#outline #review-panel').count(),1);
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
   await page.locator('#review-feedback').fill('بازخورد فارسی English');
-  await page.locator('#review-status').selectOption('approved');
-  await page.reload();await page.locator('#review-feedback').waitFor();assert.equal(await page.locator('#review-feedback').inputValue(),'بازخورد فارسی English');
+  await page.locator('label:has(#review-status-approved)').click();assert.ok(await page.locator('#review-status-approved').isChecked());assert.equal(await page.locator('.review-form input[type=radio]').count(),6);
+  await page.reload();await page.locator('#review-feedback').waitFor();assert.equal(await page.locator('#review-feedback').inputValue(),'بازخورد فارسی English');assert.ok(await page.locator('#review-status-approved').isChecked());
   await page.locator('.review-save').click();await page.locator('.review-success').waitFor();assert.equal(events.length,1);
   assert.equal(await page.evaluate(id=>localStorage.getItem('qb-review-draft-v1:'+id),doc.id),null);
   await page.screenshot({path:'/tmp/quietbox-review-desktop.png'});
@@ -52,9 +52,9 @@ const server=http.createServer(async(req,res)=>{
   await page.locator('#theme').selectOption('dark');assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   await page.goto(url+'/#review');await page.locator('.review-list-row').first().waitFor();assert.equal(await page.locator('.review-list-row').count(),catalog.docs.length);
   await page.locator('.review-toolbar input').fill('not-a-real-doc-123');assert.equal(await page.locator('.review-list-row').count(),0);
-  await page.locator('.review-toolbar input').fill('');await page.locator('.review-toolbar select').selectOption('approved');assert.equal(await page.locator('.review-list-row').count(),1);
+  await page.locator('.review-toolbar input').fill('');await page.locator('label:has(#review-filter-approved)').click();assert.ok(await page.locator('#review-filter-approved').isChecked());assert.equal(await page.locator('.review-list-row').count(),1);
   await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'/tmp/quietbox-review-dashboard.png'});
   signedIn=false;await page.goto(url+'/#doc/'+doc.id);await page.locator('.review-body a').waitFor();assert.equal(await page.locator('#review-feedback').count(),0);assert.match(await page.locator('.review-body a').getAttribute('href'),/^\/review\/login/);
-  assert.deepEqual(errors,[]);console.log('PASS: desktop/mobile, RTL/LTR, dark theme, refresh draft, save, network failure, conflict/rebase, collapse, dashboard filters, unauthenticated');
+  offline=true;await page.reload();await page.locator('.review-body .review-error').waitFor();assert.ok(await page.locator('.review-auth-actions a').isVisible());assert.match(await page.locator('.review-auth-actions a').getAttribute('href'),/^\/review\/login/);offline=false;await page.locator('.review-auth-actions button').click();await page.locator('.review-body a').waitFor();assert.equal(await page.locator('#review-feedback').count(),0);assert.deepEqual(errors,[]);console.log('PASS: desktop/mobile, RTL/LTR, dark theme, refresh draft, save, network failure, conflict/rebase, collapse, dashboard filters, unauthenticated');
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close()});
